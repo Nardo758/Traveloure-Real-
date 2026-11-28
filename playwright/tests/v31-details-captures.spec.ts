@@ -168,6 +168,8 @@ for (const width of WIDTHS) {
       await openDetails(page);
       const gemId = await openedGemId(page);
       const view = page.getByTestId("details-view");
+      // exactly one sheet, and only after its fade settled (openDetails already waited for opacity 1)
+      await expect(view).toHaveCount(1);
       if (width === 390) await view.getByTestId("details-actions-more").click();
 
       // V27: every action the type has, in order.
@@ -246,7 +248,6 @@ for (const width of WIDTHS) {
         const addBox = await view.getByTestId("btn-details-add-gem-" + gemId).first().boundingBox().catch(() => null);
         const askBox = await view.getByTestId("btn-details-ask-gem-" + gemId).first().boundingBox().catch(() => null);
         if (addBox && askBox) expect(Math.abs(addBox.width - askBox.width) <= 2).toBe(true);
-        await view.getByTestId("details-actions-more").click();
         await expect(view.getByTestId("details-actions-more-list")).toBeVisible();
         await page.screenshot({ path: path.join(OUT, `gem-details-more-menu-${width}.png`) });
       }
