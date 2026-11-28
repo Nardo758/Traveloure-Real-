@@ -59,6 +59,14 @@ test("F2 one event after Add shows Added", async ({ page }) => {
     status: 200, contentType: "application/json",
     body: JSON.stringify({ windowDays: 180, total: events.length, events }),
   }));
+  await page.route("**/api/auth/user", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ id: "g1-user", email: "g1@example.com", role: "traveler", firstName: "G1", lastName: "User", emailVerified: new Date().toISOString() }),
+  }));
+  await page.route("**/api/plans/saved-refs", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ keys: ["city_event:g1-added-event"], refs: [{ key: "city_event:g1-added-event", planId: "g1-plan", dayNumber: 1 }] }),
+  }));
   await page.route("**/api/guest-plans/current", (route) => route.fulfill({
     status: 200, contentType: "application/json",
     body: JSON.stringify({
