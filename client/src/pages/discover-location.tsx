@@ -9,7 +9,6 @@ import { SEOHead } from "@/components/seo-head";
 import { SEASONAL_WRITER_LIVE } from "@/lib/season-line";
 import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price";
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
-import { resolveCoverPhoto, type CoverPhotoCredit } from "@/lib/cover-photo";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import { useMarketStatusSettings } from "@/lib/signup-mode";
@@ -121,23 +120,6 @@ function toTitleCase(str: string): string {
     .split(/[\s-]+/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(" ");
-}
-
-
-function PhotoCreditBadge({ credit }: { credit: CoverPhotoCredit }) {
-  if (!credit) return null;
-  return (
-    <a
-      href={credit.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="absolute bottom-2 right-2 z-20 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] text-white/80 hover:text-white transition-colors"
-      style={{ background: "rgba(0,0,0,0.35)", backdropFilter: "blur(4px)" }}
-      data-testid="photo-credit-badge"
-    >
-      📷 {credit.name}
-    </a>
-  );
 }
 
 function HeroBand({
@@ -1794,11 +1776,6 @@ export default function DiscoverLocationPage() {
   // query (they are the section's tiles), and a section with no match drops out unless its own name matches. Before,
   // every neighbourhood passed untouched, so "temple" and "tea" showed the same bento runs.
   const visibleItems: FeedItem[] = filterFeedBySearch(filteredItems, searchNeedle);
-
-  // ── Cover photo: highest-scored gem imageUrl → curated map → null (board #437) ──
-  const coverPhoto = resolveCoverPhoto(allGems, city);
-  const coverPhotoUrl = coverPhoto.url;
-  const coverPhotoCredit = coverPhoto.credit;
 
   if (!city) {
     return (
