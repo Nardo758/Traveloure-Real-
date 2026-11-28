@@ -110,42 +110,55 @@ export function DetailsView({
             : "absolute bottom-0 left-0 right-0 max-h-[92vh] overflow-y-auto rounded-t-2xl bg-[var(--earn-card,#fff)] md:bottom-0 md:left-auto md:right-0 md:top-0 md:h-full md:max-h-none md:w-[448px] md:rounded-none md:rounded-l-2xl"
         }
       >
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          data-testid="details-close"
-          className="absolute right-2 top-2 z-10 rounded-full bg-black/45 p-1 text-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        {/* A bar of its own: the close control never overlaps a photo. */}
+        <div className="flex h-11 items-center justify-end border-b border-[var(--earn-border,#DAD9D1)] px-2">
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={onClose}
+            data-testid="details-close"
+            className="rounded-full p-1 text-[var(--earn-muted,#6B7280)]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
         {/* 1280: one large photo, two thumbnails, then "+N". 390: the single photo with arrows and the counter. */}
         <div data-testid="details-photo-block">
           {hero ? (
             <>
               <div className="relative hidden md:block" data-testid="details-gallery-desktop">
-                <div className="grid grid-cols-3 grid-rows-2 gap-1">
-                  <div className="col-span-2 row-span-2" data-testid="details-photo-hero">
-                    <img src={hero.url} alt={title} className="h-[280px] w-full object-cover" data-testid="details-photo" />
+                {gallery.length === 1 ? (
+                  <img src={hero.url} alt={title} className="h-[320px] w-full object-cover" data-testid="details-photo" />
+                ) : (
+                  <div className="grid grid-cols-3 grid-rows-2 gap-1">
+                    <div className="relative col-span-2 row-span-2" data-testid="details-photo-hero">
+                      <img src={hero.url} alt={title} className="h-[280px] w-full object-cover" data-testid="details-photo" />
+                      <span
+                        className="absolute left-1/2 top-2 -translate-x-1/2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] text-white"
+                        data-testid="details-photo-count-desktop"
+                      >
+                        {photoCounter(0, gallery.length)}
+                      </span>
+                    </div>
+                    {thumbs.map((photo, i) => (
+                      <div key={photo.url + i} className="relative h-[138px] overflow-hidden">
+                        {thumb(photo, `t${i}`)}
+                        {i === 1 && extra > 0 ? (
+                          <span
+                            className="absolute inset-0 flex items-center justify-center bg-black/45 text-[13px] font-semibold text-white"
+                            data-testid="details-gallery-more"
+                          >
+                            +{extra}
+                          </span>
+                        ) : null}
+                      </div>
+                    ))}
                   </div>
-                  {thumbs.map((photo, i) => (
-                    <div key={photo.url + i} className="h-[138px] overflow-hidden">
-                      {thumb(photo, `t${i}`)}
-                    </div>
-                  ))}
-                  {extra > 0 ? (
-                    <div
-                      className="flex h-[138px] items-center justify-center bg-[var(--earn-chip,#F6F5F1)] text-[13px] font-semibold"
-                      data-testid="details-gallery-more"
-                    >
-                      +{extra}
-                    </div>
-                  ) : null}
-                </div>
+                )}
               </div>
               <div className="relative md:hidden">
-                <img src={hero.url} alt={title} className="h-[220px] w-full object-cover" data-testid="details-photo" />
+                <img src={hero.url} alt={title} className="h-[220px] w-full object-cover" data-testid="details-photo-mobile" />
                 {gallery.length > 1 ? (
                   <>
                     <button
@@ -231,9 +244,9 @@ export function DetailsView({
             </ul>
           ) : null}
 
-          <div className="hidden gap-2 md:flex md:flex-col" data-testid="details-actions-desktop">
+          <div className="hidden gap-2 md:flex md:flex-row md:items-center" data-testid="details-actions-desktop">
             {ordered.map((key) => (
-              <div key={key} data-testid={`details-action-slot-${key}`}>
+              <div key={key} className="min-w-0 flex-1" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
               </div>
             ))}

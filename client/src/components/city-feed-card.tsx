@@ -1087,6 +1087,7 @@ export function CityFeedCardGem({
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
@@ -1167,6 +1168,7 @@ export function CityFeedCardGem({
         site="bento"
         city={city}
         order={["save"]}
+        layout="primary"
         save={{
           ...gemSave,
           testId: `btn-details-add-gem-${gem.id}`,
@@ -1194,20 +1196,24 @@ export function CityFeedCardGem({
       />
     ),
     share: (
+      // OUR details page, never the place's own website.
       <button
         type="button"
         data-testid={`btn-details-share-gem-${gem.id}`}
         className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-9 w-full text-xs px-2.5")}
         onClick={() => {
-          const url = gem.sourceUrl ? String(gem.sourceUrl) : window.location.href;
+          const url = `${window.location.origin}/discover/location/${encodeURIComponent(city)}?gem=${encodeURIComponent(gem.id)}`;
           if (typeof navigator !== "undefined" && "share" in navigator) {
             void ((navigator as any)).share({ title: gem.placeName, url }).catch(() => {});
           } else if (typeof navigator !== "undefined" && (navigator as any).clipboard) {
-            void (navigator as any).clipboard.writeText(url).catch(() => {});
+            void (navigator as any).clipboard.writeText(url).then(() => {
+              setShareCopied(true);
+              window.setTimeout(() => setShareCopied(false), 2000);
+            }).catch(() => {});
           }
         }}
       >
-        Share
+        {shareCopied ? "Link copied" : "Share"}
       </button>
     ),
     ...(gem.sourceUrl
@@ -1519,8 +1525,8 @@ export function CityFeedCardGem({
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         title={gem.placeName}
-        type={gem.category ?? null}
-        neighbourhood={gem.neighborhood ?? null}
+        type={gemTypeMeta(gem.placeType).label}
+        neighbourhood={gemAreaName(gem)}
         city={gem.city ?? city}
         teaser={
           [gem.description, gem.whyLocalsLoveIt]

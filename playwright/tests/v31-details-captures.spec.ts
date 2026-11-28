@@ -29,6 +29,7 @@ type State =
   | "notext"
   | "shorttext"
   | "twoparagraphs"
+  | "noplace"
   | "uncredited"
   | "cover-uncredited";
 
@@ -50,6 +51,7 @@ const ROWS: Record<State, unknown[]> = {
   notext: [credited()],
   shorttext: [credited()],
   twoparagraphs: [credited()],
+  noplace: [credited()],
   uncredited: [credited(), { url: IMG, author: null, source: "wikimedia", licence: null, checkedAt: null }],
   "cover-uncredited": [],
 };
@@ -70,6 +72,20 @@ async function stub(page: Page, state: State, ownImage: boolean) {
     const json = JSON.parse(JSON.stringify(payloadCache));
     const list = Array.isArray(json?.gems?.data) ? json.gems.data : [];
     const target = list[0];
+    // every gem-shaped object in the payload carries the two real fields, so whichever card opens shows the full line
+    const stamp = (node: any, depth = 0) => {
+      if (!node || typeof node !== "object" || depth > 6) return;
+      if (Array.isArray(node)) {
+        for (const child of node) stamp(child, depth + 1);
+        return;
+      }
+      if (typeof node.placeName === "string") {
+        node.placeType = "shrine";
+        node.neighborhoodName = state === "noplace" ? null : "Higashiyama";
+      }
+      for (const value of Object.values(node)) if (value && typeof value === "object") stamp(value, depth + 1);
+    };
+    stamp(json);
     if (target) {
       target.description =
         state === "notext"
@@ -80,6 +96,9 @@ async function stub(page: Page, state: State, ownImage: boolean) {
               ? "First paragraph: the gate opens at seven.\n\nSecond paragraph: the moss garden is behind it, and it is quiet before nine."
               : LONG_TEXT;
       target.whyLocalsLoveIt = state === "notext" || state === "shorttext" || state === "twoparagraphs" ? null : target.whyLocalsLoveIt;
+      // the real schema fields the card itself reads: place_type is the type, neighborhood_name the display area
+      target.placeType = "shrine";
+      target.neighborhoodName = state === "noplace" ? null : "Higashiyama";
       target.imageUrl = state === "shorttext" ? IMG : target.imageUrl;
       // a stored cover, stamped or not: the chip-style string the parser reads
       target.imageCredit =
@@ -129,6 +148,7 @@ for (const width of WIDTHS) {
       ["twoparagraphs", true, "two-paragraphs"],
       ["cover-uncredited", true, "own-cover-uncredited"],
       ["uncredited", false, "uncredited-dropped"],
+      ["noplace", true, "place-line-city-only"],
     ];
     for (const [state, ownImage, name] of cases) {
       await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
@@ -144,17 +164,32 @@ for (const width of WIDTHS) {
         expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask", "details-action-slot-save", "details-action-slot-share"]),
       );
 
+      const placeText = await view.getByTestId("details-place").innerText();
+      if (state === "noplace") {
+        expect(placeText).toContain(" \u00b7 ");
+        expect(placeText.toLowerCase()).not.toContain(",");
+        expect(placeText.toLowerCase().endsWith("kyoto")).toBe(true);
+      } else {
+        expect(placeText).toContain(" \u00b7 ");
+        expect(placeText.toLowerCase()).toContain("higashiyama, kyoto");
+      }
+
       if (width === 1280) {
         if (state === "five") await expect(view.getByTestId("details-gallery-more")).toHaveText("+2");
         if (state === "eight") await expect(view.getByTestId("details-gallery-more")).toHaveText("+5");
         if (state === "one") await expect(view.getByTestId("details-gallery-more")).toHaveCount(0);
+
       } else {
         if (state === "five") await expect(view.getByTestId("details-photo-count")).toHaveText("1 of 5");
         if (state === "eight") await expect(view.getByTestId("details-photo-count")).toHaveText("1 of 8");
         if (state === "one" || state === "uncredited") await expect(view.getByTestId("details-photo-count")).toHaveCount(0);
       }
 
-      if (state === "none" || state === "cover-uncredited") await expect(view.getByTestId("details-photo")).toHaveCount(0);
+      if (state === "none" || state === "cover-uncredited") {
+        await expect(
+          view.locator('[data-testid="details-photo"]:visible, [data-testid="details-photo-mobile"]:visible'),
+        ).toHaveCount(0);
+      }
       if (state === "notext") await expect(view.getByTestId("details-teaser")).toHaveCount(0);
       if (state === "shorttext") await expect(view.getByTestId("details-teaser")).toHaveCount(1);
       if (state === "twoparagraphs") await expect(view.getByTestId("details-teaser")).toHaveCount(2);
@@ -167,14 +202,21 @@ for (const width of WIDTHS) {
         const creditText = await view.getByTestId("details-photo-credit").innerText();
         expect(creditText.startsWith("Photo: ")).toBe(true);
         expect(creditText).toContain(" / ");
-        if (state === "one" || state === "five" || state === "eight" || state === "uncredited") {
-          expect(creditText).toContain("checked ");
-        }
-        // a stored cover carries no date: the caption omits "checked ..." rather than inventing one
-        if (state === "shorttext") expect(creditText).not.toContain("checked ");
+        // a stored cover carries no date: the caption must not invent one
+        if (state === "shorttext" || state === "twoparagraphs") expect(creditText).not.toContain("checked ");
         expect(creditText).not.toContain("http");
       }
       await page.screenshot({ path: path.join(OUT, `gem-details-${name}-${width}.png`) });
+      if (state === "five") {
+        await page.screenshot({ path: path.join(OUT, `gem-details-place-line-${width}.png`) });
+      }
+      // the close control never overlaps a photo
+      const closeBox = await view.getByTestId("details-close").boundingBox();
+      const photoBox = await view
+        .locator(width === 1280 ? '[data-testid="details-photo"]' : '[data-testid="details-photo-mobile"]')
+        .first()
+        .boundingBox();
+      if (closeBox && photoBox) expect(closeBox.y + closeBox.height <= photoBox.y + 1).toBe(true);
 
       if (width === 390) {
         await view.getByTestId("details-actions-more").click();

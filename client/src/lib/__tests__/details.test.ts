@@ -123,3 +123,28 @@ test("[v31-gallery] one large, two thumbnails, the rest counted", () => {
   assert.equal(five.more, 2);
   assert.equal(eight.more, 5);
 });
+
+test("[v31-credit] each licence we accept parses to its own label", () => {
+  const cases: Array<[string, string]> = [
+    ["by/4.0", "CC BY 4.0"],
+    ["by/2.5", "CC BY 2.5"],
+    ["by/2.0", "CC BY 2.0"],
+    ["by-sa/4.0", "CC BY-SA 4.0"],
+    ["by-sa/2.5", "CC BY-SA 2.5"],
+    ["by-sa/2.0", "CC BY-SA 2.0"],
+    ["publicdomain/zero/1.0", "CC0"],
+    ["publicdomain/mark/1.0", "Public Domain Mark"],
+  ];
+  for (const [path, label] of cases) {
+    const parsed = parseStoredCredit(
+      `Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:x.jpg License: https://creativecommons.org/licenses/${path}/`,
+    );
+    console.log(`[v31-credit] ${path} -> ${parsed?.licence ?? "null"}`);
+    assert.equal(parsed?.licence, label);
+  }
+  // the CC BY 2.0 shrine photo: a licence the old list did not know, so it used to be dropped
+  const shrine = parseStoredCredit(
+    "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:shrine.jpg License: https://creativecommons.org/licenses/by/2.0/",
+  );
+  assert.deepEqual(shrine, { author: "Aiko Tanaka", source: "Wikimedia Commons", licence: "CC BY 2.0" });
+});

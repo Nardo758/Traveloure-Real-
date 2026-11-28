@@ -153,9 +153,14 @@ const SOURCE_LABELS: Array<[RegExp, string]> = [
 const LICENCE_LABELS: Array<[RegExp, string]> = [
   [/\/licenses\/by-sa\/4\.0/i, "CC BY-SA 4.0"],
   [/\/licenses\/by-sa\/3\.0/i, "CC BY-SA 3.0"],
+  [/\/licenses\/by-sa\/2\.5/i, "CC BY-SA 2.5"],
+  [/\/licenses\/by-sa\/2\.0/i, "CC BY-SA 2.0"],
   [/\/licenses\/by\/4\.0/i, "CC BY 4.0"],
   [/\/licenses\/by\/3\.0/i, "CC BY 3.0"],
-  [/publicdomain\/zero|\/licenses\/publicdomain/i, "CC0"],
+  [/\/licenses\/by\/2\.5/i, "CC BY 2.5"],
+  [/\/licenses\/by\/2\.0/i, "CC BY 2.0"],
+  [/publicdomain\/zero/i, "CC0"],
+  [/publicdomain\/mark|\/mark\/1\.0/i, "Public Domain Mark"],
 ];
 
 function sourceLabel(url: string | null | undefined): string {
