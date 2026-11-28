@@ -276,3 +276,40 @@ test("V31 share copies our link at 1280", async ({ page }) => {
   await expect(view.getByTestId(/btn-details-share-gem-/)).toHaveText("Link copied", { timeout: 5_000 });
   await page.screenshot({ path: path.join(OUT, "gem-details-share-copied-1280.png") });
 });
+
+/** A gem that is NOT among the loaded cards: the city page fetches it and opens the sheet anyway. */
+test("V31 shared link opens an off-list gem at 1280", async ({ page }) => {
+  test.setTimeout(120_000);
+  fs.mkdirSync(OUT, { recursive: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await stub(page, "five", false);
+  // an extra gem in the payload that no card renders (its section is not part of the first loaded page)
+  await page.route("**/api/discover/location/**", async (route) => {
+    const res = await route.fetch();
+    const json = await res.json();
+    json.gems = json.gems ?? { data: [] };
+    json.gems.data = [
+      ...(json.gems.data ?? []),
+      {
+        id: "offlist-gem",
+        placeId: "offlist-place",
+        placeName: "Off-list Gem",
+        city: "Kyoto",
+        placeType: "shrine",
+        neighborhoodName: "Gion",
+        description: "First paragraph of the off-list gem.\n\nSecond paragraph, still off the card list.",
+        imageUrl: null,
+      },
+    ];
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
+  });
+  await page.route("**/api/place-photos/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ photos: [credited()] }) });
+  });
+  await page.goto(`${BASE}/discover/location/Kyoto?gem=offlist-gem`);
+  const view = page.getByTestId("details-view");
+  await expect(view).toBeVisible({ timeout: 15_000 });
+  await expect(view.getByTestId("details-title")).toHaveText("Off-list Gem");
+  await expect(view.getByTestId("details-teaser")).toHaveCount(2);
+  await page.screenshot({ path: path.join(OUT, "gem-details-shared-link-offlist-1280.png") });
+});

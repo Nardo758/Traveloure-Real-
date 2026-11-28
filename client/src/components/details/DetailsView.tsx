@@ -262,9 +262,9 @@ export function DetailsView({
             </ul>
           ) : null}
 
-          <div className="hidden gap-2 md:flex md:flex-row md:items-center" data-testid="details-actions-desktop">
+          <div className="hidden gap-2 md:flex md:flex-row md:items-center md:justify-start" data-testid="details-actions-desktop">
             {ordered.map((key) => (
-              <div key={key} className="min-w-0 flex-1" data-testid={`details-action-slot-${key}`}>
+              <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
               </div>
             ))}

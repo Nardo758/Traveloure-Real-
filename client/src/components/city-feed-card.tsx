@@ -190,7 +190,7 @@ function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
 
 /** A gem's area DISPLAY name — a real display field only (§13): `gem.neighborhood`
  *  is the slug and is never rendered; no display name ⇒ the area is omitted. */
-function gemAreaName(gem: any): string | null {
+export function gemAreaName(gem: any): string | null {
   const v = gem?.neighborhoodName ?? gem?.neighborhood_name ?? gem?.areaName ?? null;
   return typeof v === "string" && v.trim().length > 0 ? v : null;
 }
@@ -409,7 +409,7 @@ interface TypeMeta {
   phGrad: string;
 }
 
-function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
+export function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
   const cat = gemCategory(placeType);
   const t = (placeType ?? "").toLowerCase();
 
@@ -1098,13 +1098,6 @@ export function CityFeedCardGem({
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
-  // A shared link carries ?gem=<id>: that gem opens its Details view, and closing it removes the param. An unknown or
-  // missing id is simply the plain city page.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const wanted = new URLSearchParams(window.location.search).get("gem");
-    if (wanted && wanted === String(gem.id)) setSheetOpen(true);
-  }, [gem.id]);
   const closeDetails = () => {
     setSheetOpen(false);
     if (typeof window === "undefined") return;
@@ -1194,7 +1187,7 @@ export function CityFeedCardGem({
       <button
         type="button"
         data-testid={`btn-details-add-gem-${gem.id}`}
-        className="h-9 w-full rounded-lg px-4 text-[13px] font-semibold text-white"
+        className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
         style={{ background: "var(--earn-ink, #1F2937)" }}
         onClick={() => onAdd?.(gemAddPayload())}
       >
