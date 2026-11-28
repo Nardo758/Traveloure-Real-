@@ -85,8 +85,9 @@ export function DetailsView({
   const ordered = orderedActions(Object.keys(actions) as DetailsActionKey[]);
   const { pinned } = splitPinnedActions(ordered);
   // 1280: Add, Ask, Save, Share in the row; Official site under "...". 390: Add + Ask pinned, the rest under "...".
-  const rowKeys = wide ? ordered.filter((k) => k !== "officialSite") : pinned;
-  const menuKeys = wide ? ordered.filter((k) => k === "officialSite") : ordered.slice(2);
+  const menuOnly = ["share", "officialSite"];
+  const rowKeys = wide ? ordered.filter((k) => !menuOnly.includes(k)) : pinned;
+  const menuKeys = wide ? ordered.filter((k) => menuOnly.includes(k)) : ordered.slice(2);
   const hasMenu = menuKeys.length > 0;
   const { hero, thumbs, more: extra } = galleryTiles(gallery);
   const current = gallery[Math.min(index, Math.max(gallery.length - 1, 0))] ?? null;
@@ -125,8 +126,8 @@ export function DetailsView({
         aria-label={title}
         className={
           fullPage
-            ? "absolute inset-0 overflow-y-auto bg-[var(--earn-card,#fff)]"
-            : "absolute bottom-0 left-0 right-0 max-h-[92vh] overflow-y-auto rounded-t-2xl bg-[var(--earn-card,#fff)] md:bottom-0 md:left-auto md:right-0 md:top-0 md:h-full md:max-h-none md:w-[448px] md:rounded-none md:rounded-l-2xl"
+            ? "absolute inset-0 overflow-x-hidden overflow-y-auto bg-[var(--earn-card,#fff)]"
+            : "absolute bottom-0 left-0 right-0 max-h-[92vh] overflow-x-hidden overflow-y-auto rounded-t-2xl bg-[var(--earn-card,#fff)] md:bottom-0 md:left-auto md:right-0 md:top-0 md:h-full md:max-h-none md:w-[448px] md:rounded-none md:rounded-l-2xl"
         }
       >
         {/* A bar of its own: the close control never overlaps a photo. */}

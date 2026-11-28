@@ -131,7 +131,7 @@ export function GemDetails({
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid={`btn-details-official-gem-${gem.id}`}
-                  className="h-9 w-full whitespace-nowrap rounded-lg border px-4 text-left text-[13px] font-medium"
+                  className="block h-9 w-full whitespace-nowrap rounded-lg border px-4 text-left text-[13px] font-medium leading-9"
                   style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
                 >
                   Official site

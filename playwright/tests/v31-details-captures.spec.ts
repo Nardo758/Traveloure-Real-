@@ -176,16 +176,27 @@ for (const width of WIDTHS) {
       const slots = await view.locator('[data-testid^="details-action-slot-"]').evaluateAll((els) =>
         els.map((el) => el.getAttribute("data-testid")),
       );
+      // the row itself always draws Add, Ask and Save; Share and Official site live under the menu
       expect(slots).toEqual(
-        expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask", "details-action-slot-save", "details-action-slot-share"]),
+        expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask", "details-action-slot-save"]),
       );
+      // no sideways scroll, in every state
+      const overflow = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+      expect(overflow.sw, "sheet scrollWidth <= clientWidth").toBeLessThanOrEqual(overflow.cw);
+
       if (width === 1280) {
-        // Official site is parked under "..." at 1280, and the "..." only exists because this gem has one
-        await expect(view.getByTestId("details-actions-more-desktop")).toBeVisible();
+        // the row is Add, Ask, Save and "..."; Share and Official site are always under the menu
+        expect(slots).not.toContain("details-action-slot-share");
         expect(slots).not.toContain("details-action-slot-officialSite");
+        await expect(view.getByTestId("details-actions-more-desktop")).toBeVisible();
         await view.getByTestId("details-actions-more-desktop").click();
-        await expect(view.getByTestId("details-actions-more-list")).toBeVisible();
-        await view.getByTestId("details-actions-more-desktop").click();
+        const menu = view.getByTestId("details-actions-more-list");
+        await expect(menu).toBeVisible();
+        await expect(menu.locator('[data-testid="details-action-slot-share"]')).toHaveCount(1);
+        await expect(menu.locator('[data-testid="details-action-slot-officialSite"]')).toHaveCount(1);
+        if (state === "five") {
+          await page.screenshot({ path: path.join(OUT, "gem-details-more-menu-1280.png") });
+        }
       }
 
       const placeText = await view.getByTestId("details-place").innerText();
@@ -267,8 +278,13 @@ test("V31 share copies our link at 1280", async ({ page }) => {
   await stub(page, "five", false);
   await openDetails(page);
   const view = page.getByTestId("details-view");
-  await view.locator('[data-testid^="btn-details-share-gem-"]:visible').first().click();
-  await expect(view.locator('[data-testid^="btn-details-share-gem-"]:visible').first()).toHaveText("Link copied", { timeout: 5_000 });
+  await view.getByTestId("details-actions-more-desktop").click();
+  const menu = view.getByTestId("details-actions-more-list");
+  const share = menu.locator('[data-testid^="btn-details-share-gem-"]').first();
+  await share.click();
+  await expect(share).toHaveText("Link copied", { timeout: 5_000 });
+  const overflow = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+  expect(overflow.sw).toBeLessThanOrEqual(overflow.cw);
   await page.screenshot({ path: path.join(OUT, "gem-details-share-copied-1280.png") });
 });
 
