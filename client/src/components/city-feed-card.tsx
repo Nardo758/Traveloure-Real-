@@ -9,7 +9,7 @@ import { AskExpertButton } from "@/components/ask-expert-button";
 import { parseStoredCredit, type DetailsActionKey } from "@/lib/details";
 import type { ReactNode } from "react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
-import { DetailsView } from "@/components/details/DetailsView";
+import { GemDetails } from "@/components/details/GemDetails";
 import { useDetailsPhotos } from "@/hooks/use-details-photos";
 import { CardActions } from "@/components/plan/CardActions";
 import type { AskExpertButtonProps } from "@/components/ask-expert-button";
@@ -290,7 +290,7 @@ function gemCuratorShortName(gem: any): string | null {
 }
 
 /** Full display name for a curator ("Yuki Tanaka"); null when nothing real to show. */
-function gemCuratorFullName(gem: any): string | null {
+export function gemCuratorFullName(gem: any): string | null {
   const c = gemCurator(gem);
   if (!c) return null;
   const name = [c.firstName, c.lastName]
@@ -1123,15 +1123,6 @@ export function CityFeedCardGem({
   // A missing URL or a failed load paints the place name. The heart stores a photo only when one is showing.
   const showGemPhoto = !loading && Boolean(photoUrl) && !imgFailed;
   // V31: the Details view's gallery - the record's own image first, then the server's ordered rows (cover, max 8).
-  const { photos: gemGallery } = useDetailsPhotos(gem.placeId ?? gem.id);
-  const gemSaveItem0 = buildSaveItem({ contentType: "gem", contentId: gem.id, name: gem.placeName, image: showGemPhoto ? photoUrl : null, city });
-  // Leon's ruling (Nov 27 2026): a gem's stored image is THIRD-PARTY. storedImageCredit parses the stamped string and
-  // the raw URL is never printed; a cover with no parsed author+licence is dropped, not shown uncredited.
-  const gemCover = parseStoredCredit(typeof gem.imageCredit === "string" ? gem.imageCredit : null);
-  const gemDetailsPhotos = [
-    ...(photoUrl && gemCover ? [{ url: photoUrl, author: gemCover.author, source: gemCover.source, licence: gemCover.licence, creditRequired: true }] : []),
-    ...gemGallery.filter((row) => row.url !== photoUrl),
-  ];
   const gemSaveItem = buildSaveItem({ contentType: "gem", contentId: gem.id, name: gem.placeName, image: showGemPhoto ? photoUrl : null, city });
 
   const resolvedBookability: Bookability = bookability ?? resolveBookability(gem);
@@ -1180,73 +1171,6 @@ export function CityFeedCardGem({
   const gemAddDay = useFeedAddDay(scheduledDate);
   const gemSave = { ...feedSaveIntent({ type: "gem", sourceContentId: gem.id }, city), dayNumber: gemAddDay };
 
-  // V27's order, every action this type has: Add, Ask, Book (when it has a booking), Save, Share, Official site.
-  let gemActions: Partial<Record<DetailsActionKey, ReactNode>> = {
-    add: (
-      // FILLED, always: the primary add is the sheet's one filled control at both widths.
-      <button
-        type="button"
-        data-testid={`btn-details-add-gem-${gem.id}`}
-        className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
-        style={{ background: "var(--earn-ink, #1F2937)" }}
-        onClick={() => onAdd?.(gemAddPayload())}
-      >
-        {PLAN_ACTIONS_COPY.saveToPlan}
-      </button>
-    ),
-    ask: (
-      <AskExpertButton
-        testId={`btn-details-ask-gem-${gem.id}`}
-        city={city}
-        subject={gem.placeName}
-        className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-9 w-full text-xs px-2.5")}
-      />
-    ),
-    save: (
-      <SaveToggle
-        item={gemSaveItem0!}
-        showLabel
-        testId={`btn-details-save-gem-${gem.id}`}
-        className="h-9 w-full justify-center text-xs"
-      />
-    ),
-    share: (
-      // OUR details page, never the place's own website.
-      <button
-        type="button"
-        data-testid={`btn-details-share-gem-${gem.id}`}
-        className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-9 w-full text-xs px-2.5")}
-        onClick={() => {
-          const url = `${window.location.origin}/discover/location/${encodeURIComponent(city)}?gem=${encodeURIComponent(gem.id)}`;
-          if (typeof navigator !== "undefined" && "share" in navigator) {
-            void ((navigator as any)).share({ title: gem.placeName, url }).catch(() => {});
-          } else if (typeof navigator !== "undefined" && (navigator as any).clipboard) {
-            void (navigator as any).clipboard.writeText(url).then(() => {
-              setShareCopied(true);
-              window.setTimeout(() => setShareCopied(false), 2000);
-            }).catch(() => {});
-          }
-        }}
-      >
-        {shareCopied ? "Link copied" : "Share"}
-      </button>
-    ),
-    ...(gem.sourceUrl
-      ? {
-          officialSite: (
-            <a
-              href={String(gem.sourceUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid={`btn-details-official-gem-${gem.id}`}
-              className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-9 w-full text-xs px-2.5")}
-            >
-              Official site
-            </a>
-          ),
-        }
-      : {}),
-  };
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 
   const isRow = layout === "row";
@@ -1536,24 +1460,17 @@ export function CityFeedCardGem({
             </div>
           </div>
         </div>
-<DetailsView
+      <GemDetails
         open={sheetOpen}
+        gem={gem}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
         onClose={() => {
           setSheetOpen(false);
           clearGemParam();
         }}
-        title={gem.placeName}
-        type={gemTypeMeta(gem.placeType).label}
-        neighbourhood={gemAreaName(gem)}
-        city={gem.city ?? city}
-        teaser={
-          [gem.description, gem.whyLocalsLoveIt]
-            .filter((v, i, a) => typeof v === "string" && v.trim() && a.indexOf(v) === i)
-            .join("\n\n") || null
-        }
-        curator={gemCuratorFullName(gem) ? { id: gem.id, name: gemCuratorFullName(gem)! } : null}
-        photos={gemDetailsPhotos}
-        actions={gemActions}
+        curatorName={gemCuratorFullName(gem)}
       />
       </>
     );
@@ -1575,24 +1492,17 @@ export function CityFeedCardGem({
         {photoArea}
         {cardBody}
       </div>
-<DetailsView
+      <GemDetails
         open={sheetOpen}
+        gem={gem}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
         onClose={() => {
           setSheetOpen(false);
           clearGemParam();
         }}
-        title={gem.placeName}
-        type={gem.category ?? null}
-        neighbourhood={gem.neighborhood ?? null}
-        city={gem.city ?? city}
-        teaser={
-          [gem.description, gem.whyLocalsLoveIt]
-            .filter((v, i, a) => typeof v === "string" && v.trim() && a.indexOf(v) === i)
-            .join("\n\n") || null
-        }
-        curator={gemCuratorFullName(gem) ? { id: gem.id, name: gemCuratorFullName(gem)! } : null}
-        photos={gemDetailsPhotos}
-        actions={gemActions}
+        curatorName={gemCuratorFullName(gem)}
       />
     </>
   );

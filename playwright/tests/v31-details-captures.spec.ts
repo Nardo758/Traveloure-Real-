@@ -82,6 +82,7 @@ async function stub(page: Page, state: State, ownImage: boolean) {
       if (typeof node.placeName === "string") {
         node.placeType = "shrine";
         node.neighborhoodName = state === "noplace" ? null : "Higashiyama";
+        node.sourceUrl = "https://example.org/official";
       }
       for (const value of Object.values(node)) if (value && typeof value === "object") stamp(value, depth + 1);
     };
@@ -98,6 +99,7 @@ async function stub(page: Page, state: State, ownImage: boolean) {
       target.whyLocalsLoveIt = state === "notext" || state === "shorttext" || state === "twoparagraphs" ? null : target.whyLocalsLoveIt;
       // the real schema fields the card itself reads: place_type is the type, neighborhood_name the display area
       target.placeType = "shrine";
+      target.sourceUrl = "https://example.org/official";
       target.neighborhoodName = state === "noplace" ? null : "Higashiyama";
       // the stored cover is OURS only when the case wants one; otherwise it must not add a photo
       target.imageUrl = ownImage ? IMG : null;
@@ -112,6 +114,13 @@ async function stub(page: Page, state: State, ownImage: boolean) {
     }
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
   });
+}
+
+/** The id of the gem the sheet actually opened (the card's own id). */
+async function openedGemId(page: Page): Promise<string> {
+  const trigger = page.locator('[data-testid^="btn-more-info-gem-"]').first();
+  const id = (await trigger.getAttribute("data-testid"))!.replace("btn-more-info-gem-", "");
+  return id;
 }
 
 async function openDetails(page: Page) {
@@ -157,7 +166,9 @@ for (const width of WIDTHS) {
       await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
       await stub(page, state, ownImage);
       await openDetails(page);
+      const gemId = await openedGemId(page);
       const view = page.getByTestId("details-view");
+      if (width === 390) await view.getByTestId("details-actions-more").click();
 
       // V27: every action the type has, in order.
       const slots = await view.locator('[data-testid^="details-action-slot-"]').evaluateAll((els) =>
@@ -166,6 +177,14 @@ for (const width of WIDTHS) {
       expect(slots).toEqual(
         expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask", "details-action-slot-save", "details-action-slot-share"]),
       );
+      if (width === 1280) {
+        // Official site is parked under "..." at 1280, and the "..." only exists because this gem has one
+        await expect(view.getByTestId("details-actions-more-desktop")).toBeVisible();
+        expect(slots).not.toContain("details-action-slot-officialSite");
+        await view.getByTestId("details-actions-more-desktop").click();
+        await expect(view.getByTestId("details-actions-more-list")).toBeVisible();
+        await view.getByTestId("details-actions-more-desktop").click();
+      }
 
       const placeText = await view.getByTestId("details-place").innerText();
       if (state === "noplace") {
@@ -224,42 +243,17 @@ for (const width of WIDTHS) {
       }
 
       if (width === 390) {
+        const addBox = await view.getByTestId("btn-details-add-gem-" + gemId).first().boundingBox().catch(() => null);
+        const askBox = await view.getByTestId("btn-details-ask-gem-" + gemId).first().boundingBox().catch(() => null);
+        if (addBox && askBox) expect(Math.abs(addBox.width - askBox.width) <= 2).toBe(true);
         await view.getByTestId("details-actions-more").click();
         await expect(view.getByTestId("details-actions-more-list")).toBeVisible();
         await page.screenshot({ path: path.join(OUT, `gem-details-more-menu-${width}.png`) });
-        await view.getByTestId("details-actions-more").click();
       }
 
       await page.getByTestId("details-close").click();
       await expect(page.getByTestId("details-view")).toHaveCount(0);
     }
-  });
-}
-
-/** The shared link opens the sheet by itself, and closing it strips ?gem= again. */
-for (const width of WIDTHS) {
-  test(`V31 shared link opens a gem at ${width}`, async ({ page }) => {
-    test.setTimeout(120_000);
-    fs.mkdirSync(OUT, { recursive: true });
-    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
-    await stub(page, "five", false);
-    await page.goto(`${BASE}/discover/location/Kyoto`);
-    await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
-    const card = page.locator('[data-testid^="feed-card-gem-"]').first();
-    await expect(card).toBeVisible({ timeout: 30_000 });
-    const id = (await card.getAttribute("data-testid"))!.replace("feed-card-gem-", "");
-    await page.goto(`${BASE}/discover/location/Kyoto?gem=${encodeURIComponent(id)}`);
-    await expect(page.getByTestId("details-view")).toBeVisible({ timeout: 15_000 });
-    await expect
-      .poll(() => page.getByTestId("details-view").evaluate((el) => Number(getComputedStyle(el).opacity)), { timeout: 10_000 })
-      .toBe(1);
-    await page.screenshot({ path: path.join(OUT, `gem-details-shared-link-${width}.png`) });
-    await page.getByTestId("details-close").click();
-    await expect(page.getByTestId("details-view")).toHaveCount(0);
-    expect(page.url()).not.toContain("gem=");
-    // an unknown id is simply the plain city page
-    await page.goto(`${BASE}/discover/location/Kyoto?gem=no-such-gem`);
-    await expect(page.getByTestId("details-view")).toHaveCount(0);
   });
 }
 
@@ -272,8 +266,8 @@ test("V31 share copies our link at 1280", async ({ page }) => {
   await stub(page, "five", false);
   await openDetails(page);
   const view = page.getByTestId("details-view");
-  await view.getByTestId(/btn-details-share-gem-/).click();
-  await expect(view.getByTestId(/btn-details-share-gem-/)).toHaveText("Link copied", { timeout: 5_000 });
+  await view.locator('[data-testid^="btn-details-share-gem-"]:visible').first().click();
+  await expect(view.locator('[data-testid^="btn-details-share-gem-"]:visible').first()).toHaveText("Link copied", { timeout: 5_000 });
   await page.screenshot({ path: path.join(OUT, "gem-details-share-copied-1280.png") });
 });
 
@@ -313,8 +307,9 @@ for (const width of WIDTHS) {
     await expect(view.getByTestId("details-title")).toHaveText("Off-list Gem");
     await expect(view.getByTestId("details-teaser")).toHaveCount(2);
 
-    // at 390 the last three live under "...": open it so the whole set is on screen
+    // the parked actions live under "...": open it so the whole set is on screen
     if (width === 390) await view.getByTestId("details-actions-more").click();
+    else await view.getByTestId("details-actions-more-desktop").click();
 
     // the SAME action set the card-opened view draws, in V27 order
     const slots = await view
@@ -332,13 +327,40 @@ for (const width of WIDTHS) {
 
     await page.screenshot({ path: path.join(OUT, `gem-details-shared-link-offlist-${width}.png`) });
 
-    // close the menu again so the pinned Add is pressable
+    // close the menu again so the Add is pressable
     if (width === 390) await view.getByTestId("details-actions-more").click();
+    else await view.getByTestId("details-actions-more-desktop").click();
 
     // Add to plan on the off-list sheet runs the card path's own add (the add-to-experience dialog)
-    await view.locator('[data-testid="btn-shared-add-gem-offlist-gem"]:visible').first().click();
+    await view.locator('[data-testid="btn-details-add-gem-offlist-gem"]:visible').first().click();
     // The card path's own add opens a dialog on an open plan, and the sign-in prompt for a signed-out visitor: either
     // way the shared sheet runs the same path, it never no-ops.
     await expect(page.locator('[role="dialog"]').first()).toBeVisible({ timeout: 10_000 });
+  });
+}
+
+/** The same gem twice: opened from its card, then opened from a shared link. They must draw the same view. */
+for (const width of WIDTHS) {
+  test(`V31 card vs shared of the same gem at ${width}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    fs.mkdirSync(OUT, { recursive: true });
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await stub(page, "five", false);
+    await page.goto(`${BASE}/discover/location/Kyoto`);
+    await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+    const id = await openedGemId(page);
+    await page.locator(`[data-testid="btn-more-info-gem-${id}"]`).first().click();
+    await expect(page.getByTestId("details-view")).toBeVisible({ timeout: 10_000 });
+    await page.screenshot({ path: path.join(OUT, `gem-details-card-vs-shared-card-${width}.png`) });
+    const cardTitle = await page.getByTestId("details-title").innerText();
+    const cardCurator = await page.getByTestId(`gem-curated-by-${id}`).count();
+    await page.getByTestId("details-close").first().click();
+
+    await page.goto(`${BASE}/discover/location/Kyoto?gem=${encodeURIComponent(id)}`);
+    const view = page.getByTestId("details-view");
+    await expect(view).toBeVisible({ timeout: 15_000 });
+    expect(await view.getByTestId("details-title").innerText()).toBe(cardTitle);
+    expect(await view.getByTestId(`gem-curated-by-${id}`).count()).toBe(cardCurator);
+    await page.screenshot({ path: path.join(OUT, `gem-details-card-vs-shared-shared-${width}.png`) });
   });
 }

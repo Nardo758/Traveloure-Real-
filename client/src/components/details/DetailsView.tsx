@@ -83,7 +83,11 @@ export function DetailsView({
   const teaserParas = paragraphs(teaser);
   const textParas = paragraphs(text);
   const ordered = orderedActions(Object.keys(actions) as DetailsActionKey[]);
-  const { pinned, more } = splitPinnedActions(ordered);
+  const { pinned } = splitPinnedActions(ordered);
+  // 1280: Add, Ask, Save, Share in the row; Official site under "...". 390: Add + Ask pinned, the rest under "...".
+  const rowKeys = wide ? ordered.filter((k) => k !== "officialSite") : pinned;
+  const menuKeys = wide ? ordered.filter((k) => k === "officialSite") : ordered.slice(2);
+  const hasMenu = menuKeys.length > 0;
   const { hero, thumbs, more: extra } = galleryTiles(gallery);
   const current = gallery[Math.min(index, Math.max(gallery.length - 1, 0))] ?? null;
   const credit = photoCreditLine(current);
@@ -263,23 +267,35 @@ export function DetailsView({
           ) : null}
 
           <div className="hidden gap-2 md:flex md:flex-row md:items-center md:justify-start" data-testid="details-actions-desktop">
-            {ordered.map((key) => (
+            {rowKeys.map((key) => (
               <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
               </div>
             ))}
+            {wide && hasMenu ? (
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                data-testid="details-actions-more-desktop"
+                aria-label="More actions"
+                className="h-9 shrink-0 rounded-lg border px-3 text-[18px] leading-none"
+                style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
+              >
+                ⋯
+              </button>
+            ) : null}
           </div>
 
           <div
             className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t bg-[var(--earn-card,#fff)] p-3 md:hidden"
             data-testid="details-actions-pinned"
           >
-            {pinned.map((key) => (
+            {rowKeys.map((key) => (
               <div key={key} className="min-w-0 flex-1" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
               </div>
             ))}
-            {more.length > 0 ? (
+            {!wide && hasMenu ? (
               <button
                 type="button"
                 onClick={() => setMoreOpen((v) => !v)}
@@ -293,13 +309,13 @@ export function DetailsView({
             ) : null}
           </div>
 
-          {moreOpen && more.length > 0 ? (
+          {moreOpen && hasMenu ? (
             <div
-              className="fixed inset-x-0 bottom-16 z-10 flex flex-col gap-2 bg-[var(--earn-card,#fff)] p-3"
+              className="fixed inset-x-0 bottom-16 z-10 flex flex-col gap-2 bg-[var(--earn-card,#fff)] p-3 [&_a]:w-full [&_button]:w-full md:relative md:inset-auto md:bottom-auto md:mt-2"
               data-testid="details-actions-more-list"
             >
-              {more.map((key) => (
-                <div key={key} data-testid={`details-action-slot-${key}`}>
+              {menuKeys.map((key) => (
+                <div key={key} className="w-full" data-testid={`details-action-slot-${key}`}>
                   {actions[key]}
                 </div>
               ))}
