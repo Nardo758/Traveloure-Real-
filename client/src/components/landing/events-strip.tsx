@@ -137,16 +137,17 @@ function EventCard({
       tag={cityEventTag(event.nights)}
       title={event.series ?? event.title}
       photo={shown}
+      fill
       lines={[
         { text: place, tone: "muted" },
         { text: `${formatEventDates(event.firstDate, event.lastDate, event.nights)} · ${event.venue}` },
         ...(event.blurb ? [{ text: event.blurb, tone: "muted" as const }] : []),
       ]}
       actions={
-        <>
+        <div className="flex items-center gap-1.5">
         <Link href={PLAN_START_HREF}
           onClick={planStartClick(() => onPlanAround(planAroundSource(event, door)))}
-          className="inline-flex min-h-[36px] items-center self-start rounded-[8px] border px-3 text-[13px] font-semibold"
+          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border px-2 text-[13px] font-semibold"
           style={{ borderColor: "var(--earn-coral-ink)", color: "var(--earn-coral-ink)" }}
           data-testid={`city-event-plan-${event.id}`}
         >
@@ -156,9 +157,9 @@ function EventCard({
         <EventAddButton
           event={event}
           testIdPrefix="city-event-add"
-          className="inline-flex min-h-[36px] items-center self-start rounded-[8px] border border-border px-3 text-[13px] font-semibold"
+          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border border-border px-2 text-[13px] font-semibold"
         />
-        </>
+        </div>
       }
     />
   );
