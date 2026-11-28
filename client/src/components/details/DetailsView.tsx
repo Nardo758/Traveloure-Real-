@@ -266,7 +266,7 @@ export function DetailsView({
             </ul>
           ) : null}
 
-          <div className="hidden gap-2 md:flex md:flex-row md:items-center md:justify-start" data-testid="details-actions-desktop">
+          <div className="hidden gap-2 md:flex md:flex-row md:items-center md:justify-start [&_a]:w-auto [&_button]:w-auto" data-testid="details-actions-desktop">
             {rowKeys.map((key) => (
               <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
@@ -291,7 +291,7 @@ export function DetailsView({
             data-testid="details-actions-pinned"
           >
             {rowKeys.map((key) => (
-              <div key={key} className="min-w-0 flex-1" data-testid={`details-action-slot-${key}`}>
+              <div key={key} className="min-w-0 flex-1 [&_a]:w-full [&_button]:w-full" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
               </div>
             ))}
