@@ -7,8 +7,6 @@
  * "Photo: Wikimedia Commons" alone is uncredited, and an uncredited photo is not shown at all.
  * Text: a description is drawn paragraph by paragraph; there is no "No description available" anywhere.
  */
-import { storedImageCredit } from "./cover-photo";
-
 export type DetailsPhoto = {
   url: string;
   author?: string | null;
@@ -141,6 +139,17 @@ export function galleryTiles(photos: readonly DetailsPhoto[]): {
   return { hero: list[0] ?? null, thumbs: list.slice(1, 3), more: Math.max(0, list.length - 3) };
 }
 
+/** "Name. Source: https://… License: https://…" - the stored credit's stamped shape. Null when it is not one. */
+function parseStampedCredit(raw: string | null | undefined): { name: string; url: string; licenseUrl?: string } | null {
+  const text = typeof raw === "string" ? raw.trim() : "";
+  if (!text) return null;
+  const source = /\bSource:\s*(https:\/\/\S+)/i.exec(text)?.[1] ?? /(https:\/\/\S+)/.exec(text)?.[1] ?? null;
+  if (!source) return null;
+  const license = /\bLicense:\s*(https:\/\/\S+)/i.exec(text)?.[1];
+  const name = text.replace(/\s*\bSource:[\s\S]*$/i, "").replace(/[.\s]+$/, "").trim() || text;
+  return { name, url: source, ...(license ? { licenseUrl: license } : {}) };
+}
+
 /** A stored credit string's stamped shape, with human labels instead of the URLs it carries. */
 export type ParsedCredit = { author: string; source: string; licence: string };
 
@@ -180,7 +189,7 @@ function licenceLabel(url: string | null | undefined): string {
  * stamped shape (no author, no known licence, no source). Raw URLs are never returned.
  */
 export function parseStoredCredit(raw: string | null | undefined): ParsedCredit | null {
-  const stamped = storedImageCredit(raw ?? null);
+  const stamped = parseStampedCredit(raw);
   if (!stamped) return null;
   // The stored name can already carry "/ Source, Licence": the author stops at the first " / ".
   const author = stamped.name.split(" / ")[0].trim();
