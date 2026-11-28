@@ -173,8 +173,8 @@ describe("F1 - card actions from the action engine", () => {
     for (const id of ["btn-ask-gem-", "btn-ask-event-", "btn-ask-svc-", "btn-ask-supply-", "btn-details-gem-", "btn-details-event-", "btn-details-svc-", "btn-details-supply-", "btn-ask-sheet-"]) {
       assert.ok(feed.includes(id), `${id} is drawn`);
     }
-    // V31: the Details view's own add is a fifth layout="primary" (the four compact tiles keep theirs, R755).
-  assert.equal((feed.match(/layout="primary"/g) ?? []).length, 5, "four compact tiles and the Details add");
+    // V31: back to four - the Details view draws its own filled add button, not a PlanActions primary.
+  assert.equal((feed.match(/layout="primary"/g) ?? []).length, 4, "the four compact tiles keep their ONE primary (R755)");
     assert.doesNotMatch(feed, /density="compact"[\s\S]{0,200}<CardActions|<CardActions[^>]*compact/, "no compact tile draws the row");
     const sheets = feed.split("<MoreInfoSheet").slice(1).map((chunk) => chunk.slice(0, chunk.indexOf("/>")));
     // V31: the gem card now opens DetailsView (its own view), so four sheets remain, not six.
