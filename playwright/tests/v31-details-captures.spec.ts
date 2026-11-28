@@ -180,6 +180,13 @@ for (const width of WIDTHS) {
       expect(slots).toEqual(
         expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask", "details-action-slot-save"]),
       );
+      // a two-photo gallery: the lone thumbnail's bottom lands on the hero's (no 4px step)
+      if (width === 1280 && state === "shorttext") {
+        const hero = await view.getByTestId("details-photo").first().boundingBox();
+        const thumb = await view.getByTestId("details-photo-thumb").first().boundingBox();
+        if (hero && thumb) expect(Math.abs(hero.y + hero.height - (thumb.y + thumb.height))).toBeLessThanOrEqual(1);
+      }
+
       // no sideways scroll, in every state
       const overflow = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
       expect(overflow.sw, "sheet scrollWidth <= clientWidth").toBeLessThanOrEqual(overflow.cw);
@@ -194,11 +201,11 @@ for (const width of WIDTHS) {
         await expect(menu).toBeVisible();
         await expect(menu.locator('[data-testid="details-action-slot-share"]')).toHaveCount(1);
         await expect(menu.locator('[data-testid="details-action-slot-officialSite"]')).toHaveCount(1);
-        await view.getByTestId("details-actions-more-desktop").click();
-        await expect(menu).toHaveCount(0);
         if (state === "five") {
           await page.screenshot({ path: path.join(OUT, "gem-details-more-menu-1280.png") });
         }
+        await view.getByTestId("details-actions-more-desktop").click();
+        await expect(menu).toHaveCount(0);
       }
 
       const placeText = await view.getByTestId("details-place").innerText();
@@ -263,6 +270,8 @@ for (const width of WIDTHS) {
         if (addBox && askBox) expect(Math.abs(addBox.width - askBox.width) <= 2).toBe(true);
         await expect(view.getByTestId("details-actions-more-list")).toBeVisible();
         await page.screenshot({ path: path.join(OUT, `gem-details-more-menu-${width}.png`) });
+        await view.getByTestId("details-actions-more").click();
+        await expect(view.getByTestId("details-actions-more-list")).toHaveCount(0);
       }
 
       await page.getByTestId("details-close").click();

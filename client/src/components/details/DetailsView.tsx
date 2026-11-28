@@ -165,7 +165,7 @@ export function DetailsView({
                     {thumbs.map((photo, i) => (
                       <div
                         key={photo.url + i}
-                        className={`relative overflow-hidden ${thumbs.length === 1 ? "row-span-2 h-full" : "h-[138px]"}`}
+                        className={`relative overflow-hidden ${thumbs.length === 1 ? "row-span-1 h-[280px]" : "h-[138px]"}`}
                       >
                         {thumb(photo, `t${i}`)}
                         {i === 1 && extra > 0 ? (
