@@ -1872,7 +1872,9 @@ export default function DiscoverLocationPage() {
 
   return (
     <BrowseShell>
-      {sharedGemId ? <SharedGemDetails city={city} gemId={sharedGemId} onClose={closeSharedGem} /> : null}
+      {sharedGemId ? (
+        <SharedGemDetails city={city} gemId={sharedGemId} onClose={closeSharedGem} onAdd={handleAdd} />
+      ) : null}
       {isKyotoCity(city) ? (
         <SEOHead
           title={displayCity}

@@ -6,10 +6,25 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
 import { parseStoredCredit } from "@/lib/details";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
+import { buildSaveItem } from "@/lib/saved-items";
+import { AskExpertButton } from "@/components/ask-expert-button";
+import { SaveToggle } from "@/components/SaveToggle";
 import { useDetailsPhotos } from "@/hooks/use-details-photos";
 import { gemAreaName, gemTypeMeta } from "@/components/city-feed-card";
 
-export function SharedGemDetails({ city, gemId, onClose }: { city: string; gemId: string; onClose: () => void }) {
+export function SharedGemDetails({
+  city,
+  gemId,
+  onClose,
+  onAdd,
+}: {
+  city: string;
+  gemId: string;
+  onClose: () => void;
+  /** The city page's own plan-add path - the SAME one the cards receive. */
+  onAdd?: (item: any) => void;
+}) {
   const { data } = useQuery<{ gems?: { data?: any[] } }>({
     queryKey: [`/api/discover/location/${city}`],
     enabled: !!city && !!gemId,
@@ -43,6 +58,50 @@ export function SharedGemDetails({ city, gemId, onClose }: { city: string; gemId
       teaser={teaser}
       photos={gallery}
       actions={{
+        // The SAME V27 set the card-opened view draws, in the same order: Add, Ask, Save, Share, Official site.
+        add: (
+          <button
+            type="button"
+            data-testid={`btn-shared-add-gem-${gem.id}`}
+            className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
+            style={{ background: "var(--earn-ink, #1F2937)" }}
+            onClick={() =>
+              onAdd?.({
+                title: gem.placeName,
+                description: gem.description,
+                city,
+                type: "gem",
+                sourceContentId: gem.id,
+              })
+            }
+          >
+            {PLAN_ACTIONS_COPY.saveToPlan}
+          </button>
+        ),
+        ask: (
+          <AskExpertButton
+            testId={`btn-shared-ask-gem-${gem.id}`}
+            city={city}
+            subject={gem.placeName}
+            className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
+          />
+        ),
+        save: (
+          <SaveToggle
+            item={
+              buildSaveItem({
+                contentType: "gem",
+                contentId: gem.id,
+                name: gem.placeName,
+                image: (gem.imageUrl as string | null) ?? null,
+                city,
+              })!
+            }
+            showLabel
+            testId={`btn-shared-save-gem-${gem.id}`}
+            className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px]"
+          />
+        ),
         share: (
           <button
             type="button"

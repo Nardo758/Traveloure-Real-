@@ -277,39 +277,68 @@ test("V31 share copies our link at 1280", async ({ page }) => {
   await page.screenshot({ path: path.join(OUT, "gem-details-share-copied-1280.png") });
 });
 
-/** A gem that is NOT among the loaded cards: the city page fetches it and opens the sheet anyway. */
-test("V31 shared link opens an off-list gem at 1280", async ({ page }) => {
-  test.setTimeout(120_000);
-  fs.mkdirSync(OUT, { recursive: true });
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await stub(page, "five", false);
-  // an extra gem in the payload that no card renders (its section is not part of the first loaded page)
-  await page.route("**/api/discover/location/**", async (route) => {
-    const res = await route.fetch();
-    const json = await res.json();
-    json.gems = json.gems ?? { data: [] };
-    json.gems.data = [
-      ...(json.gems.data ?? []),
-      {
-        id: "offlist-gem",
-        placeId: "offlist-place",
-        placeName: "Off-list Gem",
-        city: "Kyoto",
-        placeType: "shrine",
-        neighborhoodName: "Gion",
-        description: "First paragraph of the off-list gem.\n\nSecond paragraph, still off the card list.",
-        imageUrl: null,
-      },
-    ];
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
+/** A gem that is NOT among the loaded cards: the city page fetches it and opens the sheet with the FULL action set. */
+for (const width of WIDTHS) {
+  test(`V31 shared link opens an off-list gem at ${width}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    fs.mkdirSync(OUT, { recursive: true });
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await stub(page, "five", false);
+    await page.route("**/api/discover/location/**", async (route) => {
+      const res = await route.fetch();
+      const json = await res.json();
+      json.gems = json.gems ?? { data: [] };
+      json.gems.data = [
+        ...(json.gems.data ?? []),
+        {
+          id: "offlist-gem",
+          placeId: "offlist-place",
+          placeName: "Off-list Gem",
+          city: "Kyoto",
+          placeType: "shrine",
+          neighborhoodName: "Gion",
+          description: "First paragraph of the off-list gem.\n\nSecond paragraph, still off the card list.",
+          imageUrl: null,
+          sourceUrl: "https://example.org/official",
+        },
+      ];
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
+    });
+    await page.route("**/api/place-photos/**", async (route) => {
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ photos: [credited()] }) });
+    });
+    await page.goto(`${BASE}/discover/location/Kyoto?gem=offlist-gem`);
+    const view = page.getByTestId("details-view");
+    await expect(view).toBeVisible({ timeout: 15_000 });
+    await expect(view.getByTestId("details-title")).toHaveText("Off-list Gem");
+    await expect(view.getByTestId("details-teaser")).toHaveCount(2);
+
+    // at 390 the last three live under "...": open it so the whole set is on screen
+    if (width === 390) await view.getByTestId("details-actions-more").click();
+
+    // the SAME action set the card-opened view draws, in V27 order
+    const slots = await view
+      .locator('[data-testid^="details-action-slot-"]')
+      .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
+    expect(slots).toEqual(
+      expect.arrayContaining([
+        "details-action-slot-add",
+        "details-action-slot-ask",
+        "details-action-slot-save",
+        "details-action-slot-share",
+        "details-action-slot-officialSite",
+      ]),
+    );
+
+    await page.screenshot({ path: path.join(OUT, `gem-details-shared-link-offlist-${width}.png`) });
+
+    // close the menu again so the pinned Add is pressable
+    if (width === 390) await view.getByTestId("details-actions-more").click();
+
+    // Add to plan on the off-list sheet runs the card path's own add (the add-to-experience dialog)
+    await view.locator('[data-testid="btn-shared-add-gem-offlist-gem"]:visible').first().click();
+    // The card path's own add opens a dialog on an open plan, and the sign-in prompt for a signed-out visitor: either
+    // way the shared sheet runs the same path, it never no-ops.
+    await expect(page.locator('[role="dialog"]').first()).toBeVisible({ timeout: 10_000 });
   });
-  await page.route("**/api/place-photos/**", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ photos: [credited()] }) });
-  });
-  await page.goto(`${BASE}/discover/location/Kyoto?gem=offlist-gem`);
-  const view = page.getByTestId("details-view");
-  await expect(view).toBeVisible({ timeout: 15_000 });
-  await expect(view.getByTestId("details-title")).toHaveText("Off-list Gem");
-  await expect(view.getByTestId("details-teaser")).toHaveCount(2);
-  await page.screenshot({ path: path.join(OUT, "gem-details-shared-link-offlist-1280.png") });
-});
+}
