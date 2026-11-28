@@ -19,6 +19,7 @@ import { KYOTO_CANONICAL_GEMS } from "../kyoto-feed-cleanup";
 import { KYOTO_GEM_PHOTOS, kyotoGemPhoto, kyotoPhotoSeasonConflict } from "../kyoto-gem-photos";
 
 const ROOT = process.cwd();
+const SQL_446 = readFileSync(new URL("../../server/migrations/446_kyoto_gem_photos.sql", import.meta.url), "utf8");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 const sql = read("server/migrations/420_kyoto_gem_photo_credits.sql");
 const registry = read("server/migrations/migration-files.ts");
@@ -55,8 +56,9 @@ test("P1b every credit carries the Commons file page and the license URL", () =>
     assert.match(row.licenseUrl, /^https:\/\/creativecommons\.org\//, row.placeName);
     assert.ok(row.imageCredit.includes(row.sourcePageUrl), row.placeName);
     assert.ok(row.imageCredit.includes(row.licenseUrl), row.placeName);
-    assert.ok(sql.includes(row.sourcePageUrl), row.placeName);
-    assert.ok(sql.includes(row.licenseUrl), row.placeName);
+    // A live row's file is written by 420 (history) or by 446 (ledger 2026-11-28-kyoto-gem-commons-covers).
+    assert.ok(sql.includes(row.sourcePageUrl) || SQL_446.includes(row.sourcePageUrl), row.placeName);
+    assert.ok(sql.includes(row.licenseUrl) || SQL_446.includes(row.licenseUrl), row.placeName);
   }
 });
 
@@ -89,9 +91,9 @@ test("P2 migration 420 writes those photos and nothing else", () => {
   for (const row of KYOTO_GEM_PHOTOS) {
     const quoted = row.placeName.replace(/'/g, "''");
     assert.ok(sql.includes(`'${quoted}'`), row.placeName);
-    assert.ok(sql.includes(row.imageUrl), row.placeName);
-    assert.ok(sql.includes(row.imageCredit), row.placeName);
-    for (const prior of row.replacesUrls) assert.ok(sql.includes(prior), row.placeName);
+    assert.ok(sql.includes(row.imageUrl) || SQL_446.includes(row.imageUrl), row.placeName);
+    assert.ok(sql.includes(row.imageCredit) || SQL_446.includes(row.imageCredit), row.placeName);
+    for (const prior of row.replacesUrls) assert.ok(sql.includes(prior) || SQL_446.includes(prior), row.placeName);
   }
   assert.equal((sql.match(/UPDATE travel_pulse_hidden_gems/g) ?? []).length, 4);
 });
