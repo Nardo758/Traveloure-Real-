@@ -25,6 +25,20 @@ import {
   type DetailsPhoto,
 } from "@/lib/details";
 
+/** One gallery in the DOM, never both: the hidden copy would double every photo selector. */
+function useWideSheet(): boolean {
+  const query = "(min-width: 768px)";
+  const [wide, setWide] = useState<boolean>(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setWide(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return wide;
+}
+
 export function DetailsView({
   open,
   onClose,
@@ -62,6 +76,7 @@ export function DetailsView({
   curator?: { id: string; name: string } | null;
   fullPage?: boolean;
 }) {
+  const wide = useWideSheet();
   const gallery = usablePhotos(photos);
   const [index, setIndex] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -127,7 +142,8 @@ export function DetailsView({
         <div data-testid="details-photo-block">
           {hero ? (
             <>
-              <div className="relative hidden md:block" data-testid="details-gallery-desktop">
+              {wide ? (
+              <div className="relative" data-testid="details-gallery-desktop">
                 {gallery.length === 1 ? (
                   <img src={hero.url} alt={title} className="h-[320px] w-full object-cover" data-testid="details-photo" />
                 ) : (
@@ -157,7 +173,8 @@ export function DetailsView({
                   </div>
                 )}
               </div>
-              <div className="relative md:hidden">
+              ) : (
+              <div className="relative">
                 <img src={hero.url} alt={title} className="h-[220px] w-full object-cover" data-testid="details-photo-mobile" />
                 {gallery.length > 1 ? (
                   <>
@@ -188,6 +205,7 @@ export function DetailsView({
                   </>
                 ) : null}
               </div>
+            )}
               {credit ? (
                 <p
                   className="px-4 pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6B7280)]"

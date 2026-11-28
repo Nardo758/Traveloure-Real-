@@ -99,7 +99,9 @@ async function stub(page: Page, state: State, ownImage: boolean) {
       // the real schema fields the card itself reads: place_type is the type, neighborhood_name the display area
       target.placeType = "shrine";
       target.neighborhoodName = state === "noplace" ? null : "Higashiyama";
-      target.imageUrl = state === "shorttext" ? IMG : target.imageUrl;
+      // the stored cover is OURS only when the case wants one; otherwise it must not add a photo
+      target.imageUrl = ownImage ? IMG : null;
+      target.image = ownImage ? IMG : null;
       // a stored cover, stamped or not: the chip-style string the parser reads
       target.imageCredit =
         state === "shorttext"
@@ -210,13 +212,15 @@ for (const width of WIDTHS) {
       if (state === "five") {
         await page.screenshot({ path: path.join(OUT, `gem-details-place-line-${width}.png`) });
       }
-      // the close control never overlaps a photo
-      const closeBox = await view.getByTestId("details-close").boundingBox();
+      // the close control never overlaps a photo (nothing to overlap when the state draws none)
+      if (state !== "none" && state !== "cover-uncredited") {
+        const closeBox = await view.getByTestId("details-close").boundingBox();
       const photoBox = await view
         .locator(width === 1280 ? '[data-testid="details-photo"]' : '[data-testid="details-photo-mobile"]')
         .first()
         .boundingBox();
-      if (closeBox && photoBox) expect(closeBox.y + closeBox.height <= photoBox.y + 1).toBe(true);
+        if (closeBox && photoBox) expect(closeBox.y + closeBox.height <= photoBox.y + 1).toBe(true);
+      }
 
       if (width === 390) {
         await view.getByTestId("details-actions-more").click();
