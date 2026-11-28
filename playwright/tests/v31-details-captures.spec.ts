@@ -194,6 +194,8 @@ for (const width of WIDTHS) {
         await expect(menu).toBeVisible();
         await expect(menu.locator('[data-testid="details-action-slot-share"]')).toHaveCount(1);
         await expect(menu.locator('[data-testid="details-action-slot-officialSite"]')).toHaveCount(1);
+        await view.getByTestId("details-actions-more-desktop").click();
+        await expect(menu).toHaveCount(0);
         if (state === "five") {
           await page.screenshot({ path: path.join(OUT, "gem-details-more-menu-1280.png") });
         }

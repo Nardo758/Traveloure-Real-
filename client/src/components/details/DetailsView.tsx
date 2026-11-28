@@ -152,8 +152,8 @@ export function DetailsView({
                 {gallery.length === 1 ? (
                   <img src={hero.url} alt={title} className="h-[320px] w-full object-cover" data-testid="details-photo" />
                 ) : (
-                  <div className="grid grid-cols-3 grid-rows-2 gap-1">
-                    <div className="relative col-span-2 row-span-2" data-testid="details-photo-hero">
+                  <div className={`grid grid-cols-3 gap-1 ${thumbs.length === 1 ? "grid-rows-1" : "grid-rows-2"}`}>
+                    <div className={`relative col-span-2 ${thumbs.length === 1 ? "row-span-1" : "row-span-2"}`} data-testid="details-photo-hero">
                       <img src={hero.url} alt={title} className="h-[280px] w-full object-cover" data-testid="details-photo" />
                       <span
                         className="absolute left-1/2 top-2 -translate-x-1/2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] text-white"
@@ -163,7 +163,10 @@ export function DetailsView({
                       </span>
                     </div>
                     {thumbs.map((photo, i) => (
-                      <div key={photo.url + i} className="relative h-[138px] overflow-hidden">
+                      <div
+                        key={photo.url + i}
+                        className={`relative overflow-hidden ${thumbs.length === 1 ? "row-span-2 h-full" : "h-[138px]"}`}
+                      >
                         {thumb(photo, `t${i}`)}
                         {i === 1 && extra > 0 ? (
                           <span
@@ -312,7 +315,7 @@ export function DetailsView({
 
           {moreOpen && hasMenu ? (
             <div
-              className="fixed inset-x-0 bottom-16 z-10 flex flex-col gap-2 bg-[var(--earn-card,#fff)] p-3 [&_a]:w-full [&_button]:w-full md:relative md:inset-auto md:bottom-auto md:mt-2"
+              className="fixed inset-x-0 bottom-16 z-10 flex flex-col gap-2 bg-[var(--earn-card,#fff)] p-3 [&_a]:w-full [&_button]:w-full [&_a]:justify-start [&_button]:justify-start [&_a]:text-left [&_button]:text-left md:relative md:inset-auto md:bottom-auto md:mt-2"
               data-testid="details-actions-more-list"
             >
               {menuKeys.map((key) => (
