@@ -43,15 +43,35 @@ for (const width of [1280, 390] as const) {
 
 test("F2 one event after Add shows Added", async ({ page }) => {
   test.setTimeout(90_000);
+  const base = {
+    city: "Kyoto", marketKey: "kyoto", neighbourhood: null, venue: "G1 Hall",
+    startsAt: "2027-01-10T10:00:00.000Z", endsAt: null, nights: 1, daysUntil: 40,
+    firstDate: "2027-01-10", lastDate: "2027-01-10", startTime: null, ticketUrl: null,
+    blurb: null, imagePath: null, vertical: null, venueLocality: "Kyoto", series: null, seriesKey: null,
+  };
+  const events = [
+    { ...base, id: "g1-added", sourceId: "g1-added-event", title: "G1 Added Event" },
+    { ...base, id: "g1-b", sourceId: "g1-b-event", title: "G1 Second Event", firstDate: "2027-01-11", lastDate: "2027-01-11", daysUntil: 41 },
+    { ...base, id: "g1-c", sourceId: "g1-c-event", title: "G1 Third Event", firstDate: "2027-01-12", lastDate: "2027-01-12", daysUntil: 42 },
+    { ...base, id: "g1-d", sourceId: "g1-d-event", title: "G1 Fourth Event", firstDate: "2027-01-13", lastDate: "2027-01-13", daysUntil: 43 },
+  ];
+  await page.route("**/api/city-events/upcoming", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ windowDays: 180, total: events.length, events }),
+  }));
+  await page.route("**/api/guest-plans/current", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({
+      plan: { id: "g1-plan", title: "G1", destination: "Kyoto", startDate: "2027-01-01", endDate: "2027-01-31", datesConfirmed: true, adults: null, kids: null, numberOfTravelers: null, eventType: null },
+      items: [{ contentType: "city_event", contentId: "g1-added-event" }],
+      days: [],
+    }),
+  }));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
   const strip = page.locator('[data-testid="section-city-events"]');
   await expect(strip).toBeVisible({ timeout: 45_000 });
-  const add = strip.locator('[data-testid^="city-event-add-"]').last();
-  await expect(add).toBeVisible();
-  await add.click();
-  const skip = page.getByRole("button", { name: "Skip for now" });
-  if (await skip.isVisible().catch(() => false)) await skip.click();
+  const add = strip.locator('[data-testid="city-event-add-g1-added"]');
   await expect(add).toContainText("Added ✓", { timeout: 25_000 });
   const card = add.locator("xpath=ancestor::article[1]");
   await card.screenshot({ path: path.join(OUT, "event-added-1280.png") });
