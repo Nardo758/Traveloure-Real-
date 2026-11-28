@@ -182,7 +182,8 @@ function licenceLabel(url: string | null | undefined): string {
 export function parseStoredCredit(raw: string | null | undefined): ParsedCredit | null {
   const stamped = storedImageCredit(raw ?? null);
   if (!stamped) return null;
-  const author = stamped.name.trim();
+  // The stored name can already carry "/ Source, Licence": the author stops at the first " / ".
+  const author = stamped.name.split(" / ")[0].trim();
   const source = sourceLabel(stamped.url);
   const licence = licenceLabel((stamped as { licenseUrl?: string }).licenseUrl);
   if (!author || !source || !licence || looksLikeUrl(author)) return null;

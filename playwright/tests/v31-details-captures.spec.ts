@@ -137,6 +137,7 @@ async function openDetails(page: Page) {
 for (const width of WIDTHS) {
   test(`V31 gem DetailsView at ${width}`, async ({ page }) => {
     test.setTimeout(180_000);
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
     fs.mkdirSync(OUT, { recursive: true });
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
 
@@ -234,3 +235,44 @@ for (const width of WIDTHS) {
     }
   });
 }
+
+/** The shared link opens the sheet by itself, and closing it strips ?gem= again. */
+for (const width of WIDTHS) {
+  test(`V31 shared link opens a gem at ${width}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    fs.mkdirSync(OUT, { recursive: true });
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await stub(page, "five", false);
+    await page.goto(`${BASE}/discover/location/Kyoto`);
+    await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
+    const card = page.locator('[data-testid^="feed-card-gem-"]').first();
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const id = (await card.getAttribute("data-testid"))!.replace("feed-card-gem-", "");
+    await page.goto(`${BASE}/discover/location/Kyoto?gem=${encodeURIComponent(id)}`);
+    await expect(page.getByTestId("details-view")).toBeVisible({ timeout: 15_000 });
+    await expect
+      .poll(() => page.getByTestId("details-view").evaluate((el) => Number(getComputedStyle(el).opacity)), { timeout: 10_000 })
+      .toBe(1);
+    await page.screenshot({ path: path.join(OUT, `gem-details-shared-link-${width}.png`) });
+    await page.getByTestId("details-close").click();
+    await expect(page.getByTestId("details-view")).toHaveCount(0);
+    expect(page.url()).not.toContain("gem=");
+    // an unknown id is simply the plain city page
+    await page.goto(`${BASE}/discover/location/Kyoto?gem=no-such-gem`);
+    await expect(page.getByTestId("details-view")).toHaveCount(0);
+  });
+}
+
+/** Desktop Share copies OUR link and says so for a moment: "Link copied". */
+test("V31 share copies our link at 1280", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  fs.mkdirSync(OUT, { recursive: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await stub(page, "five", false);
+  await openDetails(page);
+  const view = page.getByTestId("details-view");
+  await view.getByTestId(/btn-details-share-gem-/).click();
+  await expect(view.getByTestId(/btn-details-share-gem-/)).toHaveText("Link copied", { timeout: 5_000 });
+  await page.screenshot({ path: path.join(OUT, "gem-details-share-copied-1280.png") });
+});

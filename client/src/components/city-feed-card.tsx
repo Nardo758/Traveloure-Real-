@@ -620,6 +620,16 @@ interface MoreInfoSheetProps {
 // (1024px) and above, staying a bottom sheet below it. `client/src/hooks/use-mobile.tsx` exists
 // but is fixed at 768px for a different purpose (checked first, per the dispatch's mechanics
 // note); this is a local, single-consumer media query rather than widening that hook's meaning.
+/** A shared link carries ?gem=<id>; closing the sheet removes it, leaving the plain city page. */
+function clearGemParam() {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("gem")) {
+    url.searchParams.delete("gem");
+    window.history.replaceState({}, "", url.toString());
+  }
+}
+
 export function useIsDesktopPanel(): boolean {
   const [isDesktop, setIsDesktop] = useState(false);
   React.useEffect(() => {
@@ -1088,6 +1098,22 @@ export function CityFeedCardGem({
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  // A shared link carries ?gem=<id>: that gem opens its Details view, and closing it removes the param. An unknown or
+  // missing id is simply the plain city page.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const wanted = new URLSearchParams(window.location.search).get("gem");
+    if (wanted && wanted === String(gem.id)) setSheetOpen(true);
+  }, [gem.id]);
+  const closeDetails = () => {
+    setSheetOpen(false);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("gem")) {
+      url.searchParams.delete("gem");
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
   const [sheetOpen, setSheetOpen] = useState(false);
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
@@ -1164,20 +1190,16 @@ export function CityFeedCardGem({
   // V27's order, every action this type has: Add, Ask, Book (when it has a booking), Save, Share, Official site.
   let gemActions: Partial<Record<DetailsActionKey, ReactNode>> = {
     add: (
-      <PlanActions
-        site="bento"
-        city={city}
-        order={["save"]}
-        layout="primary"
-        save={{
-          ...gemSave,
-          testId: `btn-details-add-gem-${gem.id}`,
-          className: cn(buttonVariants({ size: "sm" }), "h-9 w-full text-xs px-3"),
-          style: ADD_BTN_STYLE,
-          icon: <Plus className="w-3 h-3 mr-1" />,
-          onClick: () => onAdd?.(gemAddPayload()),
-        }}
-      />
+      // FILLED, always: the primary add is the sheet's one filled control at both widths.
+      <button
+        type="button"
+        data-testid={`btn-details-add-gem-${gem.id}`}
+        className="h-9 w-full rounded-lg px-4 text-[13px] font-semibold text-white"
+        style={{ background: "var(--earn-ink, #1F2937)" }}
+        onClick={() => onAdd?.(gemAddPayload())}
+      >
+        {PLAN_ACTIONS_COPY.saveToPlan}
+      </button>
     ),
     ask: (
       <AskExpertButton
@@ -1523,7 +1545,10 @@ export function CityFeedCardGem({
         </div>
 <DetailsView
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
         title={gem.placeName}
         type={gemTypeMeta(gem.placeType).label}
         neighbourhood={gemAreaName(gem)}
@@ -1559,7 +1584,10 @@ export function CityFeedCardGem({
       </div>
 <DetailsView
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
         title={gem.placeName}
         type={gem.category ?? null}
         neighbourhood={gem.neighborhood ?? null}
@@ -2532,7 +2560,10 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
       </div>
       <MoreInfoSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
         cardType="supply"
         action={{ ...supplySave, city, onAdd: onAdd ? () => onAdd(supplyAddPayload()) : undefined }}
         ask={{ city, subject: itemName }}

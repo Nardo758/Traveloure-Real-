@@ -148,3 +148,22 @@ test("[v31-credit] each licence we accept parses to its own label", () => {
   );
   assert.deepEqual(shrine, { author: "Aiko Tanaka", source: "Wikimedia Commons", licence: "CC BY 2.0" });
 });
+
+test("[v31-credit] the finished rendered line, not just the licence", () => {
+  // the stored name already carries "/ Wikimedia Commons, CC BY 2.0" - the author stops at the first " / "
+  const shrine = parseStoredCredit(
+    "Carles Tomás Martí / Wikimedia Commons, CC BY 2.0. Source: https://commons.wikimedia.org/wiki/File:x.jpg License: https://creativecommons.org/licenses/by/2.0/",
+  )!;
+  assert.equal(photoCreditLine({ url: "u", ...shrine, checkedAt: null }), "Photo: Carles Tomás Martí / Wikimedia Commons \u00b7 CC BY 2.0");
+
+  const plain = parseStoredCredit(
+    "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:y.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
+  )!;
+  assert.equal(photoCreditLine({ url: "u", ...plain }), "Photo: Aiko Tanaka / Wikimedia Commons \u00b7 CC BY-SA 4.0");
+
+  assert.equal(
+    photoCreditLine({ url: "u", author: "Aiko", source: "Wikimedia Commons", licence: "CC BY 4.0", checkedAt: "2026-11-12T00:00:00Z" }),
+    "Photo: Aiko / Wikimedia Commons \u00b7 CC BY 4.0 \u00b7 checked 12 Nov",
+  );
+  console.log("[v31-credit] finished lines asserted");
+});
