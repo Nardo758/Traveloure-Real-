@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "5f4bb4d5f17dedd61b1d9ca667f50e06f61b8eb98990d661dad1a0c2ee306366",
-  "timestamp": "2026-11-19T04:10:47.700Z",
+  "manifestSha256": "0b72d77ef4e4c5c9c96aa1d8836ba3758d9fc7ac4dce01bd3a91c72cac005697",
+  "timestamp": "2026-11-29T04:44:36.890Z",
   "passed": true,
   "suites": [
     {
@@ -154,6 +154,7 @@
         "POST /api/admin/seed-categories",
         "POST /api/admin/service-offering-types",
         "POST /api/admin/service-templates",
+        "POST /api/admin/system/email-key-diagnostic",
         "POST /api/admin/system/test-email",
         "POST /api/admin/trigger-digest",
         "POST /api/admin/trip-pass/issue",
