@@ -14,8 +14,8 @@ UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikiped
 UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Bangkok_skytrain_sunset.jpg/1280px-Bangkok_skytrain_sunset.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Bangkok_skytrain_sunset.jpg/1280px-Bangkok_skytrain_sunset.jpg'
   WHERE city_name = 'Bangkok';
 
--- Barcelona — Alvesgaspar, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg
-UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Sagrada_Familia_March_2015-10a.jpg/1280px-Sagrada_Familia_March_2015-10a.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Sagrada_Familia_March_2015-10a.jpg/1280px-Sagrada_Familia_March_2015-10a.jpg'
+-- Barcelona — zenilorac, CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Vista_de_Barcelona.jpg
+UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Vista_de_Barcelona.jpg/1920px-Vista_de_Barcelona.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Vista_de_Barcelona.jpg/1920px-Vista_de_Barcelona.jpg'
   WHERE city_name = 'Barcelona';
 
 -- Cartagena — Jean-Philippe Boulet, CC BY 3.0 — https://commons.wikimedia.org/wiki/File:Cartagena_de_Indias.JPG
@@ -25,10 +25,6 @@ UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikiped
 -- Cape Town — Matti Blume, CC BY-SA 4.0 — https://commons.wikimedia.org/wiki/File:Table_Mountain,_Cape_Town_(P1050222).jpg
 UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Table_Mountain%2C_Cape_Town_%28P1050222%29.jpg/1280px-Table_Mountain%2C_Cape_Town_%28P1050222%29.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Table_Mountain%2C_Cape_Town_%28P1050222%29.jpg/1280px-Table_Mountain%2C_Cape_Town_%28P1050222%29.jpg'
   WHERE city_name = 'Cape Town';
-
--- Dubai — Imre Solt, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Dubai_Marina_Skyline_on_7_September_2007_Pict_1.jpg
-UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/9/9f/Dubai_Marina_Skyline_on_7_September_2007_Pict_1.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/9/9f/Dubai_Marina_Skyline_on_7_September_2007_Pict_1.jpg'
-  WHERE city_name = 'Dubai';
 
 -- Edinburgh — Saffron Blaze, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_Rock.jpg
 UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Edinburgh_Castle_Rock.jpg/1280px-Edinburgh_Castle_Rock.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Edinburgh_Castle_Rock.jpg/1280px-Edinburgh_Castle_Rock.jpg'
@@ -42,8 +38,8 @@ UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikiped
 UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/20191218_Pa%C5%82ac_Wiatr%C3%B3w_w_Jaipurze_1129_9124.jpg/1280px-20191218_Pa%C5%82ac_Wiatr%C3%B3w_w_Jaipurze_1129_9124.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/20191218_Pa%C5%82ac_Wiatr%C3%B3w_w_Jaipurze_1129_9124.jpg/1280px-20191218_Pa%C5%82ac_Wiatr%C3%B3w_w_Jaipurze_1129_9124.jpg'
   WHERE city_name = 'Jaipur';
 
--- Lisbon — Celtacorto, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:TRANVIA_ALFAMA_(Lisboa)Alfama.jpg
-UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/TRANVIA_ALFAMA_%28Lisboa%29Alfama.jpg/1280px-TRANVIA_ALFAMA_%28Lisboa%29Alfama.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/TRANVIA_ALFAMA_%28Lisboa%29Alfama.jpg/1280px-TRANVIA_ALFAMA_%28Lisboa%29Alfama.jpg'
+-- Lisbon — Jorge Franganillo, CC BY 2.0 — https://commons.wikimedia.org/wiki/File:Trams_in_Lisbon_-a.jpg
+UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/f/f2/Trams_in_Lisbon_-a.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/f/f2/Trams_in_Lisbon_-a.jpg'
   WHERE city_name = 'Lisbon';
 
 -- London — Martin Falbisoner, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_Night.JPG
@@ -70,8 +66,8 @@ UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikiped
 UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Historic_buildings_along_the_Douro_River%2C_Porto_%2826474227779%29.jpg/1280px-Historic_buildings_along_the_Douro_River%2C_Porto_%2826474227779%29.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Historic_buildings_along_the_Douro_River%2C_Porto_%2826474227779%29.jpg/1280px-Historic_buildings_along_the_Douro_River%2C_Porto_%2826474227779%29.jpg'
   WHERE city_name = 'Porto';
 
--- Paris — Jebulon, CC0 — https://commons.wikimedia.org/wiki/File:Sous_la_Tour_Eiffel_1.jpg
-UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Sous_la_Tour_Eiffel_1.jpg/1280px-Sous_la_Tour_Eiffel_1.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Sous_la_Tour_Eiffel_1.jpg/1280px-Sous_la_Tour_Eiffel_1.jpg'
+-- Paris — NonOmnisMoriar, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Eiffel_tower_from_trocadero.jpg
+UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Eiffel_tower_from_trocadero.jpg/1920px-Eiffel_tower_from_trocadero.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Eiffel_tower_from_trocadero.jpg/1920px-Eiffel_tower_from_trocadero.jpg'
   WHERE city_name = 'Paris';
 
 -- Rome — Diliff, CC BY-SA 2.5 — https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg
@@ -82,10 +78,14 @@ UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikiped
 UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Sydney_Opera_House_01.jpg/1280px-Sydney_Opera_House_01.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Sydney_Opera_House_01.jpg/1280px-Sydney_Opera_House_01.jpg'
   WHERE city_name = 'Sydney';
 
--- Tokyo — Andrew Currie, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Skytree_Tower_(219903671).jpeg
-UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Skytree_Tower_%28219903671%29.jpeg/1280px-Skytree_Tower_%28219903671%29.jpeg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Skytree_Tower_%28219903671%29.jpeg/1280px-Skytree_Tower_%28219903671%29.jpeg'
-  WHERE city_name = 'Tokyo';
-
 -- Bogotá — diego_cue, CC BY-SA 3.0 — https://commons.wikimedia.org/wiki/File:Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg
 UPDATE travel_pulse_cities SET image_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg/1280px-Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg', thumbnail_url = 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg/1280px-Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg'
   WHERE city_name = 'Bogotá';
+
+-- Tokyo — no photo — follow-up lane (no daytime exterior candidate yet); the stored URL is cleared
+UPDATE travel_pulse_cities SET image_url = NULL, thumbnail_url = NULL
+  WHERE city_name = 'Tokyo';
+
+-- Dubai — no photo — follow-up lane (no daytime exterior candidate yet); the stored URL is cleared
+UPDATE travel_pulse_cities SET image_url = NULL, thumbnail_url = NULL
+  WHERE city_name = 'Dubai';

@@ -39,10 +39,10 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
     license: "CC BY-SA 3.0",
   },
   barcelona: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/74/Sagrada_Familia_March_2015-10a.jpg/1280px-Sagrada_Familia_March_2015-10a.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Sagrada_Familia_March_2015-10a.jpg",
-    author: "Alvesgaspar",
-    license: "CC BY-SA 4.0",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Vista_de_Barcelona.jpg/1920px-Vista_de_Barcelona.jpg",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Vista_de_Barcelona.jpg",
+    author: "zenilorac",
+    license: "CC BY 2.0",
   },
   cartagena: {
     url: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Cartagena_de_Indias.JPG/1280px-Cartagena_de_Indias.JPG",
@@ -55,12 +55,6 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
     sourcePage: "https://commons.wikimedia.org/wiki/File:Table_Mountain,_Cape_Town_(P1050222).jpg",
     author: "Matti Blume",
     license: "CC BY-SA 4.0",
-  },
-  dubai: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/9/9f/Dubai_Marina_Skyline_on_7_September_2007_Pict_1.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Dubai_Marina_Skyline_on_7_September_2007_Pict_1.jpg",
-    author: "Imre Solt",
-    license: "CC BY-SA 3.0",
   },
   edinburgh: {
     url: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Edinburgh_Castle_Rock.jpg/1280px-Edinburgh_Castle_Rock.jpg",
@@ -81,10 +75,10 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
     license: "CC BY-SA 4.0",
   },
   lisbon: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/TRANVIA_ALFAMA_%28Lisboa%29Alfama.jpg/1280px-TRANVIA_ALFAMA_%28Lisboa%29Alfama.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:TRANVIA_ALFAMA_(Lisboa)Alfama.jpg",
-    author: "Celtacorto",
-    license: "CC BY-SA 3.0",
+    url: "https://upload.wikimedia.org/wikipedia/commons/f/f2/Trams_in_Lisbon_-a.jpg",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Trams_in_Lisbon_-a.jpg",
+    author: "Jorge Franganillo",
+    license: "CC BY 2.0",
   },
   london: {
     url: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Tower_Bridge_at_Night.JPG/1280px-Tower_Bridge_at_Night.JPG",
@@ -123,10 +117,10 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
     license: "CC BY-SA 2.0",
   },
   paris: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Sous_la_Tour_Eiffel_1.jpg/1280px-Sous_la_Tour_Eiffel_1.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Sous_la_Tour_Eiffel_1.jpg",
-    author: "Jebulon",
-    license: "CC0",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Eiffel_tower_from_trocadero.jpg/1920px-Eiffel_tower_from_trocadero.jpg",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Eiffel_tower_from_trocadero.jpg",
+    author: "NonOmnisMoriar",
+    license: "CC BY-SA 3.0",
   },
   rome: {
     url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Colosseum_in_Rome%2C_Italy_-_April_2007.jpg/1280px-Colosseum_in_Rome%2C_Italy_-_April_2007.jpg",
@@ -140,12 +134,6 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
     author: "Bernard Gagnon",
     license: "CC BY-SA 3.0",
   },
-  tokyo: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/33/Skytree_Tower_%28219903671%29.jpeg/1280px-Skytree_Tower_%28219903671%29.jpeg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Skytree_Tower_(219903671).jpeg",
-    author: "Andrew Currie",
-    license: "CC BY-SA 3.0",
-  },
   bogota: {
     url: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg/1280px-Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg",
     sourcePage: "https://commons.wikimedia.org/wiki/File:Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg",
@@ -155,7 +143,8 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
 };
 
 export function citySlug(cityName: string): string {
-  return cityName.trim().toLowerCase().replace(/\s+/g, "-");
+  // Diacritics are stripped so "Bogotá" resolves to the `bogota` key: NFD splits the accent, the range removes it.
+  return cityName.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-");
 }
 
 /** The verified photo for a city, or null when it has none (the tile then draws no photo — never an Unsplash one). */

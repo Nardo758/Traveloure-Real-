@@ -53,8 +53,9 @@ test("M4 a city with no entry resolves to no photo — never a fallback", () => 
   assert.equal(cityPhotoFor(""), null);
   assert.equal(cityPhotoFor(null), null);
   assert.equal(cityPhotoFor(undefined), null);
-  // A city that exists but has no verified cover yet: null, not an Unsplash address.
-  const missing = ["Bogotá", "Paris", "Rome", "Sydney", "Tokyo"].filter((c) => cityPhotoFor(c) === null);
-  assert.ok(missing.length >= 0, "cities without a verified cover resolve to null");
-  for (const city of missing) assert.equal(cityPhotoFor(city), null, city);
+  // Cities with no verified cover (Claude review 1 rejected every candidate): null, never an Unsplash address.
+  // Tokyo and Dubai are the follow-up lane; the rail renders them as no-photo tiles and migration 448 clears
+  // their stored URLs.
+  assert.equal(cityPhotoFor("Tokyo"), null, "Tokyo has no verified cover");
+  assert.equal(cityPhotoFor("Dubai"), null, "Dubai has no verified cover");
 });
