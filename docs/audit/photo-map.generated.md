@@ -14,7 +14,7 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | routes with a photo surface | **79** |
 | off the photo rule (the site map's `(off-rule)` rows) | **16** |
 | surfaces drawing a credited Wikimedia Commons file | **13** |
-| literal Unsplash addresses in the scanned trees | **25** |
+| literal Unsplash addresses in the scanned trees | **26** |
 | …of those, in production code | **9** |
 
 By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — closed by #2128 **3** · none — host-owned **1** · none — landing hero is own art **1**.
@@ -125,6 +125,7 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `playwright/photo-rule-captures/capture-cities.mjs:22` | `https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/personas/supply-expert.spec.ts:60` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/personas/supply-expert.spec.ts:63` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1080` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-events.test.ts:169` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:30` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
