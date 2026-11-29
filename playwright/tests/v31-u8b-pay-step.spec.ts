@@ -78,3 +78,42 @@ for (const width of [1280, 390] as const) {
     expect(gateRequests, "one press = exactly one gate request").toBe(1);
   });
 }
+
+/** Money rule 1: a plan with no dates never reaches the gate. */
+test("U8b: a no-dates plan never reaches the gate", async ({ page }) => {
+  test.setTimeout(120_000);
+  let gateRequests = 0;
+  await page.route("**/api/optimization-payments", async (route) => {
+    gateRequests += 1;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ unavailable: true }) });
+  });
+  await registerAndSignIn(
+    page.request,
+    { email: `e2e-u8b-nodates-${uid()}@example.com`, password: "PayStep123!", firstName: "No", lastName: "Dates" },
+    BASE,
+  );
+  const trip = await page.request.post(`${BASE}/api/trips`, {
+    data: { title: "Date-less plan", destination: "Kyoto, Japan" },
+  });
+  expect(trip.status(), await trip.text()).toBe(201);
+  const { id } = await trip.json();
+  await page.request.post(`${BASE}/api/trips/${id}/itinerary-items`, {
+    data: { title: "Somewhere", dayNumber: 1, startTime: "09:00", latitude: "34.9671", longitude: "135.7727" },
+  });
+  // The server stamps default dates on a new trip, so the payload is stubbed date-less to prove the refusal itself.
+  await page.route("**/api/trips/**/plancard**", async (route) => {
+    const res = await route.fetch();
+    const json = await res.json();
+    for (const key of ["startDate", "endDate"]) if (key in json) json[key] = null;
+    for (const key of ["startDate", "endDate"]) if (json.trip && key in json.trip) json.trip[key] = null;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/plans/${id}?surface=r3&capture=1`);
+  const cta = page.getByTestId("r3-optimize-cta");
+  await expect(cta).toBeVisible({ timeout: 30_000 });
+  await expect(cta).toHaveAttribute("aria-disabled", "true");
+  await cta.click({ force: true }).catch(() => {});
+  await page.waitForTimeout(1500);
+  expect(gateRequests, "the gate is never asked").toBe(0);
+});

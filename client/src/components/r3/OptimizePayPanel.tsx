@@ -36,6 +36,8 @@ export const PAY_PANEL_RUN = "This run";
 export const PAY_PANEL_NOTE = "You'll pay on the next screen; nothing runs until you do.";
 export const PAY_PANEL_VERSIONS = "Three versions, real travel times, 3 free re-times for 24 hours";
 
+export type PayPanelWindow = { startDate: string; endDate: string };
+
 export type PayPanelTrip = {
   id: string;
   title?: string | null;
@@ -49,6 +51,7 @@ export function OptimizePayPanel({
   open,
   onClose,
   trip,
+  window: confirmedWindow,
   findings,
   fee,
   onBusyChange,
@@ -58,6 +61,7 @@ export function OptimizePayPanel({
   trip: PayPanelTrip;
   findings: Finding[] | null | undefined;
   fee: OptimizationFeeQuote | null;
+  window?: PayPanelWindow | null;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const [, setLocation] = useLocation();
@@ -74,8 +78,8 @@ export function OptimizePayPanel({
     const comparison = await createComparison({
       title: trip.title || undefined,
       destination: trip.destination || "",
-      startDate: String(trip.startDate ?? "").slice(0, 10),
-      endDate: String(trip.endDate ?? "").slice(0, 10),
+      startDate: confirmedWindow?.startDate ?? String(trip.startDate ?? "").slice(0, 10),
+      endDate: confirmedWindow?.endDate ?? String(trip.endDate ?? "").slice(0, 10),
       ...(trip.travelers ? { travelers: trip.travelers } : {}),
       tripId: trip.id,
       ...(optimizationPaymentId ? { optimizationPaymentId } : {}),
@@ -114,8 +118,8 @@ export function OptimizePayPanel({
         destination: trip.destination || undefined,
       });
       if (outcome.kind === "payment_sheet") {
+        // the charge is still in flight: BOTH controls stay off until it lands or is cancelled
         setPaySheet(outcome.payment);
-        setWorking(false);
         return;
       }
       if (outcome.kind === "paid") {

@@ -474,7 +474,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   startDate: trip?.startDate ?? null,
                   endDate: trip?.endDate ?? null,
                   travelers: (trip as any)?.numberOfTravelers ?? (trip as any)?.travelers ?? null,
+                  datesConfirmed: (trip as any)?.datesConfirmed === true,
                 }}
+                optimizableCount={stops.length}
                 enabled
                 isOwner={(data as any)?.tripRole === "owner"}
               />
