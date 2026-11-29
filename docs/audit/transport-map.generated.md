@@ -48,7 +48,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | city-feed-card-recommendation.tsx (bookable tile — NO transport fact) | none | client/src/components/city-feed-card-recommendation.tsx:47 |
 | pages/deals.tsx (deal card — NO transport fact) | none | client/src/pages/deals.tsx:98 |
 | travelpulse/CityCard.tsx (city tile — NO transport fact) | none | client/src/components/travelpulse/CityCard.tsx:88 |
-| landing/events-strip.tsx (event card — NO transport fact) | none | client/src/components/landing/events-strip.tsx:116 |
+| landing/events-strip.tsx (event card — NO transport fact) | none | client/src/components/landing/events-strip.tsx:114 |
 | pages/ready-made-detail.tsx (bookable detail — NO transport fact) | none | client/src/pages/ready-made-detail.tsx:218 |
 | plan/PlanEntry.tsx (bookable event picker — NO transport fact) | none | client/src/components/plan/PlanEntry.tsx:263 |
 
