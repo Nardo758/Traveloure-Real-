@@ -15,7 +15,7 @@ notice implementation or A15-5/A15-9 tests. The PR will be based on this main
 commit and will port only the A15 baseline needed to exercise the fix; unrelated
 email, automation, or lineage-reconcile changes will not be copied.
 
-The report will state: “Nov 26 lineage lost; superseded by 20261129 reconcile”
+The off-repository report states: “Nov 26 lineage lost; superseded by 20261129 reconcile”
 and include aggregate bundle SHA-256
 `2d41dbbe394b6b79838a70077ec3d7440cf05bfa0af57341c4c7c7d1fbe31968`. The 42
 unrecovered lineage IDs remain UNVERIFIED, not BUILT. No receipt will be
@@ -59,8 +59,12 @@ restarts.
 - Keep other failed or waiting rows and later batches out of this PR.
 - Add exactly one single-line pending decision row under
   `docs/decisions/pending/`, following the repository's ledger-file convention.
-- Update the lineage report with the lost-lineage statement and the 42 UNVERIFIED
-  IDs.
+- Keep receipts, proof logs and the lineage report in App Storage under
+  `automation-lineage-reconcile/2026-11-29/a15-pr2140/`, not in the repository.
+  The report records the lost-lineage statement and the 42 UNVERIFIED IDs.
+- Retain the required twelfth producer and pin all twelve IDs in the producer
+  boundary test. The notice subject and both body variants are DRAFT strings in
+  the PR body until Leon stamps them; do not mark the PR ready before that stamp.
 - No push to `main`, publication, deployment, production database access,
   Secrets changes, or edits to migrations 446/447.
 
@@ -71,4 +75,5 @@ the sender stubbed. Require A15-5 and A15-9 to pass, then run the full A15 set
 four times with no failures and no skipped A15 tests. Check the diff and
 `client/src`, `shared`, `playwright/`, and `e2e/` for unintended changes. Stage
 with `git add -A`, verify a clean status after commit, push only this branch, and
-open a READY pull request against `main`.
+update the pull request against `main`. Keep it draft until both CI is green and
+Leon has stamped the DRAFT strings listed in the PR body.
