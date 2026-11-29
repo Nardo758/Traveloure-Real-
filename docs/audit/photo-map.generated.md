@@ -110,7 +110,7 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | file:line | address | class | owning lane |
 |---|---|---|---|
 | `client/src/components/__tests__/row250-photo-fallback.test.tsx:85` | `https://images.unsplash.com/photo-missing` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `client/src/components/city-feed-card.tsx:62` | `(component)` | production | none — a comment, not an address |
+| `client/src/components/city-feed-card.tsx:63` | `(component)` | production | none — a comment, not an address |
 | `client/src/components/plancard/__tests__/row-cms1.test.tsx:35` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/plancard/__tests__/row-cms1.test.tsx:39` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/ui/experience-card.tsx:11` | `https://images.unsplash.com/photo-<ID>?auto=format&fit=crop&w=800&q=80` | production | none — legacy card, no seed writes it |
