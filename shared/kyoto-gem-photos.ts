@@ -106,16 +106,17 @@ export const KYOTO_GEM_PHOTOS: readonly KyotoGemPhoto[] = [
   photo({
     placeName: "Philosopher's Path Canal in Autumn",
     imageUrl:
-      "https://upload.wikimedia.org/wikipedia/commons/0/01/Philosopher%27s_Walk_Sakyo%2C_Kyoto_-_panoramio.jpg",
-    artist: "ccfarmer",
-    licenseName: "CC BY 3.0",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Path_of_Philosophy_%282634780287%29.jpg/960px-Path_of_Philosophy_%282634780287%29.jpg",
+    artist: "Kimon Berlin",
+    licenseName: "CC BY-SA 2.0",
     sourcePageUrl:
-      "https://commons.wikimedia.org/wiki/File:Philosopher%27s_Walk_Sakyo,_Kyoto_-_panoramio.jpg",
-    licenseUrl: "https://creativecommons.org/licenses/by/3.0/",
+      "https://commons.wikimedia.org/wiki/File:Path_of_Philosophy_(2634780287).jpg",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/2.0/",
     takenMonth: 11,
     takenClock: null,
     timeOfDay: "day",
     replacesUrls: [
+      "https://upload.wikimedia.org/wikipedia/commons/0/01/Philosopher%27s_Walk_Sakyo%2C_Kyoto_-_panoramio.jpg",
       "https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80",
       PHILOSOPHER_PRIOR,
     ],
