@@ -88,17 +88,43 @@ for (const width of WIDTHS) {
     const slots = await view
       .locator('[data-testid^="details-action-slot-"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
-    // the row draws Add and Book at both widths; Save joins it only at 1280 (390 parks the rest under "...")
-    // board order: Add, Ask pinned at both widths; Book and Save join them in the 1280 row
+    // PRICED listing: the pinned pair is Add + Check availability; Ask, Save, Share and Official site are in the menu.
     await expect(view.getByTestId("details-facts")).toContainText("Pickup included");
     await expect(view.getByTestId("details-facts")).toContainText("Gion tea house, 4F");
-    expect(slots).toEqual(expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask"]));
+    expect(slots).toEqual(expect.arrayContaining(["details-action-slot-add", "details-action-slot-book"]));
     if (width === 1280) {
-      expect(slots).toContain("details-action-slot-book");
-      expect(slots).toContain("details-action-slot-save");
+      expect(slots).toContain("details-action-slot-ask");
+      expect(slots).not.toContain("details-action-slot-save");
+      await view.getByTestId("details-actions-more-desktop").click();
+      const menu = view.getByTestId("details-actions-more-list");
+      await expect(menu).toBeVisible();
+      await expect(menu.locator('[data-testid="details-action-slot-save"]')).toHaveCount(1);
+      await expect(menu.locator('[data-testid="details-action-slot-share"]')).toHaveCount(1);
+      await expect(menu.locator('[data-testid="details-action-slot-officialSite"]')).toHaveCount(1);
+      await page.screenshot({ path: path.join(OUT, "service-details-more-menu-1280.png") });
+      await view.getByTestId("details-actions-more-desktop").click();
+    } else {
+      expect(await view.locator('[data-testid="details-actions-pinned"] [data-testid="details-action-slot-ask"]').count()).toBe(0);
     }
     const overflow = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
     expect(overflow.sw).toBeLessThanOrEqual(overflow.cw);
     await page.screenshot({ path: path.join(OUT, `service-details-${width}.png`) });
   });
 }
+
+/** Priced vs unpriced: an unpriced listing keeps Add + Ask pinned (the ruling's second half). */
+test("V31 service Details, unpriced at 390", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stub(page);
+  await page.route("**/api/discover/location/**", async (route) => {
+    const res = await route.fetch();
+    const json = await res.json();
+    json.services = { data: [{ ...json.services.data[0], price: "" }], error: null };
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
+  });
+  const view = await openServiceDetails(page);
+  const slots = await view.locator('[data-testid^="details-action-slot-"]').evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
+  expect(slots).toEqual(expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask"]));
+  await page.screenshot({ path: path.join(OUT, "service-details-unpriced-390.png") });
+});

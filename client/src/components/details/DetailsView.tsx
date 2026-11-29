@@ -56,6 +56,8 @@ export function DetailsView({
   author,
   reviewedAt,
   curator,
+  pinnedKeys,
+  menuKeysOverride,
   fullPage = false,
 }: {
   open: boolean;
@@ -78,6 +80,10 @@ export function DetailsView({
   reviewedAt?: string | Date | null;
   /** A resolved curator, drawn as "Curated by {name}" with the card's own test id; absent means no line at all. */
   curator?: { id: string; name: string } | null;
+  /** The surface's own pinned pair at 390 (a priced listing pins Add + Check availability, an unpriced one Add + Ask). */
+  pinnedKeys?: DetailsActionKey[];
+  /** Actions this surface always parks under "..." (Save, Share and Official site on the service sheet). */
+  menuKeysOverride?: DetailsActionKey[];
   fullPage?: boolean;
 }) {
   const wide = useWideSheet();
@@ -87,11 +93,12 @@ export function DetailsView({
   const teaserParas = paragraphs(teaser);
   const textParas = paragraphs(text);
   const ordered = orderedActions(Object.keys(actions) as DetailsActionKey[]);
-  const { pinned } = splitPinnedActions(ordered);
-  // 1280: Add, Ask, Save, Share in the row; Official site under "...". 390: Add + Ask pinned, the rest under "...".
-  const menuOnly = ["share", "officialSite"];
-  const rowKeys = wide ? ordered.filter((k) => !menuOnly.includes(k)) : pinned;
-  const menuKeys = wide ? ordered.filter((k) => menuOnly.includes(k)) : ordered.slice(2);
+  const defaultPinned = splitPinnedActions(ordered).pinned;
+  const pinned = pinnedKeys ? ordered.filter((k) => pinnedKeys.includes(k)) : defaultPinned;
+  // 1280 row = every action the surface did NOT park; 390 pinned pair + the rest under "...".
+  const parked = menuKeysOverride ?? ["share", "officialSite"];
+  const rowKeys = wide ? ordered.filter((k) => !parked.includes(k)) : pinned;
+  const menuKeys = wide ? ordered.filter((k) => parked.includes(k)) : ordered.filter((k) => !pinned.includes(k));
   const hasMenu = menuKeys.length > 0;
   const { hero, thumbs, more: extra } = galleryTiles(gallery);
   const current = gallery[Math.min(index, Math.max(gallery.length - 1, 0))] ?? null;

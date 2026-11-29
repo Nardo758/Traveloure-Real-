@@ -46,6 +46,15 @@ export function ServiceDetails({
     city,
   });
 
+  // Board ruling (Nov 29 2026): a PRICED listing pins Add + Check availability at 390 and parks Ask too; an unpriced
+  // listing keeps Add + Ask. Save, Share and Official site always live under "...".
+  const priceNum = parseFloat(String(service.price ?? ""));
+  const priced = Number.isFinite(priceNum) && priceNum > 0;
+  const pinnedKeys: DetailsActionKey[] = priced ? ["add", "book"] : ["add", "ask"];
+  // At 1280 the row is Add / Ask / Check availability / "...", so Ask stays in the row; at 390 the pinned pair takes over and
+  // Ask falls into the menu with Save, Share and Official site.
+  const menuKeysOverride: DetailsActionKey[] = ["save", "share", "officialSite"];
+
   const transport = transportFact(service, formatTransportProvision);
   const facts = transport
     ? [{ label: "Transport", value: transport.value, source: transport.note }]
@@ -151,6 +160,8 @@ export function ServiceDetails({
       text={serviceDescription(service)}
       photos={photos}
       facts={facts}
+      pinnedKeys={pinnedKeys}
+      menuKeysOverride={menuKeysOverride}
       actions={actions}
     />
   );
