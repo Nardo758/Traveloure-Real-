@@ -126,5 +126,9 @@ test("V31 service Details, unpriced at 390", async ({ page }) => {
   const view = await openServiceDetails(page);
   const slots = await view.locator('[data-testid^="details-action-slot-"]').evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
   expect(slots).toEqual(expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask"]));
+  // wait for the photo to decode so its frame is not captured empty
+  await expect
+    .poll(async () => view.locator("img").first().evaluate((el) => (el as HTMLImageElement).naturalWidth), { timeout: 15_000 })
+    .toBeGreaterThan(0);
   await page.screenshot({ path: path.join(OUT, "service-details-unpriced-390.png") });
 });
