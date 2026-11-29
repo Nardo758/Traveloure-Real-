@@ -32,7 +32,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | route / component | fields read | file:line |
 |---|---|---|
 | service-detail.tsx (public listing) | transportProvision | client/src/pages/service-detail.tsx:1305 |
-| city-feed-card.tsx (service tile) | meetingPoint, pickupAvailable | client/src/components/city-feed-card.tsx:869 |
+| city-feed-card.tsx (service tile) | meetingPoint, pickupAvailable | client/src/components/city-feed-card.tsx:870 |
 | plan/LegRow.tsx (plan leg row) | pickupPoint, pickupTime | client/src/components/plan/LegRow.tsx:55 |
 | itinerary/TransportLeg.tsx | transport mode, duration, cost | client/src/components/itinerary/TransportLeg.tsx:30 |
 | plancard/TransportSection.tsx | transport mode, duration, cost, alternatives | client/src/components/plancard/TransportSection.tsx:63 |
@@ -42,7 +42,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | plancard/primary-action.ts | pickupPoint, pickupTime | client/src/components/plancard/primary-action.ts:33 |
 | plancard/TripCardDays.tsx | ride suggestion, transport mode/legs (no pickup fields) | client/src/components/plancard/TripCardDays.tsx:43 |
 | expert/service-picker-modal.tsx | provided, pickupPoint, dropOffPoint (envelope carried to item) | client/src/components/expert/service-picker-modal.tsx:103 |
-| details/DetailsView.tsx (bookable detail — NO transport fact) | none | client/src/components/details/DetailsView.tsx:42 |
+| details/DetailsView.tsx (bookable detail — NO transport fact) | none | client/src/components/details/DetailsView.tsx:43 |
 | details/GemDetails.tsx (bookable detail — NO transport fact) | none | client/src/components/details/GemDetails.tsx:16 |
 | details/SharedGemDetails.tsx (bookable detail — NO transport fact) | none | client/src/components/details/SharedGemDetails.tsx:9 |
 | city-feed-card-recommendation.tsx (bookable tile — NO transport fact) | none | client/src/components/city-feed-card-recommendation.tsx:47 |
