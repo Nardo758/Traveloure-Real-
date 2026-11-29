@@ -79,7 +79,7 @@ const SURFACES: Surface[] = [
 
 type Authoring = { form: string; fields: string; required: string; file: string; needle: string };
 const AUTHORING: Authoring[] = [
-  { form: "ServiceForm — Getting there (current main card: Pickup details)", fields: "meetingPoint, pickupAvailable, pickupAddress, dropOffPoint; transportProvision/pickupCoverageMode round-trip only (no control on main)", required: "no (empty stays NULL)", file: "client/src/components/ServiceForm.tsx", needle: "Pickup details" },
+  { form: "ServiceForm — Getting there", fields: "transportProvision, pickupAvailable, pickupAddress, meetingPoint, dropOffPoint, pickupCoverageMode", required: "no (empty stays NULL)", file: "client/src/components/ServiceForm.tsx", needle: "How do travelers get to the start?" },
   { form: "service-map-authoring — Pickup coverage", fields: "pickupCoverageMode, serviceRadius, pickup route stops", required: "no", file: "client/src/components/provider/service-map-authoring.tsx", needle: "pickupCoverageMode?: string" },
   { form: "plan/LegRow — pickup details", fields: "pickupPoint, pickupTime", required: "no", file: "client/src/components/plan/LegRow.tsx", needle: "const [pickupPoint" },
   { form: "PATCH /api/transport-legs — expert/admin API", fields: "pickupPoint, pickupTime", required: "no", file: "server/routes/transport-legs.routes.ts", needle: "pickupPoint: z.string().max(500)" },

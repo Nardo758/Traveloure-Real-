@@ -129,13 +129,14 @@ test.describe('ServiceForm — Transport & Logistics across the branched steps (
 
       // D-9: transport is ONE toggle. The two questions T1 used to assert are gone from the UI
       // (their columns still round-trip — see the header), and their absence is the ruling.
-      await expect(page.getByTestId('switch-collect-travelers')).toBeVisible();
+      await expect(page.getByTestId('select-transport-provision')).toBeVisible();
+      await expect(page.getByTestId('select-transport-provision')).toContainText('Pickup available');
       await expect(page.getByTestId('segmented-transport-provision')).toHaveCount(0);
       await expect(page.getByTestId('select-transport-provided')).toHaveCount(0);
       // The transport card renders under its shipped heading (map-authoring refactor:
-      // the card's visible heading is "Pickup details"; the longer framing sentence the
+      // the card's visible heading is "Getting there"; the longer framing sentence the
       // pre-refactor DOM carried is no longer on the live path).
-      await expect(page.getByTestId('card-getting-there')).toContainText('Pickup details');
+      await expect(page.getByTestId('card-getting-there')).toContainText('Getting there');
 
       // Coverage is an explicit radius/route toggle, on 'radius' as saved.
       const coverage = page.getByTestId('segmented-pickup-coverage-mode');

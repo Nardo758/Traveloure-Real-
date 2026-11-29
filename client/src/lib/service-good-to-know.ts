@@ -163,6 +163,7 @@ export const TRANSPORT_PROVISION_LABELS: Record<string, string> = {
   pickup_included: "Pickup included — the provider collects you",
   pickup_available: "Pickup available — can be arranged",
   meet_at_point: "Meet at the meeting point — make your own way there",
+  not_applicable: "Not applicable — remote or self-guided",
 };
 
 /** null/undefined/"not_applicable" all mean "nothing declared" — the trust-panel line already
