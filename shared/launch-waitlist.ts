@@ -211,7 +211,7 @@ export function waitlistConsentVersionForRole(role: WaitlistRole, marketKey: str
 export function waitlistConsentTextForRole(role: WaitlistRole, marketKey: string): string {
   return role === "traveler"
     ? waitlistConsentText(marketKey)
-    : `${WAITLIST_PARTNER_CONSENT_LINE}. See our Privacy Policy (/privacy).`;
+    : `${WAITLIST_PARTNER_CONSENT_LINE}. See our Privacy Policy.`;
 }
 
 /**
