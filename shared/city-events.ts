@@ -247,21 +247,22 @@ export function nearestNeighbourhoodId(
  * storage or a Wikimedia Commons original. A stock city photo (Pexels/Unsplash) is never an
  * event's image, and there is no city fallback: no qualifying image draws no photo block.
  */
-/** F5/G1: the only city/event photos a card may draw — own storage or a Wikimedia Commons original. */
+/** F5: /images/ is host-owned only by explicit allowlist. The repo's current /images/ photos are
+ *  Pexels/Unsplash stock, so they are deliberately absent and fail. */
+const OWN_IMAGE_ALLOWLIST = new Set<string>([]);
+
+/** F5/G1: the only city/event photos a card may draw — an allowlisted own file, our storage, or a
+ *  Wikimedia Commons original. */
 export function isAllowedOwnOrCommonsPhoto(value: string | null | undefined): boolean {
   const src = value?.trim();
   if (!src) return false;
-  return (
-    src.startsWith("/images/") ||
-    src.startsWith("/uploads/") ||
-    src.startsWith("https://storage.googleapis.com/") ||
-    src.startsWith("https://upload.wikimedia.org/")
-  );
+  return OWN_IMAGE_ALLOWLIST.has(src) || src.startsWith("https://storage.googleapis.com/") || src.startsWith("https://upload.wikimedia.org/");
 }
 
-export function cityEventPhoto(imagePath: string | null): { src: string; fallback: false } | null {
+export function cityEventPhoto(imagePath: string | null): { src: string; fallback: false; credit?: string } | null {
   const src = imagePath?.trim();
-  return src && isAllowedOwnOrCommonsPhoto(src) ? { src, fallback: false } : null;
+  if (!src || !isAllowedOwnOrCommonsPhoto(src)) return null;
+  return { src, fallback: false, ...(src.startsWith("https://upload.wikimedia.org/") ? { credit: "Wikimedia Commons" } : {}) };
 }
 
 /** One card as the API sends it — every value rendered from a row, nothing typed on the page. */

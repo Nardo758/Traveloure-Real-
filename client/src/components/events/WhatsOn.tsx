@@ -66,7 +66,7 @@ function DetailsLink({ event }: { event: CalendarEvent }) {
 function WhatsOnRow({ event, isNext, onPlanAround }: { event: CalendarEvent; isNext: boolean; onPlanAround: (s: PlanningSource) => void }) {
   const photo = cityEventPhoto(event.imagePath);
   // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
-  const shown = photo ? { src: photo.src } : null;
+  const shown = photo ? { src: photo.src, credit: photo.credit } : null;
   return (
     <EventRow
       id={event.id}

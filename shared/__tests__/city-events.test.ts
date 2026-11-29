@@ -160,11 +160,14 @@ describe("city events", () => {
   });
 
   it("F5 a card uses only the event's own/credited Commons photo — never a city stock photo", () => {
-    assert.deepEqual(cityEventPhoto("/images/events/x.jpg"), { src: "/images/events/x.jpg", fallback: false });
+    assert.deepEqual(cityEventPhoto("https://storage.googleapis.com/traveloure-uploads/x.jpg"), { src: "https://storage.googleapis.com/traveloure-uploads/x.jpg", fallback: false });
     assert.deepEqual(cityEventPhoto("https://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg"), {
       src: "https://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg",
       fallback: false,
+      credit: "Wikimedia Commons",
     });
+    assert.equal(cityEventPhoto("/images/landing/hero-kyoto-temple.jpg"), null);
+    assert.equal(cityEventPhoto("/images/events/x.jpg"), null);
     assert.equal(cityEventPhoto("https://images.pexels.com/photos/1/a.jpg"), null);
     assert.equal(cityEventPhoto("https://images.unsplash.com/photo-1"), null);
     assert.equal(cityEventPhoto(null), null);

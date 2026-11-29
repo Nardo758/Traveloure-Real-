@@ -41,6 +41,40 @@ for (const width of [1280, 390] as const) {
   });
 }
 
+test("F5 an event's own Wikimedia photo keeps its credit", async ({ page }) => {
+  test.setTimeout(90_000);
+  const base = {
+    city: "Kyoto", marketKey: "kyoto", neighbourhood: null, venue: "G1 Hall",
+    startsAt: "2027-01-10T10:00:00.000Z", endsAt: null, nights: 1, daysUntil: 40,
+    firstDate: "2027-01-10", lastDate: "2027-01-10", startTime: null, ticketUrl: null,
+    blurb: null, vertical: null, venueLocality: "Kyoto", series: null, seriesKey: null, outsideCity: false,
+  };
+  const commons = "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Romon_Fushimi_Inari-taisha.jpg/960px-Romon_Fushimi_Inari-taisha.jpg";
+  await page.route("https://upload.wikimedia.org/**", (route) => route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync(path.resolve("playwright/fixtures/d1-photo-a.png")) }));
+  await page.route("**/api/city-events/upcoming", (route) => route.fulfill({
+    status: 200, contentType: "application/json",
+    body: JSON.stringify({ windowDays: 180, total: 4, events: [
+      { ...base, id: "f5-commons", sourceId: "f5-commons-source", title: "F5 Commons Event", imagePath: commons },
+      { ...base, id: "f5-b", sourceId: "f5-b-source", title: "F5 Second", firstDate: "2027-01-11", lastDate: "2027-01-11" },
+      { ...base, id: "f5-c", sourceId: "f5-c-source", title: "F5 Third", firstDate: "2027-01-12", lastDate: "2027-01-12" },
+      { ...base, id: "f5-d", sourceId: "f5-d-source", title: "F5 Fourth", firstDate: "2027-01-13", lastDate: "2027-01-13" },
+    ] }),
+  }));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  const strip = page.locator('[data-testid="section-city-events"]');
+  await expect(strip).toBeVisible({ timeout: 45_000 });
+  const credit = strip.locator('[data-testid^="city-event-credit-"]').first();
+  await expect(credit).toContainText("Wikimedia Commons");
+  const card = credit.locator("xpath=ancestor::article[1]");
+  const img = card.locator("img").first();
+  await expect(img).toHaveJSProperty("complete", true, { timeout: 20_000 });
+  expect(await img.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await card.screenshot({ path: path.join(OUT, "event-commons-credit-1280.png") });
+  console.log(`[f5-commons-credit] ${(await credit.innerText()).trim()}`);
+});
+
+
 for (const width of [1280, 390] as const) {
   test(`F5 landing rail at ${width}`, async ({ page }) => {
     test.setTimeout(90_000);
