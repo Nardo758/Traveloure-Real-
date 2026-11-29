@@ -199,12 +199,12 @@ function ElsewhereField({ id, value, onChange }: { id: string; value: string; on
 }
 
 /** "You're on the Kyoto waitlist." — the traveler's done line, naming every city joined (HELD for more than one). */
-export function waitlistTravelerDone(markets: readonly string[], hasTripDetails = false): string {
+export function waitlistTravelerDone(markets: readonly string[], hasTripDetails = false, emailOptIn = false): string {
   const names = markets.map((m) => waitlistCityName(m) ?? m);
   const joined = names.length <= 1 ? names[0] ?? "Kyoto" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
   const base = `You're on the ${joined} waitlist.`;
-  if (!hasTripDetails) return base;
-  return `${base} Thanks for telling us about your trip. If you ticked the box, we'll email you when Traveloure opens for ${joined}.`;
+  const withThanks = hasTripDetails ? `${base} Thanks for telling us about your trip.` : base;
+  return emailOptIn ? `${withThanks} We'll email you when Traveloure opens for ${joined}.` : withThanks;
 }
 
 function TravelerForm({
@@ -264,7 +264,7 @@ function TravelerForm({
   if (status === "done") {
     return (
       <p className="mt-6 rounded-lg border p-4" role="status" data-testid="text-waitlist-done">
-        {waitlistTravelerDone(markets, otherCity.trim().length > 0)}
+        {waitlistTravelerDone(markets, otherCity.trim().length > 0, consent)}
       </p>
     );
   }
@@ -333,7 +333,6 @@ function ProviderForm({
   const [consent, setConsent] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const marketingOpen = marketingBoxOpen(market);
-  const [otherCity, setOtherCity] = useState("");
   const [homepage, setHomepage] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -357,7 +356,6 @@ function ProviderForm({
       serviceType,
       ...(source ? { source } : {}),
       ...(refCode ? { ref: refCode } : {}),
-      ...(otherCity.trim() ? { otherCity: otherCity.trim() } : {}),
       ...(homepage ? { homepage } : {}),
     });
     if (!r.ok) {
@@ -449,7 +447,6 @@ function ProviderForm({
         onMarketingConsent={setMarketingConsent}
         marketingOpen={marketingOpen}
       />
-      <ElsewhereField id="provider-city" value={otherCity} onChange={setOtherCity} />
       <Button type="submit" disabled={status === "sending"} data-testid="button-provider-waitlist-send">
         Send my details
       </Button>

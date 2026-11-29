@@ -52,7 +52,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { after, before, test } from "node:test";
 import { registerAndSignIn, SUPPLY_PROVIDER_SIGNUP_EXTRA } from "./fixtures/register-and-sign-in";
-import { isWaitlistQaEmail, waitlistConsentLine, waitlistConsentVersion } from "../../shared/launch-waitlist";
+import { isWaitlistQaEmail, waitlistConsentLine, waitlistConsentTextForRole, waitlistConsentVersion, waitlistConsentVersionForRole } from "../../shared/launch-waitlist";
 
 const { Pool } = await import("pg");
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
@@ -220,6 +220,25 @@ test("W7 — a provider row, and a later traveler sign-up sits beside it", async
   assert.equal(traveler.trip_type, "other");
   assert.equal(traveler.contact_name, null);
   await call("POST", "/api/waitlist", null, { email: W_EMAIL("w7p"), role: "provider", contactName: "Mei", serviceType: "guide_planner" });
+});
+
+test("W7b — provider and expert ticks record their own consent text, not the market's traveler text", async () => {
+  for (const role of ["provider", "expert"] as const) {
+    const email = W_EMAIL(`w7b-${role}-${Date.now()}`);
+    const body = role === "provider"
+      ? { email, role, contactName: "Aki", serviceType: "transport", market: "kyoto", consent: true }
+      : { email, role, contactName: "Mika", market: "kyoto", consent: true };
+    const r = await call("POST", "/api/waitlist", null, body);
+    assert.equal(r.status, 200, `${role}: ${r.text}`);
+    const [row] = await rowsFor(email);
+    assert.equal(row.consent_text_version, waitlistConsentVersionForRole(role, "kyoto"));
+    const text = await pool.query(
+      "SELECT body FROM consent_texts WHERE consent_key = 'launch_waitlist_updates' AND version = $1",
+      [row.consent_text_version],
+    );
+    assert.equal(text.rows.length, 1, role);
+    assert.equal(text.rows[0].body, waitlistConsentTextForRole(role, "kyoto"), role);
+  }
 });
 
 test("W8 — the admin counts keep travelers and providers apart", async () => {

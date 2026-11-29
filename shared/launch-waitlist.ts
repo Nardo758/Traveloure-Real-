@@ -197,12 +197,22 @@ export const WAITLIST_CONSENT_VERSION = "f1-2026-10-15";
 /** Kyoto's consent line (LC-1b). A wording change is a new version, never an edit of `f1-2026-10-15`. */
 export const WAITLIST_CONSENT_LINE = "Join the Kyoto list";
 /** The version stored when someone ticks the Kyoto line. Other markets keep `f1-2026-10-15:<market>`. */
-export const WAITLIST_KYOTO_CONSENT_VERSION = "lc1b-2026-10-20:kyoto";
+export const WAITLIST_KYOTO_CONSENT_VERSION = "lc1b-2026-11-29:kyoto";
 export const WAITLIST_CONSENT_PRIVACY_LINK = { before: "See our ", label: "Privacy Policy", href: "/privacy", after: "." } as const;
 /** The exact text a person saw beside the tick, as stored in `consent_texts.body`. */
 export const WAITLIST_CONSENT_TEXT = `${WAITLIST_CONSENT_LINE}. See our Privacy Policy (/privacy).`;
 /** Provider/expert consent line — never the traveler line (DS2 waitlist copy). */
 export const WAITLIST_PARTNER_CONSENT_LINE = "Contact me about joining Traveloure";
+/** Provider/expert consent version. One body for every market; the tick still records the row's own market. */
+export const WAITLIST_PARTNER_CONSENT_VERSION = "partner-2026-11-29";
+export function waitlistConsentVersionForRole(role: WaitlistRole, marketKey: string): string {
+  return role === "traveler" ? waitlistConsentVersion(marketKey) : WAITLIST_PARTNER_CONSENT_VERSION;
+}
+export function waitlistConsentTextForRole(role: WaitlistRole, marketKey: string): string {
+  return role === "traveler"
+    ? waitlistConsentText(marketKey)
+    : `${WAITLIST_PARTNER_CONSENT_LINE}. See our Privacy Policy (/privacy).`;
+}
 
 /**
  * LW-1e (ledger `2026-10-16-lw1e-waitlist-admin`): a row whose address is on the QA domain is a QA row — flagged

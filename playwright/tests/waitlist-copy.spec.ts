@@ -42,7 +42,9 @@ for (const width of [1280, 390] as const) {
     expect(await labelText(page, "provider-consent")).toBe("Contact me about joining Traveloure. See our Privacy Policy.");
     await expect(page.getByTestId("label-expert-consent")).toHaveText("Contact me about joining Traveloure.");
     expect(await labelText(page, "expert-consent")).toBe("Contact me about joining Traveloure. See our Privacy Policy.");
+    await expect(page.getByTestId("input-provider-city")).toHaveCount(0);
 
+    await page.addStyleTag({ content: 'header, [class*="sticky"][class*="top-0"] { display: none !important; }' });
     for (const [name, id] of [["traveler", "form-waitlist"], ["provider", "form-provider-waitlist"], ["expert", "form-expert-waitlist"]] as const) {
       await page.getByTestId(id).scrollIntoViewIfNeeded();
       await page.waitForTimeout(150);
@@ -56,6 +58,7 @@ for (const width of [1280, 390] as const) {
     await page.getByTestId("input-expert-email").fill("mika@example.com");
     await page.getByTestId("input-expert-city").selectOption("kyoto");
     await expect(send).toBeEnabled();
+    await page.getByTestId("form-expert-waitlist").screenshot({ path: path.join(OUT, `waitlist-expert-form-enabled-${width}.png`) });
   });
 
   test(`traveler success without a trip field at ${width}`, async ({ page }) => {
@@ -71,6 +74,21 @@ for (const width of [1280, 390] as const) {
     await done.scrollIntoViewIfNeeded();
     await page.waitForTimeout(200);
     await done.screenshot({ path: path.join(OUT, `waitlist-success-short-${width}.png`) });
+  });
+
+  test(`traveler short success with the email box ticked at ${width}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await open(page, width);
+    await page.getByTestId("input-waitlist-name").fill("Aiko Mori");
+    await page.getByTestId("input-waitlist-email").fill("aiko@example.com");
+    await page.getByTestId("checkbox-waitlist-consent").click();
+    await page.getByTestId("button-waitlist-join").click();
+    const done = page.getByTestId("text-waitlist-done");
+    await expect(done).toHaveText("You're on the Kyoto waitlist. We'll email you when Traveloure opens for Kyoto.");
+    await page.addStyleTag({ content: 'header, [class*="sticky"][class*="top-0"] { display: none !important; }' });
+    await done.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await done.screenshot({ path: path.join(OUT, `waitlist-success-short-optin-${width}.png`) });
   });
 
   test(`traveler success with a trip field at ${width}`, async ({ page }) => {
