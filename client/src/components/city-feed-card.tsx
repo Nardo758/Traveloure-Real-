@@ -10,6 +10,7 @@ import { parseStoredCredit, type DetailsActionKey } from "@/lib/details";
 import type { ReactNode } from "react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { GemDetails } from "@/components/details/GemDetails";
+import { ServiceDetails } from "@/components/details/ServiceDetails";
 import { useDetailsPhotos } from "@/hooks/use-details-photos";
 import { CardActions } from "@/components/plan/CardActions";
 import type { AskExpertButtonProps } from "@/components/ask-expert-button";
@@ -1848,6 +1849,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
   const browseSave = useBrowseSaveToPlan();
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [svcDetailsOpen, setSvcDetailsOpen] = useState(false);
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
   const imageUrl = service.serviceImage || service.vendorPhoto || null;
@@ -1991,9 +1993,28 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
               onClick: () => onAdd?.(svcAddPayload()),
                 } : null}
               />
+          <button
+            type="button"
+            onClick={(e) => {
+          e.stopPropagation();
+          setSvcDetailsOpen(true);
+        }}
+            data-testid={`btn-more-info-svc-${service.id}`}
+            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+          >
+            {PLAN_ACTIONS_COPY.details}
+          </button>
             </div>
           </div>
         </div>
+      <ServiceDetails
+        open={svcDetailsOpen}
+        service={service}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+        onClose={() => setSvcDetailsOpen(false)}
+      />
       </>
     );
   }
@@ -2122,7 +2143,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
                 />
               }
               ask={{ testId: `btn-ask-svc-${service.id}`, subject: service.serviceName, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
-              details={{ testId: `btn-details-svc-${service.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
+              details={{ onClick: () => setSvcDetailsOpen(true), testId: `btn-details-svc-${service.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
             />
             {externalUrl && (
               <Button
@@ -2148,6 +2169,14 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
           </div>
         </div>
       </div>
+      <ServiceDetails
+        open={svcDetailsOpen}
+        service={service}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+        onClose={() => setSvcDetailsOpen(false)}
+      />
     </>
   );
 }

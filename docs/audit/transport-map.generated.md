@@ -56,7 +56,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 
 | form | fields written | required? | file:line |
 |---|---|---|---|
-| ServiceForm — Getting there (current main card: Pickup details) | meetingPoint, pickupAvailable, pickupAddress, dropOffPoint; transportProvision/pickupCoverageMode round-trip only (no control on main) | no (empty stays NULL) | client/src/components/ServiceForm.tsx:4580 |
+| ServiceForm — Getting there | transportProvision, pickupAvailable, pickupAddress, meetingPoint, dropOffPoint, pickupCoverageMode | no (empty stays NULL) | client/src/components/ServiceForm.tsx:4605 |
 | service-map-authoring — Pickup coverage | pickupCoverageMode, serviceRadius, pickup route stops | no | client/src/components/provider/service-map-authoring.tsx:139 |
 | plan/LegRow — pickup details | pickupPoint, pickupTime | no | client/src/components/plan/LegRow.tsx:130 |
 | PATCH /api/transport-legs — expert/admin API | pickupPoint, pickupTime | no | server/routes/transport-legs.routes.ts:225 |
