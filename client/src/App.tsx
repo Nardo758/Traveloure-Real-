@@ -40,7 +40,8 @@ const R3SettingsPage = lazy(() => import("@/pages/r3-settings").then((m) => ({ d
 const R3PaymentMethodsPage = lazy(() => import("@/pages/r3-payment-methods").then((m) => ({ default: m.R3PaymentMethodsPage })));
 import { R3NoPlanSwitch } from "@/pages/r3-no-plan";
 const LandingMockups = lazy(() => import("@/pages/landing-mockups"));
-// Capture-only page (ledger `2026-11-29-momentum-commons`); renders nothing outside a dev build.
+// Capture-only page (ledger `2026-11-29-momentum-commons`): UNLINKED, noindex, and it renders in every build
+// because the app-routes gate requires every declared route to draw content.
 const CaptureMomentumTiles = lazy(() => import("@/pages/capture-momentum-tiles"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const DashboardListing = lazy(() => import("@/pages/dashboard-listing"));

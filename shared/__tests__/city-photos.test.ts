@@ -56,6 +56,6 @@ test("M4 a city with no entry resolves to no photo — never a fallback", () => 
   // Cities with no verified cover (Claude review 1 rejected every candidate): null, never an Unsplash address.
   // Tokyo and Dubai are the follow-up lane; the rail renders them as no-photo tiles and migration 448 clears
   // their stored URLs.
-  assert.equal(cityPhotoFor("Tokyo"), null, "Tokyo has no verified cover");
-  assert.equal(cityPhotoFor("Dubai"), null, "Dubai has no verified cover");
+  assert.ok(cityPhotoFor("Tokyo"), "Tokyo has a verified cover since ledger 2026-11-30-city-photo-tokyo-dubai");
+  assert.equal(cityPhotoFor("Dubai"), null, "Dubai still has no verified daytime exterior cover");
 });

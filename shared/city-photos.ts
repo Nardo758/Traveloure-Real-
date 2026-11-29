@@ -140,6 +140,12 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
     author: "diego_cue",
     license: "CC BY-SA 3.0",
   },
+  tokyo: {
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Azumabashi%2C_Sumida_across_Sumidagawa_River.JPG/1920px-Azumabashi%2C_Sumida_across_Sumidagawa_River.JPG",
+    sourcePage: "https://commons.wikimedia.org/wiki/File:Azumabashi,_Sumida_across_Sumidagawa_River.JPG",
+    author: "そらみみ",
+    license: "CC BY-SA 3.0",
+  },
 };
 
 export function citySlug(cityName: string): string {

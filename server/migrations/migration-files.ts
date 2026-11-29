@@ -2322,4 +2322,8 @@ export const MIGRATION_FILES = [
   // isAllowedOwnOrCommonsPhoto gate passes. DATA ONLY (image_url + thumbnail_url), idempotent. The credit lives in
   // shared/city-photos.ts, not in a column. Ledger 2026-11-29-momentum-commons.
   "448_momentum_city_photos.sql",
+  // 449 — Tokyo's momentum-rail photo (daytime Skytree from Azumabashi). DATA ONLY (image_url + thumbnail_url),
+  // idempotent; Dubai is deliberately absent (no verified daytime exterior photo yet).
+  // Ledger 2026-11-30-city-photo-tokyo-dubai.
+  "449_city_photo_tokyo.sql",
 ] as const;
