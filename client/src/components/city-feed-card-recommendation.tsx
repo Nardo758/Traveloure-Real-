@@ -27,9 +27,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { useGemPhoto } from "@/hooks/use-gem-photo";
 import { useExpertAvailability } from "@/lib/expert-availability";
-import { useAskExpert } from "@/lib/use-ask-expert";
+import { AskExpertButton } from "@/components/ask-expert-button";
 import type { BentoCompactActionState } from "@/lib/bento-action-state";
 
 export interface RecommendationCandidate {
@@ -130,7 +129,6 @@ export function CityFeedCardRecommendation({
   // Why-recommended disclosure modal — opened by the CARD itself (family
   // grammar: the card is the link; no "More info" text link).
   const [infoOpen, setInfoOpen] = useState(false);
-  const askExpert = useAskExpert();
   // SH-1 item 11: the Ask CTA draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
   const name = resolveRecommendationName(candidate);
@@ -170,9 +168,11 @@ export function CityFeedCardRecommendation({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidate.offeringId]);
 
-  // Same photo pipeline as organic gem cards; offerings have no image column,
-  // so look one up by display name + city, with the category emoji fallback.
-  const { photoUrl, loading } = useGemPhoto(`rec-${position}-${name}`, name, city, null);
+  // D1 (Leon, Nov 27 2026): no photo lookup of any kind. A recommendation names an offering CATEGORY and has
+  // no image column, so it draws its category emoji and keeps its no-photo state.
+  // D1: a recommendation names a category, not a row with a photo - it keeps its no-photo state.
+  const photoUrl = null;
+  const loading = false;
 
   // CAP-2 Phase 2 (ruling, Nov 5, 2026 — option (a)): a recommendation names an offering CATEGORY
   // (`service_offering_types.offering_type_key`), not a row a PlanItemRef can name, so the card offers no save and no add.
@@ -246,18 +246,7 @@ export function CityFeedCardRecommendation({
       <div className="flex gap-1.5 pt-0.5 flex-wrap">
         {recActions({ testId: `btn-book-rec-${position}`, className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3") })}
         {expertAvailable && (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs px-2.5"
-            onClick={(e) => {
-              e.stopPropagation();
-              askExpert({ city, subject: name });
-            }}
-            data-testid={`btn-ask-rec-${position}`}
-          >
-            Ask an expert
-          </Button>
+          <AskExpertButton testId={`btn-ask-rec-${position}`} city={city} subject={name} className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")} />
         )}
 
         {/* "Why recommended" disclosure modal — opened by clicking the card

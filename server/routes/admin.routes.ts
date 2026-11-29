@@ -1,4 +1,6 @@
 import { verifyTripOwnership } from '../utils/trip-ownership';
+import { resendDiagnosticHandler } from "./resend-diagnostic";
+import { getBuildInfo } from "../services/build-info";
 import { EVENT_OUTSIDE_CITY_THRESHOLD_SETTING, isValidOutsideCityThresholdSetting } from "@shared/city-events";
 import { BOT_FACT_DEFAULT_EXPIRY_SETTING, isValidExpiryDaysSetting } from "@shared/bot-proposals";
 import { WELCOME_VERIFICATION_WINDOW_SETTING, isValidWelcomeVerificationWindowSetting } from "@shared/welcome-verification";
@@ -20,6 +22,7 @@ import { seasonWindowsSettingRefusal } from "@shared/busy-bus";
 import { enteredStatus } from "../utils/form-status-transition";
 import { zodErrorBody } from "../utils/zod-error-body";
 import { getUserId } from "../utils/auth";
+import { COMMON_PASSWORD_ERROR, isCommonPassword } from "@shared/common-passwords";
 import { requireStaff } from "../utils/staff-access";
 import { strictRateLimiter } from "../infrastructure/rate-limiter";
 import { hashPassword } from "../replit_integrations/auth/emailAuth";
@@ -279,6 +282,7 @@ import {
 } from "../services/platform-concierge-price.service";
 import { sanitizeInput } from "../utils/sanitize";
 import { escHtml } from "../utils/email-escape";
+import { resolveResendKey } from "../services/resend-key";
 import { logger } from "../infrastructure/logger";
 import { hasPaymentOnRecord, NO_PAYMENT_ON_RECORD } from "@shared/payment-on-record";
 import { listAuditLogs, parseAuditLogQuery } from "../services/audit-log-query";
@@ -375,12 +379,25 @@ const requireAdminLocal = async (req: any, res: any, next: any) => {
 
 const qaPasswordResetSchema = z.object({
   adminPassword: z.string().min(1).max(200),
-  newPassword: z.string().min(8).max(200),
+  newPassword: z.string().min(8).max(200).superRefine((value, ctx) => {
+    if (isCommonPassword(value)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [], message: COMMON_PASSWORD_ERROR });
+    }
+  }),
 }).strict();
 
 router.post("/api/admin/users/:id/qa-password-reset", isAuthenticated, requireAdminLocal, strictRateLimiter, async (req, res) => {
   const parsed = qaPasswordResetSchema.safeParse(req.body);
   if (!parsed.success || !req.params.id || req.params.id.length > 128) {
+    const issues = parsed.success ? [] : parsed.error.errors;
+    if (
+      issues.length === 1
+      && issues[0].path.length === 1
+      && issues[0].path[0] === "newPassword"
+      && issues[0].message === COMMON_PASSWORD_ERROR
+    ) {
+      return res.status(400).json({ message: COMMON_PASSWORD_ERROR });
+    }
     return res.status(400).json({ message: "Check the password fields and try again." });
   }
   let result: Awaited<ReturnType<typeof resetQaPasswordAsAdmin>>;
@@ -695,6 +712,8 @@ router.get("/api/admin/bookings/reconciliation-exceptions", isAuthenticated, asy
     return res.status(403).json({ message: "Admin access required" });
   }
   try {
+  // F6 (Leon, Nov 19 2026): `offset` pages the list; the 50-row cap is a PAGE SIZE, not a ceiling.
+  const offset = Math.max(0, Math.min(10_000, Number.parseInt(String((req.query as any).offset ?? "0"), 10) || 0));
     const result = await db.execute(sql`
       SELECT
         sb.id,
@@ -714,14 +733,49 @@ router.get("/api/admin/bookings/reconciliation-exceptions", isAuthenticated, asy
       LEFT JOIN provider_services ps ON ps.id = sb.service_id
       WHERE sb.booking_details ? 'reconciliationException'
       ORDER BY sb.updated_at DESC
+      LIMIT 50 OFFSET ${offset}
+    `);
+    // F6 (Leon, Nov 19 2026): the cap must never HIDE rows. The total comes from the same WHERE, and `offset` pages
+    // through the rest, so 51 exceptions are 50 + a reachable 1, never 50 and silence.
+    const totalRes = await db.execute(sql`
+      SELECT COUNT(*)::int AS total FROM service_bookings WHERE booking_details ? 'reconciliationException'
+    `);
+    const total = Number((totalRes.rows ?? [])[0]?.total ?? 0);
+    // F6 (#1823): the refund state is read from Stripe PER ROW at request time, over a page capped at 50 rows, so one
+    // request costs at most fifty reads. It is never cached and never guessed from the local row.
+    const { readPaymentRefundState } = await import("../services/checkout-claim.service");
+    const withRefund = await Promise.all(
+      result.rows.map(async (row: any) => {
+        const refund = await readPaymentRefundState(String(row.stripe_payment_intent_id ?? ""));
+        return { ...row, refundState: refund.state, refundMessage: refund.message };
+      }),
+    );
+    // The two tables key their id differently (`bookings.id` is uuid, `service_bookings.id` is varchar), so the
+    // UNION must agree on types: every column is cast to text (F6, after the handler answered 500 in CI).
+    const late = await db.execute(sql`
+      SELECT 'legacy'::text AS rail, b.id::text AS id, b.status::text AS status,
+             b.metadata->'lateFailureIgnored' AS records, b.updated_at
+      FROM bookings b
+      WHERE b.metadata ? 'lateFailureIgnored'
+      UNION ALL
+      SELECT 'cart'::text AS rail, sb.id::text AS id, sb.status::text AS status,
+             sb.booking_details->'lateFailureIgnored' AS records, sb.updated_at
+      FROM service_bookings sb
+      WHERE sb.booking_details ? 'lateFailureIgnored'
+      ORDER BY updated_at DESC
       LIMIT 200
     `);
+
     res.json({
-      bookings: result.rows,
-      count: result.rows.length,
+      bookings: withRefund,
+      lateFailureIgnored: late.rows,
+      count: withRefund.length,
+      total,
+      offset,
+      truncated: offset + withRefund.length < total,
       note:
         "A payment signal arrived for a booking that could not be promoted (the row was NOT resurrected). " +
-        "Check each paymentIntentId in Stripe: succeeded ⇒ refund or re-book manually; not succeeded ⇒ dismiss.",
+        "Each row carries the refund state read from Stripe for its payment.",
     });
   } catch (err) {
     console.error("Reconciliation exceptions error:", err);
@@ -2807,7 +2861,7 @@ router.get("/api/admin/integration-status", isAuthenticated, async (req, res) =>
       // server/services/fever.service.ts: `!!(accountSid && authToken)`
       fever: { configured: !!(env.IMPACT_ACCOUNT_SID && env.IMPACT_AUTH_TOKEN) },
       // server/services/email.service.ts: requires the Resend key plus a from-address
-      resend: { configured: !!(env.RESEND_API_KEY && (env.EMAIL_FROM_NOREPLY || env.EMAIL_FROM)) },
+      resend: { configured: !!(resolveResendKey(env).key && (env.EMAIL_FROM_NOREPLY || env.EMAIL_FROM)) },
       // Decommissioned (DECISIONS.md ruling 34, 2026-08-05) — never configured regardless of env.
       amadeus: { configured: false },
     };
@@ -7545,6 +7599,14 @@ router.get("/api/admin/system/health", isAuthenticated, async (req, res) => {
     return { reason: suppressed, error: `Refused before send (${suppressed})` };
   }
 
+  router.post("/api/admin/system/email-key-diagnostic", isAuthenticated, resendDiagnosticHandler({
+    isAdmin: async (userId) => {
+      const user = await getFullAdminUser(userId);
+      return Boolean(user && isAdminRole(user.role));
+    },
+    buildCommit: () => getBuildInfo().commit,
+  }));
+
   router.post("/api/admin/system/test-email", isAuthenticated, async (req, res) => {
     try {
       const userId = getUserId(req);
@@ -7571,7 +7633,7 @@ router.get("/api/admin/system/health", isAuthenticated, async (req, res) => {
       const { getAppBaseUrl, sendEmail } = await import("../services/email.service");
       const appUrl = getAppBaseUrl();
 
-      const apiKey = process.env.RESEND_API_KEY;
+      const apiKey = resolveResendKey().key;
       const from = process.env.EMAIL_FROM_NOREPLY ?? process.env.EMAIL_FROM;
       const replyTo = process.env.EMAIL_REPLY_TO ?? toEmail;
       if (!apiKey) return res.status(502).json({ ok: false, error: "RESEND_API_KEY is not configured" });
@@ -7702,7 +7764,7 @@ router.get("/api/admin/system/health", isAuthenticated, async (req, res) => {
     try {
       let getter = _adminTestEmailHooks.resendGet;
       if (!getter) {
-        const apiKey = process.env.RESEND_API_KEY;
+        const apiKey = resolveResendKey().key;
         if (!apiKey) return res.status(502).json({ ok: false, error: "RESEND_API_KEY is not configured" });
         const { Resend } = await import("resend");
         const client = new Resend(apiKey);

@@ -5,12 +5,21 @@ import { useImpressionTracker } from "@/hooks/use-impression-tracker";
 import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PlanActions } from "@/components/plan/PlanActions";
+import { AskExpertButton } from "@/components/ask-expert-button";
+import { parseStoredCredit, type DetailsActionKey } from "@/lib/details";
+import type { ReactNode } from "react";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
+import { GemDetails } from "@/components/details/GemDetails";
+import { useDetailsPhotos } from "@/hooks/use-details-photos";
+import { CardActions } from "@/components/plan/CardActions";
+import type { AskExpertButtonProps } from "@/components/ask-expert-button";
+import { cardContentItem } from "@/lib/card-actions";
 import { feedSaveIntent } from "@/lib/plan-actions";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { eventDrawerWhen } from "@/lib/event-drawer";
 import { Calendar, ExternalLink, Info, MapPin, Plus, Star, CheckCircle2, Wifi, Waves, Globe, Tag, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useGemPhoto, type StockPhotoCredit } from "@/hooks/use-gem-photo";
+import type { StockPhotoCredit } from "@/hooks/use-gem-photo";
 import { useToast } from "@/hooks/use-toast";
 import { getOrCreateGuestSessionId } from "@/lib/guest-session";
 import { gemCategory, type MatchSuggestion } from "@/lib/feed-stream";
@@ -24,7 +33,6 @@ import { useBrowseSaveToPlan } from "@/lib/browse-save";
 import { compactCredit } from "@/lib/gem-photo-credit";
 import { useBookingActionsShown } from "@/lib/signup-mode";
 import { WAITLIST_COPY } from "@/lib/waitlist-copy";
-import { useAskExpert } from "@/lib/use-ask-expert";
 import type { BentoCompactActionState } from "@/lib/bento-action-state";
 import { isReferencePhoto } from "@/lib/photo-provenance";
 import { ReferencePhotoChip } from "@/components/ui/reference-photo-chip";
@@ -182,7 +190,7 @@ function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
 
 /** A gem's area DISPLAY name — a real display field only (§13): `gem.neighborhood`
  *  is the slug and is never rendered; no display name ⇒ the area is omitted. */
-function gemAreaName(gem: any): string | null {
+export function gemAreaName(gem: any): string | null {
   const v = gem?.neighborhoodName ?? gem?.neighborhood_name ?? gem?.areaName ?? null;
   return typeof v === "string" && v.trim().length > 0 ? v : null;
 }
@@ -282,7 +290,7 @@ function gemCuratorShortName(gem: any): string | null {
 }
 
 /** Full display name for a curator ("Yuki Tanaka"); null when nothing real to show. */
-function gemCuratorFullName(gem: any): string | null {
+export function gemCuratorFullName(gem: any): string | null {
   const c = gemCurator(gem);
   if (!c) return null;
   const name = [c.firstName, c.lastName]
@@ -401,7 +409,7 @@ interface TypeMeta {
   phGrad: string;
 }
 
-function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
+export function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
   const cat = gemCategory(placeType);
   const t = (placeType ?? "").toLowerCase();
 
@@ -442,7 +450,7 @@ function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
 // navy fills come from the earn tokens; every handler stops propagation so the
 // card-as-link container never double-fires.
 const BOOK_BTN_STYLE = { background: "var(--earn-teal)", color: "#fff", border: "none" } as const;
-const ADD_BTN_STYLE = { background: "var(--earn-navy)", color: "#fff", border: "none" } as const;
+const ADD_BTN_STYLE = { background: "transparent", color: "var(--earn-navy)", border: "1px solid var(--earn-navy)" } as const;
 
 // ─── Booking badge ─────────────────────────────────────────────────────────────
 
@@ -600,6 +608,11 @@ interface MoreInfoSheetProps {
    */
   /** CAP-2 Phase 3: the drawer's save, rendered by PlanActions ("Save to plan" / "Saved to plan"). */
   action?: { placeable: boolean; savedKey: string | null; onAdd?: () => void; disabled?: boolean; city?: string | null; dayNumber?: number | null } | null;
+  /**
+   * F1 (Leon, Nov 19): "Ask an expert" on the sheet a tile opens. A compact tile draws one action (R755), so
+   * the ask lives here. Drawn only while the city has an expert to ask.
+   */
+  ask?: { city: string; subject: string; direct?: AskExpertButtonProps["direct"] } | null;
 }
 
 // C3 / R4 (cosmetic-public-surfaces dispatch): at desktop widths the details sheet opened as a
@@ -607,6 +620,16 @@ interface MoreInfoSheetProps {
 // (1024px) and above, staying a bottom sheet below it. `client/src/hooks/use-mobile.tsx` exists
 // but is fixed at 768px for a different purpose (checked first, per the dispatch's mechanics
 // note); this is a local, single-consumer media query rather than widening that hook's meaning.
+/** A shared link carries ?gem=<id>; closing the sheet removes it, leaving the plain city page. */
+function clearGemParam() {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("gem")) {
+    url.searchParams.delete("gem");
+    window.history.replaceState({}, "", url.toString());
+  }
+}
+
 export function useIsDesktopPanel(): boolean {
   const [isDesktop, setIsDesktop] = useState(false);
   React.useEffect(() => {
@@ -745,8 +768,11 @@ export function EventSheetBody({ data, action }: { data: any; action?: MoreInfoS
   );
 }
 
-function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action }: MoreInfoSheetProps) {
+function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }: MoreInfoSheetProps) {
   const isDesktopPanel = useIsDesktopPanel();
+  const askAvailable = useExpertAvailability({ city: ask?.city ?? null });
+  // F4: the event sheet's body draws its own add (`EventSheetBody`); a gem's or a place's is drawn in the row above it.
+  const sheetAdd = cardType !== "event" && action?.onAdd ? action : null;
   // Thin gem detail (2026-08-29 Replit-audit ruling 3): the sheet renders the
   // ruled TEASER set only. Address, the locals-vs-tourists popularity ratio,
   // the "goes mainstream" forecast and the discovery status were REMOVED —
@@ -983,6 +1009,46 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action }: More
         <SheetHeader className="mb-2">
           <SheetTitle className="text-left text-[17px] leading-snug pr-8">{titleMap[cardType]}</SheetTitle>
         </SheetHeader>
+        {ask ? (
+          <div className="flex gap-1.5 pb-1 flex-wrap items-center">
+            <CardActions
+              surface="sheet"
+              item={cardContentItem({
+                type: cardType === "gem" ? "gem" : cardType === "event" ? "event" : "activity",
+                id: String(data?.id ?? ""),
+                title: ask.subject,
+                city: ask.city,
+                // F4: a gem's or a place's sheet offers the add, like the event sheet (whose own body draws it).
+                placeable: sheetAdd?.placeable === true,
+                bookable: false,
+                hasExpert: askAvailable,
+              })}
+              add={
+                sheetAdd ? (
+                  <PlanActions
+                    site="bento"
+                    city={sheetAdd.city ?? ask.city}
+                    save={{
+                      placeable: sheetAdd.placeable,
+                      savedKey: sheetAdd.savedKey,
+                      dayNumber: sheetAdd.dayNumber ?? null,
+                      disabled: sheetAdd.disabled,
+                      testId: `btn-add-${cardType}-sheet-${data?.id ?? ""}`,
+                      className: "inline-flex h-7 items-center rounded-md border border-border px-3 text-xs font-semibold",
+                      onClick: sheetAdd.onAdd,
+                    }}
+                  />
+                ) : null
+              }
+              ask={{
+                testId: `btn-ask-sheet-${cardType}-${data?.id ?? ""}`,
+                subject: ask.subject,
+                direct: ask.direct ?? null,
+                className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"),
+              }}
+            />
+          </div>
+        ) : null}
         {cardType === "gem" && renderGemContent()}
         {cardType === "event" && renderEventContent()}
         {cardType === "vendor-service" && renderVendorServiceContent()}
@@ -1031,19 +1097,32 @@ export function CityFeedCardGem({
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const closeDetails = () => {
+    setSheetOpen(false);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("gem")) {
+      url.searchParams.delete("gem");
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
   const [sheetOpen, setSheetOpen] = useState(false);
-  const askExpert = useAskExpert();
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
   // An official source with no stored image is text-only. A stock search would invent a photo.
   const textOnly = !gem.imageUrl && typeof gem.sourceUrl === "string" && gem.sourceUrl.length > 0;
-  const { photoUrl, loading, credit: stockCredit } = useGemPhoto(gem.id, gem.placeName, city, gem.imageUrl, { allowFetch: !textOnly });
+  // D1: the gem's own image, or the card's existing no-photo state. No stock fallback.
+  const photoUrl = textOnly ? null : gem.imageUrl ?? null;
+  const stockCredit = null;
+  const loading = false;
   useEffect(() => {
     setImgFailed(false);
     setImgLoaded(false);
   }, [photoUrl]);
   // A missing URL or a failed load paints the place name. The heart stores a photo only when one is showing.
   const showGemPhoto = !loading && Boolean(photoUrl) && !imgFailed;
+  // V31: the Details view's gallery - the record's own image first, then the server's ordered rows (cover, max 8).
   const gemSaveItem = buildSaveItem({ contentType: "gem", contentId: gem.id, name: gem.placeName, image: showGemPhoto ? photoUrl : null, city });
 
   const resolvedBookability: Bookability = bookability ?? resolveBookability(gem);
@@ -1091,6 +1170,7 @@ export function CityFeedCardGem({
   // QA round 3 PR 5: a day-filtered feed on a confirmed plan names the day the add lands on ("Add to Day {n}").
   const gemAddDay = useFeedAddDay(scheduledDate);
   const gemSave = { ...feedSaveIntent({ type: "gem", sourceContentId: gem.id }, city), dayNumber: gemAddDay };
+
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 
   const isRow = layout === "row";
@@ -1215,60 +1295,70 @@ export function CityFeedCardGem({
           the link (it opens the details sheet). */}
       {!compact && (
         <div className="flex gap-1.5 pt-0.5 flex-wrap items-center">
-          {/* CAP-2 Phase 3: Book (open mode only) and Save through PlanActions. The gem's book goes to a platform
-              listing whose booking mode the tile does not carry, so it says "Check availability". */}
-          <PlanActions
-            site="bento"
-            city={city}
-            order={["book", "save"]}
-            book={resolvedBookability !== "info_only" && bookHref ? {
-              variant: "availability",
-              href: bookHref,
-              testId: `btn-book-gem-${gem.id}`,
-              className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
-              style: BOOK_BTN_STYLE,
-              onClick: () => {
-                const impId = getImpressionId();
-                fetch("/api/affiliates/track", {
-                  method: "POST",
-                  keepalive: true,
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ partner: "discover", destination: city, contentType: "gem", contentId: String(gem.id), impressionId: impId }),
-                }).catch(() => {});
-              },
-            } : null}
-            save={{
-              ...gemSave,
-              testId: `btn-add-gem-${gem.id}`,
-              className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
-              style: ADD_BTN_STYLE,
-              icon: <Plus className="w-3 h-3 mr-1" />,
-              onClick: () => onAdd?.(gemAddPayload()),
+          {/* F1 (Leon, Nov 19): the row is the action engine's answer - Book, Add, "Ask an expert", Details, in its
+              order. Book (open mode only) and the add are still PlanActions outputs; the gem's book goes to a
+              platform listing whose booking mode the tile does not carry, so it says "Check availability". */}
+          <CardActions
+            item={cardContentItem({
+              type: "gem",
+              id: gem.id,
+              title: gem.placeName,
+              city,
+              placeable: gemSave.placeable,
+              bookable: resolvedBookability !== "info_only" && !!bookHref,
+              hasExpert: expertAvailable,
+              detailSheet: true,
+            })}
+            book={
+              <PlanActions
+                site="bento"
+                city={city}
+                order={["book"]}
+                book={resolvedBookability !== "info_only" && bookHref ? {
+                  variant: "availability",
+                  href: bookHref,
+                  testId: `btn-book-gem-${gem.id}`,
+                  className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
+                  style: BOOK_BTN_STYLE,
+                  onClick: () => {
+                    const impId = getImpressionId();
+                    fetch("/api/affiliates/track", {
+                      method: "POST",
+                      keepalive: true,
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ partner: "discover", destination: city, contentType: "gem", contentId: String(gem.id), impressionId: impId }),
+                    }).catch(() => {});
+                  },
+                } : null}
+              />
+            }
+            add={
+              <PlanActions
+                site="bento"
+                city={city}
+                order={["save"]}
+                save={{
+                  ...gemSave,
+                  testId: `btn-add-gem-${gem.id}`,
+                  className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
+                  style: ADD_BTN_STYLE,
+                  icon: <Plus className="w-3 h-3 mr-1" />,
+                  onClick: () => onAdd?.(gemAddPayload()),
+                }}
+              />
+            }
+            ask={{
+              testId: `btn-ask-gem-${gem.id}`,
+              subject: gem.placeName,
+              className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"),
+              // A gem with a curator names ONE expert: the press goes straight to them (no chooser).
+              // LD 40 lane 2: still id-addressed - `gem.curatedBy` carries no handle.
+              direct: gemCurator(gem)?.id
+                ? { expertId: gemCurator(gem)!.id, fallbackName: gemCuratorFullName(gem), fallbackAvatar: gemCurator(gem)?.profileImageUrl ?? null }
+                : null,
             }}
+            details={{ testId: `btn-details-gem-${gem.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"), onClick: () => setSheetOpen(true) }}
           />
-          {expertAvailable && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs px-2.5"
-              onClick={(e) => {
-                e.stopPropagation();
-                askExpert({
-                  city,
-                  subject: gem.placeName,
-                  // LD 40 lane 2: still id-addressed — `gem.curatedBy` carries no handle, so this
-                  // card holds no address the start rail accepts. The fix is a field on the feed
-                  // payload (server), not a second client rail.
-                  expertId: gemCurator(gem)?.id ?? null,
-                  fallbackName: gemCuratorFullName(gem),
-                  fallbackAvatar: gemCurator(gem)?.profileImageUrl ?? null,
-                });
-              }}
-              data-testid={`btn-ask-gem-${gem.id}`}
-            >
-              {gemCuratorShortName(gem) ? `Ask ${gemCuratorShortName(gem)}` : "Ask an expert"}
-            </Button>
-          )}
         </div>
       )}
     </div>
@@ -1359,10 +1449,29 @@ export function CityFeedCardGem({
                   onClick: () => onAdd?.(gemAddPayload()),
                 }}
               />
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            data-testid={`btn-more-info-gem-${gem.id}`}
+            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+          >
+            {PLAN_ACTIONS_COPY.details}
+          </button>
             </div>
           </div>
         </div>
-        <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="gem" data={gem} saveItem={gemSaveItem} />
+      <GemDetails
+        open={sheetOpen}
+        gem={gem}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
+        curatorName={gemCuratorFullName(gem)}
+      />
       </>
     );
   }
@@ -1383,7 +1492,18 @@ export function CityFeedCardGem({
         {photoArea}
         {cardBody}
       </div>
-      <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="gem" data={gem} saveItem={gemSaveItem} />
+      <GemDetails
+        open={sheetOpen}
+        gem={gem}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
+        curatorName={gemCuratorFullName(gem)}
+      />
     </>
   );
 }
@@ -1409,17 +1529,13 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const askExpert = useAskExpert();
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
   const dbImageUrl = event.image || event.imageUrl || null;
   const eventName = event.title || event.name || "";
-  const { photoUrl, loading } = useGemPhoto(
-    `event-${event.id ?? event.eventId ?? eventName}`,
-    eventName,
-    city,
-    dbImageUrl,
-  );
+  // D1: the event's own stored image only.
+  const photoUrl = dbImageUrl ?? null;
+  const loading = false;
 
   // SH-1 item 7: a Fever event carries no amount and no partner URL — only an opaque token that the tracked redirect
   // resolves. The token stands for the partner link here (deeplink bookability); the URL never reaches the client.
@@ -1555,7 +1671,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
             )}
           </div>
         </div>
-        <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="event" data={event} action={sheetAction} />
+        <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="event" data={event} action={sheetAction} ask={{ city, subject: eventName }} />
       </>
     );
   }
@@ -1651,32 +1767,25 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
                 onResult={(ok) => setPriceOpenFailed(!ok)}
               />
             )}
-            <PlanActions
-              site="bento"
-              city={city}
-              save={{
-                ...eventSave,
-                testId: `btn-add-event-${event.id}`,
-                className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
-                style: ADD_BTN_STYLE,
-                icon: <Plus className="w-3 h-3 mr-1" />,
-                onClick: () => onAdd?.(eventAddPayload()),
-              }}
+            <CardActions
+              item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: false, hasExpert: expertAvailable, detailSheet: true })}
+              add={
+                <PlanActions
+                  site="bento"
+                  city={city}
+                  save={{
+                    ...eventSave,
+                    testId: `btn-add-event-${event.id}`,
+                    className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
+                    style: ADD_BTN_STYLE,
+                    icon: <Plus className="w-3 h-3 mr-1" />,
+                    onClick: () => onAdd?.(eventAddPayload()),
+                  }}
+                />
+              }
+              ask={{ testId: `btn-ask-event-${event.id}`, subject: eventName, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
+              details={{ testId: `btn-details-event-${event.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"), onClick: () => setSheetOpen(true) }}
             />
-            {expertAvailable && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs px-2.5"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  askExpert({ city, subject: eventName });
-                }}
-                data-testid={`btn-ask-event-${event.id}`}
-              >
-                Ask an expert
-              </Button>
-            )}
           </div>
           {partnerCommissionShown(!!priceToken, purchasesAllowed) && (
             <p className="text-[11px] text-muted-foreground break-words" data-testid={`event-partner-commission-${event.id}`}>{PARTNER_COMMISSION_NOTE}</p>
@@ -1684,7 +1793,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
           {priceOpenFailed && <p className="text-[11px] text-destructive">Couldn't open the partner's page. Try again in a moment.</p>}
         </div>
       </div>
-      <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="event" data={event} action={sheetAction} />
+      <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="event" data={event} action={sheetAction} ask={{ city, subject: eventName }} />
     </>
   );
 }
@@ -1739,11 +1848,12 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
   const browseSave = useBrowseSaveToPlan();
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
-  const askExpert = useAskExpert();
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
   const imageUrl = service.serviceImage || service.vendorPhoto || null;
-  const { photoUrl, loading } = useGemPhoto(`vsvc-${service.id}`, service.serviceName, city, imageUrl);
+  // D1: the listing's own cover (serviceImage || vendorPhoto) only.
+  const photoUrl = imageUrl ?? null;
+  const loading = false;
   const { ref: impressionRefVendor, getImpressionId: getImpIdVendor } = useImpressionTracker(
     "vendor-service",
     String(service.id),
@@ -1971,10 +2081,22 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
                 detail page (date/time picker → cart → the audited /api/checkout rail);
                 it never hops off-site (§16). info_only shows no Book at all. */}
             {/* CAP-2 Phase 3: Book (open mode only) and Save through PlanActions. */}
-            <PlanActions
-              site="bento"
-              city={city}
-              order={["book", "save"]}
+            <CardActions
+              item={cardContentItem({
+                type: "listing",
+                id: service.id,
+                title: service.serviceName,
+                city,
+                placeable: !!onAdd && svcSave.placeable,
+                bookable: resolvedBookability !== "info_only",
+                hasExpert: expertAvailable,
+                detailHref: `/services/${service.id}`,
+              })}
+              book={
+                <PlanActions
+                  site="bento"
+                  city={city}
+                  order={["book"]}
               book={resolvedBookability !== "info_only" ? {
               variant: "availability",
               testId: `btn-book-svc-${service.id}`,
@@ -1982,6 +2104,13 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
               style: BOOK_BTN_STYLE,
               onClick: () => { window.location.href = `/services/${service.id}`; },
               } : null}
+                />
+              }
+              add={
+                <PlanActions
+                  site="bento"
+                  city={city}
+                  order={["save"]}
               save={onAdd ? {
               ...svcSave,
               testId: `btn-add-svc-${service.id}`,
@@ -1990,6 +2119,10 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
               icon: <Plus className="w-3 h-3 mr-1" />,
               onClick: () => onAdd?.(svcAddPayload()),
               } : null}
+                />
+              }
+              ask={{ testId: `btn-ask-svc-${service.id}`, subject: service.serviceName, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
+              details={{ testId: `btn-details-svc-${service.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
             />
             {externalUrl && (
               <Button
@@ -2010,20 +2143,6 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
                 data-testid={`btn-website-svc-${service.id}`}
               >
                 <Globe className="w-3 h-3" />
-              </Button>
-            )}
-            {expertAvailable && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs px-2.5"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  askExpert({ city, subject: service.serviceName });
-                }}
-                data-testid={`btn-ask-svc-${service.id}`}
-              >
-                Ask an expert
               </Button>
             )}
           </div>
@@ -2067,18 +2186,14 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
     : item.highlights;
   const [imgLoaded, setImgLoaded] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const askExpert = useAskExpert();
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
   const dbImageUrl = item.media?.[0]?.url || item.imageUrl || null;
   const isHotel = kind === "supply-hotel";
 
-  const { photoUrl, loading } = useGemPhoto(
-    `supply-${item.id ?? itemName}`,
-    itemName,
-    city,
-    dbImageUrl,
-  );
+  // D1: the item's own stored image only.
+  const photoUrl = dbImageUrl ?? null;
+  const loading = false;
 
   const { ref: impressionRefSupply, getImpressionId: getImpIdSupply } = useImpressionTracker(
     kind,
@@ -2212,6 +2327,8 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
           cardType="supply"
+          action={{ ...supplySave, city, onAdd: onAdd ? () => onAdd(supplyAddPayload()) : undefined }}
+          ask={{ city, subject: itemName }}
           data={{
           ...item,
           ...(typeof item.name === "string" ? { name: cleanedName } : {}),
@@ -2322,39 +2439,37 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
             {/* Keep bookings on-site (F6): no external "Book" button on the card face.
                 Add to trip is the primary action; the outbound partner link lives inside
                 the details sheet (opened by the card itself) as a small secondary action. */}
-            <PlanActions
-              site="bento"
-              city={city}
-              save={{
-                ...supplySave,
-                testId: `btn-add-supply-${item.id}`,
-                className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
-                style: ADD_BTN_STYLE,
-                icon: <Plus className="w-3 h-3 mr-1" />,
-                onClick: () => onAdd?.(supplyAddPayload()),
-              }}
+            <CardActions
+              item={cardContentItem({ type: isHotel ? "hotel" : "activity", id: String(item.id ?? ""), title: itemName, city, placeable: supplySave.placeable, bookable: false, hasExpert: expertAvailable, detailSheet: true })}
+              add={
+                <PlanActions
+                  site="bento"
+                  city={city}
+                  save={{
+                    ...supplySave,
+                    testId: `btn-add-supply-${item.id}`,
+                    className: cn(buttonVariants({ size: "sm" }), "h-7 text-xs px-3"),
+                    style: ADD_BTN_STYLE,
+                    icon: <Plus className="w-3 h-3 mr-1" />,
+                    onClick: () => onAdd?.(supplyAddPayload()),
+                  }}
+                />
+              }
+              ask={{ testId: `btn-ask-supply-${item.id}`, subject: itemName, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
+              details={{ testId: `btn-details-supply-${item.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"), onClick: () => setSheetOpen(true) }}
             />
-            {expertAvailable && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-7 text-xs px-2.5"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  askExpert({ city, subject: itemName });
-                }}
-                data-testid={`btn-ask-supply-${item.id}`}
-              >
-                Ask an expert
-              </Button>
-            )}
           </div>
         </div>
       </div>
       <MoreInfoSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
         cardType="supply"
+        action={{ ...supplySave, city, onAdd: onAdd ? () => onAdd(supplyAddPayload()) : undefined }}
+        ask={{ city, subject: itemName }}
         data={{
           ...item,
           ...(typeof item.name === "string" ? { name: cleanedName } : {}),

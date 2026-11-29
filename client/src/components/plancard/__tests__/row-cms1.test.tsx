@@ -1,8 +1,6 @@
 /**
  * CMS-1 Launch (ledger `2026-11-04-cms1-launch-screens`), client half.
  *
- *   T4 gemPhotoCredit: a stored Wikimedia credit wins (text + file-page link + licence link); an Unsplash CDN photo gets
- *      the curated credit; neither → null; the city hero (resolveCoverPhoto) carries the stored credit.
  *   T3 (client) a stock fallback photo renders its credit on the gem card; a photo with no credit renders none; the hook
  *      drops a fallback photo that came without a credit.
  *   T5 (client) /places is the page's route and /hidden-gems redirects to it; the heading names the city (HELD).
@@ -19,7 +17,6 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
-import { CURATED_HERO_CREDIT, gemPhotoCredit, resolveCoverPhoto } from "../../../lib/cover-photo";
 import { GemImageCredit } from "../../city-feed-card";
 import { PLACES_HEADING } from "../../../pages/places";
 import { partnerItemsUrl } from "../../admin/PartnerEditorialPanel";
@@ -33,20 +30,6 @@ const WIKI =
   "Asturio Cantabrio / Wikimedia Commons, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Yoshida_Sanso_ac.JPG License: https://creativecommons.org/licenses/by-sa/4.0/";
 
 describe("CMS-1 — client", () => {
-  it("T4 gemPhotoCredit: stored credit, then Unsplash curated, then null", () => {
-    assert.deepEqual(gemPhotoCredit("https://upload.wikimedia.org/x.jpg", WIKI), {
-      name: "Asturio Cantabrio / Wikimedia Commons, CC BY-SA 4.0",
-      url: "https://commons.wikimedia.org/wiki/File:Yoshida_Sanso_ac.JPG",
-      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
-    });
-    assert.deepEqual(gemPhotoCredit("https://images.unsplash.com/photo-1"), CURATED_HERO_CREDIT);
-    assert.deepEqual(gemPhotoCredit("https://images.unsplash.com/photo-1", WIKI)?.url, "https://commons.wikimedia.org/wiki/File:Yoshida_Sanso_ac.JPG", "a stored credit wins");
-    assert.equal(gemPhotoCredit("https://x.test/a.jpg"), null);
-    assert.equal(gemPhotoCredit("https://x.test/a.jpg", "Someone, no link"), null, "a credit with no link is not a CC BY-SA credit");
-    const hero = resolveCoverPhoto([{ imageUrl: "https://upload.wikimedia.org/x.jpg", gemScore: 9, imageCredit: WIKI }], "Kyoto");
-    assert.equal(hero.credit?.name, "Asturio Cantabrio / Wikimedia Commons, CC BY-SA 4.0");
-  });
-
   it("T3 the gem card renders a stock photo's credit; no credit, no line", () => {
     const stock = { name: "Jane Doe", source: "Unsplash", licenseUrl: "https://unsplash.com/license", link: "https://unsplash.com/photos/abc" };
     const html = renderToString(<GemImageCredit gem={{ id: "g1" }} photoUrl="https://images.unsplash.com/p" stockCredit={stock} />);
@@ -58,8 +41,9 @@ describe("CMS-1 — client", () => {
     assert.match(stored, /gem-image-credit-g3/);
     assert.doesNotMatch(stored, /Jane Doe/, "the record's stored credit wins");
     const hook = read("client/src/hooks/use-gem-photo.ts");
-    // QA round 4 R4-10 (sanctioned edit): the rule moved into the one shared answer per place (`fetchStockPhoto`).
-    assert.match(hook, /return json\.photoUrl && c \? \{ photoUrl: json\.photoUrl, credit: c \} : \{ photoUrl: null, credit: null \};/, "a fallback photo with no credit is not used");
+    // D1 (Leon, Nov 27 2026): the stock fallback is gone, so there is no stock answer to police.
+    assert.equal(hook.includes("/api/media/place-photo"), false, "the hook asks for no stock photo");
+    assert.match(hook, /photoUrl: existingImageUrl \?\? null/, "the record image passes through");
   });
 
   it("T5 /places route, /hidden-gems redirect, the heading", () => {

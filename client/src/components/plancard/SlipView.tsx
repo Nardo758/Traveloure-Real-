@@ -56,6 +56,10 @@ import {
 } from "@/lib/item-booking-state";
 import { parseTripDate } from "@/lib/calendar-date";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { MoveStopSheet, useMoveStop } from "@/components/plan/MoveStopSheet";
+import { StopDragProvider, StopDragRow, StopDropSlot, useStopDrop } from "@/components/plan/StopDrag";
+import type { DragDay } from "@/lib/stop-drag";
+import type { MoveDay } from "@/lib/move-stop";
 import type { TripPlanTransition } from "@shared/trip-plan";
 import { TRIP_CARD_FINALIZE_NOW_TITLE, TRIP_CARD_READY_TITLE, tripCardBannerState, tripCardForcedPrimaryByDateAlone, tripCardHasFinal, tripCardIsPrimary } from "@shared/trip-primary-surface";
 import { planDatesAreConfirmed } from "@shared/plan-dates";
@@ -74,7 +78,7 @@ import { ExpertSuggestionsPanel } from "./ExpertSuggestionsPanel";
 // collapsibles, the contract board, the Trip Pass card and the budget line — one home each.
 import { FinishCard, SlipDraftAiRow, SlipRail, useSlipAiAction } from "./SlipRail";
 import { CoordinationCard } from "./SlipRail";
-import { SlipBottomBar, SlipPlanMenu } from "./SlipRail";
+import { SlipPlanMenu } from "./SlipRail";
 import type { SlipLeadCopy } from "./SlipRail";
 import { SlipHeaderMeta } from "./SlipHeaderMeta";
 import { InlineDatesPanel, InlineWhoPanel } from "@/components/plan/SlipAnchorPanels";
@@ -95,6 +99,11 @@ import { showsStayBook, showsStayCancel, useStayBooking } from "@/lib/stay-booki
 import { PlacePhoto, usePlacePhotos } from "@/components/plan/PlacePhoto";
 import { legsCheckedLine, navigateHref, readyMadeSourceLine } from "@/lib/trip-card";
 import { DayBlock } from "@/components/plan/DayBlock";
+import { useMinWidth, useMaxWidth } from "@/hooks/use-min-width";
+import { DayStrip } from "@/components/plan/DayStrip";
+import { stripDayKey, type StripDay } from "@/lib/day-strip";
+import { DaysMapPanel } from "@/components/plan/DaysMapPanel";
+import { DAYS_MAP_COPY, DAYS_MAP_PARAM, DAYS_MAP_PARAM_HIDDEN, daysMapFromUrl } from "@/lib/days-map";
 import { PlanRowLookProvider } from "@/components/plan/row-look";
 import {
   GETTING_THERE_TOOL,
@@ -108,6 +117,8 @@ import {
 } from "@/components/plan/AnchorRow";
 import { absorbedTravelItemId, flightTimeConflictLine } from "@shared/getting-there";
 import { ToolsTray } from "@/components/plan/ToolsTray";
+import { NextQuestion } from "@/components/plan/NextQuestion";
+import { nextQuestion, stripGroupIsTrip, type NextQuestionKey } from "@/lib/next-question";
 import { SlipPartyRoster } from "./SlipPartyRoster";
 import { PlanCostStrip } from "@/components/plan/PlanCostStrip";
 import { SlipEmptyGuestStart, SlipEmptyStart } from "@/components/plan/SlipEmptyStart";
@@ -178,13 +189,13 @@ import {
   primaryAnchorItemId,
   useOptionSets,
 } from "./SlipOptionSets";
-import { AddLocalExpertButton, ExpertDoorCard, useExpertDoorState } from "./ExpertDoor";
 import { DayExpertHook } from "../plan/DayExpertHook";
 import { HandoffChooserHost } from "@/components/plan/HandoffChooser";
 import { HandoffBanner, HandoffFooter, SuggestionStrip, useExpertSuggestions, useHandoff } from "@/components/plan/HandoffBanner";
+import { SlipActionRow } from "@/components/plancard/SlipActionRow";
+import { AskAiDrawer } from "./AskAiDrawer";
 import { handoffDayStat, handoffExpertLabel, handoffPenScope, openHandoffChooser } from "@/lib/handoff-client";
 import { useExpertAvailability } from "@/lib/expert-availability";
-import { EXPERT_DOOR_COPY, getHelpNoteShown } from "@/lib/expert-door-copy";
 import {
   resolveAddDayNumber,
   slipItemTools,
@@ -208,6 +219,12 @@ import {
   tintPillStyle,
 } from "./slip-tokens";
 import { useTravelerDoors } from "@/hooks/use-traveler-doors";
+
+/**
+ * A1: the desktop days board - one column per day, side by side; up to four share the row and a fifth makes it
+ * scroll sideways (each column's own minimum is `DAY_COLUMN_CLASS` in DayBlock).
+ */
+const DAY_COLUMNS_ROW_CLASS = "flex items-start gap-3 overflow-x-auto pb-2";
 
 // ── DTO shape (the plancard route response — PlanCardData plus the blocks the slip reads) ──
 
@@ -751,7 +768,7 @@ function SlipStatusStrip({ activities }: { activities: PlanCardActivity[] }) {
   const allSegments: Array<{ status: RoutingStatus; n: number; label: string }> = [
     { status: "in_planning", n: counts.in_planning, label: "planning" },
     { status: "with_expert", n: counts.with_expert, label: "with expert" },
-    { status: "ready_for_checkout", n: counts.ready_for_checkout, label: "in checkout" },
+    { status: "ready_for_checkout", n: counts.ready_for_checkout, label: "in cart" },
     { status: "purchased", n: counts.purchased, label: "purchased" },
   ];
   const segments = allSegments.filter((s) => s.n > 0); // omit zero-count segments
@@ -815,6 +832,8 @@ function BoardLegSlot({ children }: { children: ReactNode }) {
   return <div className="pl-[102px] pr-4 pb-1">{children}</div>;
 }
 
+const NO_MOVE_DAYS: readonly MoveDay[] = [];
+
 function SlipDayItem({
   tripId,
   activity,
@@ -834,6 +853,7 @@ function SlipDayItem({
   dayNumber,
   dayItemIds,
   groupItemIds,
+  moveDays = NO_MOVE_DAYS,
   promotable = false,
   canSetAsStay = false,
   replacingStay = null,
@@ -888,6 +908,8 @@ function SlipDayItem({
   dayNumber: number | null;
   dayItemIds: readonly string[];
   groupItemIds: readonly string[];
+  /** A2: the plan's days, for the Move sheet. Fewer than two days = no Move entry. */
+  moveDays?: readonly MoveDay[];
   /** R-m: "Ask a local about this" with no advisor on the plan opens the expert door. */
   onOpenExpertDoor: () => void;
   /** Step 5: "Find a host" opens the slip map's Browse layer filtered to this category (null = all). */
@@ -933,6 +955,11 @@ function SlipDayItem({
   // Owner only, and never on a fixed travel/anchor row (its time is the flight's or the tool's).
   const timeEditable = isOwner && !anchorFrom && !travel;
   const timeEdit = useStopTimeEdit({ tripId, itemId: a.id, time: a.time, rule: timeRule });
+  // A2 (Leon, Nov 20): "Move" opens the Move sheet. Offered wherever the row may be reordered (D16: a booked row
+  // may, and the sheet then says why it cannot move), on a plan with another day to move to.
+  const [moveOpen, setMoveOpen] = useState(false);
+  const moveStop = useMoveStop({ tripId, itemId: a.id, onDone: () => setMoveOpen(false) });
+  const canMoveDay = tools.reorder && dayNumber != null && moveDays.length > 1;
   const promote = usePromoteAnchor(tripId, a.id);
   const setAsStay = useSetAsStay(tripId, a.id);
   const [confirmStay, setConfirmStay] = useState(false);
@@ -959,8 +986,11 @@ function SlipDayItem({
     ? {
         onDetails: () => setSheetOpen(true),
         onSwap: actions.onSwap,
-        onMoveUp: actions.onMoveUp,
-        onMoveDown: actions.onMoveDown,
+        onMove: canMoveDay ? () => setMoveOpen(true) : undefined,
+        // A3 (Leon, Nov 21, 2026): the OWNER reorders by drag, so their menu has no Move up / Move down. An
+        // advisor has no drag - their reorder is a filed suggestion - and keeps both.
+        onMoveUp: isOwner ? null : actions.onMoveUp,
+        onMoveDown: isOwner ? null : actions.onMoveDown,
         onRemove: actions.onRemove,
         // R-ah: the lock is the OWNER's instruction to every machine rewrite.
         onToggleLock: isOwner ? toggleLock : undefined,
@@ -985,7 +1015,11 @@ function SlipDayItem({
     : null;
   // R323 (§12 step 3): an expert's change to this stop arrives as a suggestion ON the row.
   const { data: suggestionData } = useExpertSuggestions(tripId, hasAdvisor && (isOwner || isExpertViewer));
+  // The owner drags a stop (A2; A3: in every layout). Not an arrival or departure row. A BOOKED stop is dragged
+  // within its own day only (Leon, Nov 21, 2026): it cannot change day, and its menu's Move says why.
+  const canDrag = isOwner && tools.reorder && !travel;
   return (
+    <StopDragRow itemId={a.id} dayNumber={dayNumber ?? null} dayItemIds={dayItemIds} draggable={canDrag} ownDayOnly={!!a.booking?.id}>
     <ItemRow
       item={a}
       facts={facts}
@@ -1033,6 +1067,20 @@ function SlipDayItem({
     >
       {suggestionData?.suggestions?.length ? (
         <SuggestionStrip tripId={tripId} itemId={a.id} suggestions={suggestionData.suggestions} canAnswer={isOwner} />
+      ) : null}
+      {moveOpen && dayNumber != null ? (
+        <MoveStopSheet
+          itemId={a.id}
+          stopName={a.name}
+          currentDay={dayNumber}
+          time={a.time || null}
+          timeEditable={timeRule.editable}
+          booked={!!a.booking?.id}
+          days={moveDays}
+          pending={moveStop.isPending}
+          onMove={(body) => moveStop.mutate(body)}
+          onClose={() => setMoveOpen(false)}
+        />
       ) : null}
       <ItemSheet
         open={sheetOpen}
@@ -1132,6 +1180,7 @@ function SlipDayItem({
       ) : null}
       {actions.panel}
     </ItemRow>
+    </StopDragRow>
   );
 }
 
@@ -1705,7 +1754,6 @@ export function useSlipViewModel({
   // attached — the owner's own advisor read (above) is the one signal, never a second query. The
   // advisor read must have ANSWERED before the card shows, so a plan that has an expert never
   // flashes the question.
-  const [expertDoorState, setExpertDoorState] = useExpertDoorState(tripId);
   // (moved below the availability read, PLAN-2 lane 3 / D1)
   const transitions = data.recentTransitions ?? [];
   const hasOptimized = transitions.some((t) => t.eventType === "variant_applied");
@@ -1742,10 +1790,27 @@ export function useSlipViewModel({
   const [trayChip, setTrayChip] = useState<"dates" | "who" | null>(null);
   // PLAN-1 Phase 2 (ruling 4): the traveler's toggle is remembered server-side (`savePlanView`); a programmatic switch
   // (Find a host, the empty board's Browse) is not a choice and is not saved.
+  // A7 (board R3_DaysBoard; Leon, Nov 21, 2026): "Days and map" is the list view with the map beside it, and it
+  // is what the list view shows unless "Days only" was chosen. That choice rides the URL (`?beside=none`); the
+  // account still remembers one of Days / Map, so both day choices save as Days.
+  const [mapBeside, setMapBeside] = useState<boolean>(() => {
+    try {
+      return daysMapFromUrl(window.location.search);
+    } catch {
+      return true;
+    }
+  });
   const chooseView = (v: "list" | "map") => {
     setSlipView(v);
     // A guest has no account to remember it on (the view stays in the URL).
     if (!isGuest) void savePlanView(v === "map" ? "map" : "days");
+    // A7: the list button is "Days only" - it hides the map beside the days.
+    if (v === "list") setMapBeside(false);
+  };
+  const chooseDaysAndMap = () => {
+    setSlipView("list");
+    setMapBeside(true);
+    if (!isGuest) void savePlanView("days");
   };
   const [mapDay, setMapDay] = useState(0);
   // LD 43(d): "the plan holds bookable rows" = something staged for checkout, or already booked.
@@ -1782,6 +1847,9 @@ export function useSlipViewModel({
       // PLAN-1 Phase 2: the shown planner is always stated (`days` too), so a reload keeps it even on a plan that
       // opens on Map by default.
       params.set("view", slipView === "map" ? "map" : "days");
+      // A7: "Days only" is a list-view choice, and the one the URL has to say; the map view does not carry it.
+      if (slipView === "list" && !mapBeside) params.set(DAYS_MAP_PARAM, DAYS_MAP_PARAM_HIDDEN);
+      else params.delete(DAYS_MAP_PARAM);
       const qs = params.toString();
       const next = `${window.location.pathname}${qs ? `?${qs}` : ""}${window.location.hash}`;
       if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
@@ -1790,7 +1858,7 @@ export function useSlipViewModel({
     } catch {
       /* no URL to write */
     }
-  }, [slipView]);
+  }, [slipView, mapBeside]);
 
   // ?item=<itemId>: scroll to + briefly highlight that row on mount.
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -1837,6 +1905,9 @@ export function useSlipViewModel({
   // tray's "Where to stay" opens the full chooser whenever the stay is undecided (`anchorSurfaces`).
   const anchorSurface = anchorSurfaces(whereToStayQuery.data, hasStayItem);
   const [optimizerSlot, setOptimizerSlot] = useState<HTMLDivElement | null>(null);
+  // Frame lift (Leon, Nov 19, 2026): the action row's slot for the ONE Optimize control. `SlipRail` owns the
+  // Optimize state, so it portals the control here the same way it portals the card into `optimizerSlot`.
+  const [optimizeActionSlot, setOptimizeActionSlot] = useState<HTMLSpanElement | null>(null);
   // Item 1 (ledger `2026-10-10-empty-anchor-card`): the empty stay card follows the server's surface
   // decision ALONE (`anchorSurfaces` — undismissed `no_draft`), exactly as the tray's chooser does. It
   // was also gated on a resolved Trips occasion, so a plan whose occasion row is unresolved, has NULL
@@ -1967,6 +2038,16 @@ export function useSlipViewModel({
         { groupByEvent },
       ),
     [sortedDays, planEvents, groupByEvent],
+  );
+  /** A2 part 2: the board's day columns for a dragged stop - each day's stops in drawn order. */
+  const dragDays = useMemo<DragDay[]>(
+    () => sortedDays.map((day) => ({ dayNumber: day.dayNum, dateIso: day.dateIso ?? null, items: day.activities.map((a) => ({ id: a.id, name: a.name })) })),
+    [sortedDays],
+  );
+  /** A2: the days a stop can be moved to - the plan's own day rows, in order, with each day's stop count. */
+  const moveDays = useMemo<MoveDay[]>(
+    () => sortedDays.map((day) => ({ dayNumber: day.dayNum, dateIso: day.dateIso ?? null, stops: day.activities.length })),
+    [sortedDays],
   );
   /** The plan's own day rows, by ordinal — the heading's `date` fallback and the day's legs. */
   const dayByNum = useMemo(
@@ -2162,8 +2243,6 @@ export function useSlipViewModel({
     openPlanModal,
     hasAdvisor,
     slipExpertsAvailable,
-    expertDoorState,
-    setExpertDoorState,
     expertDoorLive,
     hasOptimized,
     isPrimary,
@@ -2175,6 +2254,8 @@ export function useSlipViewModel({
     slipView,
     setSlipView,
     chooseView,
+    mapBeside,
+    chooseDaysAndMap,
     trayChip,
     setTrayChip,
     mapDay,
@@ -2198,6 +2279,8 @@ export function useSlipViewModel({
     anchorSurface,
     optimizerSlot,
     setOptimizerSlot,
+    optimizeActionSlot,
+    setOptimizeActionSlot,
     anchorPanelEmpty,
     planEvents,
     groupByEvent,
@@ -2207,6 +2290,8 @@ export function useSlipViewModel({
     renderAnchorPanel,
     daySlots,
     dayByNum,
+    moveDays,
+    dragDays,
     dayOpen,
     setDayOpen,
     lastDayNum,
@@ -2262,6 +2347,12 @@ export function SlipView({
 }) {
   // Flag-gated tools (Getting there) render only while their `/api/health` switch is on.
   const healthFlags = useHealthFlags();
+  // A1: the days board needs a desktop-width viewport (false on the server and the first render: the phone shape).
+  const desktopWidth = useMinWidth(1024);
+  const phoneWidth = useMaxWidth(639);
+  // The day chip the traveler tapped on the phone's strip; a newly linked stop takes the strip back to its day.
+  const [stripChosen, setStripChosen] = useState<string | null>(null);
+  useEffect(() => setStripChosen(null), [highlightItemId]);
   // E9: the party panel asks what the editor's Who step asks. The row comes from the VIEW MODEL above
   // (`occasion`, one cache entry, no second fetch) and is passed to the panel at both mounts - the header's
   // and this tray's. A guest plan has no view-model row (it cannot read /api/trips/:id), so the guest page
@@ -2276,8 +2367,6 @@ export function SlipView({
     openPlanModal,
     hasAdvisor,
     slipExpertsAvailable,
-    expertDoorState,
-    setExpertDoorState,
     expertDoorLive,
     hasOptimized,
     isPrimary,
@@ -2289,6 +2378,8 @@ export function SlipView({
     slipView,
     setSlipView,
     chooseView,
+    mapBeside,
+    chooseDaysAndMap,
     trayChip,
     setTrayChip,
     mapDay,
@@ -2312,6 +2403,8 @@ export function SlipView({
     anchorSurface,
     optimizerSlot,
     setOptimizerSlot,
+    optimizeActionSlot,
+    setOptimizeActionSlot,
     anchorPanelEmpty,
     planEvents,
     groupByEvent,
@@ -2321,6 +2414,8 @@ export function SlipView({
     renderAnchorPanel,
     daySlots,
     dayByNum,
+    moveDays,
+    dragDays,
     dayOpen,
     setDayOpen,
     lastDayNum,
@@ -2377,6 +2472,28 @@ export function SlipView({
   const defaultOpenIdx = defaultOpenDayIndex(daySlots.map((slot) => slot.groups.flatMap((g) => g.items).length));
   const dayIsOpen = (key: string, idx: number, items: readonly { id: string }[]) =>
     dayOpen[key] ?? slipDayOpenByDefault({ index: idx, defaultIndex: defaultOpenIdx, items, highlightItemId });
+  // A1 (Leon, Nov 20, 2026): on a desktop-width list view with more than one day, the days are side-by-side columns,
+  // every one open, and "Expand all" has nothing to do. The phone keeps one collapsible card per day.
+  const dayColumns = desktopWidth && slipView === "list" && daySlots.length > 1;
+  // A2 (Leon, Nov 20, 2026; board R3_MovePhone): on a phone-width list view with more than one day, a strip of
+  // day chips picks the ONE day shown. No "Expand all" there either - one day is on screen at a time.
+  const dayStrip = phoneWidth && slipView === "list" && daySlots.length > 1;
+  // A7 (board R3_DaysBoard): at desktop width a plan with stops can keep a pins-only map beside its days, and
+  // does unless "Days only" was chosen. Below that width there is no room for both, and a plan with no stops has
+  // nothing to map, so neither is offered it: the phone and the empty plan keep Days only / Map only.
+  const besideOffered = desktopWidth && allActivities.length > 0;
+  const besideMap = besideOffered && slipView === "list" && mapBeside;
+  const stripDays: StripDay[] = daySlots.map((slot) => {
+    const items = slot.groups.flatMap((g) => g.items);
+    return { key: slot.key, dayNum: slot.dayNum, dateIso: slot.dateIso ?? null, stops: items.length, itemIds: items.map((a) => a.id) };
+  });
+  const stripKey = dayStrip ? stripDayKey({ days: stripDays, chosenKey: stripChosen, highlightItemId, defaultIndex: defaultOpenIdx }) : null;
+  // A2 part 2 (Leon, Nov 20, 2026; board R3_DaysBoard): on the days board the owner drags a stop by its handle
+  // onto a day. Owner only, and only while the plan's stops are theirs to change.
+  const stopDrop = useStopDrop(tripId);
+  // A3 (Leon, Nov 21, 2026): the owner reorders by DRAG in every layout of the days - the board, the phone's
+  // strip, the stacked day cards - because the stop menu no longer carries Move up / Move down for them.
+  const dragEnabled = isOwner && canEditItems;
   const allDaysOpen =
     daySlots.length > 0 && daySlots.every((slot, idx) => dayIsOpen(slot.key, idx, slot.groups.flatMap((g) => g.items)));
   const setAllDaysOpen = (open: boolean) =>
@@ -2391,6 +2508,34 @@ export function SlipView({
   // nobody saved stays unchecked (§13 — an unanswered question is not "done").
   const datesSaved = (data.trip as any)?.datesConfirmed === true;
   const stayChosen = allActivities.some((a) => isLodgingItem({ type: a.type, title: a.name }));
+  /**
+   * A10 (Leon, Nov 21 2026): on an OWNER's trip, at the list view, the tools row is replaced by "What you've told
+   * us" - three chips (dates, party, stay) that open the same panels and sheet the tray opened. A guest keeps
+   * today's header and no strip; other occasions keep their own tool rows; phones keep today's layout.
+   */
+  const toldStrip =
+    isOwner && !!data.trip && slipView === "list" && stripGroupIsTrip(experienceGroup, occasion?.slug ?? null) && desktopWidth;
+  const toldDone = {
+    dates: (data.trip as any)?.datesConfirmed === true,
+    // B-8's rule: a fact nobody stated is never marked answered (no "party 0").
+    party: Number((data.trip as any)?.numberOfTravelers ?? (data.trip as any)?.travelers ?? 0) > 0,
+    stay: stayChosen,
+  };
+  // A10 part 2: ONE question at a time - dates, then party, then stay, then flight - each skippable for THIS VISIT.
+  // Nothing is stored: a skipped question returns on the next visit, which is what "no Skip memory" means.
+  const [skippedNext, setSkippedNext] = useState<NextQuestionKey[]>([]);
+  const nextQuestionFacts = {
+    datesConfirmed: (data.trip as any)?.datesConfirmed === true,
+    travelers: Number((data.trip as any)?.numberOfTravelers ?? (data.trip as any)?.travelers ?? 0) || null,
+    stayChosen,
+    // A flight counts as answered when the plan already carries one; the predicate is deliberately loose because
+    // the day rows name flights in more than one way (TODO: read the one flight authority when part 3 defines it).
+    flightKnown: allActivities.some((a) => /flight/i.test(String(a.type ?? "")) || /flight/i.test(String(a.name ?? ""))),
+  } as const;
+  let nextKey = toldStrip ? nextQuestion(nextQuestionFacts) : null;
+  while (nextKey && skippedNext.includes(nextKey)) {
+    nextKey = nextQuestion({ ...nextQuestionFacts, [nextKey]: true } as any);
+  }
   const doneTools = useMemo(() => {
     const done = new Set<ToolKey>();
     if (momentAnchor) done.add("the_reservation");
@@ -2406,7 +2551,7 @@ export function SlipView({
     <div
       /* Ruling 7: one centered column, at most 680px wide, at every width; the map view keeps its
          wide layout (map view unchanged). */
-      className={`${SLIP_SURFACE_CLASS} ${slipView === "map" ? "max-w-6xl" : "max-w-[680px]"} mx-auto space-y-5`}
+      className={`${SLIP_SURFACE_CLASS} ${slipView === "map" || dayColumns || besideMap ? "max-w-6xl" : "max-w-[680px]"} mx-auto space-y-5`}
       {...slipTokensAttr(readSlipTokensMode())}
       data-testid={`slip-view-${planTripId}`}
       /* A1: the group is an internal key (R127) — a data attribute for tests, never display text. */
@@ -2471,11 +2616,9 @@ export function SlipView({
       <SlipHeader
         guest={guest}
         occasion={partyRow}
-        expertControl={
-          expertDoorLive && expertDoorState === "dismissed" ? (
-            <AddLocalExpertButton onOpen={() => setExpertDoorState("open")} />
-          ) : null
-        }
+        // UI brief 1: the expert DOOR is the one action row below; this slot stays empty. The old card and its
+        // dismissed-state rule are gone with the card.
+        expertControl={null}
         // R3-23: the ONE occasion label, from the plan's `occasion_slug` (null stays null, A-8).
         occasionName={(data.trip as any)?.occasionLabel ?? null}
         menu={
@@ -2485,7 +2628,7 @@ export function SlipView({
         }
         data={data}
         eventCount={countPlanEvents(planEvents)}
-        partyLabel={partyLabel}
+        partyLabel={toldStrip ? "" : partyLabel}
         isHidden={occasionIsHidden}
         isOwner={isOwner}
         /* S6/S7 — resolved ONCE above and handed to BOTH surfaces that state them (this header and
@@ -2571,46 +2714,69 @@ export function SlipView({
               onCancel={() => setTrayChip(null)}
             />
           ) : null}
-          {isOwner && data.trip && slipView === "list" ? (
-            <ToolsTray
-              tripId={tripId}
-              group={experienceGroup}
-              occasionSlug={occasion?.slug ?? null}
-              planEvents={planEvents}
-              isHidden={occasionIsHidden}
-              /* B-11 (ruled 2026-11-09): the party sheet's roster, owner-only. The CALLER owns the
-                 gate, so the tray stays a tool registry; a guest plan passes nothing and the sheet
-                 draws today's count view with no names and no controls. */
-              partyRoster={isOwner && data.trip ? <SlipPartyRoster trip={data.trip} tripId={tripId} isOwner={isOwner} /> : null}
-              whereToStay={
-                anchorSurface.trayChooser
-                  ? renderAnchorPanel("chooser")
-                  : anchorSurface.trayChange
-                    ? renderAnchorPanel("change")
-                    // B-9 (ruled 2026-11-09): the owner's lodging CTA says the approved words —
-                    // "Compare places to stay" (Wording approved — Leon). Owner-only by construction:
-                    // this tray is inside the `isOwner` gate and the option-set write is owner-gated
-                    // server-side too. A guest never sees it; their row is Browse on the Hotels tab.
-                    : <SlipAnchorCompareButton tripId={tripId} label="Compare places to stay" />
-              }
-              trip={{
-                destination: data.trip.destination ?? null,
-                startDate: (data.trip.startDate as any) ?? null,
-                endDate: (data.trip.endDate as any) ?? null,
-              }}
-              openTool={openTool}
-              onOpenToolChange={setOpenTool}
-              flags={healthFlags}
-              doneTools={doneTools}
-              zoneLine={zoneLine}
-              facts={{
-                datesConfirmed: (data.trip as any)?.datesConfirmed === true,
-                travelers: (data.trip as any)?.travelers ?? null,
-                stops: allActivities.length,
-              }}
-              onNeedDates={() => setTrayChip("dates")}
-              onNeedParty={askParty ? () => setTrayChip("who") : undefined}
-            />
+          {/* UI brief 1 (commit 2b, review): the row is NOT inside the owner-and-list gate any more. Ask keeps
+              the bar audience (isOwner || isExpertViewer, `SlipRail.tsx:1684`) and shows in BOTH views; ToolsTray
+              keeps its own owner-and-list gate INSIDE the row. */}
+          {/* UI brief 1 (commit 3b, review): Ask takes the bar's EXACT audience - owner or expert viewer AND
+              `slipView !== "map"` (the bar's mount gate on main, `SlipView.tsx:3261`). Ask did not show in the
+              map before this PR and does not now. Layout only. */}
+          {isOwner && data.trip && slipView !== "map" ? (
+            <div className="flex flex-wrap items-center gap-2" data-testid="slip-tools-row">
+              {isOwner && slipView === "list" ? (
+              <ToolsTray
+                // A10 part 3: the answers after dates, party and stay - Getting there, Getting around, Pace.
+                extraChips={["getting_there", "getting_around", "pace"] as const}
+                nextQuestion={nextKey}
+                onNextAnswer={() => {
+                  if (nextKey === "dates") setTrayChip("dates");
+                  else if (nextKey === "party") setTrayChip("who");
+                  else if (nextKey === "stay") setOpenTool("where_to_stay");
+                  else setOpenTool("getting_there");
+                }}
+                onNextSkip={() => nextKey && setSkippedNext((s) => [...s, nextKey])}
+                chrome={toldStrip ? "strip" : "tray"}
+                doneChips={toldDone}
+                tripId={tripId}
+                group={experienceGroup}
+                occasionSlug={occasion?.slug ?? null}
+                planEvents={planEvents}
+                isHidden={occasionIsHidden}
+                /* B-11 (ruled 2026-11-09): the party sheet's roster, owner-only. The CALLER owns the
+                   gate, so the tray stays a tool registry; a guest plan passes nothing and the sheet
+                   draws today's count view with no names and no controls. */
+                partyRoster={isOwner && data.trip ? <SlipPartyRoster trip={data.trip} tripId={tripId} isOwner={isOwner} /> : null}
+                whereToStay={
+                  anchorSurface.trayChooser
+                    ? renderAnchorPanel("chooser")
+                    : anchorSurface.trayChange
+                      ? renderAnchorPanel("change")
+                      // B-9 (ruled 2026-11-09): the owner's lodging CTA says the approved words —
+                      // "Compare places to stay" (Wording approved — Leon). Owner-only by construction:
+                      // this tray is inside the `isOwner` gate and the option-set write is owner-gated
+                      // server-side too. A guest never sees it; their row is Browse on the Hotels tab.
+                      : <SlipAnchorCompareButton tripId={tripId} label="Compare places to stay" />
+                }
+                trip={{
+                  destination: data.trip.destination ?? null,
+                  startDate: (data.trip.startDate as any) ?? null,
+                  endDate: (data.trip.endDate as any) ?? null,
+                }}
+                openTool={openTool}
+                onOpenToolChange={setOpenTool}
+                flags={healthFlags}
+                doneTools={doneTools}
+                zoneLine={zoneLine}
+                facts={{
+                  datesConfirmed: (data.trip as any)?.datesConfirmed === true,
+                  travelers: (data.trip as any)?.travelers ?? null,
+                  stops: allActivities.length,
+                }}
+                onNeedDates={() => setTrayChip("dates")}
+                onNeedParty={askParty ? () => setTrayChip("who") : undefined}
+              />
+              ) : null}
+              <AskAiDrawer tripId={tripId} isOwner={isOwner} isExpertViewer={isExpertViewer} aiAction={aiAction} layout="row" />
+            </div>
           ) : null}
           {/* Smoke 9 S9-4: the optimizer LEADS the page (§8) — directly under the tools tray at every
               width. The rail renders its OptimizerLead into this slot (a portal; its state stays there). */}
@@ -2704,6 +2870,12 @@ export function SlipView({
               the only view control a fresh plan has. Its "Nothing added yet" sentence moved with the
               counts into the state board, so the placeholder and the segments can still never both
               draw: `SlipStatusStrip` returns null when every count is zero (§13). */}
+          <SlipActionRow
+            showOptimize={isOwner}
+            showExpert={expertDoorLive}
+            optimizeSlotRef={setOptimizeActionSlot}
+            onExpert={() => openHandoffChooser({})}
+          />
           <div
             className="flex items-center justify-between gap-3 flex-wrap"
             data-testid="slip-viewbar"
@@ -2712,14 +2884,27 @@ export function SlipView({
               {/* The Main board's switch (ledger `2026-10-08-slip-main-rows`): "Days" and "Map · N of M",
                   where N is the located stops — a real coordinate, never a ward centroid. */}
               <div className="inline-flex rounded-[var(--slip-radius-chip)] bg-[color:var(--slip-wash)] p-[3px]">
+                {/* A7 (board R3_DaysBoard): "Days and map" leads the switch where it can be shown, and only there,
+                    so a phone or an empty plan never offers a layout it cannot draw. */}
+                {besideOffered ? (
+                  <button
+                    type="button"
+                    className={`inline-flex h-9 items-center rounded-[var(--slip-radius-chip)] px-[18px] text-sm ${besideMap ? "bg-[color:var(--slip-card)] font-semibold text-[color:var(--slip-ink)]" : "font-medium text-[color:var(--slip-muted)]"}`}
+                    onClick={chooseDaysAndMap}
+                    aria-pressed={besideMap}
+                    data-testid="button-slip-view-days-map"
+                  >
+                    {DAYS_MAP_COPY.view}
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  className={`inline-flex h-9 items-center rounded-[var(--slip-radius-chip)] px-[18px] text-sm ${slipView === "list" ? "bg-[color:var(--slip-card)] font-semibold text-[color:var(--slip-ink)]" : "font-medium text-[color:var(--slip-muted)]"}`}
+                  className={`inline-flex h-9 items-center rounded-[var(--slip-radius-chip)] px-[18px] text-sm ${slipView === "list" && !besideMap ? "bg-[color:var(--slip-card)] font-semibold text-[color:var(--slip-ink)]" : "font-medium text-[color:var(--slip-muted)]"}`}
                   onClick={() => chooseView("list")}
-                  aria-pressed={slipView === "list"}
+                  aria-pressed={slipView === "list" && !besideMap}
                   data-testid="button-slip-view-list"
                 >
-                  Days
+                  Days only
                 </button>
                 {/* PLAN-1 Phase 3: Calendar holds its place on the toggle until its artifact lands (disabled; no view). */}
                 <button
@@ -2738,10 +2923,10 @@ export function SlipView({
                   aria-pressed={slipView === "map"}
                   data-testid="button-slip-view-map"
                 >
-                  {allActivities.length > 0 ? `Map · ${locatedActivities.length} of ${allActivities.length}` : "Map"}
+                  {allActivities.length > 0 ? `Map only · ${locatedActivities.length} of ${allActivities.length}` : "Map only"}
                 </button>
               </div>
-              {slipView === "list" && daySlots.length > 1 ? (
+              {slipView === "list" && daySlots.length > 1 && !dayColumns && !dayStrip ? (
                 <button
                   type="button"
                   className="h-9 px-3 text-[13px] font-medium text-[color:var(--slip-navy)] hover:underline"
@@ -2848,19 +3033,10 @@ export function SlipView({
       {/* LD 45 (5), KEPT (decision-maker, Oct 8, 2026): the done-for-you engagement, inline in the
           Handoff banner's slot above the day cards — owner only, only when one exists. */}
       <CoordinationCard tripId={tripId} isOwner={isOwner} />
-      {expertDoorLive && expertDoorState === "open" && data.trip ? (
-        <ExpertDoorCard
-          trip={{
-            id: tripId,
-            destination: data.trip.destination ?? "",
-            startDate: data.trip.startDate as any,
-            endDate: data.trip.endDate as any,
-            travelers: (data.trip as any).travelers ?? null,
-          }}
-          itemCount={allActivities.length}
-          onDismiss={() => setExpertDoorState("dismissed")}
-        />
-      ) : null}
+      {/* UI brief 1 (commit 1b, Leon Nov 18): the "How much help do you want?" CARD no longer renders on the
+          plan page. Since Lane A its request cannot be accepted, so the page sends every expert control to the
+          paid chooser instead. ExpertDoor.tsx has since been deleted (nothing imported it); the request route
+          is untouched. */}
       {/* Surface step 3: the ONE AnchorPanel — empty before the draft, ranked after it (R-y may
           collapse it to one line). Gone once the stay is decided (a stay, a comparison, a Skip). */}
       {/* ── THE EMPTY BOARD (slip conformance, boards rev 15; ledger
@@ -2888,6 +3064,7 @@ export function SlipView({
           stopsLine={stopsLine}
           zoneLine={zoneLine}
           optimizerSlot={optimizerSlot}
+          optimizeActionSlot={optimizeActionSlot}
           leadCopy={leadCopy}
         />
       ) : null}
@@ -2906,7 +3083,11 @@ export function SlipView({
           ))}
         </div>
       ) : null}
-      <div>
+      {/* A7 (board R3_DaysBoard): with "Days and map" showing, the days keep the left and a pins-only map stands
+          beside them. The map column is 320 wide so three day columns (264 each, A1) fit the 1,152 page without
+          scrolling sideways; a longer plan scrolls its days, as the board says. Every other layout is unchanged. */}
+      <div className={besideMap ? "lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-4" : undefined} data-days-map={besideMap ? "beside" : undefined}>
+      <div className={besideMap ? "min-w-0" : undefined}>
           {/* §13 — "No items" is now said ONLY when there is genuinely nothing to show. A plan
               with events and no items has slots (the event cards below), so this line no longer
               contradicts the header's own event count directly above it.
@@ -2933,7 +3114,12 @@ export function SlipView({
             </div>
           ) : null}
           <FixedPlanBar tripId={tripId} view={fixedPlan} />
+          <StopDragProvider enabled={dragEnabled} days={dragDays} onDrop={(itemId, plan) => stopDrop.mutate({ itemId, plan })}>
+          {dayStrip ? <DayStrip days={stripDays} selectedKey={stripKey} onSelect={setStripChosen} /> : null}
+          <div className={dayColumns ? DAY_COLUMNS_ROW_CLASS : undefined} data-day-layout={dayColumns ? "columns" : dayStrip ? "strip" : "stack"}>
           {daySlots.map((slot, slotIdx) => {
+            // A2: the phone's strip shows one day; the others are not drawn until their chip is tapped.
+            if (dayStrip && slot.key !== stripKey) return null;
             const slotItems = slot.groups.flatMap((g) => g.items);
             // Step 2 addendum: an AI arrival on day 1 / departure on the last day IS the travel row —
             // it takes the glyph and "Add your flight", and the placeholder is not drawn.
@@ -2993,6 +3179,8 @@ export function SlipView({
                 ]
                   .filter(Boolean)
                   .join(" · ") || null}
+                column={dayColumns || dayStrip}
+                dropDay={{ dayNumber: slot.dayNum, lastItemId: dayItemIds[dayItemIds.length - 1] ?? null }}
                 open={dayIsOpen(slot.key, slotIdx, slotItems)}
                 onOpenChange={(o) => setDayOpen((m) => ({ ...m, [slot.key]: o }))}
                 feasibility={day?.feasibility ?? null}
@@ -3008,7 +3196,7 @@ export function SlipView({
                       hook={data.expertHook}
                       teaser={day?.localTeaser ?? null}
                       inSeason={day?.inSeason ?? null}
-                      onAsk={() => setExpertDoorState("open")}
+                      onAsk={() => openHandoffChooser({})}
                     />
                   ) : null
                 }
@@ -3052,6 +3240,7 @@ export function SlipView({
                 {!arrivalItemId ? <AnchorConflictLine kind="arrival" text={arrivalConflict} /> : null}
                 {/* R-i: airport → stay, between the arrival anchor and the first stop. */}
                 {showTravelAnchors && slot.dayNum === 1 && !arrivalItemId ? <BoardLegSlot>{renderAirportLeg("arrival")}</BoardLegSlot> : null}
+                {slot.dayNum != null ? <StopDropSlot dayNumber={slot.dayNum} afterId={null} /> : null}
                 {slot.groups.map((group) => {
                   const groupItemIds = group.items.map((a) => a.id);
                   const rows = group.items.map((a) => (
@@ -3102,6 +3291,7 @@ export function SlipView({
                       dayNumber={slot.dayNum}
                       dayItemIds={dayItemIds}
                       groupItemIds={groupItemIds}
+                      moveDays={moveDays}
                       promotable={
                         canEditItems &&
                         !data.trip?.finalizedAt &&
@@ -3124,7 +3314,7 @@ export function SlipView({
                         !optionSets.some((st) => st.itineraryItemId === a.id)
                       }
                       replacingStay={currentStay && currentStay.id !== a.id ? currentStay.name : null}
-                      onOpenExpertDoor={() => setExpertDoorState("open")}
+                      onOpenExpertDoor={() => openHandoffChooser({})}
                       onFindHost={openFindHost}
                       savedQuestion={data.savedQuestions?.items[a.id] ?? null}
                       savedCity={data.savedQuestions?.cityName ?? null}
@@ -3203,24 +3393,24 @@ export function SlipView({
               </DayBlock>
             );
           })}
+          </div>
+          </StopDragProvider>
       </div>
-      {/* Row P-7: one note under the last day — a drafted plan with no advisor, while an expert is live. */}
-      {getHelpNoteShown({ isOwner, itemCount: allActivities.length, expertsAvailable: slipExpertsAvailable, hasAdvisor }) ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-[color:var(--slip-line)] bg-[color:var(--slip-card)] px-4 py-3"
-          data-testid="slip-get-help-note"
-        >
-          <span className="text-sm text-[color:var(--slip-ink)]">{EXPERT_DOOR_COPY.draftedNote}</span>
-          <button
-            type="button"
-            className="min-h-11 rounded-full border border-[color:var(--slip-line)] px-4 text-[13px] font-semibold text-[color:var(--slip-teal-ink)] hover:bg-[color:var(--slip-ground)]"
-            onClick={() => openHandoffChooser({})}
-            data-testid="slip-get-help-note-button"
-          >
-            {EXPERT_DOOR_COPY.getHelp}
-          </button>
-        </div>
+      {besideMap && data.trip ? (
+        <DaysMapPanel
+          tripId={planTripId}
+          days={mapDays}
+          anchor={mapAnchor}
+          fallbackCenter={guest?.center ?? null}
+          emptyNote={planEmptyReason}
+          // "Browse nearby" is the map view's Browse layer; a viewer who cannot change the plan gets no button.
+          onBrowse={canEditItems || guest ? () => openFindHost(null) : null}
+        />
       ) : null}
+      </div>
+      {/* UI brief 1 (cleanup): the get-help NOTE is gone. It was a second door to the same chooser in the
+          same situation; the action row's expert button is the one general door. The per-day hook and the
+          stay row keep their contextual controls. */}
       {/* The Handoff board's footer — "When <name> is done" — under the days it is about. */}
       {isOwner ? <HandoffFooter tripId={tripId} isOwner={isOwner} /> : null}
       </>
@@ -3256,18 +3446,17 @@ export function SlipView({
       )}
         </div>
 
-        {/* THE ACTION RAIL IS GONE (ruling 3; ledger `2026-10-08-slip-main-rail`). Its pieces live in
-            the plan column (`SlipRail` above), the ⋯ plan menu in the header, and the bottom bar. */}
-        {data.trip && slipView !== "map" && (
-          <SlipBottomBar
-            trip={data.trip}
-            tripId={tripId}
-            isOwner={isOwner}
-            isExpertViewer={isExpertViewer}
-            isPrimary={cardReady}
-            activities={allActivities}
-          />
-        )}
+        {/* UI brief 1 (commit 3): Finalize sits IN FLOW at the foot of the column. Its audience and views
+            are the bar's own, unchanged: `(isOwner || isExpertViewer)` (`SlipRail.tsx:1684`) and "not the map
+            view" (the mount gate the bar carried here). The map keeps its Trip Card banner card. */}
+        {isOwner && data.trip && slipView !== "map" ? (
+          <div className="flex items-center justify-end border-t border-[color:var(--slip-line)] pt-4" data-testid="slip-foot">
+            <FinishCard trip={data.trip} isOwner={isOwner} isPrimary={cardReady} activities={allActivities} layout="bar" />
+          </div>
+        ) : null}
+        {/* THE FIXED BOTTOM BAR IS GONE (UI brief 1, commit 3): Ask is in the one tools row and Finalize in
+            the foot above, both with the audience the bar had. No spacer, no fixed element, nothing over the
+            foot. */}
       </div>
       </PlanRowLookProvider>
     </div>
