@@ -142,7 +142,7 @@ test("8d — signed out: browse with no plan, add, sign up → exactly one plan,
   const wantedView = new URL(page.url()).searchParams.get("view");
   if (wantedView) {
     await expect(
-      testid(page, wantedView === "days" ? "button-slip-view-list" : "button-slip-view-days-map"),
+      testid(page, wantedView === "map" ? "button-slip-view-map" : "button-slip-view-days-map"),
       `the view the URL asks for (view=${wantedView}) is pressed`,
     ).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
   } else {
