@@ -17,12 +17,6 @@ import { StopMenu } from "@/components/r3/StopMenu";
 import { weekdayOf } from "@/components/r3/DaysBoard";
 import { stopStateFor, stopStateTagLabel } from "@/lib/r3-stop-state";
 
-/** Board V22 v2 (Leon, Nov 28 2026) - the phone's "WHAT YOU TOLD US" block. DRAFT strings. */
-export const PHONE_TOLD_LABEL = "What you told us";
-export const PHONE_TOLD_CHANGE = "Change any of these";
-export const PHONE_TOLD_WHERE = "Where";
-export const PHONE_TOLD_WHEN = "When";
-
 export const PHONE_HINT = "Tap a day to see it. Hold a stop to drag it onto a day above.";
 export const PHONE_ADD = "+ Add to this day";
 
@@ -212,43 +206,6 @@ export function PhoneHint({ show }: { show: boolean }) {
     <p className="mt-2 text-[12px] text-muted-foreground" data-testid="r3-phone-hint">
       {PHONE_HINT}
     </p>
-  );
-}
-
-/** Board V22 v2, panel 1: where and when, with the one link that changes them. */
-export function PhoneWhatYouTold({
-  where,
-  when,
-  onChange,
-}: {
-  where: string;
-  when: string;
-  onChange?: () => void;
-}) {
-  if (!where && !when) return null;
-  return (
-    <section className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-told">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD_TEXT }} data-testid="r3-phone-told-label">
-          {PHONE_TOLD_LABEL}
-        </p>
-        <button type="button" onClick={onChange} className="text-[12px] underline" style={{ color: BOARD_INK }} data-testid="r3-phone-told-change">
-          {PHONE_TOLD_CHANGE}
-        </button>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {where ? (
-          <span className="rounded-lg border px-2 py-1 text-[12px]" style={{ borderColor: BOARD_LINE, color: BOARD_INK }} data-testid="r3-phone-told-where">
-            <span className="font-semibold">{PHONE_TOLD_WHERE}</span> {where}
-          </span>
-        ) : null}
-        {when ? (
-          <span className="rounded-lg border px-2 py-1 text-[12px]" style={{ borderColor: BOARD_LINE, color: BOARD_INK }} data-testid="r3-phone-told-when">
-            <span className="font-semibold">{PHONE_TOLD_WHEN}</span> {when}
-          </span>
-        ) : null}
-      </div>
-    </section>
   );
 }
 
