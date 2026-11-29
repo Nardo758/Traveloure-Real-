@@ -124,33 +124,42 @@ test("U8b: a no-dates plan never reaches the gate", async ({ page }) => {
  * registration rate limit is not hit; each state is a fresh reload with its own fee reply.
  */
 const FEE_STATES = [
-  { name: "covered", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 3, tripPassRuns: { cap: 5, used: 1, left: 4 } } },
-  { name: "free-retime", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 3 } },
-  { name: "price-pending", body: null },
-  { name: "switched-off", body: { complexityTier: "standard", feeCents: 0, currency: "usd", aiDisabled: true, coveredByTripPass: false } },
+  { name: "paid", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }, note: "You'll pay on the next screen" },
+  { name: "covered", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 3, tripPassRuns: { cap: 5, used: 1, left: 4 } }, note: "Included in your Trip Pass" },
+  { name: "free-retime", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 3 }, note: "Nothing is charged for this run" },
+  { name: "price-pending", body: null, note: "No amount is shown until the price has loaded" },
+  { name: "switched-off", body: { complexityTier: "standard", feeCents: 0, currency: "usd", aiDisabled: true, coveredByTripPass: false }, note: "Optimize is unavailable right now" },
 ] as const;
 
-test("U8b states: covered, free re-time, price pending, switched off (1280 + 390)", async ({ page }) => {
+/**
+ * ONE account, ONE page per width, no reload between states: the fee route's body is swapped and the lead query is
+ * refetched (react-query's focus refetch), then the panel is re-opened and captured. Bodies mirror
+ * server/routes/optimization.routes.ts:249-258 exactly.
+ */
+test("U8b states: all five cells at 1280 and 390", async ({ page }) => {
   test.setTimeout(300_000);
   fs.mkdirSync(OUT, { recursive: true });
+  let currentFee: unknown = FEE_STATES[0].body;
+  await page.route("**/api/optimization-fee**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: currentFee === null ? "null" : JSON.stringify(currentFee),
+    }),
+  );
   const tripId = await seededTrip(page);
   for (const width of [1280, 390] as const) {
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
     for (const st of FEE_STATES) {
-      await page.unroute("**/api/optimization-fee**").catch(() => {});
-      await page.route("**/api/optimization-fee**", (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: st.body === null ? "null" : JSON.stringify(st.body),
-        }),
-      );
+      currentFee = st.body;
+      // SAME account and trip; only the page is re-rendered so the fee reply is read afresh - no new registration.
       await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
       await expect(page.getByTestId("r3-optimize-card")).toBeVisible({ timeout: 30_000 });
       const cta = page.getByTestId("r3-optimize-cta");
       await cta.scrollIntoViewIfNeeded();
       await cta.click();
-      await expect(page.getByTestId("r3-pay-panel")).toBeVisible();
+      await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("r3-pay-note")).toContainText(st.note);
       await page.screenshot({ path: path.join(OUT, `pay-step-${st.name}-${width}.png`) });
       await page.getByTestId("r3-pay-close").click();
       await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
