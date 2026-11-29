@@ -1979,7 +1979,11 @@ test("U9: the stop menu, the stop sheet, undo and the asked-for tags", async ({ 
  */
 test("R3 U10 Today: the live day and its NEXT stop, with the April plan as the negative", async ({ page }) => {
   const pad = (n: number) => String(n).padStart(2, "0");
-  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  // The plan is a KYOTO plan: its "today" is Asia/Tokyo's day, which is the ruling this test pins.
+  const iso = (d: Date) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const tokyoTime = (d: Date) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
   const today = new Date();
   const inTwo = new Date(today.getTime() + 2 * 86_400_000);
   const later = new Date(today.getTime() + 2 * 3_600_000);
@@ -1998,7 +2002,7 @@ test("R3 U10 Today: the live day and its NEXT stop, with the April plan as the n
     data: {
       title: "Later today stop",
       dayNumber: 1,
-      startTime: `${pad(later.getHours())}:${pad(later.getMinutes())}`,
+      startTime: tokyoTime(later),
       latitude: "34.9671",
       longitude: "135.7727",
     },

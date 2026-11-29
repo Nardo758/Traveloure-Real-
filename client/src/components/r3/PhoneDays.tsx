@@ -77,6 +77,8 @@ export function PhoneDayStrip({
 
   const chip = (day: number, label: string, count: number, sub?: string) => {
     const active = openDay === day;
+    // "Today · Mon 30" needs more room than "Mon 30": the ruling keeps the weekday and date on the live chip.
+    const width = label.startsWith("Today") ? 132 : 84;
     return (
       <button
         key={day}
@@ -86,9 +88,9 @@ export function PhoneDayStrip({
         onClick={() => onOpen(day)}
         className={`${HIT} shrink-0 rounded-xl border px-2 text-center`}
         style={{
-          flex: fill ? "1 1 0" : "0 0 84px",
-          width: fill ? undefined : 84,
-          minWidth: fill ? 0 : 84,
+      flex: fill ? (label.startsWith("Today") ? "1.6 1 0" : "1 1 0") : `0 0 ${width}px`,
+      width: fill ? undefined : width,
+      minWidth: fill ? 0 : width,
           flexShrink: 0,
           borderColor: active ? BOARD_INK : BOARD_LINE,
           backgroundColor: active ? BOARD_INK : day === 0 ? BOARD_CELL : undefined,
@@ -109,7 +111,7 @@ export function PhoneDayStrip({
       {chip(0, "Ideas", ideas)}
         {columns.map((c) =>
           c.day === todayDay
-            ? chip(c.day, "Today", c.stops.length, `${c.shortLabel} · ${c.stops.length}`)
+            ? chip(c.day, `Today · ${c.shortLabel}`, c.stops.length)
             : chip(c.day, c.shortLabel, c.stops.length),
         )}
     </div>
@@ -217,11 +219,12 @@ export function PhoneHint({ show }: { show: boolean }) {
 }
 
 /** Board V25 panel 1: the day's next stop, at the top of Today. Nothing renders when the day has none left. */
-export function PhoneNextCard({ stops, now = new Date() }: { stops: readonly any[]; now?: Date }) {
+export function PhoneNextCard({ stops, nowClock }: { stops: readonly any[]; nowClock?: string }) {
+  const now = nowClock ?? `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
   const upcoming = (stops ?? [])
     .filter((s: any) => typeof s?.startTime === "string" && s.startTime.length >= 5)
     .map((s: any) => ({ stop: s, time: s.startTime as string }))
-    .filter(({ time }) => time.slice(0, 5) >= `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`)
+    .filter(({ time }) => time.slice(0, 5) >= now)
     .sort((a, b) => a.time.localeCompare(b.time))[0];
   if (!upcoming) return null;
   return (

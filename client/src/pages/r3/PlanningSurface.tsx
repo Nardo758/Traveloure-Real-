@@ -21,6 +21,7 @@ import { DaysBoard } from "@/components/r3/DaysBoard";
 import { OptimizeCard } from "@/components/r3/OptimizeCard";
 import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { clockIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
 import { useToast } from "@/hooks/use-toast";
 import { StopSheet } from "@/components/r3/StopSheet";
 import { BOARD_CELL, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
@@ -269,17 +270,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const when = whenLine(trip?.startDate, trip?.endDate);
   const where = String(trip?.destination ?? "");
   // Board V25: on the trip's dates the calendar's day is the live day - it is labelled Today and opened first.
-  const todayDay = (() => {
-    // Compare MACHINE days: `startDate` is a date string, so slicing it avoids the server's zone shifting the day.
-    const iso = String(trip?.startDate ?? "").slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
-    const [y, m, d] = iso.split("-").map(Number);
-    const now = new Date();
-    const diff = Math.floor(
-      (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 86_400_000,
-    );
-    return diff >= 0 && diff < columns.length ? diff + 1 : null;
-  })();
+  // Board V25 ruling: "Today" is the PLAN CITY's today (Asia/Tokyo for Kyoto), not the device's clock.
+  const planZone = timeZoneForDestination(trip?.destination);
+  const todayDay = planTodayDay(trip?.startDate ?? null, columns.length, planZone);
 
   useEffect(() => {
     if (!openedLiveDay.current && todayDay != null && openDay === 1) {
@@ -379,7 +372,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
             {/* NEXT belongs to TODAY only (board V25): a plan off its dates draws no NEXT card at all. */}
       {todayDay != null && openDay === todayDay ? (
-        <PhoneNextCard stops={columns.find((c) => c.day === openDay)?.stops ?? []} />
+        <PhoneNextCard stops={columns.find((c) => c.day === openDay)?.stops ?? []} nowClock={clockIn(planZone)} />
       ) : null}
       <PhoneHint show={hintShown && openDay >= 1 && (columns.find((c) => c.day === openDay)?.stops.length ?? 0) > 0} />
             <PhoneDayBody
