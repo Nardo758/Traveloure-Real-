@@ -8,7 +8,7 @@
  *
  * MONEY PATH - layout only. No new payment behaviour: this file adds no fetch of its own.
  *
- * The board's saved-card cell ("Pay $5.99 with Visa ****4242" / "Use a different payment method") is NOT built: today's
+ * The board's saved-card cell ("Pay <fee> with <card>" / "Use a different payment method") is NOT built: today's
  * gate returns only clientSecret / paymentIntentId / feeCents, so there is no card brand or last4 to draw. It is omitted
  * rather than invented, and named in the PR body.
  */
