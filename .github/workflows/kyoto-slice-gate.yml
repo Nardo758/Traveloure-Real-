@@ -307,6 +307,9 @@ jobs:
           BASE_URL: http://localhost:5000
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
           CI: 'true'
+          # The spec-arming gate reads the uploaded JSON reports by name; a step that writes the default file is
+          # invisible to it (the first push of this lane failed exactly that way).
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-json/momentum-tiles.json
       - name: Guest map round trip (step 8d)
         if: ${{ !cancelled() }}
         run: npx playwright test playwright/tests/journeys/j-guest-map.spec.ts --project=chromium --workers=1
