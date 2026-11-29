@@ -198,3 +198,40 @@ export function parseStoredCredit(raw: string | null | undefined): ParsedCredit 
   if (!author || !source || !licence || looksLikeUrl(author)) return null;
   return { author, source, licence };
 }
+
+/** V31 panel 3: the host's FULL description first; the short one only when the full is empty. */
+export function serviceDescription(service: { description?: string | null; shortDescription?: string | null } | null | undefined): string | null {
+  const full = (service?.description ?? "").trim();
+  if (full) return full;
+  const short = (service?.shortDescription ?? "").trim();
+  return short || null;
+}
+
+/** "Hosted by {name}" - absent when the listing carries no provider name (nothing is invented). */
+export function hostLine(name: string | null | undefined): string {
+  const n = (name ?? "").trim();
+  return n ? `Hosted by ${n}` : "";
+}
+
+/**
+ * V31 review 6: the transport row. `pickup_included` / `meet_at_point` come through the shipped formatter; the address
+ * line is the pickup address (or the meeting point when that is where they collect). `not_applicable`, empty and null
+ * all draw NO row - never "Unknown".
+ */
+export function transportFact(
+  service:
+    | {
+        transportProvision?: string | null;
+        pickupAddress?: string | null;
+        meetingPoint?: string | null;
+        meetingPointName?: string | null;
+      }
+    | null
+    | undefined,
+  format: (value: string | null | undefined) => string | null,
+): { value: string; note: string } | null {
+  const value = format(service?.transportProvision ?? null);
+  if (!value) return null;
+  const note = (service?.pickupAddress ?? "").trim() || (service?.meetingPoint ?? "").trim() || (service?.meetingPointName ?? "").trim();
+  return { value, note };
+}

@@ -1285,6 +1285,9 @@ jobs:
         name: Photo map is current
         run: npx tsx scripts/audit/photo-map.ts --check
       - if: ${{ !cancelled() }}
+        name: Transport map is current
+        run: npx tsx scripts/audit/transport-map.ts --check
+      - if: ${{ !cancelled() }}
         name: Ticker rules and ribbon render
         run: npx tsx --test client/src/lib/__tests__/ticker-rules.test.ts client/src/components/__tests__/ticker-ribbon.test.tsx
       # S-01 / S-10 (ledger `2026-10-21-supply-entry-paths`): the homepage join line and a
