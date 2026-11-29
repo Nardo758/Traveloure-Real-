@@ -1,4 +1,4 @@
-﻿/**
+/**
  * site-map — a generated, read-only map of every client route (ledger `2026-11-28-audit-site-map`).
  *
  *   npx tsx scripts/audit/site-map.ts
@@ -191,10 +191,15 @@ const layoutOf = (p: string, module: string | null): string => {
 const IMAGES: Array<[RegExp, string, boolean]> = [
   [/^\/plans\/:tripId/, "host (ours), Wikimedia CC/PD, Google Places live — all attributed", true],
   [/^\/plans/, "none (empty plan shows destination art)", false],
-  [/^\/$/, "gem photos (Wikimedia + Unsplash), curated Unsplash cover", true],
+  // F5 (2026-11-29): the rail now drops the stock travel_pulse_cities photos; only own/Commons images draw.
+  [/^\/$/, "city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art", false],
   [/^\/services\/:id$/, "host uploads (gallery)", false],
-  [/^\/services$/, "gem photos: Wikimedia, plus 2 Unsplash in Kyoto with no credit", true],
-  [/^\/places\/|^\/discover\//, "gem photos: Wikimedia + Unsplash (2 uncredited in Kyoto)", true],
+  // `/services` is `<DiscoverPage surface="services" />` and lists only `result.services` (client/src/pages/
+  // discover.tsx:2044-2055); `ServiceCard` draws no image, so this row claimed Kyoto gem photos it never drew.
+  [/^\/services$/, "service cards only — no photo on the listing (host gallery on the detail page)", false],
+  // Kyoto covers are credited Commons files since migration 446 (ledger `2026-11-28-kyoto-gem-commons-covers`;
+  // the E lane is closed). Other cities still seed Unsplash gem photos — 56 rows in the popular-cities seed.
+  [/^\/places\/|^\/discover\//, "gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56)", true],
   [/^\/experts/, "host avatar uploads; ready-made heroes are Unsplash", true],
   [/^\/events/, "event imageUrl (Unsplash seeds)", true],
   [/^\/ready-made/, "Unsplash hero, credit required by R936", true],

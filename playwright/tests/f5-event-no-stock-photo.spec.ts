@@ -40,3 +40,32 @@ for (const width of [1280, 390] as const) {
     console.log(`[f5-strip] width=${width} imgs=${await strip.locator("img").count()}`);
   });
 }
+
+for (const width of [1280, 390] as const) {
+  test(`F5 landing rail at ${width}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.route("**/api/public/live-markets", (route) => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({ marketKeys: ["kyoto", "porto"], launch: "kyoto", live: ["porto"], beta: [], dates: {} }),
+    }));
+    await page.route("**/api/travelpulse/cities", (route) => route.fulfill({
+      status: 200, contentType: "application/json",
+      body: JSON.stringify({
+        cities: ["Kyoto", "Tokyo", "Osaka", "Porto", "Mumbai", "Bogota", "Edinburgh", "Goa"].map((cityName, i) => ({
+          cityName, country: "X", trendingScore: 90 - i,
+          imageUrl: i % 2 ? "https://images.pexels.com/photos/1/a.jpg" : "https://images.unsplash.com/photo-1",
+        })),
+      }),
+    }));
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    const rail = page.locator('[data-testid="section-cities-rail"]');
+    await expect(rail).toBeVisible({ timeout: 45_000 });
+    await rail.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    if (width === 390) await page.addStyleTag({ content: 'header, [class*="sticky"][class*="top-0"] { display: none !important; }' });
+    await mask(page);
+    await rail.screenshot({ path: path.join(OUT, `landing-rail-${width}.png`) });
+    console.log(`[f5-rail] width=${width} imgs=${await rail.locator("img").count()}`);
+  });
+}

@@ -14,7 +14,7 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 | without a Revision 3 board | **246** |
 | old surface only (R3 off for this route) | **257** |
 | never captured by a spec | **98** |
-| off the photo rule | **16** |
+| off the photo rule | **14** |
 
 By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 
@@ -22,7 +22,7 @@ By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 
 | path | role | layout | R3 board | image sources | never-say | CI capture | shell |
 |---|---|---|---|---|---:|---|---|
-| `/` | signed-out | both | V27 | gem photos (Wikimedia + Unsplash), curated Unsplash cover **(off-rule)** | 0 | y | app shell (sidebar + banner) |
+| `/` | signed-out | both | V27 | city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art | 0 | y | app shell (sidebar + banner) |
 | `/about` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/accept-terms` | signed-out | old only | none | none | 0 | y | bare |
 | `/admin` | admin | old only | none | none | 0 | y | redirect |
@@ -114,7 +114,7 @@ By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 | `/destinations` | signed-out | old only | none | none | 0 | y | browse shell |
 | `/discover` | signed-out | old only | none | none | 0 | y | bare |
 | `/discover-experiences` | traveler | old only | none | none | 0 | y | redirect |
-| `/discover/location/:city` | traveler | old only | V10 V26 V27 | gem photos: Wikimedia + Unsplash (2 uncredited in Kyoto) **(off-rule)** | 0 | y | browse shell (in page) |
+| `/discover/location/:city` | traveler | old only | V10 V26 V27 | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) **(off-rule)** | 0 | y | browse shell (in page) |
 | `/ea/ai-assistant` | provider | old only | none | none | 0 | n | provider console shell |
 | `/ea/calendar` | provider | old only | none | none | 0 | n | provider console shell |
 | `/ea/clients` | provider | old only | none | none | 0 | n | provider console shell |
@@ -211,7 +211,7 @@ By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 | `/partner-with-us` | traveler | old only | none | none | 0 | y | redirect |
 | `/payment` | traveler | old only | none | none | 0 | y | redirect |
 | `/places` | signed-out | old only | none | none | 0 | y | bare |
-| `/places/:city` | traveler | old only | V10 V26 V27 | gem photos: Wikimedia + Unsplash (2 uncredited in Kyoto) **(off-rule)** | 0 | y | app shell (sidebar + banner) |
+| `/places/:city` | traveler | old only | V10 V26 V27 | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) **(off-rule)** | 0 | y | app shell (sidebar + banner) |
 | `/plans` | traveler | old only | V24 | none (empty plan shows destination art) | 0 | y | redirect |
 | `/plans/:tripId` | traveler | both | V1 V2 V5 V6 V7 V8 V8a V15 V23 V24 V27 V28 V29 V32 | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | plan shell |
 | `/plans/:tripId/compare/:setId` | traveler | old only | V8 | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | n | dashboard shell |
@@ -261,7 +261,7 @@ By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 | `/saved/shared/:token` | traveler | old only | none | none | 0 | n | app shell (sidebar + banner) |
 | `/search` | signed-out | old only | none | none | 0 | y | bare |
 | `/service-providers` | traveler | old only | none | none | 0 | y | redirect |
-| `/services` | signed-out | old only | V26 V27 | gem photos: Wikimedia, plus 2 Unsplash in Kyoto with no credit **(off-rule)** | 0 | y | browse shell |
+| `/services` | signed-out | old only | V26 V27 | service cards only — no photo on the listing (host gallery on the detail page) | 0 | y | browse shell |
 | `/services-provider` | traveler | old only | none | none | 0 | y | redirect |
 | `/services/:id` | traveler | old only | V31 V27 | host uploads (gallery) | 0 | y | app shell (sidebar + banner, in page) |
 | `/settings` | traveler | R3 only | none | none | 0 | y | traveler app shell (sidebar) |

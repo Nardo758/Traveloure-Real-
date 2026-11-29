@@ -111,6 +111,15 @@ describe("homepage rail", () => {
     assert.ok(!t.includes("90"), "no score on the tiles");
   });
 
+  it("F5/G1 the home rail draws no Pexels/Unsplash city photo, and a Commons/own photo is kept", () => {
+    const cities = PULSE.map((c) => ({ ...c }));
+    cities[0].imageUrl = "https://images.pexels.com/photos/1/a.jpg";
+    cities[3].imageUrl = "/images/landing/hero-bogota.jpg";
+    const html = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities }], [[LIVE_MARKETS_ROUTE], { marketKeys: ["kyoto", "porto"] }]]);
+    assert.doesNotMatch(html, /pexels\.com/i, "the Pexels city photo is not drawn");
+    assert.match(html, /src="\/images\/landing\/hero-bogota\.jpg"/, "an own city photo is kept");
+  });
+
   it("CR3 no live-markets answer ⇒ nothing", () => {
     const html = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities: PULSE }]]);
     assert.ok(!html.includes("section-cities-rail"));

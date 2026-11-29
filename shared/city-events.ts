@@ -247,12 +247,21 @@ export function nearestNeighbourhoodId(
  * storage or a Wikimedia Commons original. A stock city photo (Pexels/Unsplash) is never an
  * event's image, and there is no city fallback: no qualifying image draws no photo block.
  */
+/** F5/G1: the only city/event photos a card may draw — own storage or a Wikimedia Commons original. */
+export function isAllowedOwnOrCommonsPhoto(value: string | null | undefined): boolean {
+  const src = value?.trim();
+  if (!src) return false;
+  return (
+    src.startsWith("/images/") ||
+    src.startsWith("/uploads/") ||
+    src.startsWith("https://storage.googleapis.com/") ||
+    src.startsWith("https://upload.wikimedia.org/")
+  );
+}
+
 export function cityEventPhoto(imagePath: string | null): { src: string; fallback: false } | null {
   const src = imagePath?.trim();
-  if (!src) return null;
-  const own = src.startsWith("/images/") || src.startsWith("/uploads/") || src.startsWith("https://storage.googleapis.com/");
-  const commons = src.startsWith("https://upload.wikimedia.org/");
-  return own || commons ? { src, fallback: false } : null;
+  return src && isAllowedOwnOrCommonsPhoto(src) ? { src, fallback: false } : null;
 }
 
 /** One card as the API sends it — every value rendered from a row, nothing typed on the page. */
