@@ -1972,3 +1972,56 @@ test("U9: the stop menu, the stop sheet, undo and the asked-for tags", async ({ 
   console.log(`[u9-1280] page_hscroll=${noHScroll ? "false" : "true"}`);
   expect(noHScroll).toBe(true);
 });
+
+/**
+ * U10 / board V25 panel 1. A plan pinned to today: the day chip reads "Today", it opens first, and the NEXT card
+ * names the stop later today. The April plan is the negative case - no Today, no NEXT.
+ */
+test("R3 U10 Today: the live day and its NEXT stop, with the April plan as the negative", async ({ page }) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const today = new Date();
+  const inTwo = new Date(today.getTime() + 2 * 86_400_000);
+  const later = new Date(today.getTime() + 2 * 3_600_000);
+
+  await registerAndSignIn(
+    page.request,
+    { email: `e2e-r3-today-${uid()}@example.com`, password: "R3Surface123!", firstName: "R3", lastName: "Today" },
+    BASE_URL,
+  );
+  const trip = await page.request.post(`${BASE_URL}/api/trips`, {
+    data: { title: "Today plan", destination: "Kyoto, Japan", startDate: iso(today), endDate: iso(inTwo) },
+  });
+  expect(trip.status(), await trip.text()).toBe(201);
+  const { id: todayTripId } = await trip.json();
+  const stopRes = await page.request.post(`${BASE_URL}/api/trips/${todayTripId}/itinerary-items`, {
+    data: {
+      title: "Later today stop",
+      dayNumber: 1,
+      startTime: `${pad(later.getHours())}:${pad(later.getMinutes())}`,
+      latitude: "34.9671",
+      longitude: "135.7727",
+    },
+  });
+  expect([200, 201], await stopRes.text()).toContain(stopRes.status());
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE_URL}/plans/${todayTripId}?surface=r3&capture=1`);
+  await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("r3-phone-next")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("r3-phone-next-name")).toContainText("Later today stop");
+  const chips = await page.getByTestId("r3-phone-day-chip").allInnerTexts();
+  expect(chips.join(" | ")).toContain("Today");
+  fs.mkdirSync("playwright/r3-captures", { recursive: true });
+  await page.screenshot({ path: "playwright/r3-captures/today-390.png" });
+
+  // Negative: the April plan is not on its dates, so it draws no Today chip and no NEXT card.
+  const aprilTripId = await sixStopTrip(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE_URL}/plans/${aprilTripId}?surface=r3&capture=1`);
+  await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("r3-phone-next")).toHaveCount(0);
+  const aprilChips = await page.getByTestId("r3-phone-day-chip").allInnerTexts();
+  expect(aprilChips.join(" | ")).not.toContain("Today");
+  await page.screenshot({ path: "playwright/r3-captures/april-390.png" });
+});

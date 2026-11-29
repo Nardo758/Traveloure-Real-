@@ -270,12 +270,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const where = String(trip?.destination ?? "");
   // Board V25: on the trip's dates the calendar's day is the live day - it is labelled Today and opened first.
   const todayDay = (() => {
-    const start = trip?.startDate ? new Date(trip.startDate) : null;
-    if (!start || Number.isNaN(start.getTime())) return null;
+    // Compare MACHINE days: `startDate` is a date string, so slicing it avoids the server's zone shifting the day.
+    const iso = String(trip?.startDate ?? "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const [y, m, d] = iso.split("-").map(Number);
     const now = new Date();
-    const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-    const nowUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-    const diff = Math.floor((nowUtc - startUtc) / 86_400_000);
+    const diff = Math.floor(
+      (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(y, m - 1, d)) / 86_400_000,
+    );
     return diff >= 0 && diff < columns.length ? diff + 1 : null;
   })();
 
@@ -375,9 +377,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         {desktop ? null : phoneTab === "days" ? (
           <>
             <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
-            <PhoneNextCard
-        stops={openDay >= 1 ? columns.find((c) => c.day === openDay)?.stops ?? [] : []}
-      />
+            {/* NEXT belongs to TODAY only (board V25): a plan off its dates draws no NEXT card at all. */}
+      {todayDay != null && openDay === todayDay ? (
+        <PhoneNextCard stops={columns.find((c) => c.day === openDay)?.stops ?? []} />
+      ) : null}
       <PhoneHint show={hintShown && openDay >= 1 && (columns.find((c) => c.day === openDay)?.stops.length ?? 0) > 0} />
             <PhoneDayBody
           data={data}
