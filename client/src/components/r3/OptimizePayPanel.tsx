@@ -1,0 +1,253 @@
+/**
+ * U8b / board V8a (Leon, Nov 28 2026): "Before you pay, on the plan page".
+ *
+ * The Optimize card's press opens this panel OVER the plan - a dialog at 1280, a bottom sheet at 390. It shows the same
+ * findings the card shows and the server's fee, and its one press runs the SAME money path SlipRail runs:
+ * requestOptimizationGate -> (StripeCheckout when a sheet is needed) -> confirmOptimizationPayment -> createComparison.
+ * The amount, the timing and the payer are untouched.
+ *
+ * MONEY PATH - layout only. No new payment behaviour: this file adds no fetch of its own.
+ *
+ * The board's saved-card cell ("Pay $5.99 with Visa ****4242" / "Use a different payment method") is NOT built: today's
+ * gate returns only clientSecret / paymentIntentId / feeCents, so there is no card brand or last4 to draw. It is omitted
+ * rather than invented, and named in the PR body.
+ */
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import StripeCheckout from "@/components/booking/StripeCheckout";
+import { optimizeCheckoutHeading } from "@/lib/checkout-headings";
+import { createComparison } from "@/lib/create-comparison";
+import {
+  cancelOptimizationPayment,
+  confirmOptimizationPayment,
+  requestOptimizationGate,
+  type OptimizationPaymentSheet,
+} from "@/lib/optimization-gate";
+import { findingBadge, optimizeCtaLabel } from "@/components/plan/OptimizerLead";
+import type { OptimizationFeeQuote } from "@/lib/optimization-preview";
+import type { Finding } from "@shared/optimizer-lead";
+import { BOARD_BORDER, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_SLATE, BOARD_TEXT } from "@/components/r3/tokens";
+
+/** DRAFT strings for Leon's stamp. */
+export const PAY_PANEL_LABEL = "Before you pay";
+export const PAY_PANEL_RUN = "This run";
+export const PAY_PANEL_NOTE = "You'll pay on the next screen; nothing runs until you do.";
+export const PAY_PANEL_CHARGING = "Charging…";
+
+export type PayPanelTrip = {
+  id: string;
+  title?: string | null;
+  destination?: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
+  travelers?: number | null;
+};
+
+export function OptimizePayPanel({
+  open,
+  onClose,
+  trip,
+  findings,
+  fee,
+  onBusyChange,
+}: {
+  open: boolean;
+  onClose: () => void;
+  trip: PayPanelTrip;
+  findings: Finding[] | null | undefined;
+  fee: OptimizationFeeQuote | null;
+  onBusyChange?: (busy: boolean) => void;
+}) {
+  const [, setLocation] = useLocation();
+  const [busy, setBusy] = useState(false);
+  const [paySheet, setPaySheet] = useState<OptimizationPaymentSheet | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const setWorking = (next: boolean) => {
+    setBusy(next);
+    onBusyChange?.(next);
+  };
+
+  async function runComparison(optimizationPaymentId?: string) {
+    const comparison = await createComparison({
+      title: trip.title || undefined,
+      destination: trip.destination || "",
+      startDate: String(trip.startDate ?? "").slice(0, 10),
+      endDate: String(trip.endDate ?? "").slice(0, 10),
+      ...(trip.travelers ? { travelers: trip.travelers } : {}),
+      tripId: trip.id,
+      ...(optimizationPaymentId ? { optimizationPaymentId } : {}),
+    });
+    onClose();
+    setLocation(`/itinerary-comparison/${comparison.id}`);
+  }
+
+  async function onSheetSuccess(paymentIntentId: string) {
+    setPaySheet(null);
+    try {
+      await confirmOptimizationPayment(paymentIntentId);
+      await runComparison(paymentIntentId);
+    } catch (err: any) {
+      setError(err?.message || "Your payment is recorded - try Optimize again (free re-run).");
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  function cancelSheet() {
+    const open = paySheet;
+    setPaySheet(null);
+    if (open?.paymentIntentId) void cancelOptimizationPayment(open.paymentIntentId);
+    setWorking(false);
+  }
+
+  /** ONE press = ONE gate request. The guard is state, not a timer, so a second press cannot slip through. */
+  async function start() {
+    if (busy) return;
+    setWorking(true);
+    setError(null);
+    try {
+      const outcome = await requestOptimizationGate({
+        tripId: trip.id,
+        destination: trip.destination || undefined,
+      });
+      if (outcome.kind === "payment_sheet") {
+        setPaySheet(outcome.payment);
+        setWorking(false);
+        return;
+      }
+      if (outcome.kind === "paid") {
+        await onSheetSuccess(outcome.paymentIntentId);
+        return;
+      }
+      if (outcome.kind === "free_rerun" || outcome.kind === "covered_by_pass") {
+        await runComparison();
+        setWorking(false);
+        return;
+      }
+      if (outcome.kind === "unavailable") {
+        setError("Optimize is unavailable right now.");
+        setWorking(false);
+        return;
+      }
+      if (outcome.kind === "no_saved_card") {
+        setError("Add a payment method in Settings, then try again.");
+        setWorking(false);
+        return;
+      }
+      if (outcome.kind === "refused") {
+        setError("This plan has no items the optimizer can work with.");
+        setWorking(false);
+        return;
+      }
+      setError("This plan can't be optimized right now.");
+      setWorking(false);
+    } catch (err: any) {
+      setError(err?.message || "Couldn't start optimization.");
+      setWorking(false);
+    }
+  }
+
+  const shown = (findings ?? []).slice(0, 3);
+
+  return (
+    <>
+      {open ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-label={PAY_PANEL_LABEL}
+          data-testid="r3-pay-panel"
+          onClick={() => {
+            if (!busy) onClose();
+          }}
+        >
+          <div
+            className="w-full rounded-t-2xl border p-4 md:max-w-[520px] md:rounded-2xl"
+            style={{ backgroundColor: "var(--card, #fff)", borderColor: BOARD_LINE }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD_TEXT }} data-testid="r3-pay-label">
+              {PAY_PANEL_LABEL}
+            </p>
+            <h2 className="mt-1 text-[18px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-heading">
+              What Optimize found in your plan
+            </h2>
+            {shown.length ? (
+              <ul className="mt-2 list-disc space-y-1 pl-4" data-testid="r3-pay-findings">
+                {shown.map((f: any, i) => {
+                  const { badge, rest } = findingBadge(f);
+                  return (
+                    <li key={i} className="text-[13px] leading-snug" style={{ color: BOARD_INK }}>
+                      {badge ? <span className="font-semibold">{badge} </span> : null}
+                      {rest}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            <div className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_BORDER, backgroundColor: BOARD_FILL }}>
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
+                  {PAY_PANEL_RUN}
+                </p>
+                <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-fee">
+                  {optimizeCtaLabel(fee).replace(/^Optimize\s*·\s*/, "")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={start}
+                disabled={busy}
+                className="mt-3 h-11 w-full rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
+                style={{ backgroundColor: BOARD_CTA }}
+                data-testid="r3-pay-start"
+                aria-disabled={busy}
+              >
+                {busy ? PAY_PANEL_CHARGING : optimizeCtaLabel(fee)}
+              </button>
+              <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-note">
+                {PAY_PANEL_NOTE}
+              </p>
+              {error ? (
+                <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_INK }} data-testid="r3-pay-error">
+                  {error}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* The SAME StripeCheckout the rail mounts; the amount comes from the server-created PaymentIntent. */}
+      <Dialog
+        open={!!paySheet}
+        onOpenChange={(next) => {
+          if (!next) cancelSheet();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="sr-only">{optimizeCheckoutHeading(trip.title || trip.destination)}</DialogTitle>
+          </DialogHeader>
+          {paySheet ? (
+            <StripeCheckout
+              heading={optimizeCheckoutHeading(trip.title || trip.destination)}
+              paymentIntent={{
+                clientSecret: paySheet.clientSecret,
+                paymentIntentId: paySheet.paymentIntentId,
+                amount: paySheet.feeCents,
+              }}
+              bookingIds={[]}
+              onSuccess={onSheetSuccess}
+              onError={(err) => setError(err)}
+              onCancel={cancelSheet}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

@@ -466,7 +466,18 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         </div>
       ) : null}
       {(desktop || (phoneTab === "days" && openDay >= 1)) ? (
-        <OptimizeCard tripId={tripId} enabled isOwner={(data as any)?.tripRole === "owner"} />
+        <OptimizeCard
+                trip={{
+                  id: tripId,
+                  title: trip?.title ?? null,
+                  destination: trip?.destination ?? null,
+                  startDate: trip?.startDate ?? null,
+                  endDate: trip?.endDate ?? null,
+                  travelers: (trip as any)?.numberOfTravelers ?? (trip as any)?.travelers ?? null,
+                }}
+                enabled
+                isOwner={(data as any)?.tripRole === "owner"}
+              />
       ) : null}
 
       <footer
