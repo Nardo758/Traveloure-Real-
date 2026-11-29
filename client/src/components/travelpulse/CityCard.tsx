@@ -120,8 +120,12 @@ export function CityCard(props: CityCardProps) {
         className={`group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[12px] ${onCardClick ? "cursor-pointer" : ""}`}
         data-testid={testId}
       >
+        {/* #2135 / ledger `2026-11-29-momentum-commons`: a tile with no allowed photo renders NO band and
+            NO reserved frame — the block is conditional, so nothing is drawn and the name is the whole tile. */}
         {imageUrl && (
-          <div className={`relative overflow-hidden rounded-[12px] ${props.compactPhotoSize === "large" ? "h-40 sm:h-44" : "h-24"}`}>
+          <div
+            data-testid={testId ? `${testId}-photo` : undefined}
+            className={`relative overflow-hidden rounded-[12px] ${props.compactPhotoSize === "large" ? "h-40 sm:h-44" : "h-24"}`}>
             <img
               src={optimizeUnsplashUrl(imageUrl, { w: props.compactPhotoSize === "large" ? 720 : 480 })}
               alt=""

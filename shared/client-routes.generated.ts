@@ -75,6 +75,7 @@ export const CLIENT_ROUTES: readonly string[] = [
   "/booking/confirmation",
   "/bookings",
   "/browse",
+  "/capture/momentum-tiles",
   "/careers",
   "/cart",
   "/chat",

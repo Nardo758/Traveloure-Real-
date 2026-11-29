@@ -297,6 +297,16 @@ jobs:
       # the guest map (no plan) → Add → sign up in the existing modal → exactly one plan, the answers
       # kept, exactly one Day 1 item; a reload creates nothing. It also closes 8b-2's signed-out gate,
       # which was never built. Same server and database; one fixture listing behind the same guard.
+      # Momentum tiles (ledger `2026-11-29-momentum-commons`): the dev-only capture page renders one tile per city, and
+      # this asserts the two rules Claude review 2 asked for — a Commons photo with its credit where there is one, and
+      # NO image, NO band and NO reserved frame where there is not (#2135).
+      - name: Momentum tile renders (photo credit, no-photo tile)
+        if: ${{ !cancelled() }}
+        run: npx playwright test playwright/tests/momentum-tiles.spec.ts --project=chromium --workers=1
+        env:
+          BASE_URL: http://localhost:5000
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+          CI: 'true'
       - name: Guest map round trip (step 8d)
         if: ${{ !cancelled() }}
         run: npx playwright test playwright/tests/journeys/j-guest-map.spec.ts --project=chromium --workers=1
