@@ -101,6 +101,7 @@ export function DetailsView({
   const menuKeys = wide ? ordered.filter((k) => parked.includes(k)) : ordered.filter((k) => !pinned.includes(k));
   const hasMenu = menuKeys.length > 0;
   const { hero, thumbs, more: extra } = galleryTiles(gallery);
+  const [heroFailed, setHeroFailed] = useState(false);
   const current = gallery[Math.min(index, Math.max(gallery.length - 1, 0))] ?? null;
   const credit = photoCreditLine(current);
   const byline = authoredByLine(author, reviewedAt);
@@ -161,13 +162,13 @@ export function DetailsView({
           {hero ? (
             <>
               {wide ? (
-              <div className="relative" data-testid="details-gallery-desktop">
+              <div className="relative" data-testid="details-gallery-desktop" style={heroFailed ? { display: "none" } : undefined}>
                 {gallery.length === 1 ? (
-                  <img src={hero.url} alt={title} className="h-[320px] w-full object-cover" data-testid="details-photo" />
+                  <img src={hero.url} alt={title} className="h-[320px] w-full object-cover" data-testid="details-photo" onError={() => setHeroFailed(true)} />
                 ) : (
                   <div className={`grid grid-cols-3 gap-1 ${thumbs.length === 1 ? "grid-rows-1" : "grid-rows-2"}`}>
                     <div className={`relative col-span-2 ${thumbs.length === 1 ? "row-span-1" : "row-span-2"}`} data-testid="details-photo-hero">
-                      <img src={hero.url} alt={title} className="h-[280px] w-full object-cover" data-testid="details-photo" />
+                      <img src={hero.url} alt={title} className="h-[280px] w-full object-cover" data-testid="details-photo" onError={() => setHeroFailed(true)} />
                       <span
                         className="absolute left-1/2 top-2 -translate-x-1/2 rounded bg-black/55 px-1.5 py-0.5 text-[11px] text-white"
                         data-testid="details-photo-count-desktop"
@@ -195,8 +196,8 @@ export function DetailsView({
                 )}
               </div>
               ) : (
-              <div className="relative">
-                <img src={hero.url} alt={title} className="h-[220px] w-full object-cover" data-testid="details-photo-mobile" />
+              <div style={heroFailed ? { display: "none" } : undefined} className="relative">
+                <img src={hero.url} alt={title} className="h-[220px] w-full object-cover" data-testid="details-photo-mobile" onError={() => setHeroFailed(true)} />
                 {gallery.length > 1 ? (
                   <>
                     <button

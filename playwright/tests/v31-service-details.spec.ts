@@ -101,10 +101,21 @@ for (const width of WIDTHS) {
       await expect(menu.locator('[data-testid="details-action-slot-save"]')).toHaveCount(1);
       await expect(menu.locator('[data-testid="details-action-slot-share"]')).toHaveCount(1);
       await expect(menu.locator('[data-testid="details-action-slot-officialSite"]')).toHaveCount(1);
+      // one row of four: every drawn control on the desktop row shares a single offsetTop
+      const rowTops = await view.getByTestId("details-actions-desktop").evaluate((el) =>
+        Array.from(el.querySelectorAll("a,button")).map((b) => Math.round((b as HTMLElement).getBoundingClientRect().top)),
+      );
+      expect(new Set(rowTops).size, `all controls share one row (tops: ${rowTops.join(",")})`).toBe(1);
       await page.screenshot({ path: path.join(OUT, "service-details-more-menu-1280.png") });
       await view.getByTestId("details-actions-more-desktop").click();
     } else {
       expect(await view.locator('[data-testid="details-actions-pinned"] [data-testid="details-action-slot-ask"]').count()).toBe(0);
+      await view.getByTestId("details-actions-more").click();
+      const menu = view.getByTestId("details-actions-more-list");
+      await expect(menu).toBeVisible();
+      await expect(menu.locator('[data-testid="details-action-slot-ask"]')).toHaveCount(1);
+      await page.screenshot({ path: path.join(OUT, "service-details-more-menu-390.png") });
+      await view.getByTestId("details-actions-more").click();
     }
     const overflow = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
     expect(overflow.sw).toBeLessThanOrEqual(overflow.cw);
