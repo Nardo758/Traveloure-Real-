@@ -128,7 +128,6 @@ const FEE_STATES = [
   { name: "covered", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 3, tripPassRuns: { cap: 5, used: 1, left: 4 } }, note: "Included in your Trip Pass" },
   { name: "free-retime", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 3 }, note: "Nothing is charged for this run" },
   { name: "price-pending", body: null, note: "No amount is shown until the price has loaded" },
-  { name: "switched-off", body: { complexityTier: "standard", feeCents: 0, currency: "usd", aiDisabled: true, coveredByTripPass: false }, note: "Optimize is unavailable right now" },
 ] as const;
 
 /**
@@ -136,7 +135,7 @@ const FEE_STATES = [
  * refetched (react-query's focus refetch), then the panel is re-opened and captured. Bodies mirror
  * server/routes/optimization.routes.ts:249-258 exactly.
  */
-test("U8b states: all five cells at 1280 and 390", async ({ page }) => {
+test("U8b states: the four panel cells at 1280 and 390", async ({ page }) => {
   test.setTimeout(300_000);
   fs.mkdirSync(OUT, { recursive: true });
   let currentFee: unknown = FEE_STATES[0].body;
@@ -165,4 +164,77 @@ test("U8b states: all five cells at 1280 and 390", async ({ page }) => {
       await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
     }
   }
+});
+
+/**
+ * Board V8a: switched off draws the line and NO control. There is nothing to press, so no panel may open and the gate
+ * must never be asked. Captured as the CARD, at both widths, in its own test with a fresh page.
+ */
+test("U8b switched-off: the card says so and offers no control", async ({ page }) => {
+  test.setTimeout(180_000);
+  fs.mkdirSync(OUT, { recursive: true });
+  let gateRequests = 0;
+  await page.route("**/api/optimization-payments", async (route) => {
+    gateRequests += 1;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ unavailable: true }) });
+  });
+  await page.route("**/api/optimization-fee**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ complexityTier: "standard", feeCents: 0, currency: "usd", aiDisabled: true, coveredByTripPass: false }),
+    }),
+  );
+  const tripId = await seededTrip(page);
+  for (const width of [1280, 390] as const) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+    const card = page.getByTestId("r3-optimize-card");
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const off = page.getByTestId("r3-optimize-off");
+    await off.scrollIntoViewIfNeeded();
+    await expect(off).toContainText("Optimize is unavailable right now");
+    await expect(page.getByTestId("r3-optimize-cta")).toHaveCount(0);
+    await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
+    expect(gateRequests, "nothing was pressed, so the gate was never asked").toBe(0);
+    await page.screenshot({ path: path.join(OUT, `pay-step-switched-off-${width}.png`) });
+  }
+});
+
+/**
+ * Money rule 3: after the gate returns a real payment_sheet, BOTH controls stay off and no second gate request or
+ * comparison is sent until that sheet is settled. The reply mirrors OptimizationPaymentSheet (clientSecret,
+ * paymentIntentId, feeCents) as the server builds it.
+ */
+test("U8b: a payment_sheet reply locks both controls and sends no second gate", async ({ page }) => {
+  test.setTimeout(180_000);
+  let gateRequests = 0;
+  let comparisons = 0;
+  await page.route("**/api/optimization-payments", async (route) => {
+    gateRequests += 1;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ requiresPayment: true, clientSecret: "pi_test_secret_123", paymentIntentId: "pi_test_123", feeCents: 599 }),
+    });
+  });
+  await page.route("**/api/itinerary-comparisons", async (route) => {
+    comparisons += 1;
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "cmp-test" }) });
+  });
+  const tripId = await seededTrip(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+  await page.getByTestId("r3-optimize-cta").click();
+  await expect(page.getByTestId("r3-pay-panel")).toBeVisible();
+  const payBtn = page.getByTestId("r3-pay-start");
+  await payBtn.click();
+  await expect.poll(() => gateRequests, { timeout: 10_000 }).toBe(1);
+  // the sheet is in flight: both controls off, and a forced press changes nothing
+  await expect(payBtn).toBeDisabled();
+  await expect(page.getByTestId("r3-optimize-cta")).toHaveAttribute("aria-disabled", "true");
+  await payBtn.click({ force: true }).catch(() => {});
+  await page.waitForTimeout(1500);
+  expect(gateRequests, "no second gate request while the sheet is unsettled").toBe(1);
+  expect(comparisons, "no comparison before the sheet is settled").toBe(0);
 });

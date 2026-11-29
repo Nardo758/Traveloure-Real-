@@ -9,7 +9,7 @@
  */
 import { useState } from "react";
 import { Link } from "wouter";
-import { OptimizePayPanel, type PayPanelTrip, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
+import { OptimizePayPanel, PAY_PANEL_OFF, type PayPanelTrip, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
 import { DatesGate } from "@/components/plan/SlipAnchorPanels";
 import { slipOptimizeDisabledReason } from "@/lib/slip-plan-actions";
 import { useOptimizerLeadData } from "@/components/plan/use-optimizer-lead-data";
@@ -99,28 +99,35 @@ export function OptimizeCard({
           </p>
         </div>
         <div className="flex w-full shrink-0 flex-col items-stretch gap-2 md:w-auto md:flex-row md:items-center">
-          <DatesGate trip={trip} action="Optimize" testId="r3-optimize-dates-gate">
-            {(guard) => (
-              <button
-                type="button"
-                onClick={() => {
-                  if (payBusy || optimizeDisabledReason) return;
-                  guard((dates) => {
-                    setConfirmedWindow(dates);
-                    setPanelOpen(true);
-                  });
-                }}
-                disabled={payBusy || !!optimizeDisabledReason}
-                title={optimizeDisabledReason ?? undefined}
-                className="h-11 w-full rounded-lg px-4 text-center text-[13px] font-semibold leading-[44px] text-white disabled:opacity-60 md:w-auto"
-                style={{ backgroundColor: BOARD_CTA }}
-                data-testid="r3-optimize-cta"
-                aria-disabled={payBusy || !!optimizeDisabledReason}
-              >
-                {optimizeCtaLabel(fee)}
-              </button>
-            )}
-          </DatesGate>
+          {payState === "disabled" ? (
+            // Board V8a: switched off draws the line and NO control - nothing to press, so no panel.
+            <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-optimize-off">
+              {PAY_PANEL_OFF}
+            </p>
+          ) : (
+            <DatesGate trip={trip} action="Optimize" testId="r3-optimize-dates-gate">
+              {(guard) => (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (payBusy || optimizeDisabledReason) return;
+                    guard((dates) => {
+                      setConfirmedWindow(dates);
+                      setPanelOpen(true);
+                    });
+                  }}
+                  disabled={payBusy || !!optimizeDisabledReason}
+                  title={optimizeDisabledReason ?? undefined}
+                  className="h-11 w-full rounded-lg px-4 text-center text-[13px] font-semibold leading-[44px] text-white disabled:opacity-60 md:w-auto"
+                  style={{ backgroundColor: BOARD_CTA }}
+                  data-testid="r3-optimize-cta"
+                  aria-disabled={payBusy || !!optimizeDisabledReason}
+                >
+                  {optimizeCtaLabel(fee)}
+                </button>
+              )}
+            </DatesGate>
+          )}
           <Link
             href="/experts"
             className="h-11 w-full rounded-lg border bg-card px-4 text-center text-[13px] font-medium leading-[44px] md:w-auto"
