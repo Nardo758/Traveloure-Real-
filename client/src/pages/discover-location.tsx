@@ -8,8 +8,7 @@ import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
 import { SEOHead } from "@/components/seo-head";
 import { SEASONAL_WRITER_LIVE } from "@/lib/season-line";
 import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price";
-import { useRef, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
-import { resolveCoverPhoto, type CoverPhotoCredit } from "@/lib/cover-photo";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import { useMarketStatusSettings } from "@/lib/signup-mode";
@@ -46,6 +45,7 @@ import { CityFeedCardExpert } from "@/components/city-feed-card-expert";
 import { CityFeedCardRecommendation } from "@/components/city-feed-card-recommendation";
 import { ExpertCard } from "@/components/expert-card";
 import { FeedReadyMadeCard } from "@/components/feed/ready-made-card";
+import { SharedGemDetails } from "@/components/details/SharedGemDetails";
 import { TileDetailPanel } from "@/components/feed/tile-detail-panel";
 import { collectTileActions, opensTileDetail, tileDisplayName, tileOpensDetailPanel, type TilePanelAction } from "@/lib/tile-detail";
 import {
@@ -99,12 +99,6 @@ interface LocationViewPayload {
 }
 
 
-interface CityMediaResponse {
-  hero: any | null;
-  gallery: any[];
-  videos: any[];
-  byAttraction: Record<string, any[]>;
-}
 
 // ─── Teal gradient hero ───────────────────────────────────────────────────────
 
@@ -127,23 +121,6 @@ function toTitleCase(str: string): string {
     .split(/[\s-]+/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(" ");
-}
-
-
-function PhotoCreditBadge({ credit }: { credit: CoverPhotoCredit }) {
-  if (!credit) return null;
-  return (
-    <a
-      href={credit.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="absolute bottom-2 right-2 z-20 flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] text-white/80 hover:text-white transition-colors"
-      style={{ background: "rgba(0,0,0,0.35)", backdropFilter: "blur(4px)" }}
-      data-testid="photo-credit-badge"
-    >
-      📷 {credit.name}
-    </a>
-  );
 }
 
 function HeroBand({
@@ -1413,6 +1390,13 @@ export default function DiscoverLocationPage() {
   const [, navigate] = useLocation();
   const searchParams = new URLSearchParams(searchString);
   const country = searchParams.get("country");
+  // A shared ?gem=<id> link: the page (not the card list) owns it, so an off-list gem still opens its Details view.
+  const sharedGemId = searchParams.get("gem");
+  const closeSharedGem = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("gem");
+    navigate(`${url.pathname}${url.search}`, { replace: true });
+  };
   const scheduledDate = searchParams.get("date");
   const cityRaw = params?.city ?? "";
   const city = decodeURIComponent(cityRaw);
@@ -1525,18 +1509,6 @@ export default function DiscoverLocationPage() {
 
   const heroCountry = country ?? data?.country ?? null;
 
-  // Media — for Unsplash download tracking compliance only (hero no longer uses photo)
-  const { data: mediaData } = useQuery<CityMediaResponse>({
-    queryKey: ["/api/travelpulse/media", city, heroCountry],
-    queryFn: async () => {
-      const res = await fetch(
-        `/api/travelpulse/media/${encodeURIComponent(city)}/${encodeURIComponent(heroCountry ?? "")}`,
-      );
-      if (!res.ok) throw new Error(`Media fetch failed: ${res.status}`);
-      return res.json();
-    },
-    enabled: !!city && !!heroCountry,
-  });
 
   // Experts for this city
   const { data: expertsData } = useQuery<any[]>({
@@ -1556,27 +1528,6 @@ export default function DiscoverLocationPage() {
   // An empty aisle is honest (§13); a tile linking to a route that no longer exists is not.
   // Wiring the surviving `ready_made_trips` store lane into this feed is its own change.
 
-  // Unsplash download tracking (API compliance)
-  const trackedDownloadsRef = useRef<Set<string>>(new Set());
-  useEffect(() => {
-    if (!mediaData) return;
-    const unsplashMedia = [
-      ...(mediaData.hero?.source === "unsplash" && mediaData.hero?.downloadLocationUrl
-        ? [mediaData.hero]
-        : []),
-      ...mediaData.gallery.filter((m) => m.source === "unsplash" && m.downloadLocationUrl),
-    ];
-    unsplashMedia.forEach((media) => {
-      if (media.downloadLocationUrl && !trackedDownloadsRef.current.has(media.downloadLocationUrl)) {
-        trackedDownloadsRef.current.add(media.downloadLocationUrl);
-        fetch("/api/travelpulse/media/track-download", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ downloadLocationUrl: media.downloadLocationUrl }),
-        }).catch(() => {});
-      }
-    });
-  }, [mediaData]);
 
   // ── Derived feed data ───────────────────────────────────────────────────
   const neighborhoods = data?.neighborhoods?.data ?? [];
@@ -1834,11 +1785,6 @@ export default function DiscoverLocationPage() {
   // every neighbourhood passed untouched, so "temple" and "tea" showed the same bento runs.
   const visibleItems: FeedItem[] = filterFeedBySearch(filteredItems, searchNeedle);
 
-  // ── Cover photo: highest-scored gem imageUrl → curated map → null (board #437) ──
-  const coverPhoto = resolveCoverPhoto(allGems, city);
-  const coverPhotoUrl = coverPhoto.url;
-  const coverPhotoCredit = coverPhoto.credit;
-
   if (!city) {
     return (
       <BrowseShell>
@@ -1864,6 +1810,9 @@ export default function DiscoverLocationPage() {
 
   return (
     <BrowseShell>
+      {sharedGemId ? (
+        <SharedGemDetails city={city} gemId={sharedGemId} onClose={closeSharedGem} onAdd={handleAdd} />
+      ) : null}
       {isKyotoCity(city) ? (
         <SEOHead
           title={displayCity}

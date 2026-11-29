@@ -121,7 +121,10 @@ test("C2 Kyoto gem seed fields no longer carry a removed phrase", () => {
   assert.equal(seed.includes("photo-1569144157591"), false);
   assert.equal(seed.includes("photo-1564419320461"), false);
   assert.equal(seed.includes("photo-1492571350019"), false);
-  assert.match(seed, /photo-1478436127897/);
+  // S5e (ledger `2026-11-28-photo-rule-g`): the pre-dawn row no longer carries its Unsplash file either. It had no
+  // photographer page to credit, so it showed an uncredited stock photo; the row now falls to the no-photo state and a
+  // Commons file comes in a later seed PR. The three replaced ids above stay gone.
+  assert.equal(seed.includes("photo-1478436127897"), false);
   assert.equal(kyotoRemainingGemPhoto("Fushimi Inari Pre-Dawn Hike"), null);
 });
 
