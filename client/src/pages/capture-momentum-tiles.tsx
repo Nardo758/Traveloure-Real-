@@ -7,6 +7,7 @@
  * and asserted. It is UNLINKED from the app (no nav entry, no card points here) and it is exempt from nothing: it
  * renders its tiles in every build, because the app-routes gate requires every declared route to draw content.
  */
+import { SEOHead } from "@/components/seo-head";
 import { CityCard } from "@/components/travelpulse/CityCard";
 import { cityPhotoCredit, cityPhotoFor } from "@shared/city-photos";
 
@@ -22,6 +23,8 @@ const CITIES: Array<[string, string]> = [
 export default function CaptureMomentumTiles() {
   return (
     <div className="mx-auto max-w-5xl p-6">
+      {/* Unlinked capture page: it must never be indexed. */}
+      <SEOHead title="Momentum tiles — capture" noindex />
       <h1 className="mb-4 text-lg font-semibold">Momentum tiles — capture only</h1>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {CITIES.map(([cityName, country]) => {

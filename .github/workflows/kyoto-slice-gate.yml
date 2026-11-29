@@ -299,9 +299,7 @@ jobs:
       # which was never built. Same server and database; one fixture listing behind the same guard.
       - name: Guest map round trip (step 8d)
         if: ${{ !cancelled() }}
-        # The momentum tiles spec rides this invocation so its tests land in the uploaded JSON report the
-        # spec-arming gate reads (a separate step wrote a report the gate could not see).
-        run: npx playwright test playwright/tests/journeys/j-guest-map.spec.ts playwright/tests/momentum-tiles.spec.ts --project=chromium --workers=1
+        run: npx playwright test playwright/tests/journeys/j-guest-map.spec.ts --project=chromium --workers=1
         env:
           BASE_URL: http://localhost:5000
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
@@ -343,6 +341,17 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
           CI: 'true'
 
+      # Momentum tiles (ledger `2026-11-29-momentum-commons`): a Commons photo with its credit where there is one, and
+      # NO image, NO band and NO reserved frame where there is not (#2135). Its own report name, because
+      # playwright.config.ts hardcodes playwright-json/results.json and the add-actions step would overwrite it.
+      - name: Momentum tile renders (photo credit, no-photo tile)
+        if: ${{ !cancelled() }}
+        run: npx playwright test playwright/tests/momentum-tiles.spec.ts --project=chromium --workers=1 --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-json/momentum-tiles.json
+          BASE_URL: http://localhost:5000
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+          CI: 'true'
       - name: Upload the add-actions Playwright JSON (spec-arming evidence)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
