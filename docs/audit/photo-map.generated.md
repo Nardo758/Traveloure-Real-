@@ -17,7 +17,7 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | literal Unsplash addresses in the scanned trees | **25** |
 | …of those, in production code | **9** |
 
-By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none — closed by #2128 **3** · none — host-owned **1** · none — landing hero is own art **1** · none (Places photos are live and attributed) **6**.
+By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — closed by #2128 **3** · none — host-owned **1** · none — landing hero is own art **1**.
 
 ## Surfaces
 
@@ -109,31 +109,31 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 
 | file:line | address | class | owning lane |
 |---|---|---|---|
+| `client/src/components/__tests__/row250-photo-fallback.test.tsx:85` | `https://images.unsplash.com/photo-missing` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/city-feed-card.tsx:62` | `(component)` | production | none — a comment, not an address |
 | `client/src/components/plancard/__tests__/row-cms1.test.tsx:35` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/plancard/__tests__/row-cms1.test.tsx:39` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/ui/experience-card.tsx:11` | `https://images.unsplash.com/photo-<ID>?auto=format&fit=crop&w=800&q=80` | production | none — legacy card, no seed writes it |
-| `client/src/components/__tests__/row250-photo-fallback.test.tsx:85` | `https://images.unsplash.com/photo-missing` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `client/src/lib/unsplash.ts:12` | `(component)` | production | F — the URL optimiser, not the pipeline |
 | `client/src/lib/__tests__/photo-provenance.test.ts:41` | `https://images.unsplash.com/photo-123?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/lib/__tests__/photo-provenance.test.ts:43` | `https://images.unsplash.com/photo-123?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/lib/__tests__/r2-3-photo-srcset.test.ts:62` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/lib/__tests__/r2-3-photo-srcset.test.ts:66` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/lib/__tests__/ready-made-preview.test.tsx:115` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/lib/unsplash.ts:12` | `(component)` | production | F — the URL optimiser, not the pipeline |
+| `e2e/supply-demand/s1-provider-publish.spec.ts:396` | `https://images.unsplash.com/photo-1545048702-79362596cdc9` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/photo-rule-captures/capture-cities.mjs:21` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/photo-rule-captures/capture-cities.mjs:22` | `https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/personas/supply-expert.spec.ts:60` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/personas/supply-expert.spec.ts:63` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1080` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/kyoto-1796-followups.test.ts:30` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/kyoto-gem-photos.ts:87` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-gem-photos.ts:102` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-gem-photos.ts:120` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-seed-cleanup.ts:184` | `https://images.unsplash.com/photo-1569144157591-c60f3f82f137?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-seed-cleanup.ts:197` | `https://images.unsplash.com/photo-1564419320461-6870880221ad?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-seed-cleanup.ts:211` | `https://images.unsplash.com/photo-1492571350019-22de08371fd3?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
-| `shared/__tests__/kyoto-1796-followups.test.ts:30` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `playwright/photo-rule-captures/capture-cities.mjs:21` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `playwright/photo-rule-captures/capture-cities.mjs:22` | `https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `playwright/tests/personas/supply-expert.spec.ts:60` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `playwright/tests/personas/supply-expert.spec.ts:63` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1080` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `e2e/supply-demand/s1-provider-publish.spec.ts:396` | `https://images.unsplash.com/photo-1545048702-79362596cdc9` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 
 ## How to read a column
 

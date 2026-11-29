@@ -83,7 +83,9 @@ const STOCK_HITS: Array<{ file: string; line: number; url: string }> = [];
   const walk = (rel: string) => {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) return;
-    for (const ent of fs.readdirSync(abs, { withFileTypes: true })) {
+    // SORTED: readdir order is filesystem-dependent, and this census must read the same on Linux and Windows.
+    const entries = fs.readdirSync(abs, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const ent of entries) {
       if (ent.name === "node_modules" || ent.name === "photo-map.generated.md") continue;
       const child = path.join(abs, ent.name);
       if (ent.isDirectory()) { walk(path.relative(ROOT, child).split(path.sep).join("/")); continue; }
@@ -99,6 +101,8 @@ const STOCK_HITS: Array<{ file: string; line: number; url: string }> = [];
   };
   for (const t of TREES) walk(t);
 }
+// Code-unit order, not the walk order and not a locale collation: the table must be byte-identical on every OS.
+STOCK_HITS.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 const hitClass = (file: string): string => {
   if (/__tests__|\.test\.|\.spec\.|playwright\//.test(file)) return "test/fixture";
   if (/photo-map|site-map/.test(file)) return "audit script";
@@ -134,7 +138,7 @@ const summary = {
 };
 const byLane = Object.entries(
   routeRows.reduce<Record<string, number>>((acc, r) => { acc[r.lane] = (acc[r.lane] ?? 0) + 1; return acc; }, {}),
-).sort(([a], [b]) => a.localeCompare(b));
+).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
 
 const esc = (s: string) => s.replace(/\|/g, "\\|");
 const md = [
