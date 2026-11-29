@@ -134,9 +134,9 @@ test.describe('ServiceForm — Transport & Logistics across the branched steps (
       await expect(page.getByTestId('segmented-transport-provision')).toHaveCount(0);
       await expect(page.getByTestId('select-transport-provided')).toHaveCount(0);
       // The transport card renders under its shipped heading (map-authoring refactor:
-      // the card's visible heading is "Pickup details"; the longer framing sentence the
+      // the card's visible heading is "Getting there"; the longer framing sentence the
       // pre-refactor DOM carried is no longer on the live path).
-      await expect(page.getByTestId('card-getting-there')).toContainText('Pickup details');
+      await expect(page.getByTestId('card-getting-there')).toContainText('Getting there');
 
       // Coverage is an explicit radius/route toggle, on 'radius' as saved.
       const coverage = page.getByTestId('segmented-pickup-coverage-mode');

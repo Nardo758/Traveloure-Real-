@@ -4581,7 +4581,7 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Truck className="w-5 h-5" />
-              Pickup details
+              Getting there
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -4611,7 +4611,7 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
                     set("pickupAvailable", PICKUP_PROVISIONS.has(next));
                   }}
                 >
-                  <SelectTrigger id="transportProvision" className="mt-2" data-testid="select-transport-provision">
+                  <SelectTrigger id="transportProvision" className="mt-2 h-auto min-h-9 items-center whitespace-normal py-2 [&>span]:line-clamp-none [&>span]:whitespace-normal" data-testid="select-transport-provision">
                     <SelectValue placeholder="Choose an answer" />
                   </SelectTrigger>
                   <SelectContent>

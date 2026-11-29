@@ -12,7 +12,7 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const PROVIDER_EMAIL = "kyoto-interpreter@traveloure.test";
 const PROVIDER_PASSWORD = "TestPass123!";
-const ANSWERS = ["pickup_included", "pickup_available", "meet_at_point", "not_applicable"] as const;
+const ANSWERS = ["pickup_included", "pickup_available", "meet_at_point", "not_applicable", "unanswered"] as const;
 
 async function loginProvider(page: Page) {
   const resp = await page.request.post(`${BASE_URL}/api/auth/login`, {
@@ -23,7 +23,8 @@ async function loginProvider(page: Page) {
 }
 
 async function createFixture(req: APIRequestContext, answer: (typeof ANSWERS)[number]): Promise<string> {
-  const pickup = answer === "pickup_included" || answer === "pickup_available";
+  const provision = answer === "unanswered" ? "" : answer;
+  const pickup = provision === "pickup_included" || provision === "pickup_available";
   const res = await req.post(`${BASE_URL}/api/provider/services`, {
     headers: { "Content-Type": "application/json" },
     data: {
@@ -35,7 +36,7 @@ async function createFixture(req: APIRequestContext, answer: (typeof ANSWERS)[nu
       meetingPoint: "Kyoto Station, Karasuma exit",
       status: "draft",
       location: "Kyoto",
-      transportProvision: answer,
+      ...(provision ? { transportProvision: provision } : {}),
       pickupAvailable: pickup,
       pickupAddress: pickup ? "Kyoto Station, Karasuma exit" : null,
       pickupCoverageMode: pickup ? "radius" : null,
@@ -59,7 +60,7 @@ for (const answer of ANSWERS) {
       const card = page.getByTestId("card-getting-there");
       await expect(card).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId("select-transport-provision")).toContainText(
-        answer === "pickup_included" ? "Pickup included" : answer === "pickup_available" ? "Pickup available" : answer === "meet_at_point" ? "Meet at the meeting point" : "Not applicable",
+        answer === "pickup_included" ? "Pickup included" : answer === "pickup_available" ? "Pickup available" : answer === "meet_at_point" ? "Meet at the meeting point" : answer === "not_applicable" ? "Not applicable" : "Not answered",
       );
       for (const width of [1280, 390] as const) {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
