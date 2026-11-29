@@ -49,7 +49,8 @@ export function CitiesRail() {
   const cities = liveRailCities(data?.cities ?? [], live?.marketKeys);
   const offset = useRotation(cities.length, { paused: hovered });
 
-  if (cities.length === 0) return null;
+  // DS2: a rail with no allowed photo would be heading-only (or four empty tiles). Hide it whole.
+  if (cities.length === 0 || !cities.some((c) => isAllowedOwnOrCommonsPhoto(c.imageUrl))) return null;
   const windowed = Array.from(
     { length: Math.min(VISIBLE, cities.length) },
     (_, i) => cities[(offset + i) % cities.length],

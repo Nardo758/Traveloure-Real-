@@ -799,6 +799,22 @@ jobs:
           path: playwright/waitlist-copy-captures/
           retention-days: 14
           if-no-files-found: warn
+      - name: "ds2-rail-hide: rail with photos and the whole rail hidden at 1280 and 390"
+        id: ds2_rail_hide
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: npx playwright test rail-hide-captures --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the DS2 screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds2-captures-${{ github.sha }}
+          path: playwright/ds2-rail-captures/
+          retention-days: 14
+          if-no-files-found: warn
       - name: "u8a-payment-methods: the Settings row, the page, and the first-card default at 1280 and 390"
         id: u8a_payment_methods
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}

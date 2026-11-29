@@ -102,7 +102,8 @@ describe("homepage rail", () => {
   });
 
   it("CR2 two or more live cities ⇒ only those, no trend score", () => {
-    const html = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities: PULSE }], [[LIVE_MARKETS_ROUTE], { marketKeys: ["kyoto", "porto"] }]]);
+    const cities = PULSE.map((c, i) => i === 0 ? { ...c, imageUrl: "https://storage.googleapis.com/traveloure-uploads/kyoto.jpg" } : c);
+    const html = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities }], [[LIVE_MARKETS_ROUTE], { marketKeys: ["kyoto", "porto"] }]]);
     const t = text(html);
     assert.ok(html.includes("section-cities-rail"));
     assert.ok(t.includes("Kyoto") && t.includes("Porto"));
@@ -120,6 +121,12 @@ describe("homepage rail", () => {
     const kyotoHtml = html.slice(html.indexOf('data-testid="city-compact-kyoto"'), html.indexOf('data-testid="city-compact-porto"'));
     assert.doesNotMatch(kyotoHtml, /h-40 sm:h-44/, "no empty pale photo frame");
     assert.match(html, /src="https:\/\/storage\.googleapis\.com\/traveloure-uploads\/porto\.jpg"/, "an own city photo is kept");
+  });
+
+  it("DS2 no allowed photo on any rail tile ⇒ the whole rail is hidden", () => {
+    const cities: Array<{ cityName: string; country: string; trendingScore: number; imageUrl: string | null }> = PULSE.map((c, i) => ({ ...c, imageUrl: i % 2 ? "https://images.pexels.com/photos/1/a.jpg" : "https://images.unsplash.com/photo-1" }));
+    const html = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities }], [[LIVE_MARKETS_ROUTE], { marketKeys: ["kyoto", "porto"] }]]);
+    assert.ok(!html.includes("section-cities-rail"), "heading and tiles are both absent");
   });
 
   it("CR3 no live-markets answer ⇒ nothing", () => {
