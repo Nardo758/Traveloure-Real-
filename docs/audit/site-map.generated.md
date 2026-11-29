@@ -13,7 +13,7 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 | routes total | **261** |
 | without a Revision 3 board | **246** |
 | old surface only (R3 off for this route) | **257** |
-| never captured by a spec | **99** |
+| never captured by a spec | **98** |
 | off the photo rule | **16** |
 
 By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
@@ -110,7 +110,7 @@ By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 | `/dashboard` | traveler | old only | none | none | 1 | y | traveler app shell (sidebar) |
 | `/dashboard/listing` | traveler | old only | none | none | 5 | n | traveler app shell (sidebar) |
 | `/dashboard/listing/:id` | traveler | old only | none | none | 5 | n | traveler app shell (sidebar) |
-| `/deals` | traveler | old only | none | none | 1 | n | app shell (sidebar + banner) |
+| `/deals` | traveler | old only | none | none | 1 | y | app shell (sidebar + banner) |
 | `/destinations` | signed-out | old only | none | none | 0 | y | browse shell |
 | `/discover` | signed-out | old only | none | none | 0 | y | bare |
 | `/discover-experiences` | traveler | old only | none | none | 0 | y | redirect |
