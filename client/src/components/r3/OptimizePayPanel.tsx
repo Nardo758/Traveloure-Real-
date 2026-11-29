@@ -12,7 +12,8 @@
  * gate returns only clientSecret / paymentIntentId / feeCents, so there is no card brand or last4 to draw. It is omitted
  * rather than invented, and named in the PR body.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StripeCheckout from "@/components/booking/StripeCheckout";
@@ -33,7 +34,7 @@ import { BOARD_BORDER, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_SLATE
 export const PAY_PANEL_LABEL = "Before you pay";
 export const PAY_PANEL_RUN = "This run";
 export const PAY_PANEL_NOTE = "You'll pay on the next screen; nothing runs until you do.";
-export const PAY_PANEL_CHARGING = "Charging…";
+export const PAY_PANEL_VERSIONS = "Three versions, real travel times, 3 free re-times for 24 hours";
 
 export type PayPanelTrip = {
   id: string;
@@ -151,11 +152,20 @@ export function OptimizePayPanel({
 
   const shown = (findings ?? []).slice(0, 3);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, busy, onClose]);
+
   return (
     <>
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 md:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[1px] md:items-center"
           role="dialog"
           aria-modal="true"
           aria-label={PAY_PANEL_LABEL}
@@ -166,9 +176,24 @@ export function OptimizePayPanel({
         >
           <div
             className="w-full rounded-t-2xl border p-4 md:max-w-[520px] md:rounded-2xl"
-            style={{ backgroundColor: "var(--card, #fff)", borderColor: BOARD_LINE }}
+            style={{ backgroundColor: BOARD_FILL, borderColor: BOARD_LINE }}
             onClick={(e) => e.stopPropagation()}
           >
+            <div className="flex items-start justify-between gap-2">
+              <span className="sr-only" />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!busy) onClose();
+                }}
+                className="rounded p-1 text-[12px]"
+                style={{ color: BOARD_SLATE }}
+                data-testid="r3-pay-close"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD_TEXT }} data-testid="r3-pay-label">
               {PAY_PANEL_LABEL}
             </p>
@@ -189,14 +214,12 @@ export function OptimizePayPanel({
               </ul>
             ) : null}
             <div className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_BORDER, backgroundColor: BOARD_FILL }}>
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
-                  {PAY_PANEL_RUN}
-                </p>
-                <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-fee">
-                  {optimizeCtaLabel(fee).replace(/^Optimize\s*·\s*/, "")}
-                </p>
-              </div>
+              <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
+                {PAY_PANEL_RUN} · {optimizeCtaLabel(fee).replace(/^Optimize\s*·\s*/, "")}
+              </p>
+              <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
+                {PAY_PANEL_VERSIONS}
+              </p>
               <button
                 type="button"
                 onClick={start}
@@ -206,7 +229,7 @@ export function OptimizePayPanel({
                 data-testid="r3-pay-start"
                 aria-disabled={busy}
               >
-                {busy ? PAY_PANEL_CHARGING : optimizeCtaLabel(fee)}
+                {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{optimizeCtaLabel(fee)}</span> : optimizeCtaLabel(fee)}
               </button>
               <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-note">
                 {PAY_PANEL_NOTE}
