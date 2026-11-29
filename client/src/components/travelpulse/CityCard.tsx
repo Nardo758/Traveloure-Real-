@@ -40,6 +40,10 @@ export interface CityCardProps {
   cityName: string;
   country: string;
   imageUrl?: string | null;
+  /** Momentum rail: "Author / Wikimedia Commons, Licence" (ledger `2026-11-29-momentum-commons`). */
+  photoCredit?: string | null;
+  /** The Commons file page the credit links to. */
+  photoCreditHref?: string | null;
 
   /** pulse: 0–100 pulse score · season: 0–10 season score (rendered "/10") */
   score?: number | null;
@@ -135,6 +139,20 @@ export function CityCard(props: CityCardProps) {
           </div>
         )}
         <h4 className="mt-2 text-[14px] font-semibold text-[var(--earn-ink)]">{cityName}</h4>
+        {props.photoCredit && (
+          <p
+            className="mt-0.5 text-[10px] leading-snug text-[var(--earn-muted)]"
+            data-testid={testId ? `${testId}-photo-credit` : undefined}
+          >
+            {props.photoCreditHref ? (
+              <a href={props.photoCreditHref} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                {props.photoCredit}
+              </a>
+            ) : (
+              props.photoCredit
+            )}
+          </p>
+        )}
         {compactMeta.length > 0 && (
           <div className="font-mono text-[10.5px] text-[var(--earn-muted)]">
             {compactMeta.join(" · ")}

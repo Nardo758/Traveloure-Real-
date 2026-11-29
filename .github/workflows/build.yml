@@ -635,6 +635,11 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Kyoto feed cleanup pins
         run: npx tsx --test shared/__tests__/kyoto-feed-cleanup.test.ts shared/__tests__/kyoto-gem-photos.test.ts shared/__tests__/kyoto-seed-cleanup.test.ts shared/__tests__/kyoto-1796-followups.test.ts shared/__tests__/kyoto-1796-item7.test.ts
+      # Momentum rail photos (ledger 2026-11-29-momentum-commons): every entry is an allowed Commons original with
+      # an author, a licence and a file page; a city with no entry resolves to no photo (never an Unsplash fallback).
+      - if: ${{ !cancelled() }}
+        name: Momentum city photo pins
+        run: npx tsx --test shared/__tests__/city-photos.test.ts
       # Kyoto gem covers (ledger 2026-11-28-kyoto-gem-commons-covers): the research Sheet's rows pinned to
       # migration 446 — same URL, same credit string, two photo columns only, one key per statement.
       - if: ${{ !cancelled() }}

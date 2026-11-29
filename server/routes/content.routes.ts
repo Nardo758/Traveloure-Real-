@@ -2,6 +2,7 @@ import { verifyTripOwnership } from '../utils/trip-ownership';
 import { toPublicPartnerProducts } from "../services/public-partner-product";
 import { claimFreeDraft, promoteFreeDraft, releaseFreeDraft, freeDraftRefusalBody, freeDraftStatus, FREE_DRAFT_REFUSAL_STATUS } from "../services/free-draft-cap.service";
 import { optimizedItinerariesGate } from "../config/optimized-itineraries.config";
+import { cityPhotoCredit, cityPhotoFor } from "@shared/city-photos";
 import { freeDraftCopy } from "@shared/free-draft-cap";
 import { bannedCopyPromptLine, sanitizePartnerCardCopy } from "@shared/banned-copy";
 import { zodErrorBody } from "../utils/zod-error-body";
@@ -5792,9 +5793,19 @@ router.get("/api/travelpulse/help-decide", async (req, res) => {
 router.get("/api/travelpulse/cities", async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 20;
-      const cities = (await travelPulseService.getTrendingCities(limit)).map((city) =>
-        omitTravelerSeasonalFields(city),
-      );
+      // Momentum rail (ledger `2026-11-29-momentum-commons`): a city draws the Commons photo from
+      // `shared/city-photos.ts` or NO photo — the stored Unsplash URL is never served, so the rail is
+      // correct before migration 447 runs and after it.
+      const cities = (await travelPulseService.getTrendingCities(limit)).map((city) => {
+        const photo = cityPhotoFor(city.cityName);
+        return {
+          ...omitTravelerSeasonalFields(city),
+          imageUrl: photo?.url ?? null,
+          thumbnailUrl: photo?.url ?? null,
+          photoCredit: photo ? cityPhotoCredit(photo) : null,
+          photoSourcePage: photo?.sourcePage ?? null,
+        };
+      });
       res.json({ cities, count: cities.length });
     } catch (error: any) {
       console.error("Error fetching trending cities:", error);
