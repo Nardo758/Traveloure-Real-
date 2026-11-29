@@ -35,6 +35,15 @@ export const PAY_PANEL_LABEL = "Before you pay";
 export const PAY_PANEL_RUN = "This run";
 export const PAY_PANEL_NOTE = "You'll pay on the next screen; nothing runs until you do.";
 export const PAY_PANEL_VERSIONS = "Three versions, real travel times, 3 free re-times for 24 hours";
+/** The board's state strings. Each is drawn from a server field, cited in the PR body. */
+export const PAY_PANEL_COVERED = "Included in your Trip Pass — nothing is charged.";
+export const PAY_PANEL_FREE = "Nothing is charged for this run.";
+export const PAY_PANEL_PRICE_PENDING = "No amount is shown until the price has loaded. The button waits for it.";
+export const PAY_PANEL_OFF = "Optimize is unavailable right now.";
+export const PAY_PANEL_GENERATE = "Generate 3 versions";
+export const PAY_PANEL_CONTINUE = "Continue";
+
+export type PayState = "paid" | "covered" | "free" | "price_pending" | "disabled";
 
 export type PayPanelWindow = { startDate: string; endDate: string };
 
@@ -54,6 +63,7 @@ export function OptimizePayPanel({
   window: confirmedWindow,
   findings,
   fee,
+  state,
   onBusyChange,
 }: {
   open: boolean;
@@ -61,6 +71,8 @@ export function OptimizePayPanel({
   trip: PayPanelTrip;
   findings: Finding[] | null | undefined;
   fee: OptimizationFeeQuote | null;
+  /** Which cell the press shows (see PayState); `unverified email` is a gate outcome, never drawn. */
+  state: PayState;
   window?: PayPanelWindow | null;
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -155,6 +167,7 @@ export function OptimizePayPanel({
   }
 
   const shown = (findings ?? []).slice(0, 3);
+  const amountLabel = optimizeCtaLabel(fee).replace(/^Optimize\s*\u00b7\s*/, "");
 
   useEffect(() => {
     if (!open) return;
@@ -219,24 +232,49 @@ export function OptimizePayPanel({
             ) : null}
             <div className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_BORDER, backgroundColor: BOARD_FILL }}>
               <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
-                {PAY_PANEL_RUN} · {optimizeCtaLabel(fee).replace(/^Optimize\s*·\s*/, "")}
+                {state === "disabled"
+                  ? PAY_PANEL_RUN
+                  : state === "price_pending"
+                    ? PAY_PANEL_RUN
+                    : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
               </p>
               <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
                 {PAY_PANEL_VERSIONS}
               </p>
-              <button
-                type="button"
-                onClick={start}
-                disabled={busy}
-                className="mt-3 h-11 w-full rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
-                style={{ backgroundColor: BOARD_CTA }}
-                data-testid="r3-pay-start"
-                aria-disabled={busy}
-              >
-                {busy ? <span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{optimizeCtaLabel(fee)}</span> : optimizeCtaLabel(fee)}
-              </button>
+              {state !== "disabled" ? (
+                <button
+                  type="button"
+                  onClick={start}
+                  disabled={busy || state === "price_pending"}
+                  className="mt-3 h-11 w-full rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
+                  style={{ backgroundColor: BOARD_CTA }}
+                  data-testid="r3-pay-start"
+                  aria-disabled={busy || state === "price_pending"}
+                >
+                  {busy ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                      {state === "paid" ? optimizeCtaLabel(fee) : state === "price_pending" ? PAY_PANEL_CONTINUE : PAY_PANEL_GENERATE}
+                    </span>
+                  ) : state === "paid" ? (
+                    optimizeCtaLabel(fee)
+                  ) : state === "price_pending" ? (
+                    PAY_PANEL_CONTINUE
+                  ) : (
+                    PAY_PANEL_GENERATE
+                  )}
+                </button>
+              ) : null}
               <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-note">
-                {PAY_PANEL_NOTE}
+                {state === "paid"
+                  ? PAY_PANEL_NOTE
+                  : state === "covered"
+                    ? PAY_PANEL_COVERED
+                    : state === "free"
+                      ? PAY_PANEL_FREE
+                      : state === "price_pending"
+                        ? PAY_PANEL_PRICE_PENDING
+                        : PAY_PANEL_OFF}
               </p>
               {error ? (
                 <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_INK }} data-testid="r3-pay-error">

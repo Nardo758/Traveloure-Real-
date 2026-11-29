@@ -9,7 +9,7 @@
  */
 import { useState } from "react";
 import { Link } from "wouter";
-import { OptimizePayPanel, type PayPanelTrip, type PayPanelWindow } from "@/components/r3/OptimizePayPanel";
+import { OptimizePayPanel, type PayPanelTrip, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
 import { DatesGate } from "@/components/plan/SlipAnchorPanels";
 import { slipOptimizeDisabledReason } from "@/lib/slip-plan-actions";
 import { useOptimizerLeadData } from "@/components/plan/use-optimizer-lead-data";
@@ -52,6 +52,18 @@ export function OptimizeCard({
   const { mode } = useSignupMode();
   const waitlist = mode === "waitlist";
   const { findings, fee } = useOptimizerLeadData(tripId, enabled && isOwner && !waitlist);
+  // The board's cells, each off a server field: feeCents/aiDisabled/coveredByTripPass/freeRetimesPerVersion
+  // (server/routes/optimization.routes.ts:249-258). `unverified email` is NOT a field and NOT a gate kind, so it is not drawn.
+  const payState: PayState =
+    !fee
+      ? "price_pending"
+      : fee.aiDisabled
+        ? "disabled"
+        : fee.coveredByTripPass
+          ? "covered"
+          : (fee.freeRetimesPerVersion ?? 0) > 0
+            ? "free"
+            : "paid";
   const shown = (findings ?? []).slice(0, 3);
   if (!isOwner || waitlist) return null;
 
@@ -130,6 +142,7 @@ export function OptimizeCard({
       window={confirmedWindow}
       findings={findings}
       fee={fee}
+      state={payState}
       onBusyChange={setPayBusy}
     />
     </>

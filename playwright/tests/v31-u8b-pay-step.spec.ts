@@ -117,3 +117,43 @@ test("U8b: a no-dates plan never reaches the gate", async ({ page }) => {
   await page.waitForTimeout(1500);
   expect(gateRequests, "the gate is never asked").toBe(0);
 });
+
+/**
+ * The board's other cells, each stubbed from the REAL reply shape of GET /api/optimization-fee
+ * (server/routes/optimization.routes.ts:249-258). ONE account and ONE trip for all of them, so the
+ * registration rate limit is not hit; each state is a fresh reload with its own fee reply.
+ */
+const FEE_STATES = [
+  { name: "covered", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 3, tripPassRuns: { cap: 5, used: 1, left: 4 } } },
+  { name: "free-retime", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 3 } },
+  { name: "price-pending", body: null },
+  { name: "switched-off", body: { complexityTier: "standard", feeCents: 0, currency: "usd", aiDisabled: true, coveredByTripPass: false } },
+] as const;
+
+test("U8b states: covered, free re-time, price pending, switched off (1280 + 390)", async ({ page }) => {
+  test.setTimeout(300_000);
+  fs.mkdirSync(OUT, { recursive: true });
+  const tripId = await seededTrip(page);
+  for (const width of [1280, 390] as const) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    for (const st of FEE_STATES) {
+      await page.unroute("**/api/optimization-fee**").catch(() => {});
+      await page.route("**/api/optimization-fee**", (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: st.body === null ? "null" : JSON.stringify(st.body),
+        }),
+      );
+      await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+      await expect(page.getByTestId("r3-optimize-card")).toBeVisible({ timeout: 30_000 });
+      const cta = page.getByTestId("r3-optimize-cta");
+      await cta.scrollIntoViewIfNeeded();
+      await cta.click();
+      await expect(page.getByTestId("r3-pay-panel")).toBeVisible();
+      await page.screenshot({ path: path.join(OUT, `pay-step-${st.name}-${width}.png`) });
+      await page.getByTestId("r3-pay-close").click();
+      await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
+    }
+  }
+});
