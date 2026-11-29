@@ -1278,6 +1278,12 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Site map is current
         run: npx tsx scripts/audit/site-map.ts --check
+      # The photo map (ledger `2026-11-28-photo-map`) is generated from the same route universe plus the site map's
+      # `(off-rule)` rows and a literal Unsplash scan. Same rule: a committed map that no longer matches a fresh run
+      # means a photo surface moved and the census did not.
+      - if: ${{ !cancelled() }}
+        name: Photo map is current
+        run: npx tsx scripts/audit/photo-map.ts --check
       - if: ${{ !cancelled() }}
         name: Ticker rules and ribbon render
         run: npx tsx --test client/src/lib/__tests__/ticker-rules.test.ts client/src/components/__tests__/ticker-ribbon.test.tsx
