@@ -12,18 +12,18 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | | |
 |---|---:|
 | routes with a photo surface | **79** |
-| off the photo rule (the site map's `(off-rule)` rows) | **16** |
-| surfaces drawing a credited Wikimedia Commons file | **13** |
+| off the photo rule (the site map's `(off-rule)` rows) | **15** |
+| surfaces drawing a credited Wikimedia Commons file | **11** |
 | literal Unsplash addresses in the scanned trees | **25** |
 | …of those, in production code | **9** |
 
-By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — closed by #2128 **3** · none — host-owned **1** · none — landing hero is own art **1**.
+By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail photo is a city card, not a gem seed **1**.
 
 ## Surfaces
 
 | route | source classes | rule | owning lane | off-rule |
 |---|---|---|---|---|
-| `/` | landing gems: Wikimedia Commons (credited) + seeded event photos; own hero art | B | none — landing hero is own art | **y** |
+| `/` | city rail: Unsplash city photos from travel_pulse_cities (21 rows); the rest is own landing art | B | none — the rail photo is a city card, not a gem seed | **y** |
 | `/admin/affiliate-partners` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/ai-costs` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/analytics` | mixed: host uploads, partner logos; no photo surface | none | none | n |
@@ -86,12 +86,12 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `/admin/users` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/waitlist` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/cart` | content-line imageUrl (supplier upload or Wikimedia seed) | B | none | **y** |
-| `/discover/location/:city` | gem photos: Wikimedia Commons (credited, 446) — no stock | B | none — closed by #2128 | **y** |
+| `/discover/location/:city` | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) | B | none — Kyoto closed by #2128; other cities are seed debt | **y** |
 | `/events` | event imageUrl from the seed (Wikimedia Commons after 446) | B | none | **y** |
 | `/events/:sourceId` | event imageUrl from the seed (Wikimedia Commons after 446) | B | none | **y** |
 | `/experts` | host avatar uploads; ready-made heroes are Unsplash | D | F — ready-made hero | **y** |
 | `/experts/:id` | host avatar uploads; ready-made heroes are Unsplash | D | F — ready-made hero | **y** |
-| `/places/:city` | gem photos: Wikimedia Commons (credited, 446) — no stock | B | none — closed by #2128 | **y** |
+| `/places/:city` | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) | B | none — Kyoto closed by #2128; other cities are seed debt | **y** |
 | `/plans` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | n |
 | `/plans/:tripId` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | **y** |
 | `/plans/:tripId/compare/:setId` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | **y** |
@@ -100,7 +100,7 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `/plans/new` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | n |
 | `/ready-made` | ready-made hero: Unsplash, credit required by R936 | D | F — ready-made hero (unsplash.service.ts) | **y** |
 | `/ready-made/:id` | ready-made hero: Unsplash, credit required by R936 | D | F — ready-made hero (unsplash.service.ts) | **y** |
-| `/services` | gem photos: Wikimedia Commons (credited, 446) | B | none — closed by #2128 | **y** |
+| `/services` | service cards only — no photo on the listing (host gallery on the detail page) | none | none — host gallery on the detail page | n |
 | `/services/:id` | host uploads (provider gallery) | none | none — host-owned | n |
 
 ## Every Unsplash address in the scanned trees
