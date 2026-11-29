@@ -125,8 +125,15 @@ test("C2 Kyoto gem seed fields no longer carry a removed phrase", () => {
   // photographer page to credit, so it showed an uncredited stock photo; the row now falls to the no-photo state and a
   // Commons file comes in a later seed PR. The three replaced ids above stay gone.
   assert.equal(seed.includes("photo-1478436127897"), false);
-  assert.equal(kyotoRemainingGemPhoto("Fushimi Inari Pre-Dawn Hike"), null);
+  // Ledger 2026-11-28-kyoto-gem-commons-covers: the Sheet's credited Commons file replaces the uncredited one that
+  // photo-rule-g removed, so the row is back to having a photo — a credited one this time.
+  const preDawn = kyotoRemainingGemPhoto("Fushimi Inari Pre-Dawn Hike");
+  assert.ok(preDawn);
+  assert.match(preDawn.imageUrl, /^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//);
+  assert.match(preDawn.imageCredit, /^Ilya Grigorik \/ Wikimedia Commons, CC BY-SA 3\.0\. Source: https:\/\/commons\.wikimedia\.org\//);
 });
+
+const SQL_446 = read("server/migrations/446_kyoto_gem_photos.sql");
 
 test("C3 migration 421 writes the cleanup and nothing else", () => {
   assert.match(sql, /HELD for Leon's comment/);
@@ -155,14 +162,22 @@ test("C3 migration 421 writes the cleanup and nothing else", () => {
     assert.match(photo.licenseUrl, /^https:\/\/creativecommons\.org\//, photo.placeName);
     assert.ok(photo.imageCredit.includes(photo.sourcePageUrl), photo.placeName);
     assert.ok(photo.imageCredit.includes(photo.licenseUrl), photo.placeName);
-    assert.ok(sql.includes(photo.imageUrl), photo.placeName);
-    assert.ok(sql.includes(photo.imageCredit), photo.placeName);
-    assert.ok(sql.includes(photo.placeName.replace(/'/g, "''")), photo.placeName);
-    for (const prior of photo.replacesUrls) assert.ok(sql.includes(prior), photo.placeName);
+    assert.ok(sql.includes(photo.imageUrl) || SQL_446.includes(photo.imageUrl), photo.placeName);
+    assert.ok(sql.includes(photo.imageCredit) || SQL_446.includes(photo.imageCredit), photo.placeName);
+    assert.ok(sql.includes(photo.placeName.replace(/'/g, "''")) || SQL_446.includes(photo.placeName.replace(/'/g, "''")), photo.placeName);
+    for (const prior of photo.replacesUrls) assert.ok(sql.includes(prior) || SQL_446.includes(prior), photo.placeName);
     assert.equal(kyotoGemPhoto(photo.placeName), null, photo.placeName);
     assert.equal(kyotoRemainingGemPhoto(photo.placeName)?.imageUrl, photo.imageUrl);
   }
-  assert.equal(sqlBody.match(/UPDATE travel_pulse_hidden_gems/g)?.length, 1 + KYOTO_COPY_FIXES.length + 1 + KYOTO_REMAINING_GEM_PHOTOS.length);
+  // 421 wrote one statement per copy fix plus the rows the list had then. The two rows this lane added (Fushimi Inari
+  // Pre-Dawn Hike and Pontocho Alley Evening Stroll — ledger `2026-11-28-kyoto-gem-commons-covers`) are written by
+  // 446 instead, so 421's own count is fixed at 15 and stays that way.
+  assert.equal(sqlBody.match(/UPDATE travel_pulse_hidden_gems/g)?.length, 15);
+  for (const name of ["Fushimi Inari Pre-Dawn Hike", "Pontocho Alley Evening Stroll"]) {
+    const row = KYOTO_REMAINING_GEM_PHOTOS.find((r) => r.placeName === name);
+    assert.ok(row, `${name} has a photo row`);
+    assert.ok(SQL_446.includes(row!.imageUrl), `${name} is written by 446`);
+  }
 });
 
 test("C4 the seed and the canonical Ginkaku-ji card equal migration 421", () => {

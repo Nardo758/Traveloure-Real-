@@ -635,6 +635,11 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Kyoto feed cleanup pins
         run: npx tsx --test shared/__tests__/kyoto-feed-cleanup.test.ts shared/__tests__/kyoto-gem-photos.test.ts shared/__tests__/kyoto-seed-cleanup.test.ts shared/__tests__/kyoto-1796-followups.test.ts shared/__tests__/kyoto-1796-item7.test.ts
+      # Kyoto gem covers (ledger 2026-11-28-kyoto-gem-commons-covers): the research Sheet's rows pinned to
+      # migration 446 — same URL, same credit string, two photo columns only, one key per statement.
+      - if: ${{ !cancelled() }}
+        name: Kyoto gem covers pins
+        run: npx tsx --test server/__tests__/kyoto-gem-commons-covers.test.ts
       # Row 303a — tile detail panel: unsourced facts, photo-rights tick, partner cache window.
       - if: ${{ !cancelled() }}
         name: Tile detail panel rules
@@ -1267,6 +1272,12 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Client route list is current
         run: node scripts/generate-client-routes.cjs --check
+      # S5c (ledger `2026-11-28-audit-site-map`): the site map is generated from that same route list and from
+      # App.tsx, so a committed map that no longer matches a fresh run means the app moved and the census did not.
+      # The script normalises CRLF, so a Windows checkout reads exactly as an LF one.
+      - if: ${{ !cancelled() }}
+        name: Site map is current
+        run: npx tsx scripts/audit/site-map.ts --check
       - if: ${{ !cancelled() }}
         name: Ticker rules and ribbon render
         run: npx tsx --test client/src/lib/__tests__/ticker-rules.test.ts client/src/components/__tests__/ticker-ribbon.test.tsx
