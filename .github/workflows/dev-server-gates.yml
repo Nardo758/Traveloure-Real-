@@ -802,7 +802,7 @@ jobs:
       - name: "v31-details-captures: the gem card's Details view, every photo and text state"
         id: v31_captures
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: npx playwright test v31-details-captures --project=chromium
+        run: npx playwright test v31-details-captures v31-service-details --project=chromium
         env:
           BASE_URL: http://localhost:5000
           CI: 'true'

@@ -1993,9 +1993,28 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
               onClick: () => onAdd?.(svcAddPayload()),
                 } : null}
               />
+          <button
+            type="button"
+            onClick={(e) => {
+          e.stopPropagation();
+          setSvcDetailsOpen(true);
+        }}
+            data-testid={`btn-more-info-svc-${service.id}`}
+            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+          >
+            {PLAN_ACTIONS_COPY.details}
+          </button>
             </div>
           </div>
         </div>
+      <ServiceDetails
+        open={svcDetailsOpen}
+        service={service}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+        onClose={() => setSvcDetailsOpen(false)}
+      />
       </>
     );
   }
@@ -2124,7 +2143,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
                 />
               }
               ask={{ testId: `btn-ask-svc-${service.id}`, subject: service.serviceName, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
-              details={{ testId: `btn-details-svc-${service.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"), onClick: () => setSvcDetailsOpen(true) }}
+              details={{ onClick: () => setSvcDetailsOpen(true), testId: `btn-details-svc-${service.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
             />
             {externalUrl && (
               <Button
@@ -2150,7 +2169,6 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
           </div>
         </div>
       </div>
-
       <ServiceDetails
         open={svcDetailsOpen}
         service={service}
@@ -2159,7 +2177,6 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
         onAdd={onAdd}
         onClose={() => setSvcDetailsOpen(false)}
       />
-
     </>
   );
 }
