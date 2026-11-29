@@ -276,7 +276,7 @@ export function DetailsView({
             </ul>
           ) : null}
 
-          <div className="hidden gap-2 md:flex md:flex-row md:items-center md:justify-start [&_a]:w-auto [&_button]:w-auto" data-testid="details-actions-desktop">
+          <div className="hidden gap-2 md:flex md:flex-row md:flex-wrap md:items-center md:justify-start [&_a]:w-auto [&_button]:w-auto" data-testid="details-actions-desktop">
             {rowKeys.map((key) => (
               <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
