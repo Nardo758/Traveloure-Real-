@@ -82,6 +82,12 @@ test("F2 one event after Add shows Added", async ({ page }) => {
   const add = strip.locator('[data-testid="city-event-add-g1-added"]');
   await expect(add).toContainText("Added ✓", { timeout: 25_000 });
   const card = add.locator("xpath=ancestor::article[1]");
+  // Wait for the card's own photo to load; a failed image hides the whole block (EventRow onError).
+  const img = card.locator("img").first();
+  if (await img.count()) {
+    await expect(img).toHaveJSProperty("complete", true);
+    expect(await img.evaluate((node) => (node as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  }
   await card.screenshot({ path: path.join(OUT, "event-added-1280.png") });
   console.log(`[f2-added] label=${(await add.innerText()).trim()}`);
 });

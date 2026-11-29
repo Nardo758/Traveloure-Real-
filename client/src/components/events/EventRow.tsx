@@ -9,6 +9,7 @@
  * the row derives nothing.
  */
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { DateBlock } from "./DateBlock";
 
@@ -45,6 +46,8 @@ export interface EventRowProps {
 }
 
 export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, lines = [], photo, actions, fill = false, href, onSelect, selectTestId }: EventRowProps) {
+  // No-photo rule (§13): a photo URL that fails to load draws no block at all, never a blank 130px frame.
+  const [photoFailed, setPhotoFailed] = useState(false);
   const chip = countdown ? (
     <span
       className="self-start rounded-[6px] border px-[7px] py-[3px] text-[9.5px] uppercase tracking-[0.08em]"
@@ -56,9 +59,9 @@ export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, l
   ) : null;
   const inner = (
     <>
-      {photo && (
+      {photo && !photoFailed && (
         <div className="relative h-[130px]">
-          <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+          <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={() => setPhotoFailed(true)} />
           {photo.credit && (
             <span className="absolute bottom-1.5 right-2 text-[9px] text-white/90" style={{ fontFamily: MONO }} data-testid={`${testIdPrefix}-credit-${id}`}>
               {photo.credit}
