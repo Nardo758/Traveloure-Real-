@@ -50,8 +50,52 @@ Each scenario removes its own outbox obligations before a later drain runs.
 
 ## Verification
 
-Final proof results and the new A15-only strict receipt will be recorded after the
-two-clean → REFINE → two-clean sequence. No current receipt is claimed yet.
+**A15: BUILT, with a new STRICT receipt from this reconcile only.**
+Receipt: `reports/automation-a15-strict-receipt-20261129.json`.
+Tested implementation commit: `e71c5342f37b694116503e98c916d4ae9ffd7569`.
+
+Two-clean → REFINE → two-clean completed:
+
+| Round | Passed | Failed | Skipped | Cancelled |
+|---|---:|---:|---:|---:|
+| 1 | 75 | 0 | 0 | 0 |
+| 2 | 75 | 0 | 0 | 0 |
+| 3 | 75 | 0 | 0 | 0 |
+| 4 | 75 | 0 | 0 | 0 |
+
+Every round ran the complete `auth-three-defects.db.test.ts`,
+`email-outbox.test.ts`, and `email-single-exit.test.ts` files, with no name
+filter, skip, quarantine, or relaxed assertion. A15-5 retained the one-handoff,
+stable-key, one-attempt and one-sent-decision checks. A15-9 retained exactly three
+uncertain-result decisions across its three variants and no second handoff.
+There are 14 A15-owned tests per round, including the original nine, the added
+recovery case, three primitive tests, and the unchanged-allowlist test.
+
+Each round used a fresh clone of the owned local PostgreSQL fixture database,
+listening only on `127.0.0.1:55445`, with an owned schema and preserved constraint
+identities. The test process inherited no workspace secrets; it used only an
+explicit local database URL and synthetic test configuration. All sender/provider
+calls were intercepted by the test seams. There were zero real provider events.
+This is build verification, not a real-delivery receipt.
+
+REFINE after rounds 1–2 checked the pending-only atomic claim, due-time retry
+gates, durable uncertain-state recovery, unchanged idempotency key, absence of
+duplicate completion logging, and fixture ownership. No source changes were
+needed between rounds 2 and 3.
+
+Full TypeScript checks report the same **102 existing diagnostics** on the main
+base and this branch. The file/line/column/diagnostic-code multiset is identical;
+none are in the eight changed source/test files. The ceiling was not changed.
+Decision-guard lint and `git diff --check` passed. The changed-path pin grep for
+`client/src/`, `shared/`, `playwright/`, and `e2e/` found no changes. No migration
+files changed.
+
+During test development, a full-suite run exposed other owned registration
+fixtures being picked up by the new scheduler-overlap test. Fixture cleanup was
+corrected without changing its assertions. A separate early unit invocation
+inherited a production environment flag and failed a Stripe startup guard; the
+final four rounds used a clean process environment. Neither development run is
+counted as a clean proof round.
 
 ## Scope limits
 

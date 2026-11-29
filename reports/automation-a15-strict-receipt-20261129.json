@@ -1,0 +1,115 @@
+{
+  "id": "A15",
+  "status": "STRICT",
+  "registerStatus": "BUILT",
+  "receiptKind": "new-provider-free-reconcile-proof",
+  "reconcileDate": "2026-11-29",
+  "branch": "work/a15-atomic-claim-20261129",
+  "baseCommit": "153d12c99b545531fa4f7dd53039039101314b64",
+  "testedImplementationCommit": "e71c5342f37b694116503e98c916d4ae9ffd7569",
+  "implementationIdentity": "The eight source/test file SHA-256 values below are identical in all four accepted rounds and at the tested implementation commit.",
+  "lineage": {
+    "ruling": "Nov 26 lineage lost; superseded by 20261129 reconcile",
+    "survivingBundleSha256": "2d41dbbe394b6b79838a70077ec3d7440cf05bfa0af57341c4c7c7d1fbe31968",
+    "lostReceiptsRecreated": false,
+    "unrecoveredIdsStatus": "UNVERIFIED",
+    "unrecoveredIdCount": 42,
+    "scope": "Only A15 is certified by this receipt; no historic receipt objects are imported."
+  },
+  "sourceSha256": {
+    "server/__tests__/auth-three-defects.db.test.ts": "21552e10472b08b5fa9df72e56b28eff2c264af85dd066b943717be3cc763f68",
+    "server/__tests__/email-outbox.test.ts": "966aa1bc5681c7203e8613ba94a80af4190cfd12b6255d588646ff84f1ffe302",
+    "server/__tests__/email-single-exit.test.ts": "466effa7a0124bd959d60f0833b37407d875189af100ff980bda963a86d17a18",
+    "server/automations/messaging/producer-index.ts": "27bd7e379cd874cf576b091d916133b91c8badc3aa823b72feb7208d3657e4e7",
+    "server/replit_integrations/auth/emailAuth.ts": "14a6d2c4014b09656ed776a53554dadeecfb7b4cf5a64bf38bb49e1d6062652d",
+    "server/services/email-outbox-classes.ts": "660af8e28ae79ff8df8f7c8a1d01803988a1ad54fdb9c5c60122db8c57123ef3",
+    "server/services/email-outbox.service.ts": "480edfde085778ebc86062b6f973f37b00b6e50816baa9a8ac7a1dea66621caa",
+    "server/services/email.service.ts": "18c948e39dbeff1d4e64d069c6a10679ab1b2b849708193a08644458a473e047"
+  },
+  "testCommand": "node node_modules/tsx/dist/cli.mjs --test --test-force-exit server/__tests__/auth-three-defects.db.test.ts server/__tests__/email-outbox.test.ts server/__tests__/email-single-exit.test.ts",
+  "nameFilter": null,
+  "a15TestsPerRound": 14,
+  "rounds": [
+    {
+      "round": 1,
+      "localDatabase": "a15_clean1_20261129",
+      "logWorkspacePath": "generated-artifacts/a15-clean1-20261129.log",
+      "logSha256": "afb872136c92b4a18f8dd4defb5b2cac5632584caad6351f6ff525158a80cbb5",
+      "tests": 75,
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    {
+      "round": 2,
+      "localDatabase": "a15_clean2_20261129",
+      "logWorkspacePath": "generated-artifacts/a15-clean2-20261129.log",
+      "logSha256": "04fa531638a0cc7133c8a1ce436414d4f7c8a5e4187ec699a6e5e124292ff10f",
+      "tests": 75,
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    {
+      "round": 3,
+      "localDatabase": "a15_clean3_20261129",
+      "logWorkspacePath": "generated-artifacts/a15-clean3-20261129.log",
+      "logSha256": "f936c7b8a5b92cd491afb0290136655b3846c7ed516dc335f2f904bc79836e2d",
+      "tests": 75,
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    },
+    {
+      "round": 4,
+      "localDatabase": "a15_clean4_20261129",
+      "logWorkspacePath": "generated-artifacts/a15-clean4-20261129.log",
+      "logSha256": "419556436c0435566bd304599879d960e8b6e8b47d5f136c27591ce981e225a3",
+      "tests": 75,
+      "passed": 75,
+      "failed": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "exitCode": 0
+    }
+  ],
+  "refine": {
+    "afterRounds": [1, 2],
+    "sourceChangesAfterReview": 0,
+    "assertionsRelaxed": 0,
+    "reviewed": [
+      "Immediate and scheduled A15 claims require pending status and use the returned row as sending authority.",
+      "Ten competing events and a drain cannot reclaim the live winner.",
+      "Only a proven pre-handoff failure retries, after the existing delay and with the same provider key.",
+      "Uncertain or accepted durable markers never authorize another handoff.",
+      "Each committed outcome has one A15 decision logger.",
+      "Scenario fixtures cannot leak pending notices into another scenario's drain."
+    ]
+  },
+  "typecheck": {
+    "baselineDiagnostics": 102,
+    "branchDiagnostics": 102,
+    "addedFileLineColumnCodeSignatures": 0,
+    "removedFileLineColumnCodeSignatures": 0,
+    "diagnosticsInChangedSourceFiles": 0,
+    "baselineChanged": false
+  },
+  "limits": {
+    "providerFreeOnly": true,
+    "ownedLocalDatabaseOnly": true,
+    "freshDatabasePerRound": true,
+    "externalProviderEvents": 0,
+    "realDeliveryProven": false,
+    "productionDatabaseAccessed": false,
+    "secretsReadOrChanged": false,
+    "schemaChanges": 0,
+    "migrationFilesChanged": 0,
+    "publishedOrDeployed": false
+  }
+}
