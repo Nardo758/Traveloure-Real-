@@ -4652,14 +4652,13 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
                   <div>
                     <Label htmlFor="pickupCoverageMode">Pickup coverage</Label>
                     <Select
-                      value={formData.pickupCoverageMode || "unset"}
-                      onValueChange={(value) => set("pickupCoverageMode", value === "unset" ? "" : value)}
+                      value={formData.pickupCoverageMode}
+                      onValueChange={(value) => set("pickupCoverageMode", value)}
                     >
                       <SelectTrigger id="pickupCoverageMode" className="mt-2" data-testid="select-pickup-coverage">
                         <SelectValue placeholder="Choose an answer" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="unset">Not set</SelectItem>
                         <SelectItem value="radius">Radius</SelectItem>
                         <SelectItem value="route">Route</SelectItem>
                       </SelectContent>
