@@ -14,6 +14,7 @@ import {
   splitPinnedActions,
   usablePhotos,
   parseStoredCredit,
+  transportFact,
   serviceDescription,
   hostLine,
   paragraphs,
@@ -178,4 +179,20 @@ test("[v31-text] the host's full description wins, the short one is only the fal
   assert.equal(hostLine("   "), "");
   assert.equal(hostLine(null), "");
   console.log("[v31-text] full-first and host line asserted");
+});
+
+test("[v31-facts] transport: pickup_included, meet_at_point, and null draws no row", () => {
+  const format = (v: string | null | undefined) => (v === "pickup_included" ? "Pickup included \u2014 the provider collects you" : v === "meet_at_point" ? "Meet at the meeting point \u2014 make your own way there" : null);
+  assert.deepEqual(transportFact({ transportProvision: "pickup_included", pickupAddress: "Gion tea house, 4F" }, format), {
+    value: "Pickup included \u2014 the provider collects you",
+    note: "Gion tea house, 4F",
+  });
+  assert.deepEqual(transportFact({ transportProvision: "meet_at_point", meetingPoint: "Gion corner" }, format), {
+    value: "Meet at the meeting point \u2014 make your own way there",
+    note: "Gion corner",
+  });
+  assert.equal(transportFact({ transportProvision: "not_applicable" }, format), null);
+  assert.equal(transportFact({ transportProvision: null }, format), null);
+  assert.equal(transportFact(null, format), null);
+  console.log("[v31-facts] transport row asserted");
 });

@@ -212,3 +212,26 @@ export function hostLine(name: string | null | undefined): string {
   const n = (name ?? "").trim();
   return n ? `Hosted by ${n}` : "";
 }
+
+/**
+ * V31 review 6: the transport row. `pickup_included` / `meet_at_point` come through the shipped formatter; the address
+ * line is the pickup address (or the meeting point when that is where they collect). `not_applicable`, empty and null
+ * all draw NO row - never "Unknown".
+ */
+export function transportFact(
+  service:
+    | {
+        transportProvision?: string | null;
+        pickupAddress?: string | null;
+        meetingPoint?: string | null;
+        meetingPointName?: string | null;
+      }
+    | null
+    | undefined,
+  format: (value: string | null | undefined) => string | null,
+): { value: string; note: string } | null {
+  const value = format(service?.transportProvision ?? null);
+  if (!value) return null;
+  const note = (service?.pickupAddress ?? "").trim() || (service?.meetingPoint ?? "").trim() || (service?.meetingPointName ?? "").trim();
+  return { value, note };
+}

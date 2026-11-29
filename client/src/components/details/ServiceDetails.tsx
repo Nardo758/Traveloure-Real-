@@ -6,7 +6,8 @@ import { useState, type ReactNode } from "react";
 import { DetailsView } from "./DetailsView";
 import { PLAN_ACTIONS_COPY, bookLabel } from "@/lib/plan-actions";
 import { AskExpertButton } from "@/components/ask-expert-button";
-import { hostLine, serviceDescription } from "@/lib/details";
+import { hostLine, serviceDescription, transportFact } from "@/lib/details";
+import { formatTransportProvision } from "@/lib/service-good-to-know";
 import { buildSaveItem } from "@/lib/saved-items";
 import { SaveToggle } from "@/components/SaveToggle";
 import { PlanActions } from "@/components/plan/PlanActions";
@@ -44,6 +45,11 @@ export function ServiceDetails({
     image: photo ? String(photo) : null,
     city,
   });
+
+  const transport = transportFact(service, formatTransportProvision);
+  const facts = transport
+    ? [{ label: "Transport", value: transport.value, source: transport.note }]
+    : null;
 
   const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
     add: (
@@ -144,6 +150,7 @@ export function ServiceDetails({
       host={service.providerName ?? service.provider_name ?? null}
       text={serviceDescription(service)}
       photos={photos}
+      facts={facts}
       actions={actions}
     />
   );

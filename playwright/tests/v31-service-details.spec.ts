@@ -45,6 +45,8 @@ async function stub(page: Page) {
           providerId: "v31-provider",
           providerName: "Fixture Tea House",
           price: "4800",
+          transportProvision: "pickup_included",
+          pickupAddress: "Gion tea house, 4F",
         },
       ],
       error: null,
@@ -88,6 +90,8 @@ for (const width of WIDTHS) {
       .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
     // the row draws Add and Book at both widths; Save joins it only at 1280 (390 parks the rest under "...")
     // board order: Add, Ask pinned at both widths; Book and Save join them in the 1280 row
+    await expect(view.getByTestId("details-facts")).toContainText("Pickup included");
+    await expect(view.getByTestId("details-facts")).toContainText("Gion tea house, 4F");
     expect(slots).toEqual(expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask"]));
     if (width === 1280) {
       expect(slots).toContain("details-action-slot-book");
