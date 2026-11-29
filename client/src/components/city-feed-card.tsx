@@ -5,6 +5,12 @@ import { useImpressionTracker } from "@/hooks/use-impression-tracker";
 import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PlanActions } from "@/components/plan/PlanActions";
+import { AskExpertButton } from "@/components/ask-expert-button";
+import { parseStoredCredit, type DetailsActionKey } from "@/lib/details";
+import type { ReactNode } from "react";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
+import { GemDetails } from "@/components/details/GemDetails";
+import { useDetailsPhotos } from "@/hooks/use-details-photos";
 import { CardActions } from "@/components/plan/CardActions";
 import type { AskExpertButtonProps } from "@/components/ask-expert-button";
 import { cardContentItem } from "@/lib/card-actions";
@@ -184,7 +190,7 @@ function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
 
 /** A gem's area DISPLAY name — a real display field only (§13): `gem.neighborhood`
  *  is the slug and is never rendered; no display name ⇒ the area is omitted. */
-function gemAreaName(gem: any): string | null {
+export function gemAreaName(gem: any): string | null {
   const v = gem?.neighborhoodName ?? gem?.neighborhood_name ?? gem?.areaName ?? null;
   return typeof v === "string" && v.trim().length > 0 ? v : null;
 }
@@ -284,7 +290,7 @@ function gemCuratorShortName(gem: any): string | null {
 }
 
 /** Full display name for a curator ("Yuki Tanaka"); null when nothing real to show. */
-function gemCuratorFullName(gem: any): string | null {
+export function gemCuratorFullName(gem: any): string | null {
   const c = gemCurator(gem);
   if (!c) return null;
   const name = [c.firstName, c.lastName]
@@ -403,7 +409,7 @@ interface TypeMeta {
   phGrad: string;
 }
 
-function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
+export function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
   const cat = gemCategory(placeType);
   const t = (placeType ?? "").toLowerCase();
 
@@ -614,6 +620,16 @@ interface MoreInfoSheetProps {
 // (1024px) and above, staying a bottom sheet below it. `client/src/hooks/use-mobile.tsx` exists
 // but is fixed at 768px for a different purpose (checked first, per the dispatch's mechanics
 // note); this is a local, single-consumer media query rather than widening that hook's meaning.
+/** A shared link carries ?gem=<id>; closing the sheet removes it, leaving the plain city page. */
+function clearGemParam() {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (url.searchParams.has("gem")) {
+    url.searchParams.delete("gem");
+    window.history.replaceState({}, "", url.toString());
+  }
+}
+
 export function useIsDesktopPanel(): boolean {
   const [isDesktop, setIsDesktop] = useState(false);
   React.useEffect(() => {
@@ -1081,6 +1097,16 @@ export function CityFeedCardGem({
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const closeDetails = () => {
+    setSheetOpen(false);
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("gem")) {
+      url.searchParams.delete("gem");
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
   const [sheetOpen, setSheetOpen] = useState(false);
   // SH-1 item 11: Ask draws only when the server says this city has an expert to ask.
   const expertAvailable = useExpertAvailability({ city });
@@ -1096,6 +1122,7 @@ export function CityFeedCardGem({
   }, [photoUrl]);
   // A missing URL or a failed load paints the place name. The heart stores a photo only when one is showing.
   const showGemPhoto = !loading && Boolean(photoUrl) && !imgFailed;
+  // V31: the Details view's gallery - the record's own image first, then the server's ordered rows (cover, max 8).
   const gemSaveItem = buildSaveItem({ contentType: "gem", contentId: gem.id, name: gem.placeName, image: showGemPhoto ? photoUrl : null, city });
 
   const resolvedBookability: Bookability = bookability ?? resolveBookability(gem);
@@ -1143,6 +1170,7 @@ export function CityFeedCardGem({
   // QA round 3 PR 5: a day-filtered feed on a confirmed plan names the day the add lands on ("Add to Day {n}").
   const gemAddDay = useFeedAddDay(scheduledDate);
   const gemSave = { ...feedSaveIntent({ type: "gem", sourceContentId: gem.id }, city), dayNumber: gemAddDay };
+
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 
   const isRow = layout === "row";
@@ -1421,10 +1449,29 @@ export function CityFeedCardGem({
                   onClick: () => onAdd?.(gemAddPayload()),
                 }}
               />
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            data-testid={`btn-more-info-gem-${gem.id}`}
+            className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+          >
+            {PLAN_ACTIONS_COPY.details}
+          </button>
             </div>
           </div>
         </div>
-        <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="gem" data={gem} saveItem={gemSaveItem} action={{ ...gemSave, city, onAdd: onAdd ? () => onAdd(gemAddPayload()) : undefined }} ask={{ city, subject: gem.placeName, direct: gemCurator(gem)?.id ? { expertId: gemCurator(gem)!.id, fallbackName: gemCuratorFullName(gem), fallbackAvatar: gemCurator(gem)?.profileImageUrl ?? null } : null }} />
+      <GemDetails
+        open={sheetOpen}
+        gem={gem}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
+        curatorName={gemCuratorFullName(gem)}
+      />
       </>
     );
   }
@@ -1445,7 +1492,18 @@ export function CityFeedCardGem({
         {photoArea}
         {cardBody}
       </div>
-      <MoreInfoSheet open={sheetOpen} onClose={() => setSheetOpen(false)} cardType="gem" data={gem} saveItem={gemSaveItem} action={{ ...gemSave, city, onAdd: onAdd ? () => onAdd(gemAddPayload()) : undefined }} ask={{ city, subject: gem.placeName, direct: gemCurator(gem)?.id ? { expertId: gemCurator(gem)!.id, fallbackName: gemCuratorFullName(gem), fallbackAvatar: gemCurator(gem)?.profileImageUrl ?? null } : null }} />
+      <GemDetails
+        open={sheetOpen}
+        gem={gem}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
+        curatorName={gemCuratorFullName(gem)}
+      />
     </>
   );
 }
@@ -2405,7 +2463,10 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
       </div>
       <MoreInfoSheet
         open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
+        onClose={() => {
+          setSheetOpen(false);
+          clearGemParam();
+        }}
         cardType="supply"
         action={{ ...supplySave, city, onAdd: onAdd ? () => onAdd(supplyAddPayload()) : undefined }}
         ask={{ city, subject: itemName }}

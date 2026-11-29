@@ -45,6 +45,7 @@ import { CityFeedCardExpert } from "@/components/city-feed-card-expert";
 import { CityFeedCardRecommendation } from "@/components/city-feed-card-recommendation";
 import { ExpertCard } from "@/components/expert-card";
 import { FeedReadyMadeCard } from "@/components/feed/ready-made-card";
+import { SharedGemDetails } from "@/components/details/SharedGemDetails";
 import { TileDetailPanel } from "@/components/feed/tile-detail-panel";
 import { collectTileActions, opensTileDetail, tileDisplayName, tileOpensDetailPanel, type TilePanelAction } from "@/lib/tile-detail";
 import {
@@ -1389,6 +1390,13 @@ export default function DiscoverLocationPage() {
   const [, navigate] = useLocation();
   const searchParams = new URLSearchParams(searchString);
   const country = searchParams.get("country");
+  // A shared ?gem=<id> link: the page (not the card list) owns it, so an off-list gem still opens its Details view.
+  const sharedGemId = searchParams.get("gem");
+  const closeSharedGem = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("gem");
+    navigate(`${url.pathname}${url.search}`, { replace: true });
+  };
   const scheduledDate = searchParams.get("date");
   const cityRaw = params?.city ?? "";
   const city = decodeURIComponent(cityRaw);
@@ -1802,6 +1810,9 @@ export default function DiscoverLocationPage() {
 
   return (
     <BrowseShell>
+      {sharedGemId ? (
+        <SharedGemDetails city={city} gemId={sharedGemId} onClose={closeSharedGem} onAdd={handleAdd} />
+      ) : null}
       {isKyotoCity(city) ? (
         <SEOHead
           title={displayCity}
