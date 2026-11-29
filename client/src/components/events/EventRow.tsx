@@ -9,6 +9,7 @@
  * the row derives nothing.
  */
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 import { DateBlock } from "./DateBlock";
 
@@ -35,6 +36,8 @@ export interface EventRowProps {
   lines?: readonly EventRowLine[];
   photo?: { src: string; credit?: string | null } | null;
   actions?: ReactNode;
+  /** The strip's cards: fill the grid row, pin the actions to the card's bottom. */
+  fill?: boolean;
   /** The whole row links here (the event page's "More in <city>"). */
   href?: string;
   /** The whole row is a choice (the PlanEntry picker); `selectTestId` names the button. */
@@ -42,7 +45,9 @@ export interface EventRowProps {
   selectTestId?: string;
 }
 
-export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, lines = [], photo, actions, href, onSelect, selectTestId }: EventRowProps) {
+export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, lines = [], photo, actions, fill = false, href, onSelect, selectTestId }: EventRowProps) {
+  // No-photo rule (§13): a photo URL that fails to load draws no block at all, never a blank 130px frame.
+  const [photoFailed, setPhotoFailed] = useState(false);
   const chip = countdown ? (
     <span
       className="self-start rounded-[6px] border px-[7px] py-[3px] text-[9.5px] uppercase tracking-[0.08em]"
@@ -54,9 +59,9 @@ export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, l
   ) : null;
   const inner = (
     <>
-      {photo && (
+      {photo && !photoFailed && (
         <div className="relative h-[130px]">
-          <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+          <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={() => setPhotoFailed(true)} />
           {photo.credit && (
             <span className="absolute bottom-1.5 right-2 text-[9px] text-white/90" style={{ fontFamily: MONO }} data-testid={`${testIdPrefix}-credit-${id}`}>
               {photo.credit}
@@ -64,7 +69,7 @@ export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, l
           )}
         </div>
       )}
-      <div className="flex gap-3 p-3">
+      <div className={`flex gap-3 p-3${fill ? " flex-1" : ""}`}>
         <DateBlock date={firstDate} testId={`${testIdPrefix}-date-${id}`} />
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
           {chip}
@@ -81,12 +86,12 @@ export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, l
               {l.text}
             </span>
           ))}
-          {actions && <div className="mt-1 flex flex-wrap items-center gap-3">{actions}</div>}
+          {actions && <div className={`${fill ? "mt-auto pt-1" : "mt-1"} flex flex-wrap items-center gap-3`}>{actions}</div>}
         </div>
       </div>
     </>
   );
-  const frame = "flex flex-col overflow-hidden rounded-[12px] border text-left";
+  const frame = `flex flex-col overflow-hidden rounded-[12px] border text-left${fill ? " h-full" : ""}`;
   const style = { borderColor: "var(--earn-border)", background: "var(--earn-card)" };
   if (href) {
     return (

@@ -30,6 +30,7 @@ import type { PlanningSource } from "@/contexts/PlanningContext";
 import { EVENT_OCCASION_SLUG } from "@/lib/plan-entry";
 import { isShowSeries } from "@shared/event-page";
 import { EventRow } from "@/components/events/EventRow";
+import { EventAddButton } from "@/components/events/EventAddButton";
 import LANDING_PHOTO_ATTRIBUTION from "../../../public/images/landing/ATTRIBUTION.json";
 import { SectionHeader, OpenSection } from "./section-header";
 import { useMarqueeMarket } from "@/lib/signup-mode";
@@ -136,20 +137,29 @@ function EventCard({
       tag={cityEventTag(event.nights)}
       title={event.series ?? event.title}
       photo={shown}
+      fill
       lines={[
         { text: place, tone: "muted" },
         { text: `${formatEventDates(event.firstDate, event.lastDate, event.nights)} · ${event.venue}` },
         ...(event.blurb ? [{ text: event.blurb, tone: "muted" as const }] : []),
       ]}
       actions={
+        <div className="flex items-center gap-1.5">
         <Link href={PLAN_START_HREF}
           onClick={planStartClick(() => onPlanAround(planAroundSource(event, door)))}
-          className="inline-flex min-h-[36px] items-center self-start rounded-[8px] border px-3 text-[13px] font-semibold"
+          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border px-2 text-[13px] font-semibold"
           style={{ borderColor: "var(--earn-coral-ink)", color: "var(--earn-coral-ink)" }}
           data-testid={`city-event-plan-${event.id}`}
         >
           Plan around it
         </Link>
+        {/* F2 (Leon, Nov 19): the event's own add, beside the start-a-plan door. */}
+        <EventAddButton
+          event={event}
+          testIdPrefix="city-event-add"
+          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border border-border px-2 text-[13px] font-semibold"
+        />
+        </div>
       }
     />
   );
