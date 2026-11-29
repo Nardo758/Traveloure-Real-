@@ -14,6 +14,7 @@ import {
   authoredByLine,
   detailsPlaceLine,
   galleryTiles,
+  hostLine,
   orderedActions,
   paragraphs,
   photoCounter,
@@ -46,6 +47,7 @@ export function DetailsView({
   type,
   neighbourhood,
   city,
+  host,
   text,
   teaser,
   photos,
@@ -63,6 +65,8 @@ export function DetailsView({
   type?: string | null;
   neighbourhood?: string | null;
   city?: string | null;
+  /** The listing's provider name: drawn as "Hosted by {name}" on the place line, or omitted. */
+  host?: string | null;
   text?: string | null;
   /** Short catalogue copy a tile already carries (a gem's teaser lines). Drawn as written, paragraph by paragraph. */
   teaser?: string | null;
@@ -93,7 +97,9 @@ export function DetailsView({
   const current = gallery[Math.min(index, Math.max(gallery.length - 1, 0))] ?? null;
   const credit = photoCreditLine(current);
   const byline = authoredByLine(author, reviewedAt);
-  const place = detailsPlaceLine(type, neighbourhood, city);
+  const hostPart = hostLine(host);
+  const basePlace = detailsPlaceLine(type, neighbourhood, city);
+  const place = [basePlace, hostPart].filter(Boolean).join(" · ");
 
   useEffect(() => {
     if (!open) {

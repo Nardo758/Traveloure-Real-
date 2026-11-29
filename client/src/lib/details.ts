@@ -198,3 +198,17 @@ export function parseStoredCredit(raw: string | null | undefined): ParsedCredit 
   if (!author || !source || !licence || looksLikeUrl(author)) return null;
   return { author, source, licence };
 }
+
+/** V31 panel 3: the host's FULL description first; the short one only when the full is empty. */
+export function serviceDescription(service: { description?: string | null; shortDescription?: string | null } | null | undefined): string | null {
+  const full = (service?.description ?? "").trim();
+  if (full) return full;
+  const short = (service?.shortDescription ?? "").trim();
+  return short || null;
+}
+
+/** "Hosted by {name}" - absent when the listing carries no provider name (nothing is invented). */
+export function hostLine(name: string | null | undefined): string {
+  const n = (name ?? "").trim();
+  return n ? `Hosted by ${n}` : "";
+}

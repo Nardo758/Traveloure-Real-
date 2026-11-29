@@ -14,6 +14,8 @@ import {
   splitPinnedActions,
   usablePhotos,
   parseStoredCredit,
+  serviceDescription,
+  hostLine,
   paragraphs,
   detailsPlaceLine,
   galleryTiles,
@@ -166,4 +168,14 @@ test("[v31-credit] the finished rendered line, not just the licence", () => {
     "Photo: Aiko / Wikimedia Commons \u00b7 CC BY 4.0 \u00b7 checked 12 Nov",
   );
   console.log("[v31-credit] finished lines asserted");
+});
+
+test("[v31-text] the host's full description wins, the short one is only the fallback", () => {
+  assert.equal(serviceDescription({ description: "FULL one.\n\nFULL two.", shortDescription: "SHORT" }), "FULL one.\n\nFULL two.");
+  assert.equal(serviceDescription({ description: "   ", shortDescription: "SHORT" }), "SHORT");
+  assert.equal(serviceDescription({ description: null, shortDescription: null }), null);
+  assert.equal(hostLine("Fixture Tea House"), "Hosted by Fixture Tea House");
+  assert.equal(hostLine("   "), "");
+  assert.equal(hostLine(null), "");
+  console.log("[v31-text] full-first and host line asserted");
 });

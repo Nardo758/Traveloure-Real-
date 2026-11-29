@@ -10,7 +10,7 @@ import path from "node:path";
 const BASE = process.env.BASE_URL || "http://127.0.0.1:5000";
 const OUT = path.resolve("playwright/v31-captures");
 const FIXTURE = path.join(path.resolve("playwright/fixtures"), "d1-photo-a.png");
-const IMG = `${BASE}/fixtures/d1-photo-a.png`;
+const IMG = `${BASE}/images/landing/hero-kyoto-temple.jpg`;
 const WIDTHS = [1280, 390] as const;
 let payloadCache: any = null;
 
@@ -32,8 +32,9 @@ async function stub(page: Page) {
         {
           id: "v31-service",
           serviceName: "Fixture Kyoto Tea Ceremony",
-          shortDescription:
-            "A small tea room in Gion, hosted by a local family. Two seatings a day, six guests each.\n\nThe room is a hundred years old and the host walks you through the whisking.",
+          shortDescription: "SHORT-DESC only: a tea room.",
+          description:
+            "FULL-DESC one: a small tea room in Gion, hosted by a local family, two seatings a day and six guests each.\n\nFULL-DESC two: the room is a hundred years old and the host walks you through the whisking.",
           serviceImage: IMG,
           vendorWebsite: "https://example.org/tea",
           city: "Kyoto",
@@ -78,12 +79,20 @@ for (const width of WIDTHS) {
     await expect(view.getByTestId("details-title")).toHaveText("Fixture Kyoto Tea Ceremony");
     await expect(view.getByTestId("details-place")).toContainText("Kyoto");
     await expect(view.getByTestId("details-text")).toHaveCount(2);
+    const text = await view.getByTestId("details-text").first().innerText();
+    expect(text).toContain("FULL-DESC one");
+    expect(await view.getByTestId("details-text").allInnerTexts()).not.toContain("SHORT-DESC only: a tea room.");
+    await expect(view.getByTestId("details-place")).toContainText("Hosted by Fixture Tea House");
     const slots = await view
       .locator('[data-testid^="details-action-slot-"]')
       .evaluateAll((els) => els.map((el) => el.getAttribute("data-testid")));
     // the row draws Add and Book at both widths; Save joins it only at 1280 (390 parks the rest under "...")
-    expect(slots).toEqual(expect.arrayContaining(["details-action-slot-add", "details-action-slot-book"]));
-    if (width === 1280) expect(slots).toContain("details-action-slot-save");
+    // board order: Add, Ask pinned at both widths; Book and Save join them in the 1280 row
+    expect(slots).toEqual(expect.arrayContaining(["details-action-slot-add", "details-action-slot-ask"]));
+    if (width === 1280) {
+      expect(slots).toContain("details-action-slot-book");
+      expect(slots).toContain("details-action-slot-save");
+    }
     const overflow = await view.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
     expect(overflow.sw).toBeLessThanOrEqual(overflow.cw);
     await page.screenshot({ path: path.join(OUT, `service-details-${width}.png`) });

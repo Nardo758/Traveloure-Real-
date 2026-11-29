@@ -4,7 +4,9 @@
  */
 import { useState, type ReactNode } from "react";
 import { DetailsView } from "./DetailsView";
-import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
+import { PLAN_ACTIONS_COPY, bookLabel } from "@/lib/plan-actions";
+import { AskExpertButton } from "@/components/ask-expert-button";
+import { hostLine, serviceDescription } from "@/lib/details";
 import { buildSaveItem } from "@/lib/saved-items";
 import { SaveToggle } from "@/components/SaveToggle";
 import { PlanActions } from "@/components/plan/PlanActions";
@@ -64,19 +66,25 @@ export function ServiceDetails({
         {PLAN_ACTIONS_COPY.saveToPlan}
       </button>
     ),
-    book: (
-      <PlanActions
-        site="bento"
+    ask: (
+      <AskExpertButton
+        testId={`btn-svc-details-ask-${service.id}`}
         city={city}
-        order={["book"]}
-        book={{
-          variant: "availability",
-          href: `/services/${service.id}`,
-          testId: `btn-svc-details-book-${service.id}`,
-          className: "h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium",
-          style: { borderColor: "var(--earn-border, #DAD9D1)" },
-        }}
+        subject={service.serviceName}
+        className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
       />
+    ),
+    book: (
+      // The same control the card draws (same words, same destination); the sheet renders it as a link so the row's
+      // heights match. Nothing is charged here — /services/:id owns the booking rail.
+      <a
+        href={`/services/${service.id}`}
+        data-testid={`btn-svc-details-book-${service.id}`}
+        className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
+        style={{ borderColor: "var(--earn-border, #DAD9D1)", color: "var(--earn-ink, #111)" }}
+      >
+        {bookLabel("availability")}
+      </a>
     ),
     save: saveItem ? (
       <SaveToggle
@@ -133,7 +141,8 @@ export function ServiceDetails({
       type={typeLabel}
       neighbourhood={service.neighborhoodName ?? null}
       city={service.city ?? city}
-      text={service.shortDescription ?? service.description ?? null}
+      host={service.providerName ?? service.provider_name ?? null}
+      text={serviceDescription(service)}
       photos={photos}
       actions={actions}
     />
