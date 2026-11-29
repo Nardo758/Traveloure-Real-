@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, GripVertical, MoreHorizontal, Plus } from "lucide-react";
-import { BOARD_CELL, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
+import { BOARD_CELL, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns } from "@/lib/r3-surface";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
@@ -75,7 +75,7 @@ export function PhoneDayStrip({
     openRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [openDay]);
 
-  const chip = (day: number, label: string, count: number) => {
+  const chip = (day: number, label: string, count: number, sub?: string) => {
     const active = openDay === day;
     return (
       <button
@@ -99,7 +99,7 @@ export function PhoneDayStrip({
         data-day={day}
       >
         <span className="block whitespace-nowrap text-[12px] font-semibold">{label}</span>
-        <span className="block text-[11px] opacity-80">{`${count}`}</span>
+        <span className="block text-[11px] opacity-80">{sub ?? `${count}`}</span>
       </button>
     );
   };
@@ -107,7 +107,11 @@ export function PhoneDayStrip({
   return (
     <div className={fill ? "mt-3 flex items-stretch gap-2 pb-1" : "mt-3 flex items-stretch gap-2 overflow-x-auto pb-1"} data-testid="r3-phone-day-strip">
       {chip(0, "Ideas", ideas)}
-      {columns.map((c) => chip(c.day, c.day === todayDay ? "Today" : c.shortLabel, c.stops.length))}
+        {columns.map((c) =>
+          c.day === todayDay
+            ? chip(c.day, "Today", c.stops.length, `${c.shortLabel} · ${c.stops.length}`)
+            : chip(c.day, c.shortLabel, c.stops.length),
+        )}
     </div>
   );
 }
@@ -221,7 +225,7 @@ export function PhoneNextCard({ stops, now = new Date() }: { stops: readonly any
     .sort((a, b) => a.time.localeCompare(b.time))[0];
   if (!upcoming) return null;
   return (
-    <section className="mt-3 rounded-xl p-4 text-white" style={{ backgroundColor: BOARD_INK }} data-testid="r3-phone-next">
+    <section className="mt-3 rounded-xl p-4 text-white" style={{ backgroundColor: BOARD_CTA }} data-testid="r3-phone-next">
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-80" data-testid="r3-phone-next-label">
         NEXT
       </p>
