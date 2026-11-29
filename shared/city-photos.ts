@@ -4,7 +4,7 @@
  *
  * RULING (Coding Bot, Nov 29 2026): the credit lives HERE, in a shared module keyed by city slug — no schema change.
  * The API attaches it per city, and the tile renders "Author / Wikimedia Commons, Licence" like the gem card.
- * Migration 447 writes the same URLs onto the existing `travel_pulse_cities` rows; it carries NO credit column,
+ * Migration 448 writes the same URLs onto the existing `travel_pulse_cities` rows; it carries NO credit column,
  * because the credit is editorial data, not row data.
  *
  * THE RULE: a city photo is an allowed Commons original — `isAllowedOwnOrCommonsPhoto` accepts

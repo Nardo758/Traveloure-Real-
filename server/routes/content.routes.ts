@@ -5795,7 +5795,7 @@ router.get("/api/travelpulse/cities", async (req, res) => {
       const limit = parseInt(req.query.limit as string) || 20;
       // Momentum rail (ledger `2026-11-29-momentum-commons`): a city draws the Commons photo from
       // `shared/city-photos.ts` or NO photo — the stored Unsplash URL is never served, so the rail is
-      // correct before migration 447 runs and after it.
+      // correct before migration 448 runs and after it.
       const cities = (await travelPulseService.getTrendingCities(limit)).map((city) => {
         const photo = cityPhotoFor(city.cityName);
         return {

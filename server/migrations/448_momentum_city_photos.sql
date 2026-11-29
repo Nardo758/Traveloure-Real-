@@ -1,4 +1,4 @@
--- 447_momentum_city_photos.sql
+-- 448_momentum_city_photos.sql
 -- Momentum rail photos (ledger `2026-11-29-momentum-commons`): every city the home rail can draw gets one
 -- Wikimedia Commons file, so the rail's `isAllowedOwnOrCommonsPhoto` gate passes. DATA ONLY, IDEMPOTENT.
 -- Each statement sets image_url and thumbnail_url and NOTHING else; there is no INSERT and no other column.
