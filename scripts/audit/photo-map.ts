@@ -60,9 +60,9 @@ interface Surface {
 }
 
 const SURFACES: Surface[] = [
-  { pattern: /^\/$/, sources: "landing gems: Wikimedia Commons (credited) + seeded event photos; own hero art", rule: "B", lane: "none — landing hero is own art" },
-  { pattern: /^\/places\/|^\/discover\//, sources: "gem photos: Wikimedia Commons (credited, 446) — no stock", rule: "B", lane: "none — closed by #2128" },
-  { pattern: /^\/services$/, sources: "gem photos: Wikimedia Commons (credited, 446)", rule: "B", lane: "none — closed by #2128" },
+  { pattern: /^\/$/, sources: "city rail: Unsplash city photos from travel_pulse_cities (21 rows); the rest is own landing art", rule: "B", lane: "none — the rail photo is a city card, not a gem seed" },
+  { pattern: /^\/places\/|^\/discover\//, sources: "gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56)", rule: "B", lane: "none — Kyoto closed by #2128; other cities are seed debt" },
+  { pattern: /^\/services$/, sources: "service cards only — no photo on the listing (host gallery on the detail page)", rule: "none", lane: "none — host gallery on the detail page" },
   { pattern: /^\/services\/:id$/, sources: "host uploads (provider gallery)", rule: "none", lane: "none — host-owned" },
   { pattern: /^\/events/, sources: "event imageUrl from the seed (Wikimedia Commons after 446)", rule: "B", lane: "none" },
   { pattern: /^\/ready-made/, sources: "ready-made hero: Unsplash, credit required by R936", rule: "D", lane: "F — ready-made hero (unsplash.service.ts)" },
