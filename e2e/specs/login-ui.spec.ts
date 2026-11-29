@@ -43,7 +43,7 @@ test('SignInModal logs an expert in and redirects to the expert console', async 
   await page.getByTestId('input-password').fill(PASSWORD);
   await page.getByTestId('button-auth-submit').click();
 
-  await expect(page).toHaveURL(/\/expert\/dashboard/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/expert\/today/, { timeout: 30_000 });
   await expect(page).not.toHaveURL(/\/login/);
 });
 
@@ -80,7 +80,7 @@ test('/login rejects an off-site returnTo (open redirect guard)', async ({ page,
   await page.getByTestId('input-password').fill(PASSWORD);
   await page.getByTestId('button-auth-submit').click();
 
-  // Falls back to the expert role home on our origin (Today replaced the retired dashboard).
+  // Falls back to the expert role home on our origin
   await expect(page).toHaveURL(/\/expert\/today/, { timeout: 30_000 });
   expect(page.url().startsWith(baseURL!)).toBe(true);
 });

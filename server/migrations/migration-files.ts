@@ -2315,4 +2315,7 @@ export const MIGRATION_FILES = [
   // hold a traveler row and an expert or provider row in the same market. Index only.
   // Leon approved this file on Nov 11, 2026, and restated that on the pull request on Nov 12.
   "445_launch_waitlist_email_market_role.sql",
+  // 446 — Kyoto gem covers: the research Sheet's final rows on existing gems, image_url + image_credit only,
+  // keyed by gem_id or (city, place_name). DATA ONLY, idempotent. Ledger 2026-11-28-kyoto-gem-commons-covers.
+  "446_kyoto_gem_photos.sql",
 ] as const;

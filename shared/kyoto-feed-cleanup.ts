@@ -15,6 +15,7 @@
 import {
   BAMBOO_IMAGE_URL,
   TENRYUJI_IMAGE_CREDIT,
+  BAMBOO_IMAGE_CREDIT,
   TENRYUJI_IMAGE_URL,
 } from "./kyoto-canonical-images";
 import {
@@ -25,7 +26,7 @@ import {
   GINKAKU_HOURS_PRIOR,
 } from "./kyoto-seed-cleanup";
 
-export { BAMBOO_IMAGE_URL, TENRYUJI_IMAGE_CREDIT, TENRYUJI_IMAGE_URL };
+export { BAMBOO_IMAGE_CREDIT, BAMBOO_IMAGE_URL, TENRYUJI_IMAGE_CREDIT, TENRYUJI_IMAGE_URL };
 
 /** Exact Kyoto `place_name` values whose cleanup action starts with HIDE. 28 names. */
 export const KYOTO_GEMS_TO_HIDE = [
@@ -152,7 +153,7 @@ export const KYOTO_CANONICAL_GEMS = [
     neighborhood: "arashiyama",
     description: "A public path through tall bamboo, a short walk from Tenryu-ji's north gate.",
     imageUrl: BAMBOO_IMAGE_URL,
-    imageCredit: null,
+    imageCredit: BAMBOO_IMAGE_CREDIT,
     hours: null,
     admission: null,
     sourceUrl: null,
