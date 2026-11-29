@@ -5,10 +5,7 @@
  * row says so (E5). The vibe chips filter destinations only, never events.
  */
 import { Link } from "wouter";
-import { cityEventPhoto } from "@shared/city-events";
-import { resolveBillboardCredit, type PhotoAttribution } from "@shared/landing-billboard";
 import { SEASON_GROUP_LABELS, type WhereToGoRow, type SeasonGroup } from "@shared/events-calendar";
-import LANDING_PHOTO_ATTRIBUTION from "../../../public/images/landing/ATTRIBUTION.json";
 import { MONO } from "./MonthGrid";
 
 const FRAUNCES = "'Fraunces', Georgia, serif";
@@ -93,8 +90,6 @@ export function WhereToGo({
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {rows.map((r) => {
-            const photo = cityEventPhoto(null, r.place.marketKey);
-            const credit = photo ? resolveBillboardCredit(photo.src, LANDING_PHOTO_ATTRIBUTION as PhotoAttribution[]) : null;
             return (
               <article
                 key={r.place.marketKey}
@@ -103,14 +98,6 @@ export function WhereToGo({
                 data-testid={`events-where-${r.place.marketKey}`}
                 data-group={r.group}
               >
-                {photo && credit && (
-                  <div className="relative h-[110px]">
-                    <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-                    <span className="absolute bottom-1.5 right-2 text-[9px] text-white/90" style={{ fontFamily: MONO }}>
-                      City photo · {credit.creator} · {credit.site}
-                    </span>
-                  </div>
-                )}
                 <div className="flex flex-1 flex-col gap-1 p-3.5">
                   <span className="text-[10px] uppercase tracking-[0.1em]" style={{ fontFamily: MONO, color: GROUP_INK[r.group] }} data-testid={`events-where-group-${r.place.marketKey}`}>
                     {SEASON_GROUP_LABELS[r.group]}

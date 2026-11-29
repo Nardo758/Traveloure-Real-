@@ -116,30 +116,24 @@ export function CityCard(props: CityCardProps) {
         className={`group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[12px] ${onCardClick ? "cursor-pointer" : ""}`}
         data-testid={testId}
       >
-        <div
-          className={`relative overflow-hidden rounded-[12px] ${props.compactPhotoSize === "large" ? "h-40 sm:h-44" : "h-24"}`}
-          style={imageUrl ? undefined : { background: "var(--earn-chip)" }}
-        >
-          {imageUrl && (
+        {imageUrl && (
+          <div className={`relative overflow-hidden rounded-[12px] ${props.compactPhotoSize === "large" ? "h-40 sm:h-44" : "h-24"}`}>
             <img
               src={optimizeUnsplashUrl(imageUrl, { w: props.compactPhotoSize === "large" ? 720 : 480 })}
               alt=""
               className="h-full w-full object-cover"
               loading="lazy"
             />
-          )}
-          {typeof score === "number" && score > 0 && (
-            <span className="absolute left-2 top-2 rounded-[6px] bg-white px-[7px] py-[3px] font-mono text-[10px] font-semibold text-[var(--earn-ink)]">
-              Trend {score}
-            </span>
-          )}
-          {/* Tier-1 reference-photo chip (2026-09-01-photo-tiers): city_media_cache images are
-              stock/places-sourced — labeled on this TEASER tile until an attributed real photo
-              replaces them. */}
-          {imageUrl && isReferencePhoto({ url: imageUrl }) && (
-            <ReferencePhotoChip testId={testId ? `${testId}-reference-photo` : undefined} />
-          )}
-        </div>
+            {typeof score === "number" && score > 0 && (
+              <span className="absolute left-2 top-2 rounded-[6px] bg-white px-[7px] py-[3px] font-mono text-[10px] font-semibold text-[var(--earn-ink)]">
+                Trend {score}
+              </span>
+            )}
+            {isReferencePhoto({ url: imageUrl }) && (
+              <ReferencePhotoChip testId={testId ? `${testId}-reference-photo` : undefined} />
+            )}
+          </div>
+        )}
         <h4 className="mt-2 text-[14px] font-semibold text-[var(--earn-ink)]">{cityName}</h4>
         {compactMeta.length > 0 && (
           <div className="font-mono text-[10.5px] text-[var(--earn-muted)]">

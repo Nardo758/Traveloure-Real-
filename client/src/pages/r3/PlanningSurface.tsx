@@ -19,8 +19,9 @@ import { OCCASION_GROUP_LABELS } from "@shared/experience-group";
 import { planEyebrowLabel } from "@shared/plan-dates";
 import { DaysBoard } from "@/components/r3/DaysBoard";
 import { OptimizeCard } from "@/components/r3/OptimizeCard";
-import { PhoneDayBody, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
+import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { clockIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
 import { useToast } from "@/hooks/use-toast";
 import { StopSheet } from "@/components/r3/StopSheet";
 import { BOARD_CELL, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
@@ -115,6 +116,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // U3 (board V22): the phone's two tabs and the one open day.
   const [phoneTab, setPhoneTab] = useState<PhoneTab>("days");
   const [openDay, setOpenDay] = useState(1);
+  const openedLiveDay = useRef(false);
   const [hintShown, setHintShown] = useState(true);
   const queryClient = useQueryClient();
   // The approved Move: the same PATCH the old page's move sheet sends. On success the hint goes (first move only).
@@ -267,6 +269,19 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const stayingArea = String(lodging?.neighbourhood ?? lodging?.area ?? lodging?.city ?? "");
   const when = whenLine(trip?.startDate, trip?.endDate);
   const where = String(trip?.destination ?? "");
+  // Board V25: on the trip's dates the calendar's day is the live day - it is labelled Today and opened first.
+  // Board V25 ruling: "Today" is the PLAN CITY's today (Asia/Tokyo for Kyoto), not the device's clock.
+  const planZone = timeZoneForDestination(trip?.destination);
+  const todayDay = planTodayDay(trip?.startDate ?? null, columns.length, planZone);
+
+  useEffect(() => {
+    if (!openedLiveDay.current && todayDay != null && openDay === 1) {
+      openedLiveDay.current = true;
+      setOpenDay(todayDay);
+    }
+  }, [todayDay, openDay]);
+
+
   const who = facts.travelers ? `${facts.travelers} travelers` : "";
   const pace = String(trip?.energyProfile ?? trip?.pace ?? "");
 
@@ -354,8 +369,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       <section className="mt-4" data-testid="r3-days" data-day-count={dayCount} data-stop-count={stops.length}>
         {desktop ? null : phoneTab === "days" ? (
           <>
-            <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} />
-            <PhoneHint show={hintShown && openDay >= 1 && (columns.find((c) => c.day === openDay)?.stops.length ?? 0) > 0} />
+            <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
+            {/* NEXT belongs to TODAY only (board V25): a plan off its dates draws no NEXT card at all. */}
+      {todayDay != null && openDay === todayDay ? (
+        <PhoneNextCard stops={columns.find((c) => c.day === openDay)?.stops ?? []} nowClock={clockIn(planZone)} />
+      ) : null}
+      <PhoneHint show={hintShown && openDay >= 1 && (columns.find((c) => c.day === openDay)?.stops.length ?? 0) > 0} />
             <PhoneDayBody
           data={data}
           openDay={openDay}
