@@ -19,7 +19,7 @@ import { OCCASION_GROUP_LABELS } from "@shared/experience-group";
 import { planEyebrowLabel } from "@shared/plan-dates";
 import { DaysBoard } from "@/components/r3/DaysBoard";
 import { OptimizeCard } from "@/components/r3/OptimizeCard";
-import { PhoneDayBody, PhoneDayStrip, PhoneHint, PhoneTabs, PhoneWhatYouTold, type PhoneTab } from "@/components/r3/PhoneDays";
+import { PhoneDayBody, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { StopSheet } from "@/components/r3/StopSheet";
@@ -318,13 +318,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       </header>
 
       {desktop ? null : <PhoneTabs tab={phoneTab} onChange={setPhoneTab} />}
-          {desktop ? null : (
-            <PhoneWhatYouTold
-              where={String(trip?.destination ?? "")}
-              when={whenLine(trip?.startDate, trip?.endDate) ?? ""}
-              onChange={() => setPhoneTab("days")}
-            />
-          )}
 
       {desktop || phoneTab === "days" ? (
 <section className="mt-5 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
