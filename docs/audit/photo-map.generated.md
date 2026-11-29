@@ -12,18 +12,18 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | | |
 |---|---:|
 | routes with a photo surface | **79** |
-| off the photo rule (the site map's `(off-rule)` rows) | **15** |
+| off the photo rule (the site map's `(off-rule)` rows) | **14** |
 | surfaces drawing a credited Wikimedia Commons file | **11** |
-| literal Unsplash addresses in the scanned trees | **25** |
+| literal Unsplash addresses in the scanned trees | **27** |
 | …of those, in production code | **9** |
 
-By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail photo is a city card, not a gem seed **1**.
+By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail drops stock city photos **1**.
 
 ## Surfaces
 
 | route | source classes | rule | owning lane | off-rule |
 |---|---|---|---|---|
-| `/` | city rail: Unsplash city photos from travel_pulse_cities (21 rows); the rest is own landing art | B | none — the rail photo is a city card, not a gem seed | **y** |
+| `/` | city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art | none | none — the rail drops stock city photos | n |
 | `/admin/affiliate-partners` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/ai-costs` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/analytics` | mixed: host uploads, partner logos; no photo surface | none | none | n |
@@ -123,8 +123,10 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `e2e/supply-demand/s1-provider-publish.spec.ts:396` | `https://images.unsplash.com/photo-1545048702-79362596cdc9` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/photo-rule-captures/capture-cities.mjs:21` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/photo-rule-captures/capture-cities.mjs:22` | `https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/f5-event-no-stock-photo.spec.ts:90` | `https://images.pexels.com/photos/1/a.jpg` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/personas/supply-expert.spec.ts:60` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/personas/supply-expert.spec.ts:63` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1080` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-events.test.ts:172` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:30` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
