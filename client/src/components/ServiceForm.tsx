@@ -90,6 +90,7 @@ import {
   DESCRIPTION_CHECKLIST_MIN,
   type ChecklistRow,
 } from "@/lib/service-form-required";
+import { TRANSPORT_PROVISION_LABELS } from "@/lib/service-good-to-know";
 // Ledger `2026-09-20-quote-listing-goes-live` (§18 rule 1): the display↔wire price-type mappers
 // are the ONE implementation, extracted so `node:test` can pin the round trip without importing
 // this whole component — see the module header.
@@ -4412,7 +4413,10 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
                 <Switch
                   id="pickupAvailable"
                   checked={formData.pickupAvailable}
-                  onCheckedChange={(checked) => set("pickupAvailable", checked)}
+                  onCheckedChange={(checked) => {
+                    set("pickupAvailable", checked);
+                    set("transportProvision", checked ? "pickup_available" : formData.transportProvision && PICKUP_PROVISIONS.has(formData.transportProvision) ? "meet_at_point" : formData.transportProvision);
+                  }}
                   data-testid="switch-collect-travelers"
                 />
               </div>
@@ -4597,7 +4601,43 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
                 that reads `transport_provided` keeps rendering exactly what the provider once
                 said. A control comes back with its consumer, never before it. ── */}
             <div className="space-y-4" data-testid="logistics-section-transport">
-              {formData.pickupAvailable && (
+              <div>
+                <Label htmlFor="transportProvision">How do travelers get to the start?</Label>
+                <Select
+                  value={formData.transportProvision || "unset"}
+                  onValueChange={(value) => {
+                    const next = value === "unset" ? "" : value;
+                    set("transportProvision", next);
+                    set("pickupAvailable", PICKUP_PROVISIONS.has(next));
+                  }}
+                >
+                  <SelectTrigger id="transportProvision" className="mt-2" data-testid="select-transport-provision">
+                    <SelectValue placeholder="Choose an answer" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="unset">Not answered</SelectItem>
+                    {Object.entries(TRANSPORT_PROVISION_LABELS).map(([value, label]) => (
+                      <SelectItem key={value} value={value}>{label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {formData.transportProvision === "meet_at_point" && (
+                <div>
+                  <Label htmlFor="meetingPoint">Meeting point</Label>
+                  <Input
+                    id="meetingPoint"
+                    value={formData.meetingPoint}
+                    onChange={(e) => set("meetingPoint", e.target.value)}
+                    placeholder="e.g., Meet outside the east entrance"
+                    className="mt-2"
+                    data-testid="input-transport-meeting-point"
+                  />
+                </div>
+              )}
+
+              {(pickupProvisionChosen || formData.pickupAvailable) && (
                 <div className="rounded-md border p-3 space-y-4" data-testid="block-pickup-detail">
                   <div>
                     <Label htmlFor="pickupAddress">Pickup Location</Label>
@@ -4608,6 +4648,22 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
                       placeholder="e.g., Main train station, Airport terminal 2"
                       className="mt-2"
                     />
+                  </div>
+                  <div>
+                    <Label htmlFor="pickupCoverageMode">Pickup coverage</Label>
+                    <Select
+                      value={formData.pickupCoverageMode || "unset"}
+                      onValueChange={(value) => set("pickupCoverageMode", value === "unset" ? "" : value)}
+                    >
+                      <SelectTrigger id="pickupCoverageMode" className="mt-2" data-testid="select-pickup-coverage">
+                        <SelectValue placeholder="Choose an answer" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unset">Not set</SelectItem>
+                        <SelectItem value="radius">Radius</SelectItem>
+                        <SelectItem value="route">Route</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div>
                     {/* Content logistics envelope (migration 166, QA_PUNCH_LIST item 20) — the
