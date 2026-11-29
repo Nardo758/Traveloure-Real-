@@ -4,7 +4,8 @@
  * The rail can only ever draw the eight OPERATING MARKET cities (`marketKeyForCityName`), so Barcelona, Paris, Lisbon,
  * Tokyo and Dubai can never appear on a rail tile — which is why the review asked for these tiles directly. This page
  * renders one tile per city straight from `shared/city-photos.ts`, so the crop and the no-photo state can be captured
- * and asserted. It renders NOTHING outside a dev build (`import.meta.env.DEV`), so it is not a production surface.
+ * and asserted. It is UNLINKED from the app (no nav entry, no card points here) and it is exempt from nothing: it
+ * renders its tiles in every build, because the app-routes gate requires every declared route to draw content.
  */
 import { CityCard } from "@/components/travelpulse/CityCard";
 import { cityPhotoCredit, cityPhotoFor } from "@shared/city-photos";
@@ -19,7 +20,6 @@ const CITIES: Array<[string, string]> = [
 ];
 
 export default function CaptureMomentumTiles() {
-  if (!import.meta.env.DEV) return null;
   return (
     <div className="mx-auto max-w-5xl p-6">
       <h1 className="mb-4 text-lg font-semibold">Momentum tiles — capture only</h1>
