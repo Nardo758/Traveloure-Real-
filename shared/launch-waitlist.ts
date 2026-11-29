@@ -200,7 +200,9 @@ export const WAITLIST_CONSENT_LINE = "Join the Kyoto list";
 export const WAITLIST_KYOTO_CONSENT_VERSION = "lc1b-2026-10-20:kyoto";
 export const WAITLIST_CONSENT_PRIVACY_LINK = { before: "See our ", label: "Privacy Policy", href: "/privacy", after: "." } as const;
 /** The exact text a person saw beside the tick, as stored in `consent_texts.body`. */
-export const WAITLIST_CONSENT_TEXT = `${WAITLIST_CONSENT_LINE} See our Privacy Policy (/privacy).`;
+export const WAITLIST_CONSENT_TEXT = `${WAITLIST_CONSENT_LINE}. See our Privacy Policy (/privacy).`;
+/** Provider/expert consent line — never the traveler line (DS2 waitlist copy). */
+export const WAITLIST_PARTNER_CONSENT_LINE = "Contact me about joining Traveloure";
 
 /**
  * LW-1e (ledger `2026-10-16-lw1e-waitlist-admin`): a row whose address is on the QA domain is a QA row — flagged
@@ -299,9 +301,9 @@ export function waitlistConsentLine(marketKey: string): string {
   return `Email me when Traveloure opens in ${waitlistCityName(marketKey) ?? marketKey}.`;
 }
 export function waitlistConsentText(marketKey: string): string {
-  return `${waitlistConsentLine(marketKey)} See our Privacy Policy (/privacy).`;
+  const line = waitlistConsentLine(marketKey);
+  return `${line.endsWith(".") ? line : `${line}.`} See our Privacy Policy (/privacy).`;
 }
-
 /**
  * Row 294 marketing box (Leon Dixon, Oct 31, 2026, 2:45 PM ET). The same sentence on every market that has
  * one. A market left out of the map has no box. A wording change is a new version, never an edit of an

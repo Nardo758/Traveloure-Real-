@@ -99,7 +99,8 @@ describe("M4 — no promise for another city beyond an email when it opens", () 
     for (const city of ["Goa", "Mumbai", "Jaipur", "Edinburgh", "Porto", "Bogotá", "Cartagena"]) {
       assert.equal(PAGE.includes(city), false, city);
     }
-    assert.ok(PAGE.includes("{waitlistConsentLine(market)}"));
+    assert.ok(PAGE.includes("WAITLIST_PARTNER_CONSENT_LINE"));
+    assert.ok(PAGE.includes("role === \"traveler\" ? waitlistConsentLine(market)"));
     assert.ok(WAITLIST_TRIP_TYPES.some((t) => t.key === "wedding" && t.label === "Wedding"));
     assert.equal(PAGE.includes("WAITLIST_TRIP_TYPES.map"), false, "WL-1 hides the traveler trip-type field");
     assert.equal(PAGE.includes('data-testid="input-waitlist-worry"'), false, "WL-1 hides the worry box");
