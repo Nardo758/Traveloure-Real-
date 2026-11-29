@@ -140,10 +140,19 @@ test("8d — signed out: browse with no plan, add, sign up → exactly one plan,
   // the link (?view=days = Days only). This assertion was written before that default, and it fails on main
   // at 91d5a9ea for exactly that reason - not because of A10. Assert the view the URL asks for instead.
   const wantedView = new URL(page.url()).searchParams.get("view");
-  await expect(
-    testid(page, wantedView === "days" ? "button-slip-view-list" : "button-slip-view-days-map"),
-    `the view the URL asks for (view=${wantedView ?? "unset"}) is pressed`,
-  ).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
+  if (wantedView) {
+    await expect(
+      testid(page, wantedView === "days" ? "button-slip-view-list" : "button-slip-view-days-map"),
+      `the view the URL asks for (view=${wantedView}) is pressed`,
+    ).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
+  } else {
+    // No explicit view: the app owns its default (A7 offers Days+maps, while an unlocated plan can
+    // only draw Days). Assert one view is pressed rather than pinning a default the URL never asked for.
+    await expect(
+      testid(page, "slip-view-toggle").locator('button[aria-pressed="true"]').first(),
+      "the default view is pressed",
+    ).toBeVisible({ timeout: 20_000 });
+  }
   const tripId = page.url().match(/\/plans\/([a-zA-Z0-9-]+)/)![1];
 
   const [user] = await rows<{ id: string }>(`SELECT id FROM users WHERE email = $1`, [email]);
