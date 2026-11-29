@@ -11,8 +11,9 @@
 import { test, expect } from "@playwright/test";
 
 const BASE = process.env.BASE_URL || "http://localhost:5000";
-const WITH_PHOTO = ["barcelona", "paris", "lisbon"];
-const NO_PHOTO = ["tokyo", "dubai"];
+const WITH_PHOTO = ["barcelona", "paris", "lisbon", "tokyo"];
+// Dubai is the remaining no-photo tile: no daytime exterior Commons photo has passed review yet.
+const NO_PHOTO = ["dubai"];
 
 test.describe("momentum tiles", () => {
   test.beforeEach(async ({ page }) => {
