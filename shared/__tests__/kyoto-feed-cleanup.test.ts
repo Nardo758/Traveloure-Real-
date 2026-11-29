@@ -31,6 +31,7 @@ import {
 import { kyotoUnswappedPhrase, rewordKyotoBannedCopy, scanKyotoGemSeedSource } from "../kyoto-gem-copy";
 import {
   BAMBOO_IMAGE_URL,
+  BAMBOO_IMAGE_CREDIT,
   GION_OLD_STREETS_DESCRIPTION,
   GION_OLD_STREETS_NAME,
   KYOTO_ARASHIYAMA_CENTROID,
@@ -89,7 +90,9 @@ test("KF3 the fact line ends with the checked date and the source link; bamboo h
   assert.equal(composeGemFactLine(bamboo), null);
   assert.equal(bamboo.hours, null);
   assert.equal(bamboo.admission, null);
-  assert.equal(bamboo.imageCredit, null);
+  // The Sheet's replacement (ledger 2026-11-28-kyoto-gem-commons-covers): the old file was an Unsplash-origin
+  // re-upload, so the card now carries its author's credit.
+  assert.equal(bamboo.imageCredit, BAMBOO_IMAGE_CREDIT);
   const ginkakuLine = composeGemFactLine(ginkaku);
   assert.ok(ginkakuLine);
   assert.equal(ginkaku.factCheckedOn, GINKAKU_FACT_CHECKED_ON);
@@ -123,6 +126,8 @@ test("KF4 approved swaps stay, and hidden gem text is not cut into a fragment", 
   assert.equal(KYOTO_GEMS_TO_HIDE.includes("Gion's back alleys" as never), false, "card 36 is reworded, not hidden");
   assert.equal(KYOTO_GEMS_TO_HIDE.length, 28);
 });
+
+const SQL_446 = read("server/migrations/446_kyoto_gem_photos.sql");
 
 test("KF5 migration 400 carries the hide list, the reword, the neighbourhoods and the three cards", () => {
   assert.match(sql, /HELD FOR LEON'S COMMENT/);
@@ -165,7 +170,9 @@ test("KF5 migration 400 carries the hide list, the reword, the neighbourhoods an
   }
   assert.ok(sql.includes(TENRYUJI_IMAGE_URL));
   assert.ok(sql.includes(TENRYUJI_IMAGE_CREDIT));
-  assert.ok(sql.includes(BAMBOO_IMAGE_URL));
+  // The Sheet's replacement (ledger 2026-11-28-kyoto-gem-commons-covers) writes the bamboo file in 446; 400's
+  // statement is history and keeps the old one.
+  assert.ok(sql.includes(BAMBOO_IMAGE_URL) || SQL_446.includes(BAMBOO_IMAGE_URL));
   assert.ok(sql.includes("Philosopher''s Path Canal in Autumn"));
   assert.ok(sql.includes("'Kanga-an Temple Shojin Ryori'"));
   assert.ok(sql.includes("'Tofuku-ji Temple'"));

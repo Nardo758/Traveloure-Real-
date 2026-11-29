@@ -174,12 +174,13 @@ export const KYOTO_REMAINING_GEM_PHOTOS: readonly KyotoRemainingGemPhoto[] = [
   }),
   remainingPhoto({
     placeName: "Ippodo Tea Kaboku Tearoom",
-    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/1/1a/Japanese_tea_established_shop_by_yomi955_in_Kyoto.jpg",
-    artist: "yomi955",
-    licenseName: "CC BY 2.0",
-    sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Japanese_tea_established_shop_by_yomi955_in_Kyoto.jpg",
-    licenseUrl: "https://creativecommons.org/licenses/by/2.0/",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Ippodo_tea_-_Kyoto_-_Dec_31_2021_various.jpeg/960px-Ippodo_tea_-_Kyoto_-_Dec_31_2021_various.jpeg",
+    artist: "Nesnad",
+    licenseName: "CC BY 4.0",
+    sourcePageUrl: "https://commons.wikimedia.org/wiki/File:Ippodo_tea_-_Kyoto_-_Dec_31_2021_various.jpeg",
+    licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
     replacesUrls: [
+      "https://upload.wikimedia.org/wikipedia/commons/1/1a/Japanese_tea_established_shop_by_yomi955_in_Kyoto.jpg",
       "https://images.unsplash.com/photo-1569144157591-c60f3f82f137?auto=format&fit=crop&w=800&q=80",
     ],
     creditOnly: false,
@@ -222,6 +223,30 @@ export const KYOTO_REMAINING_GEM_PHOTOS: readonly KyotoRemainingGemPhoto[] = [
     licenseUrl: "https://creativecommons.org/licenses/by/2.0/",
     replacesUrls: [],
     creditOnly: true,
+  }),
+  remainingPhoto({
+    placeName: "Fushimi Inari Pre-Dawn Hike",
+    imageUrl:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Torii_Gates_At_Fushimi_Inari_Taisha_%28129796595%29.jpeg/960px-Torii_Gates_At_Fushimi_Inari_Taisha_%28129796595%29.jpeg",
+    artist: "Ilya Grigorik",
+    licenseName: "CC BY-SA 3.0",
+    sourcePageUrl:
+      "https://commons.wikimedia.org/wiki/File:Torii_Gates_At_Fushimi_Inari_Taisha_(129796595).jpeg",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
+    replacesUrls: [],
+    creditOnly: false,
+  }),
+  remainingPhoto({
+    placeName: "Pontocho Alley Evening Stroll",
+    imageUrl:
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Pontocho_entrance_on_a_rainy_evening%2C_Kyoto%2C_August_2019.jpg/960px-Pontocho_entrance_on_a_rainy_evening%2C_Kyoto%2C_August_2019.jpg",
+    artist: "NevinThompson",
+    licenseName: "CC BY-SA 4.0",
+    sourcePageUrl:
+      "https://commons.wikimedia.org/wiki/File:Pontocho_entrance_on_a_rainy_evening,_Kyoto,_August_2019.jpg",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    replacesUrls: [],
+    creditOnly: false,
   }),
 ];
 
