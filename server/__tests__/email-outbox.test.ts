@@ -34,7 +34,9 @@ import assert from "node:assert/strict";
 
 import { db } from "../db.js";
 import { logger } from "../infrastructure/logger.js";
-import { sendEmail } from "../services/email.service.js";
+import { sendEmail, buildExistingAccountNotice } from "../services/email.service.js";
+import { EXISTING_ACCOUNT_NOTICE, knownOutboxEmailTypes, isMarketingEmailType,
+  CANCELLED_BY_DEFAULT_EMAIL_TYPES } from "../services/email-outbox-classes.js";
 import { invalidatePlatformFlagCache } from "../services/platform-flags.js";
 import {
   _nextRetryAfter,
@@ -42,6 +44,8 @@ import {
   _outboxTestHooks,
   drainOutbox,
   enqueueEmail,
+  noticeIpDigest,
+  noticeSuppressionReason,
 } from "../services/email-outbox.service.js";
 
 // ─── Saved originals ──────────────────────────────────────────────────────────
@@ -153,6 +157,53 @@ function patchExecute(claimRows: Record<string, unknown>[]): {
 }
 
 // ─── (A) Backoff schedule ──────────────────────────────────────────────────────
+
+describe("A15 existing-account notice primitives", () => {
+  it("canonicalizes trusted IPs into keyed digests and refuses missing or malformed inputs", () => {
+    const key = "synthetic-fixture-key-not-a-secret";
+    const digest = noticeIpDigest("192.0.2.19", key);
+    assert.match(digest!, /^[a-f0-9]{64}$/);
+    assert.equal(noticeIpDigest("::ffff:192.0.2.19", key), digest);
+    assert.equal(noticeIpDigest("::FFFF:c000:213", key), digest);
+    assert.equal(noticeIpDigest("2001:0DB8:0:0:0:0:0:1", key), noticeIpDigest("2001:db8::1", key));
+    assert.notEqual(noticeIpDigest("192.0.2.19", `${key}-other`), digest);
+    for (const ip of [undefined, "", "not-an-ip", "192.0.2.19, 192.0.2.20", "fe80::1%lo0"]) {
+      assert.equal(noticeIpDigest(ip, key), null);
+    }
+    assert.equal(noticeIpDigest("192.0.2.19", undefined), null);
+    assert.equal(noticeIpDigest("192.0.2.19", ""), null);
+  });
+
+  it("keeps the retained public help links, explicit type, and original-recipient class", () => {
+    const recipient = makeClaimedRow({}).to_email as string;
+    const body = buildExistingAccountNotice(recipient, "https://app.example.test/untrusted?token=ignored");
+    assert.equal(body.emailType, EXISTING_ACCOUNT_NOTICE);
+    assert.equal(knownOutboxEmailTypes().includes(EXISTING_ACCOUNT_NOTICE), true);
+    assert.equal(isMarketingEmailType(EXISTING_ACCOUNT_NOTICE), false);
+    assert.equal(CANCELLED_BY_DEFAULT_EMAIL_TYPES.includes(EXISTING_ACCOUNT_NOTICE), true);
+    assert.match(body.html, /lang="en"/);
+    assert.match(body.text!, /https:\/\/app\.example\.test\/login/);
+    assert.match(body.text!, /https:\/\/app\.example\.test\/forgot-password/);
+    assert.doesNotMatch(`${body.html}\n${body.text}`, /(?:token|password|code)=|untrusted/);
+    assert.equal(body.subject.includes(recipient), false);
+    assert.equal(body.html.includes(recipient), false);
+    assert.throws(() => buildExistingAccountNotice(recipient, "javascript:alert(1)"));
+    const credentialOrigin = new URL("https://app.example.test");
+    credentialOrigin.username = "not-allowed";
+    assert.throws(() => buildExistingAccountNotice(recipient, credentialOrigin.href));
+  });
+
+  it("has a live cancel decision for every account/recipient mismatch, without marketing checks", () => {
+    const recipient = makeClaimedRow({}).to_email as string;
+    const account = { email: recipient, isDeleted: false, isSuspended: false };
+    assert.equal(noticeSuppressionReason(account, recipient), null);
+    assert.equal(noticeSuppressionReason(undefined, recipient), "account_gone");
+    assert.equal(noticeSuppressionReason({ ...account, isDeleted: true }, recipient), "account_gone");
+    assert.equal(noticeSuppressionReason({ ...account, isSuspended: true }, recipient), "account_suspended");
+    assert.equal(noticeSuppressionReason({ ...account, email: null }, recipient), "no_email");
+    assert.equal(noticeSuppressionReason(account, `changed-${recipient}`), "recipient_changed");
+  });
+});
 
 describe("_nextRetryAfter — backoff schedule", () => {
   it("(A1) after 1st failure schedules a ~5-min delay", () => {
