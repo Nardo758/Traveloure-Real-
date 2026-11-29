@@ -1,0 +1,145 @@
+/**
+ * V31 - ONE gem Details view, used by the card and by a shared `?gem=` link. It owns the gem's gallery, place line,
+ * "Curated by" line, teaser and the V27 action row, and it takes the surface's own onAdd/onClose. The surfaces differ
+ * only in how the gem arrives: from the card, or fetched by id.
+ */
+import { useState } from "react";
+import { DetailsView } from "./DetailsView";
+import { parseStoredCredit } from "@/lib/details";
+import { useDetailsPhotos } from "@/hooks/use-details-photos";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
+import { buildSaveItem } from "@/lib/saved-items";
+import { AskExpertButton } from "@/components/ask-expert-button";
+import { SaveToggle } from "@/components/SaveToggle";
+import { gemAreaName, gemTypeMeta } from "@/components/city-feed-card";
+
+export function GemDetails({
+  gem,
+  open = true,
+  city,
+  scheduledDate,
+  onAdd,
+  onClose,
+  curatorName,
+}: {
+  gem: any;
+  /** False while the card's sheet is closed: the view draws nothing. */
+  open?: boolean;
+  city: string;
+  scheduledDate?: string | null;
+  onAdd?: (item: any) => void;
+  onClose: () => void;
+  curatorName?: string | null;
+}) {
+  const { photos } = useDetailsPhotos(gem?.placeId ?? gem?.id ?? null, !!gem);
+  const [copied, setCopied] = useState(false);
+  if (!gem) return null;
+
+  const cover = parseStoredCredit(typeof gem.imageCredit === "string" ? gem.imageCredit : null);
+  const gallery = [
+    ...(gem.imageUrl && cover
+      ? [{ url: gem.imageUrl as string, author: cover.author, source: cover.source, licence: cover.licence, creditRequired: true }]
+      : []),
+    ...photos,
+  ];
+  const teaser =
+    [gem.description, gem.whyLocalsLoveIt]
+      .filter((v, i, a) => typeof v === "string" && v.trim() && a.indexOf(v) === i)
+      .join("\n\n") || null;
+  const saveItem = buildSaveItem({
+    contentType: "gem",
+    contentId: gem.id,
+    name: gem.placeName,
+    image: (gem.imageUrl as string | null) ?? null,
+    city,
+  });
+
+  return (
+    <DetailsView
+      open={open}
+      onClose={onClose}
+      title={gem.placeName}
+      type={gemTypeMeta(gem.placeType).label}
+      neighbourhood={gemAreaName(gem)}
+      city={gem.city ?? city}
+      teaser={teaser}
+      curator={curatorName ? { id: gem.id, name: curatorName } : null}
+      photos={gallery}
+      actions={{
+        add: (
+          <button
+            type="button"
+            data-testid={`btn-details-add-gem-${gem.id}`}
+            className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
+            style={{ background: "var(--earn-ink, #1F2937)" }}
+            onClick={() =>
+              onAdd?.({
+                title: gem.placeName,
+                description: gem.description,
+                city,
+                type: "gem",
+                scheduledDate: scheduledDate ?? null,
+                sourceContentId: gem.id,
+              })
+            }
+          >
+            {PLAN_ACTIONS_COPY.saveToPlan}
+          </button>
+        ),
+        ask: (
+          <AskExpertButton
+            testId={`btn-details-ask-gem-${gem.id}`}
+            city={city}
+            subject={gem.placeName}
+            className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
+          />
+        ),
+        save: saveItem ? (
+          <SaveToggle
+            item={saveItem}
+            showLabel
+            testId={`btn-details-save-gem-${gem.id}`}
+            className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px]"
+          />
+        ) : null,
+        share: (
+          <button
+            type="button"
+            data-testid={`btn-details-share-gem-${gem.id}`}
+            className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
+            style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
+            onClick={() => {
+              const url = `${window.location.origin}/discover/location/${encodeURIComponent(city)}?gem=${encodeURIComponent(gem.id)}`;
+              if (typeof navigator !== "undefined" && "share" in navigator) {
+                void ((navigator as any)).share({ title: gem.placeName, url }).catch(() => {});
+              } else if (typeof navigator !== "undefined" && (navigator as any).clipboard) {
+                void (navigator as any).clipboard.writeText(url).then(() => {
+                  setCopied(true);
+                  window.setTimeout(() => setCopied(false), 2000);
+                }).catch(() => {});
+              }
+            }}
+          >
+            {copied ? "Link copied" : "Share"}
+          </button>
+        ),
+        ...(gem.sourceUrl
+          ? {
+              officialSite: (
+                <a
+                  href={String(gem.sourceUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid={`btn-details-official-gem-${gem.id}`}
+                  className="block h-9 w-full whitespace-nowrap rounded-lg border px-4 text-left text-[13px] font-medium leading-9"
+                  style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
+                >
+                  Official site
+                </a>
+              ),
+            }
+          : {}),
+      }}
+    />
+  );
+}

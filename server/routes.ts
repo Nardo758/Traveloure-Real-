@@ -165,7 +165,7 @@ import { eq, and, or, ilike, sql, desc, count, ne, inArray, asc, isNull } from "
 import Anthropic from "@anthropic-ai/sdk";
 import { toPublicListing } from "./utils/public-service-listing";
 import { scoreKnowledgeProof, KNOWLEDGE_PROOF_QUESTIONS, type KnowledgeProofAnswerInput } from "./services/expertise-scoring.service";
-import { stampNoNeighborhoodsAvailable } from "./services/neighborhood-claims.service";
+import { saveApplicationClaims, stampNoNeighborhoodsAvailable } from "./services/neighborhood-claims.service";
 // W2 (Trip-Canon Lane 1 Phase 1b): `cart_items` has exactly ONE writer — the projection module.
 // Every cart write below goes through `cartProjection.*`; the functions are thin passthroughs to
 // the storage layer, so behavior is identical to the pre-funnel code. Do not call
@@ -2747,6 +2747,12 @@ ${bannedCopyPromptLine()}`;
     }
   }
 
+  // DX-3 (option A): the application carries its picked neighborhoods; the service applies the cap.
+  const applicationNeighborhoodClaimsSchema = z.object({
+    neighborhoodClaims: z.array(z.object({ neighborhoodId: z.string().min(1) })).max(100).optional(),
+    neighborhoodCapture: z.unknown().optional(),
+  });
+
   // Submit expert application
   app.post("/api/expert-application", isAuthenticated, strictRateLimiter, async (req, res) => {
     try {
@@ -2760,10 +2766,18 @@ ${bannedCopyPromptLine()}`;
           const input = sanitizeObject(insertLocalExpertFormSchema.parse(req.body));
           const imgErr = validateImageDataUrl(input.govId, "govId") ?? validateImageDataUrl(input.travelLicence, "travelLicence");
           if (imgErr) return res.status(400).json({ message: imgErr });
+          const claimsParsed = applicationNeighborhoodClaimsSchema.safeParse(req.body ?? {});
+          if (!claimsParsed.success) return res.status(400).json(zodErrorBody(claimsParsed.error));
           const form = await storage.updateLocalExpertForm(existing.id, {
             ...input,
             status: "pending",
             rejectionMessage: null,
+          });
+          const neighborhoodClaims = await saveApplicationClaims({
+            userId,
+            city: form!.city ?? null,
+            claims: claimsParsed.data.neighborhoodClaims ?? [],
+            capture: claimsParsed.data.neighborhoodCapture,
           });
           await mirrorBioToUsersRow(userId, input.bio);
           void scoreKnowledgeProof(
@@ -2782,6 +2796,7 @@ ${bannedCopyPromptLine()}`;
           return res.status(200).json({
             ...pickPublicFields(form!, EXPERT_APPLICATION_PUBLIC_FIELDS),
             offeringTypeKeyUnrecorded: offeringKeyUnrecorded(input.offeringTypeKey, form!.offeringTypeKey),
+            neighborhoodClaims,
           });
         }
         return res.status(400).json({ message: "You already have an application submitted" });
@@ -2791,7 +2806,15 @@ ${bannedCopyPromptLine()}`;
       const input = sanitizeObject(insertLocalExpertFormSchema.parse(req.body));
       const imgErr = validateImageDataUrl(input.govId, "govId") ?? validateImageDataUrl(input.travelLicence, "travelLicence");
       if (imgErr) return res.status(400).json({ message: imgErr });
+      const claimsParsed = applicationNeighborhoodClaimsSchema.safeParse(req.body ?? {});
+      if (!claimsParsed.success) return res.status(400).json(zodErrorBody(claimsParsed.error));
       const form = await storage.createLocalExpertForm({ ...input, userId });
+      const neighborhoodClaims = await saveApplicationClaims({
+        userId,
+        city: form.city ?? null,
+        claims: claimsParsed.data.neighborhoodClaims ?? [],
+        capture: claimsParsed.data.neighborhoodCapture,
+      });
       await mirrorBioToUsersRow(userId, input.bio);
       // Field-knowledge Phase 0 D5 (amended): when the picker had no city_neighborhoods rows for
       // this city and the applicant holds no claim, stamp the honest skip so ops can backfill the
@@ -2827,6 +2850,7 @@ ${bannedCopyPromptLine()}`;
       res.status(201).json({
         ...pickPublicFields(form, EXPERT_APPLICATION_PUBLIC_FIELDS),
         offeringTypeKeyUnrecorded: offeringKeyUnrecorded(input.offeringTypeKey, form.offeringTypeKey),
+        neighborhoodClaims,
       });
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -5270,56 +5294,19 @@ ${bannedCopyPromptLine()}`;
     }
   });
 
-  // Lightweight place-photo proxy — Unsplash → Pexels. Used by the useGemPhoto hook.
-  // R299: the Google branch is REMOVED. It ran a legacy Text Search and returned a legacy Place
-  // Photo URL with the server key inside it — every image load billed "Places Photo" outside the
-  // R-aq resolver, and the key was public. `source=google` (a cached client) now answers null, so
-  // the hook falls through to its Unsplash step as it always did on a Google miss.
-  app.get("/api/media/place-photo", async (req, res) => {
-    try {
-      const q = typeof req.query.q === "string" ? req.query.q : "";
-      const city = typeof req.query.city === "string" ? req.query.city : "";
-      const source = typeof req.query.source === "string" ? req.query.source : "google";
-      if (!q || source !== "unsplash") return res.json({ photoUrl: null });
-      // CS-1 item 1: no stock photo of a place under a no_photos block (the gem photo hook asks by name + city).
-      {
-        const { photoBlockedFor } = await import("./services/place-photo-blocks.service");
-        if (await photoBlockedFor({ names: [q], city })) return res.json({ photoUrl: null });
-      }
-
-      {
-        // Unsplash → Pexels fallback chain via media aggregator services
-        const { unsplashService } = await import("./services/unsplash.service");
-        const { pexelsService } = await import("./services/pexels.service");
-        // CMS-1 (ledger `2026-11-04-cms1-launch-screens`): a stock photo is returned only WITH its credit (photographer,
-        // source, licence, link — `stockPhotoCredit`); a photo the provider gave no photographer for is not returned.
-        const { stockPhotoCredit } = await import("./services/stock-photo-credit");
-        // Try Unsplash first
-        try {
-          const unsplashPhotos = await unsplashService.getCityPhotos(`${q} ${city}`, "", 1);
-          const credit = unsplashPhotos[0]?.url ? stockPhotoCredit(unsplashPhotos[0]) : null;
-          if (unsplashPhotos[0]?.url && credit) {
-            return res.json({ photoUrl: unsplashPhotos[0].url, credit });
-          }
-        } catch {
-          // fall through to Pexels
-        }
-        // Pexels fallback
-        try {
-          const pexelsPhotos = await pexelsService.searchPhotos(`${q} ${city}`, { perPage: 1, orientation: "landscape" });
-          const credit = pexelsPhotos[0]?.url ? stockPhotoCredit(pexelsPhotos[0]) : null;
-          return res.json(pexelsPhotos[0]?.url && credit ? { photoUrl: pexelsPhotos[0].url, credit } : { photoUrl: null });
-        } catch {
-          // Both photo providers failed — return a valid empty result rather than a 500.
-          return res.json({ photoUrl: null });
-        }
-      }
-
-    } catch (err: any) {
-      console.error("Error fetching place photo:", err);
-      res.json({ photoUrl: null });
-    }
-  });
+  // V31: the gallery for ONE place/item — cover first (position 0), at most 8, uncredited rows dropped. Public: these are
+// the same photos the surface it belongs to already shows.
+app.get("/api/place-photos/:key", async (req, res) => {
+  try {
+    const key = String(req.params.key ?? "").slice(0, 200);
+    if (!key) return res.json({ photos: [] });
+    const { placePhotosFor } = await import("./services/place-photos.service");
+    return res.json({ photos: await placePhotosFor(key) });
+  } catch (err: any) {
+    console.error("Error fetching place photos:", err);
+    return res.status(500).json({ message: "Failed to fetch photos" });
+  }
+});
 
   // === Service Categories Routes ===
 
@@ -7941,6 +7928,20 @@ ${bannedCopyPromptLine()}`;
           message: `This booking is "${booking.status}" and cannot be moved to "${status}". A checkout still awaiting payment is not yours to accept — it resolves itself when the traveler pays, or is released automatically if they do not.`,
           currentStatus: booking.status,
         });
+      }
+      // WG-1 addition (P6 path b is not built yet): a concierge accept needs a plan. A
+      // concierge booking with no trip cannot grant the expert plan access, and accepting it
+      // would move money before that missing link is repaired. Refuse BEFORE any capture or
+      // status flip. Remove this when P6 path (b) lands.
+      if (status === "confirmed" && !booking.tripId) {
+        const earlyAcceptService = booking.serviceId ? await storage.getProviderServiceById(booking.serviceId) : null;
+        if (earlyAcceptService?.serviceType === "concierge") {
+          console.warn("[concierge-accept] skipped: booking has no plan", req.params.id, userId);
+          return res.status(409).json({
+            code: "concierge_needs_plan",
+            message: "This booking needs a plan before it can be accepted.",
+          });
+        }
       }
       // ── ACCEPT NEVER CONFIRMS AROUND THE CHECKOUT (ledger `2026-09-24-request-rail-unpaid`) ──
       // A `pending` row with NO PaymentIntent on record is a request nobody has paid for: an
@@ -11549,6 +11550,11 @@ ${bannedCopyPromptLine()}`;
   app.post("/api/coordination-states/:id/pay", isAuthenticated, requireVerifiedEmail("checkout"), async (req, res) => {
     const coordinationId = req.params.id;
     const userId = getUserId(req)!;
+    // WG-1: in traveler waitlist mode no payment may start. This gate runs before any read or Stripe call.
+    const waitlistGate = await waitlistPurchaseDecisionFor(userId);
+    if (!waitlistGate.allowed) {
+      return res.status(403).json({ code: TRAVELER_WAITLIST, message: TRAVELER_WAITLIST_MESSAGE });
+    }
     let claimedCreditCents = 0;
     try {
       const state = await storage.getCoordinationState(coordinationId);

@@ -199,10 +199,6 @@ jobs:
       - name: Add-rail refusals are logged with their code (QA round 4 R4-9)
         run: npx tsx --test server/__tests__/r4-item-write-refusal.test.ts
 
-      # QA round 4 R4-10: a Pexels 429 opens a wait (Pexels's own Retry-After, else a doubling backoff from config) and
-      # every query's answer is cached; no network, no database.
-      - name: Pexels 429 backoff and cache (QA round 4 R4-10)
-        run: npx tsx --test server/__tests__/r4-pexels-backoff.test.ts
 
       # 2026-09-06-expert-work-protected (CLAUDE.md Locked Decision 42 D3 + D4): expert work is
       # protected where money is protected — rows carrying expert_note or origin='expert' join
@@ -392,7 +388,9 @@ jobs:
           # branch reports 111. The payout-setup files add no type errors. Locked in, same PR.
           # 110 measured 2026-10-27 (ledger 2026-10-26-row54-dead-files-and-fences): tsc --noEmit reports 110.
           # Deleting the nine dead itinerary files removed 1 error (my-itinerary.tsx). Locked in, same PR.
-          TSC_BASELINE: '103'
+          # 102 measured 2026-11-28 (ledger `2026-11-28-photo-rule-a-b-d`): deleting the retired Pexels/stock
+          # pipeline removed one type error. Locked in, same PR (the ratchet only moves down).
+          TSC_BASELINE: '102'
           TSC_TIMEOUT_S: '900'
           NODE_OPTIONS: '--max-old-space-size=5120'
         run: |
@@ -532,6 +530,11 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Supply registration pins (S-08 S-18 S-19 S-21)
         run: npx tsx --test shared/__tests__/supply-registration.test.ts
+      # S5 (ledger `2026-11-27-s5-r3-surface-flag`, `2026-11-27-s5-qa-domain-boot-guard`): the R3 switch is the exact
+      # string "1" and every other value is off; a production boot with QA_ACCOUNT_EMAIL_DOMAIN set refuses to start.
+      - if: ${{ !cancelled() }}
+        name: S5 flag pins (R3 surface, QA-domain boot guard)
+        run: npx tsx --test shared/__tests__/r3-surface-flag.test.ts shared/__tests__/qa-domain-guard.test.ts
       # LW-1g: the /earn Ready-Made calculator — empty boxes, the rate from the resolver, nothing on bad input,
       # no average/typical wording, hidden without Ready-Made Trips in the launch market.
       - if: ${{ !cancelled() }}
@@ -614,6 +617,11 @@ jobs:
         name: EX-2 service price-floor pin
         run: npx tsx --test server/__tests__/service-price-floor.test.ts
       # Ready-Made listings must pass the same completeness gate at submit and approval.
+      # V31 (Leon, Nov 27 2026): a photo credit needs an AUTHOR and a LICENCE; a third-party row with only one is
+      # dropped by placePhotosFor.
+      - if: ${{ !cancelled() }}
+        name: Place photo credit rule (author AND licence)
+        run: npx tsx --test server/services/__tests__/place-photos-credit-rule.test.ts
       - if: ${{ !cancelled() }}
         name: Ready-Made completeness gate
         run: npx tsx --test server/routes/__tests__/ready-made-completeness-gate.test.ts
@@ -2435,6 +2443,9 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Email verification gate (S-09)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/email-verification-gate.http.test.ts
+      # R3 U5: the GET /api/trips list contract the no-plan landing decides from.
+      - name: GET /api/trips (R3 U5)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/r3-trips-list-own.http.test.ts
 
 
   quote-born-charge:
@@ -3131,6 +3142,8 @@ jobs:
       - run: npm ci
       - name: shared/__tests__ (all)
         run: npx tsx --test shared/__tests__/*.test.ts*
+      - name: Resend runtime diagnostic (no database or provider calls)
+        run: npx tsx --test server/services/__tests__/resend-diagnostic.test.ts server/services/__tests__/resend-key.test.ts
       # SH-1 item 1 (ledger 2026-10-19-sh1-banned-copy): the site never-say scan over seed, UI, i18n and email copy.
       # Fixtures first (§18d), then the scan against scripts/never-say-baseline.json, which only shrinks. NEGATIVE
       # SPACE: it reads source string literals / JSX text / JSON values only — not copy built at runtime, not rows no
