@@ -39,6 +39,11 @@ async function stub(page: Page) {
       neighborhoodName: "Gion",
       categoryName: "Tea ceremony",
       price: "4800",
+      providerId: "v31-provider",
+      providerName: "Fixture Tea House",
+      providerHandle: "fixture-tea",
+      buyAction: { verb: "book", href: "/services/v31-service" },
+      bookingMode: "instant",
     };
     const stamp = (node: any, depth = 0) => {
       if (!node || typeof node !== "object" || depth > 6) return;
