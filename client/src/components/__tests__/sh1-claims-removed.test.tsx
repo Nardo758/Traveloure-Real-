@@ -112,7 +112,7 @@ describe("homepage rail", () => {
   });
 
   it("F5/G1 the home rail draws no Pexels/Unsplash city photo, and a Commons/own photo is kept", () => {
-    const cities = PULSE.map((c) => ({ ...c }));
+    const cities: Array<{ cityName: string; country: string; trendingScore: number; imageUrl: string | null }> = PULSE.map((c) => ({ ...c, imageUrl: null }));
     cities[0].imageUrl = "https://images.pexels.com/photos/1/a.jpg";
     cities[3].imageUrl = "/images/landing/hero-bogota.jpg";
     const html = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities }], [[LIVE_MARKETS_ROUTE], { marketKeys: ["kyoto", "porto"] }]]);
