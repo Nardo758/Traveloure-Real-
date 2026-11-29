@@ -60,7 +60,7 @@ interface Surface {
 }
 
 const SURFACES: Surface[] = [
-  { pattern: /^\/$/, sources: "city rail: Unsplash city photos from travel_pulse_cities (21 rows); the rest is own landing art", rule: "B", lane: "none — the rail photo is a city card, not a gem seed" },
+  { pattern: /^\/$/, sources: "city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art", rule: "none", lane: "none — the rail drops stock city photos" },
   { pattern: /^\/places\/|^\/discover\//, sources: "gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56)", rule: "B", lane: "none — Kyoto closed by #2128; other cities are seed debt" },
   { pattern: /^\/services$/, sources: "service cards only — no photo on the listing (host gallery on the detail page)", rule: "none", lane: "none — host gallery on the detail page" },
   { pattern: /^\/services\/:id$/, sources: "host uploads (provider gallery)", rule: "none", lane: "none — host-owned" },

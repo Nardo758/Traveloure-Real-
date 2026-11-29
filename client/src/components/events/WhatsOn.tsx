@@ -11,7 +11,6 @@ import { splitBandsBySeason } from "@/lib/season-band";
 import { Link } from "wouter";
 import { cityEventPhoto, countdownLabel } from "@shared/city-events";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
-import { resolveBillboardCredit, type PhotoAttribution } from "@shared/landing-billboard";
 import {
   eventDetailPath,
   eventPlace,
@@ -24,7 +23,6 @@ import {
 } from "@shared/events-calendar";
 import { planAroundSource } from "@/components/landing/events-strip";
 import type { PlanningSource } from "@/contexts/PlanningContext";
-import LANDING_PHOTO_ATTRIBUTION from "../../../public/images/landing/ATTRIBUTION.json";
 import { MONO } from "./MonthGrid";
 import { EventRow } from "./EventRow";
 import { EventAddButton } from "./EventAddButton";
@@ -66,10 +64,9 @@ function DetailsLink({ event }: { event: CalendarEvent }) {
 
 /** One "What's on" row — the shared `EventRow` with this surface's words (SH-1 Launch item 13). */
 function WhatsOnRow({ event, isNext, onPlanAround }: { event: CalendarEvent; isNext: boolean; onPlanAround: (s: PlanningSource) => void }) {
-  const photo = cityEventPhoto(event.imagePath, event.marketKey);
-  const credit = photo?.fallback ? resolveBillboardCredit(photo.src, LANDING_PHOTO_ATTRIBUTION as PhotoAttribution[]) : null;
-  // Q13.3: a city photo is shown only with its credit, and always says it is the city, not the event; none ⇒ no block.
-  const shown = photo && (!photo.fallback || credit) ? { src: photo.src, credit: photo.fallback && credit ? `City photo, not the event · ${credit.creator} · ${credit.site}` : null } : null;
+  const photo = cityEventPhoto(event.imagePath);
+  // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
+  const shown = photo ? { src: photo.src, credit: photo.credit } : null;
   return (
     <EventRow
       id={event.id}

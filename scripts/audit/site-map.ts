@@ -191,9 +191,8 @@ const layoutOf = (p: string, module: string | null): string => {
 const IMAGES: Array<[RegExp, string, boolean]> = [
   [/^\/plans\/:tripId/, "host (ours), Wikimedia CC/PD, Google Places live — all attributed", true],
   [/^\/plans/, "none (empty plan shows destination art)", false],
-  // Ledger `2026-11-29-site-map-kyoto-credits`: the curated Unsplash cover died with `client/src/lib/cover-photo.ts`
-  // (#2127), and the rail draws its photos from `travel_pulse_cities`, which still holds 21 Unsplash addresses.
-  [/^\/$/, "city rail: Unsplash city photos from travel_pulse_cities (21 rows); the rest is own landing art", true],
+  // F5 (2026-11-29): the rail now drops the stock travel_pulse_cities photos; only own/Commons images draw.
+  [/^\/$/, "city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art", false],
   [/^\/services\/:id$/, "host uploads (gallery)", false],
   // `/services` is `<DiscoverPage surface="services" />` and lists only `result.services` (client/src/pages/
   // discover.tsx:2044-2055); `ServiceCard` draws no image, so this row claimed Kyoto gem photos it never drew.

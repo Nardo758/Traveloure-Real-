@@ -14,7 +14,7 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 | without a Revision 3 board | **246** |
 | old surface only (R3 off for this route) | **257** |
 | never captured by a spec | **98** |
-| off the photo rule | **15** |
+| off the photo rule | **14** |
 
 By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 
@@ -22,7 +22,7 @@ By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 
 | path | role | layout | R3 board | image sources | never-say | CI capture | shell |
 |---|---|---|---|---|---:|---|---|
-| `/` | signed-out | both | V27 | city rail: Unsplash city photos from travel_pulse_cities (21 rows); the rest is own landing art **(off-rule)** | 0 | y | app shell (sidebar + banner) |
+| `/` | signed-out | both | V27 | city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art | 0 | y | app shell (sidebar + banner) |
 | `/about` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/accept-terms` | signed-out | old only | none | none | 0 | y | bare |
 | `/admin` | admin | old only | none | none | 0 | y | redirect |

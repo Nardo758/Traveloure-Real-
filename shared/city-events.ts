@@ -243,20 +243,26 @@ export function nearestNeighbourhoodId(
 }
 
 /**
- * A city's OWN repo fallback photo, used when an event has no `image_path`. Keyed by market; a
- * city absent here gets no photo — never another city's image, and never an organiser's, venue's
- * or artist's official image. Each file must have an ATTRIBUTION.json entry.
+ * F5 (Leon, Nov 29 2026): an event card shows only the event's OWN photo — an upload in our
+ * storage or a Wikimedia Commons original. A stock city photo (Pexels/Unsplash) is never an
+ * event's image, and there is no city fallback: no qualifying image draws no photo block.
  */
-export const CITY_EVENT_FALLBACK_IMAGES: Readonly<Record<string, string>> = {
-  kyoto: "/images/landing/hero-kyoto-temple.jpg",
-  bogota: "/images/landing/hero-bogota.jpg",
-};
+/** F5: /images/ is host-owned only by explicit allowlist. The repo's current /images/ photos are
+ *  Pexels/Unsplash stock, so they are deliberately absent and fail. */
+const OWN_IMAGE_ALLOWLIST = new Set<string>([]);
 
-/** The photo a card shows: the event's own, else its city's fallback, else none. */
-export function cityEventPhoto(imagePath: string | null, marketKey: string | null): { src: string; fallback: boolean } | null {
-  if (imagePath && imagePath.trim()) return { src: imagePath, fallback: false };
-  const fb = marketKey ? CITY_EVENT_FALLBACK_IMAGES[marketKey] : undefined;
-  return fb ? { src: fb, fallback: true } : null;
+/** F5/G1: the only city/event photos a card may draw — an allowlisted own file, our storage, or a
+ *  Wikimedia Commons original. */
+export function isAllowedOwnOrCommonsPhoto(value: string | null | undefined): boolean {
+  const src = value?.trim();
+  if (!src) return false;
+  return OWN_IMAGE_ALLOWLIST.has(src) || src.startsWith("https://storage.googleapis.com/") || src.startsWith("https://upload.wikimedia.org/");
+}
+
+export function cityEventPhoto(imagePath: string | null): { src: string; fallback: false; credit?: string } | null {
+  const src = imagePath?.trim();
+  if (!src || !isAllowedOwnOrCommonsPhoto(src)) return null;
+  return { src, fallback: false, ...(src.startsWith("https://upload.wikimedia.org/") ? { credit: "Wikimedia Commons" } : {}) };
 }
 
 /** One card as the API sends it — every value rendered from a row, nothing typed on the page. */

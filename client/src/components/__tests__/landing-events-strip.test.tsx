@@ -151,11 +151,11 @@ describe("city events strip", () => {
     assert.ok(!/EventsComingUpBlock/.test(src), "the /events Coming up block is gone");
   });
 
-  it("S5 a city with no fallback photo renders no photo", () => {
-    const html = render(payload(3, () => ({ city: "Porto", marketKey: "porto" })));
-    assert.ok(!html.includes("<img"), "no photo for Porto — never another city's image");
-    const kyoto = render(payload(3));
-    assert.ok(kyoto.includes("/images/landing/hero-kyoto-temple.jpg"), "Kyoto uses its own fallback");
-    assert.ok(kyoto.includes("Photo: Alec Doualetas · Pexels"), "and credits it");
+  it("F5 an event with only a city Pexels photo renders no img and no credit", () => {
+    const html = render(payload(3, () => ({ city: "Kyoto", marketKey: "kyoto", imagePath: "https://images.pexels.com/photos/1/a.jpg" })));
+    assert.doesNotMatch(html, /<img/, "no img for a stock city photo");
+    assert.doesNotMatch(html, /city-event-credit-/, "no credit is drawn");
+    assert.doesNotMatch(html, /City photo/, "the city-photo label is gone");
+    assert.doesNotMatch(html, /Pexels/, "no Pexels credit");
   });
 });

@@ -159,11 +159,17 @@ describe("city events", () => {
     assert.equal(cityEventPlanShape(5), "trip");
   });
 
-  it("E7 a card uses the event's photo, else its OWN city's fallback, else none", () => {
-    assert.deepEqual(cityEventPhoto("/images/events/x.jpg", "kyoto"), { src: "/images/events/x.jpg", fallback: false });
-    assert.deepEqual(cityEventPhoto(null, "kyoto"), { src: "/images/landing/hero-kyoto-temple.jpg", fallback: true });
-    assert.deepEqual(cityEventPhoto(null, "bogota"), { src: "/images/landing/hero-bogota.jpg", fallback: true });
-    assert.equal(cityEventPhoto(null, "porto"), null);
-    assert.equal(cityEventPhoto(null, null), null);
+  it("F5 a card uses only the event's own/credited Commons photo — never a city stock photo", () => {
+    assert.deepEqual(cityEventPhoto("https://storage.googleapis.com/traveloure-uploads/x.jpg"), { src: "https://storage.googleapis.com/traveloure-uploads/x.jpg", fallback: false });
+    assert.deepEqual(cityEventPhoto("https://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg"), {
+      src: "https://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg",
+      fallback: false,
+      credit: "Wikimedia Commons",
+    });
+    assert.equal(cityEventPhoto("/images/landing/hero-kyoto-temple.jpg"), null);
+    assert.equal(cityEventPhoto("/images/events/x.jpg"), null);
+    assert.equal(cityEventPhoto("https://images.pexels.com/photos/1/a.jpg"), null);
+    assert.equal(cityEventPhoto("https://images.unsplash.com/photo-1"), null);
+    assert.equal(cityEventPhoto(null), null);
   });
 });
