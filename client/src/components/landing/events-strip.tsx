@@ -24,14 +24,12 @@ import {
   venueCityLabel,
 } from "@shared/city-events";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
-import { resolveBillboardCredit, type PhotoAttribution } from "@shared/landing-billboard";
 import type { PlanDoor } from "@shared/slip-funnel-events";
 import type { PlanningSource } from "@/contexts/PlanningContext";
 import { EVENT_OCCASION_SLUG } from "@/lib/plan-entry";
 import { isShowSeries } from "@shared/event-page";
 import { EventRow } from "@/components/events/EventRow";
 import { EventAddButton } from "@/components/events/EventAddButton";
-import LANDING_PHOTO_ATTRIBUTION from "../../../public/images/landing/ATTRIBUTION.json";
 import { SectionHeader, OpenSection } from "./section-header";
 import { useMarqueeMarket } from "@/lib/signup-mode";
 
@@ -122,10 +120,9 @@ function EventCard({
   door: CityEventDoor;
   onPlanAround: (s: PlanningSource) => void;
 }) {
-  const photo = cityEventPhoto(event.imagePath, event.marketKey);
-  const credit = photo?.fallback ? resolveBillboardCredit(photo.src, LANDING_PHOTO_ATTRIBUTION as PhotoAttribution[]) : null;
-  // Q13.3: a card with no photo of its own city draws no image block at all (§13: an empty frame reads as a missing picture).
-  const shown = photo && (!photo.fallback || credit) ? { src: photo.src, credit: credit ? `Photo: ${credit.creator} · ${credit.site}` : null } : null;
+  const photo = cityEventPhoto(event.imagePath);
+  // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
+  const shown = photo ? { src: photo.src } : null;
   // SH-1 item 4: an event outside the market city names its venue city and no neighbourhood.
   const place = venueCityLabel(event) ?? `${event.city}${event.neighbourhood ? ` · ${event.neighbourhood}` : ""}`;
   return (
