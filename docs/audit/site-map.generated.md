@@ -10,13 +10,13 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 
 | | |
 |---|---:|
-| routes total | **261** |
-| without a Revision 3 board | **246** |
-| old surface only (R3 off for this route) | **257** |
+| routes total | **262** |
+| without a Revision 3 board | **247** |
+| old surface only (R3 off for this route) | **258** |
 | never captured by a spec | **98** |
 | off the photo rule | **14** |
 
-By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
+By role: signed-out 33 · traveler 83 · expert 42 · provider 42 · admin 62.
 
 ## Routes
 
@@ -96,6 +96,7 @@ By role: signed-out 33 · traveler 82 · expert 42 · provider 42 · admin 62.
 | `/booking/confirmation` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/bookings` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |
 | `/browse` | traveler | old only | none | none | 0 | y | redirect |
+| `/capture/momentum-tiles` | traveler | old only | none | none | 0 | y | bare |
 | `/careers` | signed-out | old only | none | none | 0 | n | app shell (sidebar + banner) |
 | `/cart` | traveler | old only | none | content-line imageUrl (supplier or Unsplash seed) **(off-rule)** | 0 | y | browse shell |
 | `/chat` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |

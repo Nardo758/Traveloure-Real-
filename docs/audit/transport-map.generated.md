@@ -32,7 +32,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | route / component | fields read | file:line |
 |---|---|---|
 | service-detail.tsx (public listing) | transportProvision | client/src/pages/service-detail.tsx:1305 |
-| city-feed-card.tsx (service tile) | meetingPoint, pickupAvailable | client/src/components/city-feed-card.tsx:869 |
+| city-feed-card.tsx (service tile) | meetingPoint, pickupAvailable | client/src/components/city-feed-card.tsx:870 |
 | plan/LegRow.tsx (plan leg row) | pickupPoint, pickupTime | client/src/components/plan/LegRow.tsx:55 |
 | itinerary/TransportLeg.tsx | transport mode, duration, cost | client/src/components/itinerary/TransportLeg.tsx:30 |
 | plancard/TransportSection.tsx | transport mode, duration, cost, alternatives | client/src/components/plancard/TransportSection.tsx:63 |
@@ -42,12 +42,12 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | plancard/primary-action.ts | pickupPoint, pickupTime | client/src/components/plancard/primary-action.ts:33 |
 | plancard/TripCardDays.tsx | ride suggestion, transport mode/legs (no pickup fields) | client/src/components/plancard/TripCardDays.tsx:43 |
 | expert/service-picker-modal.tsx | provided, pickupPoint, dropOffPoint (envelope carried to item) | client/src/components/expert/service-picker-modal.tsx:103 |
-| details/DetailsView.tsx (bookable detail — NO transport fact) | none | client/src/components/details/DetailsView.tsx:42 |
+| details/DetailsView.tsx (bookable detail — NO transport fact) | none | client/src/components/details/DetailsView.tsx:43 |
 | details/GemDetails.tsx (bookable detail — NO transport fact) | none | client/src/components/details/GemDetails.tsx:16 |
 | details/SharedGemDetails.tsx (bookable detail — NO transport fact) | none | client/src/components/details/SharedGemDetails.tsx:9 |
 | city-feed-card-recommendation.tsx (bookable tile — NO transport fact) | none | client/src/components/city-feed-card-recommendation.tsx:47 |
 | pages/deals.tsx (deal card — NO transport fact) | none | client/src/pages/deals.tsx:98 |
-| travelpulse/CityCard.tsx (city tile — NO transport fact) | none | client/src/components/travelpulse/CityCard.tsx:88 |
+| travelpulse/CityCard.tsx (city tile — NO transport fact) | none | client/src/components/travelpulse/CityCard.tsx:92 |
 | landing/events-strip.tsx (event card — NO transport fact) | none | client/src/components/landing/events-strip.tsx:114 |
 | pages/ready-made-detail.tsx (bookable detail — NO transport fact) | none | client/src/pages/ready-made-detail.tsx:218 |
 | plan/PlanEntry.tsx (bookable event picker — NO transport fact) | none | client/src/components/plan/PlanEntry.tsx:263 |
@@ -60,7 +60,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | service-map-authoring — Pickup coverage | pickupCoverageMode, serviceRadius, pickup route stops | no | client/src/components/provider/service-map-authoring.tsx:139 |
 | plan/LegRow — pickup details | pickupPoint, pickupTime | no | client/src/components/plan/LegRow.tsx:130 |
 | PATCH /api/transport-legs — expert/admin API | pickupPoint, pickupTime | no | server/routes/transport-legs.routes.ts:225 |
-| admin content facts — meeting point | meetingPoint | no | server/routes/content.routes.ts:4201 |
+| admin content facts — meeting point | meetingPoint | no | server/routes/content.routes.ts:4202 |
 | service-languages-card — translation editor | meetingPoint | no | client/src/components/service-languages-card.tsx:64 |
 | seed — earn-demo | meetingPoint | fixture only | server/seeds/earn-demo.seed.ts:294 |
 | import/fixture — archetype seed | meetingPoint | fixture only | scripts/seed-archetype-fixtures.ts:174 |

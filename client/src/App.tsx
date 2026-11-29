@@ -40,6 +40,8 @@ const R3SettingsPage = lazy(() => import("@/pages/r3-settings").then((m) => ({ d
 const R3PaymentMethodsPage = lazy(() => import("@/pages/r3-payment-methods").then((m) => ({ default: m.R3PaymentMethodsPage })));
 import { R3NoPlanSwitch } from "@/pages/r3-no-plan";
 const LandingMockups = lazy(() => import("@/pages/landing-mockups"));
+// Capture-only page (ledger `2026-11-29-momentum-commons`); renders nothing outside a dev build.
+const CaptureMomentumTiles = lazy(() => import("@/pages/capture-momentum-tiles"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const DashboardListing = lazy(() => import("@/pages/dashboard-listing"));
 const TripDetails = lazy(() => import("@/pages/trip-details"));
@@ -534,6 +536,9 @@ function Router() {
       </Route>
       <Route path="/landing-mockups">
         {process.env.NODE_ENV === "development" ? <LandingMockups /> : <Redirect to="/" />}
+      </Route>
+      <Route path="/capture/momentum-tiles">
+        <CaptureMomentumTiles />
       </Route>
       <Route path="/how-it-works">
         <Layout><HowItWorks /></Layout>
