@@ -239,7 +239,7 @@ jobs:
         id: provider_console
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         # Workers=1: several of these mutate the seeded provider rows and restore them in a finally block.
-        run: npx playwright test --project=chromium --workers=1 playwright/tests/catalog-map-located.spec.ts playwright/tests/distribute-channels.spec.ts playwright/tests/distribute-shell.spec.ts playwright/tests/service-logistics-step.spec.ts
+        run: npx playwright test --project=chromium --workers=1 playwright/tests/catalog-map-located.spec.ts playwright/tests/distribute-channels.spec.ts playwright/tests/distribute-shell.spec.ts playwright/tests/service-logistics-step.spec.ts playwright/tests/getting-there-captures.spec.ts
         env:
           BASE_URL: http://localhost:5000
           CI: 'true'
@@ -249,14 +249,6 @@ jobs:
           mkdir -p reports/provider-console
           [ -d playwright-report ] && mv playwright-report reports/provider-console/html || true
           [ -d playwright-json ] && mv playwright-json reports/provider-console/json || true
-      - name: "g1-getting-there: each transport-provision answer at 1280 and 390"
-        id: g1_getting_there
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: npx playwright test --project=chromium --workers=1 playwright/tests/getting-there-captures.spec.ts
-        env:
-          BASE_URL: http://localhost:5000
-          CI: 'true'
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
       - name: Upload the G1 screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
