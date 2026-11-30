@@ -16,6 +16,8 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | surfaces drawing a credited Wikimedia Commons file | **11** |
 | literal Unsplash addresses in the scanned trees | **96** |
 | …of those, in production code | **53** |
+| …of those, under the approved momentum exception (Leon, Nov 29 2026) | **64** |
+| …of those, outside the exception | **32** |
 
 By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
 

@@ -145,6 +145,9 @@ const summary = {
   routes: routeRows.length,
   offRule: OFF_RULE.length,
   stockHits: STOCK_HITS.length,
+  // The momentum rail's Unsplash photos are an APPROVED EXCEPTION (Leon, Nov 29 2026), so they are counted apart from
+  // the rest: a reader must be able to see how much of the stock total the exception explains.
+  exceptionHits: STOCK_HITS.filter((h) => h.file === MOMENTUM_MIGRATION || h.file === "shared/city-photos.ts").length,
   productionHits: STOCK_HITS.filter((h) => hitClass(h.file) === "production").length,
   commonsSurfaces: routeRows.filter((r) => /Wikimedia/.test(r.sources)).length,
 };
@@ -172,6 +175,8 @@ const md = [
   `| surfaces drawing a credited Wikimedia Commons file | **${summary.commonsSurfaces}** |`,
   `| literal Unsplash addresses in the scanned trees | **${summary.stockHits}** |`,
   `| …of those, in production code | **${summary.productionHits}** |`,
+  `| …of those, under the approved momentum exception (Leon, Nov 29 2026) | **${summary.exceptionHits}** |`,
+  `| …of those, outside the exception | **${summary.stockHits - summary.exceptionHits}** |`,
   "",
   `By owning lane: ${byLane.map(([lane, n]) => `${lane} **${n}**`).join(" · ")}.`,
   "",

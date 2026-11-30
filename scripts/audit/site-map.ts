@@ -188,11 +188,22 @@ const layoutOf = (p: string, module: string | null): string => {
  * credit, Wikimedia CC/PD). The audit's per-surface citations are kept in its report; this column names
  * the source classes only.
  */
-const IMAGES: Array<[RegExp, string, boolean]> = [
+/**
+ * [pattern, source classes, off-rule, approved-exception citation]
+ *
+ * The fourth element is for a class that IS stock but that the decision-maker has approved for that surface alone.
+ * It is not a way to silence the column: an exception carries the ruling that granted it, and the summary counts it
+ * apart from the off-rule total so the difference stays visible.
+ */
+type ImageRule = [RegExp, string, boolean, string?];
+const IMAGES: ImageRule[] = [
   [/^\/plans\/:tripId/, "host (ours), Wikimedia CC/PD, Google Places live — all attributed", true],
   [/^\/plans/, "none (empty plan shows destination art)", false],
-  // F5 (2026-11-29): the rail now drops the stock travel_pulse_cities photos; only own/Commons images draw.
-  [/^\/$/, "city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art", false],
+  // Leon, Nov 29 2026 (ledger `2026-11-30-momentum-unsplash`): the 21 momentum city photos are Unsplash by an
+  // APPROVED EXCEPTION to the no-stock rule — momentum tiles only, nowhere else — and every tile credits
+  // "<photographer> / Unsplash". This is the one stock class the rule allows, so the row is listed as an approved
+  // exception rather than as off-rule.
+  [/^\/$/, "city rail: 21 Unsplash photos under the Leon exception (Nov 29); the rest is own landing art", false, "Leon, Nov 29 2026 — momentum tiles only"],
   [/^\/services\/:id$/, "host uploads (gallery)", false],
   // `/services` is `<DiscoverPage surface="services" />` and lists only `result.services` (client/src/pages/
   // discover.tsx:2044-2055); `ServiceCard` draws no image, so this row claimed Kyoto gem photos it never drew.
@@ -207,9 +218,9 @@ const IMAGES: Array<[RegExp, string, boolean]> = [
   [/^\/admin\/template-approvals/, "seller hero (Unsplash, R936)", true],
   [/^\/admin\//, "mixed: host uploads, partner logos; no photo surface", false],
 ];
-const imageOf = (p: string): { text: string; offRule: boolean } => {
+const imageOf = (p: string): { text: string; offRule: boolean; exception?: string } => {
   const hit = IMAGES.find(([re]) => re.test(p));
-  return hit ? { text: hit[1], offRule: hit[2] } : { text: "none", offRule: false };
+  return hit ? { text: hit[1], offRule: hit[2], ...(hit[3] ? { exception: hit[3] } : {}) } : { text: "none", offRule: false };
 };
 
 // ── never-say recorded debt, per route module + its direct imports ───────────────────────────────────
@@ -265,6 +276,8 @@ interface Row {
   board: string;
   images: string;
   offRule: boolean;
+  /** The ruling that approved this stock class on this surface, when there is one. */
+  exception?: string;
   neverSay: number;
   capture: boolean;
   shell: string;
@@ -281,6 +294,7 @@ const rows: Row[] = ROUTES.map((p) => {
     board: boardOf(p),
     images: img.text,
     offRule: img.offRule,
+    ...(img.exception ? { exception: img.exception } : {}),
     neverSay: neverSayOf(module),
     capture: captured(p),
     shell: shellOf(body, roleOf(p), module),
@@ -293,7 +307,8 @@ const summary = {
   noBoard: count((r) => r.board === "none"),
   oldOnly: count((r) => r.layout === "old only"),
   neverCaptured: count((r) => !r.capture),
-  offRule: count((r) => r.offRule),
+  offRule: count((r) => r.offRule && !r.exception),
+  approvedExceptions: count((r) => Boolean(r.exception)),
 };
 const byRole = ["signed-out", "traveler", "expert", "provider", "admin"].map((role) => `${role} ${count((r) => r.role === role)}`).join(" · ");
 
@@ -316,6 +331,7 @@ const md = [
   `| old surface only (R3 off for this route) | **${summary.oldOnly}** |`,
   `| never captured by a spec | **${summary.neverCaptured}** |`,
   `| off the photo rule | **${summary.offRule}** |`,
+  `| approved photo exception (cited, not off-rule) | **${summary.approvedExceptions}** |`,
   "",
   `By role: ${byRole}.`,
   "",
@@ -325,14 +341,14 @@ const md = [
   "|---|---|---|---|---|---:|---|---|",
   ...rows.map(
     (r) =>
-      `| \`${esc(r.path)}\` | ${r.role} | ${r.layout} | ${r.board} | ${esc(r.images)}${r.offRule ? " **(off-rule)**" : ""} | ${r.neverSay} | ${r.capture ? "y" : "n"} | ${r.shell} |`,
+      `| \`${esc(r.path)}\` | ${r.role} | ${r.layout} | ${r.board} | ${esc(r.images)}${r.exception ? ` **(approved exception — ${esc(r.exception)})**` : r.offRule ? " **(off-rule)**" : ""} | ${r.neverSay} | ${r.capture ? "y" : "n"} | ${r.shell} |`,
   ),
   "",
   "## How to read a column",
   "",
   "- **layout** — `both` means one route serves the old page and the R3 bento behind `R3_SURFACE` + `?surface=r3`; `R3 only` means the page exists only behind the flag.",
   "- **R3 board** — the board that draws the surface, from `r3-view-map-v7.md` and `r3-pipeline-map.md`. `none` means no Revision 3 board draws it.",
-  "- **image sources** — source classes only, from the photo audit. `(off-rule)` means at least one class is outside own/host, official-with-credit or Wikimedia CC/PD.",
+  "- **image sources** — source classes only, from the photo audit. `(off-rule)` means at least one class is outside own/host, official-with-credit or Wikimedia CC/PD. `(approved exception — …)` means the class is stock but the named ruling allows it on THAT surface alone; it is counted apart from the off-rule total, never inside it.",
   "- **never-say** — recorded baseline hits summed over the route's page module and its DIRECT imports (one level). A hit above the baseline fails `check-never-say-copy` instead of appearing here.",
   "- **CI capture** — a spec in `playwright/` or `e2e/` NAMES the route. It is not a committed screenshot.",
   "- **shell** — the layout wrapper the route's element sits in.",
