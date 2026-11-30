@@ -11,8 +11,8 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 | | |
 |---|---:|
 | routes total | **263** |
-| without a Revision 3 board | **248** |
-| old surface only (R3 off for this route) | **259** |
+| without a Revision 3 board | **247** |
+| old surface only (R3 off for this route) | **258** |
 | never captured by a spec | **98** |
 | off the photo rule | **14** |
 | approved photo exception (cited, not off-rule) | **1** |
@@ -220,7 +220,7 @@ By role: signed-out 33 · traveler 84 · expert 42 · provider 42 · admin 62.
 | `/plans/:tripId/guests` | traveler | old only | none | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | dashboard shell |
 | `/plans/:tripId/stays/:itemId/booked` | traveler | old only | none | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | dashboard shell |
 | `/plans/new` | traveler | old only | V23 | none (empty plan shows destination art) | 0 | y | app shell (sidebar + banner) |
-| `/plans/past` | traveler | old only | none | none (empty plan shows destination art) | 0 | y | plan shell |
+| `/plans/past` | traveler | R3 only | V33 | none (empty plan shows destination art) | 0 | y | plan shell |
 | `/plus/occasions` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/press` | signed-out | old only | none | none | 0 | n | app shell (sidebar + banner) |
 | `/pricing` | signed-out | old only | none | none | 2 | y | app shell (sidebar + banner) |

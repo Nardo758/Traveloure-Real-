@@ -41,7 +41,7 @@ export function PastPlansPage() {
   const state = isLoading ? "loading" : rows.length === 0 ? "empty" : "list";
 
   return (
-    <div className="mx-auto max-w-[980px] px-4 py-6 pb-24" data-testid="r3-past-plans" data-state={state}>
+    <div className="mx-auto max-w-[680px] px-4 py-6 pb-24" data-testid="r3-past-plans" data-state={state}>
       <Link href="/my-trips" className="inline-flex items-center gap-1 text-[13px] font-medium" style={{ color: BOARD_TEXT }} data-testid="r3-past-back">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Your plans

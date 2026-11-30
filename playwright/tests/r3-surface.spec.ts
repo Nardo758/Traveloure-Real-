@@ -2205,6 +2205,25 @@ test("R3 U11: the past Trip Card, the review form and the Past plans list", asyn
     await page.unroute("**/api/services/*/reviews");
     await page.getByTestId("r3-review-cancel").click();
     await expect(page.getByTestId("r3-review-sheet")).toHaveCount(0);
+
+    // 409 = a review already exists for this booking (a double-tap, or a second tab). The booking IS reviewed; the row
+    // closes to "Review sent ✓" and never shows the failed state.
+    await page.route("**/api/services/*/reviews", (route) =>
+      route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "This booking has already been reviewed" }),
+      }),
+    );
+    await teaRow.getByTestId("r3-past-write-review").click();
+    await expect(page.getByTestId("r3-review-sheet")).toBeVisible();
+    await page.getByTestId("r3-review-star").nth(4).click();
+    await page.getByTestId("r3-review-text").fill("A second tap.");
+    await page.getByTestId("r3-review-send").click();
+    await expect(page.getByTestId("r3-review-sheet")).toHaveCount(0, { timeout: 15_000 });
+    await expect(teaRow.getByTestId("r3-past-review-sent")).toContainText("Review sent", { timeout: 15_000 });
+    await expect(page.getByTestId("r3-past-write-review")).toHaveCount(0);
+    await page.unroute("**/api/services/*/reviews");
   } finally {
     await pool.query(`DELETE FROM service_reviews WHERE booking_id = ANY($1)`, [[dinnerBooking, teaBooking]]).catch(() => {});
     await pool.query(`DELETE FROM service_bookings WHERE id = ANY($1)`, [[dinnerBooking, teaBooking]]).catch(() => {});

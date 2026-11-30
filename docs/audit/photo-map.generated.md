@@ -13,13 +13,13 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 |---|---:|
 | routes with a photo surface | **80** |
 | off the photo rule (the site map's `(off-rule)` rows) | **14** |
-| surfaces drawing a credited Wikimedia Commons file | **12** |
+| surfaces drawing a credited Wikimedia Commons file | **11** |
 | literal Unsplash addresses in the scanned trees | **100** |
 | …of those, in production code | **53** |
 | …of those, under the approved momentum exception (Leon, Nov 29 2026) | **64** |
 | …of those, outside the exception | **36** |
 
-By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **7** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
+By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **64** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
 
 ## Surfaces
 
@@ -100,7 +100,7 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `/plans/:tripId/guests` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | **y** |
 | `/plans/:tripId/stays/:itemId/booked` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | **y** |
 | `/plans/new` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | n |
-| `/plans/past` | host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed | B | none (Places photos are live and attributed) | n |
+| `/plans/past` | none | none | none | n |
 | `/ready-made` | ready-made hero: Unsplash, credit required by R936 | D | F — ready-made hero (unsplash.service.ts) | **y** |
 | `/ready-made/:id` | ready-made hero: Unsplash, credit required by R936 | D | F — ready-made hero (unsplash.service.ts) | **y** |
 | `/services` | service cards only — no photo on the listing (host gallery on the detail page) | none | none — host gallery on the detail page | n |
