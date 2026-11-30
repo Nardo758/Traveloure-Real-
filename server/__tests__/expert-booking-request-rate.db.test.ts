@@ -185,7 +185,9 @@ test("B2: flip the band → the NEXT booking's recorded economics move, with no 
   const before = await resolveProviderRate({ categoryId });
   assert.ok(before.bandKey, "the resolver must name the band it charged");
   const rateBefore = await readServiceRate(serviceId); // NULL for a provider row (Step 2)
-  const edited = round2(before.platformRate * 2);
+  // Doubling a 0% take is still 0, so the "economics must have moved" check below could not
+  // discriminate. A fixture edit that differs is a test input, never a rate the app reads.
+  const edited = before.platformRate > 0 ? round2(before.platformRate * 2) : 0.05;
   // Edit the band the live policy actually charges (beta_flat while beta, the category tier while tiered).
   await db.execute(sql`UPDATE fee_bands SET default_rate = ${String(edited)} WHERE band_key = ${before.bandKey}`);
   try {

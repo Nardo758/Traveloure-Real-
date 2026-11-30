@@ -271,3 +271,35 @@ test("P3: commission config changes between checkout and completion — mint sti
   const driftedFigure = (100 * 0.01).toFixed(2);
   assert.notEqual(stampedEarnings, driftedFigure, "fixture must make stamp and recompute distinguishable");
 });
+
+test("P4: a 0% provider band pays the provider 100% of the line price (ledger 2026-11-30-zero-platform-commission)", async () => {
+  const saved = await db.execute(sql`
+    SELECT CAST(default_rate AS FLOAT) AS r FROM fee_bands WHERE band_key = 'beta_flat'
+  `);
+  assert.ok(saved.rows.length, "beta_flat must be seeded (migrations 033/338/339)");
+  const before = Number((saved.rows[0] as any).r);
+  const price = 120;
+  try {
+    // The beta take is 0%. A provider line resolves through the band (NOT through the per-service
+    // snapshot — R2 in payout-parity-route pins that), so the stamped promise is the whole price.
+    await db.execute(sql`UPDATE fee_bands SET default_rate = 0, min_rate = 0 WHERE band_key = 'beta_flat'`);
+    const serviceId = await makeService(ids.provider, price.toFixed(2));
+    const { bookingId, stampedEarnings } = await bookLikeCheckout({
+      serviceId,
+      ownerId: ids.provider,
+      ownerIsProvider: true,
+    });
+    assert.equal(stampedEarnings, price.toFixed(2), "the provider is promised 100% of the line price");
+    assert.equal((Number(stampedEarnings) - price).toFixed(2), "0.00", "no platform fee is withheld");
+
+    await runParityLifecycle(bookingId, stampedEarnings);
+    const minted = await ledgerAmounts(bookingId);
+    assert.equal(
+      Number(minted.provider[0]).toFixed(2),
+      price.toFixed(2),
+      "the completed booking mints the provider the whole price, not price minus a fee",
+    );
+  } finally {
+    await db.execute(sql`UPDATE fee_bands SET default_rate = ${before} WHERE band_key = 'beta_flat'`);
+  }
+});
