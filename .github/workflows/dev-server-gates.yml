@@ -783,6 +783,22 @@ jobs:
           path: playwright/f5-captures/
           retention-days: 14
           if-no-files-found: warn
+      - name: "waitlist-copy: three forms, consent labels and both traveler success variants at 1280 and 390"
+        id: waitlist_copy
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: npx playwright test waitlist-copy --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the waitlist-copy screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: waitlist-copy-captures-${{ github.sha }}
+          path: playwright/waitlist-copy-captures/
+          retention-days: 14
+          if-no-files-found: warn
       - name: "u8a-payment-methods: the Settings row, the page, and the first-card default at 1280 and 390"
         id: u8a_payment_methods
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}

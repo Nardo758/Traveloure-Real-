@@ -34,6 +34,7 @@ import {
   WAITLIST_MARKETING_BOX_ENABLED,
   WAITLIST_MARKETING_CONSENT_LINE,
   WAITLIST_MARKET_OPTIONS,
+  WAITLIST_PARTNER_CONSENT_LINE,
   waitlistConsentLine,
   waitlistJoinBodySchema,
   waitlistMarketingConsentLine,
@@ -149,11 +150,13 @@ describe("W2 — box 1 is unchanged", () => {
         const html = boxes(role, { market });
         assert.equal(count(html, `data-testid="checkbox-${prefix}-consent"`), 1);
         const label = html.match(new RegExp(`data-testid="label-${prefix}-consent"[^>]*>([^<]*)<`))?.[1];
-        assert.equal(label, waitlistConsentLine(market).replace(/'/g, "&#x27;"));
+        const expected = role === "traveler" ? waitlistConsentLine(market) : WAITLIST_PARTNER_CONSENT_LINE;
+        assert.equal(label, expected.replace(/'/g, "&#x27;"));
         assert.ok(html.includes('href="/privacy"'));
       }
     }
-    assert.ok(PAGE.includes("{waitlistConsentLine(market)}"));
+    assert.ok(PAGE.includes("WAITLIST_PARTNER_CONSENT_LINE"));
+    assert.ok(PAGE.includes("role === \"traveler\" ? waitlistConsentLine(market)"));
     assert.equal(count(PAGE, "<ConsentTick "), 1);
   });
 });
