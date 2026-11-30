@@ -14,10 +14,10 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | routes with a photo surface | **79** |
 | off the photo rule (the site map's `(off-rule)` rows) | **14** |
 | surfaces drawing a credited Wikimedia Commons file | **11** |
-| literal Unsplash addresses in the scanned trees | **99** |
+| literal Unsplash addresses in the scanned trees | **100** |
 | …of those, in production code | **53** |
 | …of those, under the approved momentum exception (Leon, Nov 29 2026) | **64** |
-| …of those, outside the exception | **35** |
+| …of those, outside the exception | **36** |
 
 By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
 
@@ -126,6 +126,7 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `e2e/supply-demand/s1-provider-publish.spec.ts:396` | `https://images.unsplash.com/photo-1545048702-79362596cdc9` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/photo-rule-captures/capture-cities.mjs:21` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/photo-rule-captures/capture-cities.mjs:22` | `https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/home-word-count.spec.ts:48` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/momentum-tiles.spec.ts:43` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/momentum-tiles.spec.ts:48` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/personas/supply-expert.spec.ts:60` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |

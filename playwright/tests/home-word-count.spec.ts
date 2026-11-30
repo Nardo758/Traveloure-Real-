@@ -45,7 +45,8 @@ const events = {
   ],
 };
 
-const city = (cityName: string, country: string, trendingScore: number) => ({
+const RAIL_PHOTO = "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80";
+const city = (cityName: string, country: string, trendingScore: number, imageUrl: string | null = RAIL_PHOTO) => ({
   id: `h1-${cityName}`, cityName, country, countryCode: null, region: null, timezone: null,
   latitude: null, longitude: null, activeTravelers: 0, trendingScore, vibeTags: [],
   highlightEmoji: null, currentWeather: {}, weatherScore: null,
@@ -79,14 +80,15 @@ async function momentsPayload() {
   };
 }
 
-async function serveFixtures(page: Page): Promise<void> {
+async function serveFixtures(page: Page, opts: { photos?: boolean } = {}): Promise<void> {
   const moments = await momentsPayload();
   const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   await page.route("**/api/landing/hero*", (r) => r.fulfill(json(hero)));
   await page.route("**/api/landing/billboard-experts*", (r) => r.fulfill(json(billboard)));
   await page.route("**/api/landing/moments", (r) => r.fulfill(json(moments)));
   await page.route("**/api/city-events/upcoming*", (r) => r.fulfill(json(events)));
-  await page.route("**/api/travelpulse/cities*", (r) => r.fulfill(json(cities)));
+  const cityBody = opts.photos === false ? { ...cities, cities: cities.cities.map((c) => ({ ...c, imageUrl: null })) } : cities;
+  await page.route("**/api/travelpulse/cities*", (r) => r.fulfill(json(cityBody)));
   // SH-1 item 3: the cities rail shows only live markets and hides below two, so the fixture serves all
   // eight as live — the same eight cities this count was measured with.
   await page.route("**/api/public/live-markets*", (r) =>
@@ -111,4 +113,13 @@ test("H1: the home page's main reads at most 80% of its pre-H1 word count (fixtu
   console.log(`[home-word-count] main = ${words} words (before H1: ${BEFORE_FIXTURE_WORDS}; budget ${Math.floor(BEFORE_FIXTURE_WORDS * BUDGET)})`);
   expect(Number.isFinite(BEFORE_FIXTURE_WORDS), "the pre-H1 count is recorded").toBe(true);
   expect(words).toBeLessThanOrEqual(Math.floor(BEFORE_FIXTURE_WORDS * BUDGET));
+});
+
+
+test("H1 hidden case: a rail with no allowed photo is absent (kept separate from the count)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await serveFixtures(page, { photos: false });
+  await page.goto("/");
+  await expect(page.getByTestId("moment-headline").first()).toBeVisible();
+  await expect(page.getByTestId("section-cities-rail")).toHaveCount(0);
 });
