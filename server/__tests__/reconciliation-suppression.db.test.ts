@@ -27,12 +27,19 @@ const realKey = `test-453-real-${randomUUID()}`;
 let suppressedId = "";
 let realId = "";
 let adminId = "";
+let createdAdminId = "";
 
 before(async () => {
   if (!hasDb) return;
-  const admin = await db.execute(sql`SELECT id FROM users WHERE role IN ('admin','platform_admin') LIMIT 1`);
-  adminId = String((admin.rows[0] as any)?.id ?? "");
-  assert.ok(adminId, "an admin account is seeded");
+  // A throwaway admin actor: db-suites starts from a fresh database, so the fixture is created here
+  // (and deleted below) rather than assumed to be seeded.
+  const admin = await db.execute(sql`
+    INSERT INTO users (email, password, role, first_name, last_name, created_at)
+    VALUES (${`spec-453-${randomUUID()}@traveloure.test`}, 'x', 'platform_admin', 'Spec', 'Admin', now())
+    RETURNING id
+  `);
+  adminId = String((admin.rows[0] as any).id);
+  createdAdminId = adminId;
   await db.insert(reconciliationRuns).values({
     id: runId,
     startedAt: new Date(),
@@ -57,6 +64,7 @@ after(async () => {
   await db.delete(adminNotifications).where(inArray(adminNotifications.message, []) as any).catch(() => {});
   await db.delete(reconciliationExceptions).where(eq(reconciliationExceptions.runId, runId));
   await db.delete(reconciliationRuns).where(eq(reconciliationRuns.id, runId));
+  if (createdAdminId) await db.execute(sql`DELETE FROM users WHERE id = ${createdAdminId}`);
 });
 
 test("[453 db] suppressed drift is skipped; real drift alerts; undo restores", async (t) => {
@@ -65,8 +73,12 @@ test("[453 db] suppressed drift is skipped; real drift alerts; undo restores", a
     { dedupeKey: suppressedKey, kind: "pi_succeeded_booking_missing", rail: "cart" as const },
     { dedupeKey: realKey, kind: "charge_without_payment", rail: "legacy" as const },
   ];
+  const startedAt = new Date().toISOString();
   const countNotifications = async () => {
-    const rows = await db.execute(sql`SELECT count(*)::int AS n FROM admin_notifications WHERE type = 'reconciliation_mismatch'`);
+    const rows = await db.execute(sql`
+      SELECT count(*)::int AS n FROM admin_notifications
+      WHERE type = 'reconciliation_mismatch' AND created_at >= now() - interval '5 minutes' 
+    `);
     return Number((rows.rows[0] as any).n);
   };
 
