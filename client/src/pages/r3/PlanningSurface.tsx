@@ -108,7 +108,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // no dates draws Day 1..N, no WHEN chip, no Today/NEXT, no Optimize, and Book/Finalize off with one line each.
   const datesConfirmed = trip?.datesConfirmed === true;
   const noDates = !datesConfirmed;
-  const readyMade = !!(data as any)?.readyMadeSource;
+  const readyMade = !!data.readyMadeSource;
   // V34 draws the ready-made plan's Optimize card away until dates are saved. Scoped to that clone deliberately: an
   // ordinary undated plan keeps the card's own dates gate (U8b's money-path flow), which asks before it charges.
   const hideOptimize = noDates && readyMade;
@@ -545,7 +545,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       >
         <div className="min-w-0">
           <span className={desktop ? "block text-[13px] text-muted-foreground" : "block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-muted-foreground"} data-testid="r3-footer-counts">
-            {`${dayCount} days \u00b7 ${stops.length} stops \u00b7 ${ideas} ideas`}
+            {`${dayCount} ${dayCount === 1 ? "day" : "days"} \u00b7 ${stops.length} ${stops.length === 1 ? "stop" : "stops"} \u00b7 ${ideas} ${ideas === 1 ? "idea" : "ideas"}`}
           </span>
           {noDates ? (
             <span className="mt-0.5 block text-[11px] text-muted-foreground" data-testid="r3-finalize-blocked">

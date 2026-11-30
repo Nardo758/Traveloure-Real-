@@ -95,7 +95,7 @@ export function DaysBoard({
         >
           <header className="flex items-baseline justify-between gap-1">
             <p className="text-[12px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-day-label">{col.label}</p>
-            <span className="text-[11px] text-muted-foreground" data-testid="r3-day-count">{`${col.stops.length} stops`}</span>
+            <span className="text-[11px] text-muted-foreground" data-testid="r3-day-count">{`${col.stops.length} ${col.stops.length === 1 ? "stop" : "stops"}`}</span>
           </header>
           <div className="mt-2 space-y-2">
             {col.stops.filter((s: any) => !hiddenIds?.has(String(s?.id ?? ""))).map((stop: any, i: number) => {

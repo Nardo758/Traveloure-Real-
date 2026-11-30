@@ -2066,6 +2066,13 @@ test("R3 U12: a plan with no dates yet, Add dates, and the same plan once dated"
   });
   expect(tripRes.status(), await tripRes.text()).toBe(201);
   const { id: tripId } = await tripRes.json();
+  // An ORDINARY undated plan (no ready-made provenance) next to the clone: the Optimize card keeps its U8b dates gate
+  // there, which is the deliberate scope of V34's hidden card.
+  const ordinaryRes = await page.request.post(`${BASE_URL}/api/trips`, {
+    data: { title: "Date-less ordinary plan", destination: "Kyoto, Japan" },
+  });
+  expect(ordinaryRes.status(), await ordinaryRes.text()).toBe(201);
+  const { id: ordinaryTripId } = await ordinaryRes.json();
 
   try {
     await pool.query(
@@ -2093,6 +2100,10 @@ test("R3 U12: a plan with no dates yet, Add dates, and the same plan once dated"
     // board draws on, so the service link is stamped on the row directly after the add.
     await pool.query(`UPDATE itinerary_items SET provider_service_id = $1 WHERE id = $2`, [serviceId, dinnerItemId]);
     await markSeededItemsAsOsm(tripId);
+    const ordinaryItem = await page.request.post(`${BASE_URL}/api/trips/${ordinaryTripId}/itinerary-items`, {
+      data: { title: "Somewhere", dayNumber: 1, startTime: "09:00", latitude: "34.9671", longitude: "135.7727" },
+    });
+    expect([200, 201], await ordinaryItem.text()).toContain(ordinaryItem.status());
 
     // The clone's real provenance: one approved ready-made listing and the buyer's purchase pointing at this trip.
     await pool.query(
@@ -2139,6 +2150,20 @@ test("R3 U12: a plan with no dates yet, Add dates, and the same plan once dated"
     await expect(page.getByTestId("r3-question-skip")).toHaveText("Skip for now");
     await maskEmails(page);
     await page.screenshot({ path: path.join(OUT_DIR, "u12-no-dates-1280.png"), fullPage: true });
+
+    // The ordinary undated plan next door KEEPS the Optimize card (U8b's dates gate), which is the ruled scope of the
+    // clone's hidden card.
+    await page.goto(`${BASE_URL}/plans/${ordinaryTripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-nodates-subline")).toHaveText("No dates yet");
+    await expect(page.getByTestId("r3-optimize-card")).toBeVisible();
+    await expect(page.getByTestId("r3-optimize-cta")).toBeEnabled();
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-ordinary-no-dates-1280.png"), fullPage: true });
+
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-nodates-subline")).toHaveText("Ready-Made \u00b7 3 days \u00b7 No dates yet");
 
     await page.getByTestId("r3-question-action").click();
     await expect(page.getByTestId("r3-add-dates")).toBeVisible();
@@ -2198,8 +2223,8 @@ test("R3 U12: a plan with no dates yet, Add dates, and the same plan once dated"
   } finally {
     await pool.query(`DELETE FROM ready_made_purchases WHERE id = $1`, [purchaseId]).catch(() => {});
     await pool.query(`DELETE FROM ready_made_trips WHERE id = $1`, [listingId]).catch(() => {});
-    await pool.query(`DELETE FROM itinerary_items WHERE trip_id = ANY($1)`, [[tripId, sourceTripId]]).catch(() => {});
-    await pool.query(`DELETE FROM trips WHERE id = ANY($1)`, [[tripId, sourceTripId]]).catch(() => {});
+    await pool.query(`DELETE FROM itinerary_items WHERE trip_id = ANY($1)`, [[tripId, sourceTripId, ordinaryTripId]]).catch(() => {});
+    await pool.query(`DELETE FROM trips WHERE id = ANY($1)`, [[tripId, sourceTripId, ordinaryTripId]]).catch(() => {});
     await pool.query(`DELETE FROM provider_services WHERE id = $1`, [serviceId]).catch(() => {});
     await pool.query(`DELETE FROM users WHERE id = $1`, [providerId]).catch(() => {});
     await pool.end().catch(() => {});
