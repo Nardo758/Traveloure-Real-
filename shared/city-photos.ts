@@ -1,8 +1,8 @@
 /**
- * Momentum rail photos — every city the home "Cities with momentum this month" rail can draw gets one
+ * Momentum rail photos â€” every city the home "Cities with momentum this month" rail can draw gets one
  * Unsplash photo under the Unsplash License (ledger `2026-11-30-momentum-unsplash`).
  *
- * The credit lives HERE, in a shared module keyed by city slug — no schema change. The API attaches it per
+ * The credit lives HERE, in a shared module keyed by city slug â€” no schema change. The API attaches it per
  * city, and the tile renders "Author / Unsplash". Migration 449 writes the same URLs onto the existing
  * `travel_pulse_cities` rows; it carries no credit column because the credit is editorial data.
  *
@@ -11,22 +11,22 @@
  * tile then draws no photo (#2135).
  */
 export interface CityPhoto {
-  /** `https://images.unsplash.com/…`, ~1280px wide. */
+  /** `https://images.unsplash.com/â€¦`, ~1280px wide. */
   url: string;
   /** The smaller tile URL (~640px). */
   thumbnailUrl: string;
-  /** The Unsplash photo page — the credit links here. */
+  /** The Unsplash photo page â€” the credit links here. */
   sourcePage: string;
   author: string;
   license: string;
 }
 
-/** Keyed by the city slug the rail resolves from `city_name` (lowercase, spaces → hyphens). */
+/** Keyed by the city slug the rail resolves from `city_name` (lowercase, spaces â†’ hyphens). */
 export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
   "bali": {
     url: "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80",
     thumbnailUrl: "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=640&q=80",
-    sourcePage: "https://unsplash.com/photos/rice-terraces-in-tegalalang-bali--2WlTWZLnRc",
+    sourcePage: "https://unsplash.com/photos/rice-terraces-in-tegelalang-bali--2WlTWZLnRc",
     author: "Niklas Weiss",
     license: "Unsplash License",
   },
@@ -173,7 +173,7 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
 };
 
 export function citySlug(cityName: string): string {
-  // Diacritics are stripped so "Bogotá" resolves to the `bogota` key.
+  // Diacritics are stripped so "BogotÃ¡" resolves to the `bogota` key.
   return cityName.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-");
 }
 
@@ -183,7 +183,8 @@ export function cityPhotoFor(cityName: string | null | undefined): CityPhoto | n
   return CITY_PHOTOS[citySlug(cityName)] ?? null;
 }
 
-/** "Author / Unsplash" — the rail tile's credit line. */
+/** "Author / Unsplash" â€” the rail tile's credit line. */
 export function cityPhotoCredit(photo: CityPhoto): string {
   return `${photo.author} / Unsplash`;
 }
+

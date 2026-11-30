@@ -135,7 +135,7 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/city-events.ts:266` | `https://images.unsplash.com/` | production | unassigned — inspect |
-| `shared/city-photos.ts:14` | `https://images.unsplash.com/…` | production | unassigned — inspect |
+| `shared/city-photos.ts:14` | `https://images.unsplash.com/â€¦` | production | unassigned — inspect |
 | `shared/city-photos.ts:27` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80` | production | unassigned — inspect |
 | `shared/city-photos.ts:28` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=640&q=80` | production | unassigned — inspect |
 | `shared/city-photos.ts:34` | `https://images.unsplash.com/photo-1613672803979-a6edfc5a179b?auto=format&fit=crop&w=1280&q=80` | production | unassigned — inspect |
