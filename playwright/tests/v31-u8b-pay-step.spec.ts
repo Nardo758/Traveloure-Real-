@@ -426,3 +426,34 @@ for (const width of [1280, 390] as const) {
     await expect(page.getByTestId("r3-pay-note")).toContainText("Included in your Trip Pass", { timeout: 15_000 });
   });
 }
+
+/**
+ * U8b fee-error: a re-read that FAILS keeps the button off and draws the generic cell, never the cached quote.
+ * The route answers once (so the card has a quote) and then fails every later call; the violation is read from the
+ * refetch's own outcome (throwOnError), not from retained data.
+ */
+for (const width of [1280, 390] as const) {
+  test(`U8b fee-error: a failed quote re-read draws the generic cell at ${width}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    fs.mkdirSync(OUT, { recursive: true });
+    let calls = 0;
+    await page.route("**/api/optimization-fee**", async (route) => {
+      calls += 1;
+      if (calls === 1) {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }) });
+        return;
+      }
+      await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "boom" }) });
+    });
+    const tripId = await seededTrip(page);
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+    const cta = page.getByTestId("r3-optimize-cta");
+    await cta.scrollIntoViewIfNeeded();
+    await cta.click();
+    await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("r3-pay-note")).toContainText("Couldn't start optimization", { timeout: 20_000 });
+    await expect(page.getByTestId("r3-pay-start")).toBeDisabled();
+    await page.screenshot({ path: path.join(OUT, `pay-step-fee-error-${width}.png`) });
+  });
+}

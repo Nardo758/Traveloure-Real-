@@ -43,7 +43,9 @@ export const PAY_PANEL_OFF = "Optimize is unavailable right now.";
 export const PAY_PANEL_GENERATE = "Generate 3 versions";
 export const PAY_PANEL_CONTINUE = "Continue";
 
-export type PayState = "paid" | "covered" | "price_pending" | "disabled";
+export type PayState = "paid" | "covered" | "price_pending" | "disabled" | "fee_error";
+/** The generic cell when the quote's re-read fails; the SAME string this surface already uses for a failed start. */
+export const PAY_PANEL_ERROR = "Couldn't start optimization.";
 
 export type PayPanelWindow = { startDate: string; endDate: string };
 
@@ -238,7 +240,7 @@ export function OptimizePayPanel({
             ) : null}
             <div className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_BORDER, backgroundColor: BOARD_FILL }}>
               <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
-                {state === "disabled" || state === "price_pending" || state === "covered"
+                {state === "disabled" || state === "price_pending" || state === "covered" || state === "fee_error"
                   ? PAY_PANEL_RUN
                   : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
               </p>
@@ -249,7 +251,7 @@ export function OptimizePayPanel({
                 <button
                   type="button"
                   onClick={start}
-                  disabled={busy || state === "price_pending"}
+                  disabled={busy || state === "price_pending" || state === "fee_error"}
                   className="mt-3 h-11 w-full rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
                   style={{ backgroundColor: BOARD_CTA }}
                   data-testid="r3-pay-start"
@@ -276,7 +278,9 @@ export function OptimizePayPanel({
                     ? PAY_PANEL_COVERED
                       : state === "price_pending"
                         ? PAY_PANEL_PRICE_PENDING
-                        : PAY_PANEL_OFF}
+                        : state === "fee_error"
+                          ? PAY_PANEL_ERROR
+                          : PAY_PANEL_OFF}
               </p>
               {error ? (
                 <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_INK }} data-testid="r3-pay-error">

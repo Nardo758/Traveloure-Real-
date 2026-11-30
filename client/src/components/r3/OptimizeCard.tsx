@@ -40,6 +40,7 @@ export function OptimizeCard({
   const [panelOpen, setPanelOpen] = useState(false);
   const [payBusy, setPayBusy] = useState(false);
   const [confirmedWindow, setConfirmedWindow] = useState<PayPanelWindow | null>(null);
+  const [feeError, setFeeError] = useState(false);
   // The SAME refusal the rail runs, from the SAME function: nothing to optimize, no destination, no dates.
   const optimizeDisabledReason = slipOptimizeDisabledReason({
     optimizableCount,
@@ -54,7 +55,9 @@ export function OptimizeCard({
   const { findings, fee, feeFetching, refetchFee } = useOptimizerLeadData(tripId, enabled && isOwner && !waitlist);
   // The board's cells, each off a server field: feeCents/aiDisabled/coveredByTripPass/freeRetimesPerVersion
   // (server/routes/optimization.routes.ts:249-258). `unverified email` is NOT a field and NOT a gate kind, so it is not drawn.
-  const payState: PayState = feeFetching
+  const payState: PayState = feeError
+    ? "fee_error"
+    : feeFetching
     ? "price_pending"
     :
     !fee
@@ -113,7 +116,8 @@ export function OptimizeCard({
                     if (payBusy || optimizeDisabledReason) return;
                     guard((dates) => {
                       setConfirmedWindow(dates);
-                      void refetchFee();
+                      setFeeError(false);
+                      void refetchFee().then((ok) => setFeeError(!ok));
                       setPanelOpen(true);
                     });
                   }}
