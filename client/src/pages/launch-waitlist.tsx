@@ -30,6 +30,7 @@ import { supplySignupContinuation } from "@shared/supply-entry";
 import {
   WAITLIST_CONSENT_PRIVACY_LINK,
   WAITLIST_MARKETING_BOX_ENABLED,
+  WAITLIST_PARTNER_CONSENT_LINE,
   WAITLIST_EMAIL_ERROR,
   WAITLIST_MARKET_OPTIONS,
   WAITLIST_OTHER_CITY_PROMPT,
@@ -100,23 +101,28 @@ export function Honeypot({ value, onChange, id }: { value: string; onChange: (v:
 
 function ConsentTick({
   id,
+  role,
   market,
   alsoMarkets = [],
   checked,
   onChange,
 }: {
   id: string;
+  role: WaitlistRole;
   market: string;
   alsoMarkets?: readonly string[];
   checked: boolean;
   onChange: (v: boolean) => void;
 }) {
   // WAIT-1: the tick covers each market it names — one per-market line each, unchanged words (consent stays per city).
+  // DS2: provider/expert forms must never reuse the traveler consent line.
+  const line = role === "traveler" ? waitlistConsentLine(market) : WAITLIST_PARTNER_CONSENT_LINE;
+  const period = role === "traveler" && market !== "kyoto" ? "" : ".";
   return (
     <div className="flex items-start gap-2">
       <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} data-testid={`checkbox-${id}`} />
       <div className="text-sm leading-snug">
-        <Label htmlFor={id} className="font-normal" data-testid={`label-${id}`}>{waitlistConsentLine(market)}{market === "kyoto" ? "." : ""}{alsoMarkets.map((m) => ` ${waitlistConsentLine(m)}`).join("")}</Label>{" "}
+        <Label htmlFor={id} className="font-normal" data-testid={`label-${id}`}>{line}{period}{role === "traveler" ? alsoMarkets.map((m) => ` ${waitlistConsentLine(m)}`).join("") : ""}</Label>{" "}
         {WAITLIST_CONSENT_PRIVACY_LINK.before}
         <Link href={WAITLIST_CONSENT_PRIVACY_LINK.href} className="underline">{WAITLIST_CONSENT_PRIVACY_LINK.label}</Link>
         {WAITLIST_CONSENT_PRIVACY_LINK.after}
@@ -171,7 +177,7 @@ export function ConsentBoxes({
   const line = marketingOpen ? waitlistMarketingConsentLine(market) : null;
   return (
     <div className="space-y-3" data-testid={`consent-boxes-${role}`}>
-      <ConsentTick id={`${prefix}-consent`} market={market} alsoMarkets={alsoMarkets} checked={consent} onChange={onConsent} />
+      <ConsentTick id={`${prefix}-consent`} role={role} market={market} alsoMarkets={alsoMarkets} checked={consent} onChange={onConsent} />
       {line !== null && (
         <MarketingTick id={`${prefix}-marketing-consent`} line={line} checked={marketingConsent} onChange={onMarketingConsent} />
       )}
@@ -193,10 +199,12 @@ function ElsewhereField({ id, value, onChange }: { id: string; value: string; on
 }
 
 /** "You're on the Kyoto waitlist." — the traveler's done line, naming every city joined (HELD for more than one). */
-export function waitlistTravelerDone(markets: readonly string[]): string {
+export function waitlistTravelerDone(markets: readonly string[], hasTripDetails = false, emailOptIn = false): string {
   const names = markets.map((m) => waitlistCityName(m) ?? m);
   const joined = names.length <= 1 ? names[0] ?? "Kyoto" : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return `You're on the ${joined} waitlist. Thanks for telling us about your trip. If you ticked the box, we'll email you when Traveloure opens for ${joined}.`;
+  const base = `You're on the ${joined} waitlist.`;
+  const withThanks = hasTripDetails ? `${base} Thanks for telling us about your trip.` : base;
+  return emailOptIn ? `${withThanks} We'll email you when Traveloure opens for ${joined}.` : withThanks;
 }
 
 function TravelerForm({
@@ -256,7 +264,7 @@ function TravelerForm({
   if (status === "done") {
     return (
       <p className="mt-6 rounded-lg border p-4" role="status" data-testid="text-waitlist-done">
-        {waitlistTravelerDone(markets)}
+        {waitlistTravelerDone(markets, otherCity.trim().length > 0, consent)}
       </p>
     );
   }
@@ -325,7 +333,6 @@ function ProviderForm({
   const [consent, setConsent] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const marketingOpen = marketingBoxOpen(market);
-  const [otherCity, setOtherCity] = useState("");
   const [homepage, setHomepage] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -349,7 +356,6 @@ function ProviderForm({
       serviceType,
       ...(source ? { source } : {}),
       ...(refCode ? { ref: refCode } : {}),
-      ...(otherCity.trim() ? { otherCity: otherCity.trim() } : {}),
       ...(homepage ? { homepage } : {}),
     });
     if (!r.ok) {
@@ -441,7 +447,6 @@ function ProviderForm({
         onMarketingConsent={setMarketingConsent}
         marketingOpen={marketingOpen}
       />
-      <ElsewhereField id="provider-city" value={otherCity} onChange={setOtherCity} />
       <Button type="submit" disabled={status === "sending"} data-testid="button-provider-waitlist-send">
         Send my details
       </Button>
