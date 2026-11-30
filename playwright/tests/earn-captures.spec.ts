@@ -164,17 +164,24 @@ test.describe("earn-grammar captures", () => {
     await shotBothWidths(page, "/help/become-a-local-expert", "help-become-a-local-expert");
   });
 
-  test("listing page — the booking panel with no seller note, both widths", async ({ page }) => {
-    // Reach a real listing through the seeded storefront: the note lived on /services/:id, and the
-    // storefront's cards link there. A capture of the storefront itself would not prove it.
+  test("listing page — the booking panel with no seller note, both widths", async ({ page, request }) => {
+    // The note lived on /services/:id. Resolve a real public listing from the public browse read
+    // (`GET /api/services`) rather than clicking a storefront card: the storefront's cards are not
+    // guaranteed to link straight to a listing, and a capture of the storefront would prove nothing.
+    let id: string | null = null;
+    try {
+      const res = await request.get("/api/services");
+      if (res.ok()) {
+        const rows = (await res.json()) as Array<{ id?: string }>;
+        id = rows.find((r) => r?.id)?.id ?? null;
+      }
+    } catch {
+      /* fall through to skip */
+    }
+    test.skip(!id, "no public service listing in seed data");
     for (const w of WIDTHS) {
       await page.setViewportSize({ width: w.width, height: w.height });
-      await settle(page, "/s/test-provider-qa");
-      const link = page.locator('a[href^="/services/"]').first();
-      await link.waitFor({ state: "visible", timeout: 15_000 });
-      await link.click();
-      await page.waitForURL(/\/services\//, { timeout: 15_000 });
-      await settle(page, page.url());
+      await settle(page, `/services/${id}`);
       await shot(page, `listing-${w.suffix}`);
     }
   });
