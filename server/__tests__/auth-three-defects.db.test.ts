@@ -5,7 +5,8 @@
  *
  * AUTH-1 fix 3b — the neutral sign-up response (shared/registration-neutral.ts), N1–N6: a new and an
  * existing address get the same 202 and body, with no id, email or session; only a new address writes
- * anything; a lost unique-email race is a duplicate and any other fault is a 500; the pre-existing
+ * an account/welcome. A15 adds a capped operational notice for an existing account. A lost
+ * unique-email race is a duplicate and any other account-creation fault is a 500; the pre-existing
  * session is left alone; both paths hash the password once. Needs traveler sign-up OPEN (CI opens it).
  *
  * DISPOSABLE DB ONLY: refuses anything but a local database. Every row it writes it creates and deletes.
@@ -37,6 +38,9 @@ const { emailOutbox } = await import("../../shared/schema");
 const { REGISTRATION_NEUTRAL_CODE, REGISTRATION_NEUTRAL_MESSAGE } = await import("../../shared/registration-neutral");
 const { sql } = await import("drizzle-orm");
 const { invalidatePlatformFlagCache } = await import("../services/platform-flags");
+const { enqueueExistingAccountNotice, deliverQueuedEmail, drainOutbox, _outboxTestHooks } = await import("../services/email-outbox.service");
+const { EXISTING_ACCOUNT_NOTICE } = await import("../services/email-outbox-classes");
+const { logger } = await import("../infrastructure/logger");
 
 const DISPOSABLE_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0", ""]);
 async function assertDisposableDb(): Promise<void> {
@@ -96,6 +100,7 @@ describe("AUTH-1 Finding B: reset links", () => {
   before(async () => {
     assert.equal(process.env.NODE_ENV, "test");
     await assertDisposableDb();
+    const sourceSessionBefore = await pool.query("SELECT to_regclass('public.sessions')::text AS source_table");
     const app = express();
     app.use(express.json());
     app.use(getSession());
@@ -104,9 +109,27 @@ describe("AUTH-1 Finding B: reset links", () => {
     passport.serializeUser((user: any, cb) => cb(null, user));
     passport.deserializeUser((user: any, cb) => cb(null, user));
     setupEmailAuth(app);
+    // Approved fixture gap: use the application's session middleware, never hand-written DDL.
+    app.post("/__test/session-store-ready", (req, res, next) => {
+      (req.session as any).fixtureReady = true;
+      req.session.save((error) => {
+        if (error) return next(error);
+        sessionIds.push(req.sessionID);
+        res.sendStatus(204);
+      });
+    });
     server = http.createServer(app);
     await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
     base = `http://127.0.0.1:${(server.address() as any).port}`;
+    assert.equal((await fetch(`${base}/__test/session-store-ready`, { method: "POST" })).status, 204);
+    const catalog = await pool.query(`SELECT current_schema() AS schema,
+      to_regclass(format('%I.sessions', current_schema()))::text AS owned_table,
+      to_regclass('public.sessions')::text AS source_table`);
+    assert.ok(catalog.rows[0].owned_table, "the normal store must initialize inside the owned test scope");
+    const compareSource = catalog.rows[0].schema !== "public";
+    if (compareSource) assert.equal(catalog.rows[0].source_table, sourceSessionBefore.rows[0].source_table,
+      "initializing the owned session store must not change the private source catalog");
+    console.log(`[auth-fixture] session_store_ready=1 source_catalog_compared=${Number(compareSource)} source_catalog_unchanged=${compareSource ? 1 : 0}`);
   });
   afterEach(() => {
     delete _resetTokenTestHooks.afterRevoke;
@@ -248,6 +271,7 @@ describe("AUTH-1 fix 3b: neutral registration", () => {
   const signupModeKey = "traveler_signup_mode";
   let modeFixture: { table: string; previous: string | null; publicDigest: string | null } | undefined;
   const emails: string[] = [];
+  const noticeAccountIds: string[] = [];
   const PASSWORD = "longenough-pass1";
   const origTransaction = (db as any).transaction;
   const origScrypt = crypto.scrypt;
@@ -286,6 +310,71 @@ describe("AUTH-1 fix 3b: neutral registration", () => {
     return db.select({ id: emailOutbox.id }).from(emailOutbox)
       .where(sql`${emailOutbox.emailType} = 'signup_welcome' AND ${emailOutbox.metadata}->>'signupAccountId' = ${userId}`);
   }
+  async function noticesFor(userId: string) {
+    return db.select().from(emailOutbox).where(and(eq(emailOutbox.emailType, EXISTING_ACCOUNT_NOTICE),
+      sql`${emailOutbox.metadata}->>'noticeAccountId' = ${userId}`)).orderBy(emailOutbox.id);
+  }
+  /** Gap A15: fresh owned accounts/IPs, never real inboxes or elapsed-time claims. */
+  async function noticeAccount(label: string) {
+    const [row] = await db.insert(users).values({
+      id: crypto.randomUUID(), email: addr(label), role: "user", authProvider: "google",
+      password: null, emailVerified: new Date(),
+    }).returning();
+    noticeAccountIds.push(row.id);
+    return row;
+  }
+  function freshNoticeIp() {
+    return `2001:db8:${crypto.randomBytes(12).toString("hex").match(/.{4}/g)!.join(":")}`;
+  }
+  async function noticeScenario(run: (calls: any[], decisions: string[]) => Promise<void>) {
+    // The neutral-registration cases also enqueue A15 notices. Remove only
+    // this suite's owned notice rows before testing a scheduler-wide drain.
+    if (emails.length) await db.delete(emailOutbox).where(and(
+      eq(emailOutbox.emailType, EXISTING_ACCOUNT_NOTICE), inArray(emailOutbox.toEmail, emails),
+    ));
+    const firstAccount = noticeAccountIds.length;
+    const savedSends = process.env.EMAIL_SENDS_ENABLED;
+    const savedAllowlist = process.env.EMAIL_TEMPLATE_ALLOWLIST;
+    const savedHook = _outboxTestHooks.sendEmailFn;
+    const savedWarn = logger.warn;
+    const savedInfo = logger.info;
+    const calls: any[] = [];
+    const decisions: string[] = [];
+    const capture = (original: any) => (...args: any[]) => {
+      if (args[0]?.emailType === EXISTING_ACCOUNT_NOTICE) {
+        decisions.push(String(args[0].decision ?? args[0].reason ?? ""));
+      }
+      return original.apply(logger, args);
+    };
+    process.env.EMAIL_SENDS_ENABLED = "true";
+    process.env.EMAIL_TEMPLATE_ALLOWLIST = EXISTING_ACCOUNT_NOTICE;
+    _outboxTestHooks.sendEmailFn = async (payload) => {
+      calls.push(payload);
+      return { ok: true, id: `intercepted-notice-${calls.length}` };
+    };
+    (logger as any).warn = capture(savedWarn);
+    (logger as any).info = capture(savedInfo);
+    try {
+      await run(calls, decisions);
+    } finally {
+      (db as any).transaction = origTransaction;
+      _outboxTestHooks.sendEmailFn = savedHook;
+      (logger as any).warn = savedWarn;
+      (logger as any).info = savedInfo;
+      if (savedSends === undefined) delete process.env.EMAIL_SENDS_ENABLED;
+      else process.env.EMAIL_SENDS_ENABLED = savedSends;
+      if (savedAllowlist === undefined) delete process.env.EMAIL_TEMPLATE_ALLOWLIST;
+      else process.env.EMAIL_TEMPLATE_ALLOWLIST = savedAllowlist;
+      // Each scenario owns its obligations. Do not let a later drain deliver
+      // pending fixtures from an earlier scenario through the later sender stub.
+      const ownedAccounts = noticeAccountIds.slice(firstAccount);
+      if (ownedAccounts.length) await pool.query(
+        "DELETE FROM email_outbox WHERE email_type = $1 AND metadata->>'noticeAccountId' = ANY($2::text[])",
+        [EXISTING_ACCOUNT_NOTICE, ownedAccounts],
+      );
+    }
+  }
+
   async function verificationTokensFor(userId: string) {
     return db.select({ id: emailVerificationTokens.id }).from(emailVerificationTokens)
       .where(eq(emailVerificationTokens.userId, userId));
@@ -344,9 +433,17 @@ describe("AUTH-1 fix 3b: neutral registration", () => {
       if (app3) await new Promise<void>(r => app3.close(() => r()));
       // Let the fire-and-forget verification/welcome work settle before deleting what it touches.
       await new Promise((r) => setTimeout(r, 300));
+      if (emails.length) await db.delete(emailOutbox).where(and(
+        eq(emailOutbox.emailType, EXISTING_ACCOUNT_NOTICE), inArray(emailOutbox.toEmail, emails),
+      ));
+      for (const id of noticeAccountIds) {
+        await db.delete(emailOutbox).where(sql`${emailOutbox.metadata}->>'noticeAccountId' = ${id}`);
+        await db.delete(users).where(eq(users.id, id));
+      }
       const rows = emails.length ? await db.select({ id: users.id }).from(users).where(inArray(users.email, emails)) : [];
       for (const { id } of rows) {
-        await db.delete(emailOutbox).where(sql`${emailOutbox.metadata}->>'signupAccountId' = ${id}`);
+        await db.delete(emailOutbox).where(sql`${emailOutbox.metadata}->>'signupAccountId' = ${id}
+          OR ${emailOutbox.metadata}->>'noticeAccountId' = ${id}`);
         await db.delete(emailVerificationTokens).where(eq(emailVerificationTokens.userId, id));
         await pool.query(`DELETE FROM sessions WHERE sess::text LIKE $1`, [`%${id}%`]);
         await db.delete(users).where(eq(users.id, id));
@@ -407,6 +504,9 @@ describe("AUTH-1 fix 3b: neutral registration", () => {
     }
     assert.equal((await welcomesFor(before.id)).length, 1, "no second welcome");
     assert.equal((await verificationTokensFor(before.id)).length, tokensBefore, "no new verification email");
+    const notices = await noticesFor(before.id);
+    assert.equal(notices.filter((row) => (row.metadata as any)?.noticeObligation === true).length, 1,
+      "only the capped operational notice is added; the account assertions above are unchanged");
   });
 
   it("N3: concurrent sign-ups for one new address make one account and one welcome, all answered neutrally", async () => {
@@ -481,5 +581,271 @@ describe("AUTH-1 fix 3b: neutral registration", () => {
     assert.equal(scryptCalls, 1, "an existing address hashes once too");
     // Recorded, not asserted: the proposal does not claim constant-time network behaviour.
     console.log(`[auth1-3b] N6 timings: new ${newMs.toFixed(1)} ms, existing ${dupMs.toFixed(1)} ms`);
+  });
+
+  it("A15-1: ten simultaneous attempts on separate IPs create one obligation and nine capped audit rows", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      const owner = await noticeAccount("notice-concurrent");
+      const ips = Array.from({ length: 10 }, freshNoticeIp);
+      const outcomes = await Promise.all(ips.map((ip) => enqueueExistingAccountNotice(owner.id, ip)));
+      assert.equal(outcomes.filter((row) => row.outboxId !== null).length, 1);
+      const rows = await noticesFor(owner.id);
+      assert.equal(rows.length, 10);
+      assert.equal(rows.filter((row) => (row.metadata as any)?.noticeObligation === true).length, 1);
+      assert.equal(rows.filter((row) => row.status === "cancelled" && row.lastError === "account_daily_limit").length, 9);
+      for (const row of rows) {
+        assert.match(String((row.metadata as any)?.noticeIpDigest), /^[a-f0-9]{64}$/);
+        for (const ip of ips) assert.equal(JSON.stringify(row.metadata).includes(ip), false);
+      }
+      assert.equal(calls.length, 0, "enqueue never sends");
+      assert.equal(decisions.filter((reason) => reason === "account_daily_limit").length, 9);
+    });
+  });
+
+  it("A15-2: the IP budget counts capped attempts and permits at most ten eligible attempts", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      const owner = await noticeAccount("notice-ip-capped");
+      const ip = freshNoticeIp();
+      for (let n = 0; n < 10; n++) await enqueueExistingAccountNotice(owner.id, ip);
+      assert.equal((await enqueueExistingAccountNotice(owner.id, ip)).reason, "ip_hourly_limit");
+      const rows = await noticesFor(owner.id);
+      assert.equal(rows.length, 10);
+      assert.equal(rows.filter((row) => row.status === "cancelled").length, 9);
+      const otherIp = freshNoticeIp();
+      const owners = await Promise.all(Array.from({ length: 11 }, (_, n) => noticeAccount(`notice-ip-${n}`)));
+      const outcomes = await Promise.all(owners.map((account) => enqueueExistingAccountNotice(account.id, otherIp)));
+      assert.equal(outcomes.filter((row) => row.outboxId !== null).length, 10);
+      assert.equal(outcomes.filter((row) => row.reason === "ip_hourly_limit").length, 1);
+      assert.equal(calls.length, 0);
+      assert.equal(decisions.filter((reason) => reason === "ip_hourly_limit").length, 2);
+    });
+  });
+
+  it("A15-3: live account/recipient failures cancel terminally, including suspension then unsuspension", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      for (const reason of ["account_gone", "account_suspended", "no_email", "recipient_changed", "invalid_notice_metadata"]) {
+        const owner = await noticeAccount(`notice-${reason}`);
+        const queued = await enqueueExistingAccountNotice(owner.id, freshNoticeIp());
+        assert.ok(queued.outboxId);
+        if (reason === "account_gone") await db.update(users).set({ isDeleted: true }).where(eq(users.id, owner.id));
+        if (reason === "account_suspended") await db.update(users).set({ isSuspended: true }).where(eq(users.id, owner.id));
+        if (reason === "no_email") await db.update(users).set({ email: null }).where(eq(users.id, owner.id));
+        if (reason === "recipient_changed") await db.update(users).set({ email: addr("notice-changed") }).where(eq(users.id, owner.id));
+        if (reason === "invalid_notice_metadata") await db.update(emailOutbox).set({ metadata: {} }).where(eq(emailOutbox.id, queued.outboxId!));
+        await deliverQueuedEmail(queued.outboxId!);
+        const [row] = await db.select().from(emailOutbox).where(eq(emailOutbox.id, queued.outboxId!));
+        assert.equal(row.status, "cancelled");
+        assert.equal(row.lastError, reason);
+        assert.equal(row.attemptCount, 0);
+        await db.update(users).set({ isDeleted: false, isSuspended: false }).where(eq(users.id, owner.id));
+        await deliverQueuedEmail(queued.outboxId!);
+        assert.equal((await db.select().from(emailOutbox).where(eq(emailOutbox.id, queued.outboxId!)))[0].status, "cancelled");
+      }
+      assert.equal(calls.length, 0);
+      for (const reason of ["account_gone", "account_suspended", "no_email", "recipient_changed", "invalid_notice_metadata"]) {
+        assert.equal(decisions.includes(reason), true);
+      }
+    });
+  });
+
+  it("A15-4: disabled sends or an unlisted type retain held obligations without spending an attempt", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      for (const reason of ["EMAIL_SENDS_ENABLED", "EMAIL_TEMPLATE_ALLOWLIST"]) {
+        process.env.EMAIL_SENDS_ENABLED = reason === "EMAIL_SENDS_ENABLED" ? "false" : "true";
+        process.env.EMAIL_TEMPLATE_ALLOWLIST = reason === "EMAIL_TEMPLATE_ALLOWLIST" ? "" : EXISTING_ACCOUNT_NOTICE;
+        const owner = await noticeAccount("notice-held");
+        const queued = await enqueueExistingAccountNotice(owner.id, freshNoticeIp());
+        assert.ok(queued.outboxId);
+        await deliverQueuedEmail(queued.outboxId!);
+        const [row] = await noticesFor(owner.id);
+        assert.equal(row.status, "held");
+        assert.equal(row.attemptCount, 0);
+        assert.match(row.lastError!, new RegExp(`^${reason}`));
+        assert.equal((row.metadata as any)?.noticeAttemptState, undefined);
+      }
+      assert.equal(calls.length, 0);
+      assert.equal(decisions.includes("held"), true);
+    });
+  });
+
+  it("A15-5: ten competing deliveries and repeated events produce one intercepted handoff with a stable row key", { timeout: 15_000 }, async () => {
+    await noticeScenario(async (calls, decisions) => {
+      const owner = await noticeAccount("notice-delivery");
+      const queued = await enqueueExistingAccountNotice(owner.id, freshNoticeIp());
+      assert.ok(queued.outboxId);
+      // Hold the winning handoff open so every competing event overlaps a live
+      // delivery, rather than merely arriving after an unusually quick stub.
+      const handoff = gate();
+      const sender = _outboxTestHooks.sendEmailFn!;
+      _outboxTestHooks.sendEmailFn = async (payload) => {
+        const result = await sender(payload);
+        await handoff.hook();
+        return result;
+      };
+      const winner = deliverQueuedEmail(queued.outboxId!);
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<never>((_, reject) => {
+        deadline = setTimeout(() => reject(new Error("competing delivery did not finish during the live handoff")), 5_000);
+      });
+      try {
+        await Promise.race([handoff.reached, timedOut]);
+        await Promise.race([Promise.all([
+          ...Array.from({ length: 10 }, () => deliverQueuedEmail(queued.outboxId!)),
+          drainOutbox(),
+        ]), timedOut]);
+        assert.equal(calls.length, 1, "live handoff cannot be reclaimed by an event or drain");
+      } finally {
+        clearTimeout(deadline);
+        handoff.open();
+        await winner;
+      }
+      await deliverQueuedEmail(queued.outboxId!);
+      assert.equal(calls.length, 1);
+      assert.equal(calls[0].idempotencyKey, `existing-account-notice-${queued.outboxId}`);
+      assert.equal(calls[0].emailType, EXISTING_ACCOUNT_NOTICE);
+      const [row] = await noticesFor(owner.id);
+      assert.equal(row.status, "sent");
+      assert.equal(row.attemptCount, 1);
+      assert.equal(row.resendId, "intercepted-notice-1");
+      assert.equal((await enqueueExistingAccountNotice(owner.id, freshNoticeIp())).reason, "account_daily_limit");
+      assert.equal(decisions.filter((reason) => reason === "sent").length, 1);
+    });
+  });
+
+  it("A15-6: acceptance followed by a database rollback is visible, never logged as committed sent and never automatically resent", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      const owner = await noticeAccount("notice-uncertain");
+      const queued = await enqueueExistingAccountNotice(owner.id, freshNoticeIp());
+      assert.ok(queued.outboxId);
+      const transaction = origTransaction.bind(db);
+      let phase = 0;
+      (db as any).transaction = (work: any, config?: any) => transaction(async (tx: any) => {
+        const result = await work(tx);
+        phase++;
+        if (phase === 2) throw new Error("injected rollback after intercepted acceptance");
+        return result;
+      }, config);
+      await deliverQueuedEmail(queued.outboxId!);
+      (db as any).transaction = origTransaction;
+      const [row] = await noticesFor(owner.id);
+      assert.equal(calls.length, 1);
+      assert.equal(row.status, "dead");
+      assert.equal(row.lastError, "provider_outcome_uncertain_manual_review");
+      assert.equal(row.resendId, null);
+      assert.equal(row.sentAt, null);
+      assert.equal((row.metadata as any)?.noticeAttemptState, "started");
+      assert.equal(decisions.includes("sent"), false, "a transaction that rolled back must not emit a committed-send decision");
+      await deliverQueuedEmail(queued.outboxId!);
+      await db.update(emailOutbox).set({ status: "pending", retryAfter: null }).where(eq(emailOutbox.id, queued.outboxId!));
+      await deliverQueuedEmail(queued.outboxId!);
+      assert.equal(calls.length, 1);
+      assert.equal((await noticesFor(owner.id))[0].status, "dead");
+      assert.equal(decisions.includes("provider_outcome_uncertain_manual_review"), true);
+    });
+  });
+
+  it("A15-7: a forced notice-queue failure preserves the neutral HTTP response and the existing account", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      const owner = await noticeAccount("notice-queue-failure");
+      (db as any).transaction = async () => { throw new Error("injected notice queue failure"); };
+      const response = await register(owner.email!);
+      (db as any).transaction = origTransaction;
+      assert.equal(response.status, 202);
+      assert.deepEqual(response.body, { code: REGISTRATION_NEUTRAL_CODE, message: REGISTRATION_NEUTRAL_MESSAGE });
+      assert.equal(response.setCookie, null);
+      assert.deepEqual((await accountsFor(owner.email!))[0], owner);
+      assert.equal((await noticesFor(owner.id)).length, 0);
+      assert.equal(calls.length, 0);
+      assert.equal(decisions.includes("enqueue_failed"), true);
+    });
+  });
+
+  it("A15-8: a pre-intent database failure uses the retry ladder without a handoff or durable started marker", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      const owner = await noticeAccount("notice-preflight");
+      const queued = await enqueueExistingAccountNotice(owner.id, freshNoticeIp());
+      assert.ok(queued.outboxId);
+      (db as any).transaction = async () => { throw new Error("injected failure before intent"); };
+      await deliverQueuedEmail(queued.outboxId!);
+      (db as any).transaction = origTransaction;
+      const [row] = await noticesFor(owner.id);
+      assert.equal(row.status, "failed");
+      assert.equal(row.lastError, "notice_preflight_failed");
+      assert.equal(row.attemptCount, 1);
+      assert.ok(row.retryAfter && row.retryAfter.getTime() > Date.now());
+      assert.equal((row.metadata as any)?.noticeAttemptState, undefined);
+      assert.equal(calls.length, 0);
+      assert.equal(decisions.includes("notice_preflight_failed"), true);
+
+      await deliverQueuedEmail(queued.outboxId!);
+      assert.equal(calls.length, 0, "a proven preflight failure still obeys its retry delay");
+      await db.update(emailOutbox).set({ retryAfter: new Date(Date.now() - 1_000) })
+        .where(eq(emailOutbox.id, queued.outboxId!));
+      await Promise.all(Array.from({ length: 10 }, () => deliverQueuedEmail(queued.outboxId!)));
+      const [retried] = await noticesFor(owner.id);
+      assert.equal(calls.length, 1, "only the winner of the due retry may hand off");
+      assert.equal(calls[0].idempotencyKey, `existing-account-notice-${queued.outboxId}`);
+      assert.equal(retried.status, "sent");
+      assert.equal(retried.attemptCount, 2);
+
+      const plan = await pool.query(`EXPLAIN (FORMAT JSON) SELECT id FROM email_outbox
+        WHERE email_type=$1 AND metadata->>'noticeAccountId'=$2`, [EXISTING_ACCOUNT_NOTICE, owner.id]);
+      const nodes: any[] = [];
+      const visit = (node: any) => { nodes.push(node); for (const child of node.Plans ?? []) visit(child); };
+      visit(plan.rows[0]["QUERY PLAN"][0].Plan);
+      const indexes = await pool.query(`SELECT count(*)::int AS count FROM pg_indexes
+        WHERE schemaname=current_schema() AND tablename='email_outbox'`);
+      console.log(`[a15-query-cost] indexes=${indexes.rows[0].count} sequential_scan_nodes=${nodes.filter(n => n["Node Type"] === "Seq Scan").length} large_outbox_measured=0`);
+    });
+  });
+
+  it("A15-9: missing receipt IDs, negative results and thrown handoffs remain visible and cannot create a second obligation", async () => {
+    await noticeScenario(async (calls, decisions) => {
+      for (const variant of ["missing-id", "negative-result", "throw"]) {
+        const owner = await noticeAccount(`notice-${variant}`);
+        const queued = await enqueueExistingAccountNotice(owner.id, freshNoticeIp());
+        assert.ok(queued.outboxId);
+        const before = calls.length;
+        _outboxTestHooks.sendEmailFn = async (payload) => {
+          calls.push(payload);
+          if (variant === "throw") throw new Error("intercepted uncertain handoff");
+          return variant === "missing-id" ? { ok: true } : { ok: false, error: "intercepted uncertain result" };
+        };
+        await deliverQueuedEmail(queued.outboxId!);
+        const [row] = await noticesFor(owner.id);
+        assert.equal(row.status, "dead");
+        assert.equal(row.lastError, "provider_outcome_uncertain_manual_review");
+        assert.equal((row.metadata as any)?.noticeAttemptState, "started");
+        await deliverQueuedEmail(queued.outboxId!);
+        assert.equal(calls.length, before + 1);
+        assert.equal((await enqueueExistingAccountNotice(owner.id, freshNoticeIp())).reason, "account_daily_limit");
+        assert.equal((await noticesFor(owner.id)).filter(r => (r.metadata as any)?.noticeObligation === true).length, 1);
+      }
+      assert.equal(decisions.filter(reason => reason === "provider_outcome_uncertain_manual_review").length, 3);
+    });
+  });
+
+  it("A15-10: expired started intents and manually requeued accepted outcomes cannot hand off again", async () => {
+    await noticeScenario(async (calls) => {
+      for (const state of ["started", "accepted"]) {
+        const owner = await noticeAccount(`notice-recovery-${state}`);
+        const queued = await enqueueExistingAccountNotice(owner.id, freshNoticeIp());
+        assert.ok(queued.outboxId);
+        const [original] = await noticesFor(owner.id);
+        await db.update(emailOutbox).set({
+          status: state === "started" ? "processing" : "pending",
+          retryAfter: new Date(Date.now() - 11 * 60_000),
+          metadata: { ...(original.metadata as any), noticeAttemptState: state },
+        }).where(eq(emailOutbox.id, queued.outboxId!));
+        await Promise.all(Array.from({ length: 10 }, () => deliverQueuedEmail(queued.outboxId!)));
+        await drainOutbox();
+        const [recovered] = await noticesFor(owner.id);
+        assert.equal(recovered.status, "dead");
+        assert.equal(recovered.lastError, "provider_outcome_uncertain_manual_review");
+        assert.equal((recovered.metadata as any).noticeAttemptState, state);
+        assert.equal((await enqueueExistingAccountNotice(owner.id, freshNoticeIp())).reason, "account_daily_limit");
+      }
+      assert.equal(calls.length, 0);
+    });
   });
 });

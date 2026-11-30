@@ -262,6 +262,10 @@ test("K1 · the Stripe idempotency-key templates are exactly what they were — 
       "bundle-settle-${input.bookingId}",
       "coord-fee-${coordinationId}",
       "coord-refund-${coordinationId}",
+      // NOT a Stripe key (A15): the existing-account notice's stable Resend key,
+      // proven by auth-three-defects.db.test.ts A15-5 and A15-9. Keep the exact
+      // set rather than weakening the scanner or excluding the outbox module.
+      "existing-account-notice-${row.id}",
       "expert-svc-${variantId}-${comparisonId}-${serviceType}-${userId}",
       // R324 (step 7b, ledger `2026-10-05-step7b-handoff`): NEW keys, none moved. The handoff's hold
       // is keyed on its own expert_requests row (one ask, one PaymentIntent); on-trip support likewise;

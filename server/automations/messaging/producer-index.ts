@@ -11,7 +11,26 @@ import { activityEmailAutomation } from "./activity-email";
 import { guestInviteSendAutomation } from "./guest-invite-send";
 import { emailProviderTransportAutomation } from "./email-provider-transport";
 
+/** Gap A15: retained definition, declared here rather than a second producer file. */
+export const authExistingAccountNoticeAutomation: AutomationDefinition<AutomationContext> = {
+  id: "messaging.auth-existing-account-notice",
+  name: "Queue existing-account signup notice",
+  domain: "messaging",
+  type: "operational",
+  trigger: { kind: "event", events: ["auth.existing_account_notice"] },
+  condition: { description: "An existing account is the target of a neutral signup attempt.", evaluate: () => true },
+  idempotencyKey: "existing-account-notice:{accountId}:rolling-24h",
+  delay: null,
+  cancels: [],
+  actionGuard: "Database-serialized account/IP limits; live account and recipient verification before transport; cancel account_gone, account_suspended, no_email, recipient_changed or account_daily_limit.",
+  action: { kind: "send_message", detail: "Queue in the existing email_outbox; only its dispatcher sends." },
+  retryPolicy: "Existing ladder before handoff; stable outbox provider key; uncertain attempts are dead for manual review.",
+  failureBehavior: "No direct-send fallback; signup never exposes eligibility or delivery state.",
+  enabled: true,
+};
+
 export const producerAutomations = [
+  authExistingAccountNoticeAutomation,
   authPasswordResetEmailAutomation,
   authVerificationEmailAutomation,
   authWelcomeEmailAutomation,

@@ -7,7 +7,7 @@
  *   P4  a replay Stripe refuses as a different request moves to the next link; the chain is bounded
  *   P5  Cancel on the slip's sheet posts the open intent's id to the cancel rail
  *   P6  the cancel rail reads the intent from Stripe and is bound to the session user's own optimize intent
- *   P7  the dialog: "You'll pay on the next screen…", the band price on the button, the plan named
+ *   P7  the dialog: "You'll confirm payment on the next screen…", the band price on the button, the plan named
  *   P6b cancel on an intent the caller does not own → 404, and NO cancel call reaches Stripe
  *   P8  heading per caller: every pay sheet passes its own heading; "Complete Your Booking" only for bookings
  *
@@ -165,7 +165,7 @@ describe("P6b cancel on an intent the caller does not own", () => {
 describe("the dialog and the sheet say what is being paid for", () => {
   const fee = { complexityTier: "standard", feeCents: 599, currency: "USD", aiDisabled: false, coveredByTripPass: false };
   it("P7 pay line, the band price on the button, the plan named", () => {
-    assert.equal(OPTIMIZE_PAY_LINE, "You'll pay on the next screen; nothing runs until you do.");
+    assert.equal(OPTIMIZE_PAY_LINE, "You'll confirm payment on the next screen; nothing runs until you do.");
     assert.equal(optimizeContinueLabel(fee), "Continue to pay $5.99");
     assert.equal(optimizePayLine(fee), OPTIMIZE_PAY_LINE);
     assert.equal(optimizeContinueLabel({ ...fee, coveredByTripPass: true }), "Generate 3 versions");

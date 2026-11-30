@@ -12,6 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMinWidth } from "@/hooks/use-min-width";
+import { countOptimizableItems } from "@/lib/slip-plan-actions";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { NEXT_QUESTION_COPY, NEXT_QUESTION_SKIP, type NextQuestionFacts, type NextQuestionKey } from "@/lib/next-question";
@@ -74,6 +75,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const desktop = useMinWidth(1024);
   const trip: any = (data as any)?.trip ?? {};
   const stops = r3Stops(data);
+  // RULING (Nov 29 2026): the pre-pay refusal counts the items the OPTIMIZER would read, through the rail's own helper.
+  const rawItems = ((data as any)?.days ?? []).flatMap((d: any) => (Array.isArray(d?.activities) ? d.activities : []));
+  const optimizableCount = countOptimizableItems(rawItems as any);
   const columns = r3Columns(data);
   const mapCounts = r3MapCounts(data);
   const countLine = daysMapCountLine(mapCounts.located, mapCounts.total);
@@ -466,7 +470,20 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         </div>
       ) : null}
       {(desktop || (phoneTab === "days" && openDay >= 1)) ? (
-        <OptimizeCard tripId={tripId} enabled isOwner={(data as any)?.tripRole === "owner"} />
+        <OptimizeCard
+                trip={{
+                  id: tripId,
+                  title: trip?.title ?? null,
+                  destination: trip?.destination ?? null,
+                  startDate: trip?.startDate ?? null,
+                  endDate: trip?.endDate ?? null,
+                  travelers: (trip as any)?.numberOfTravelers ?? (trip as any)?.travelers ?? null,
+                  datesConfirmed: (trip as any)?.datesConfirmed === true,
+                }}
+                optimizableCount={optimizableCount}
+                enabled
+                isOwner={(data as any)?.tripRole === "owner"}
+              />
       ) : null}
 
       <footer
