@@ -7,6 +7,7 @@
  * M4  all 21 rail cities resolve; an unknown city stays null and draws no photo (#2135)
  */
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { CITY_PHOTOS, cityPhotoCredit, cityPhotoFor, citySlug } from "../city-photos";
 import { isAllowedMomentumPhoto } from "../city-events";
@@ -53,4 +54,13 @@ test("M4 all 21 rail cities resolve; unknown cities stay null", () => {
   assert.equal(cityPhotoFor(""), null);
   assert.equal(cityPhotoFor(null), null);
   assert.equal(cityPhotoFor(undefined), null);
+});
+
+test("M5 migration 449 is UTF-8, names Bogotá with C3 A1, and has no mojibake", () => {
+  const bytes = readFileSync("server/migrations/449_momentum_unsplash_photos.sql");
+  assert.notEqual(bytes[0], 0xef, "no BOM");
+  assert.equal(bytes.includes(Buffer.from("Bogotá", "utf8")), true, "Bogotá is C3 A1");
+  assert.equal(bytes.includes(Buffer.from("Ã", "utf8")), false, "no mojibake");
+  const line = bytes.toString("utf8").split("\n")[83];
+  assert.equal(line, "  WHERE city_name = 'Bogotá';");
 });
