@@ -2325,11 +2325,15 @@ export const MIGRATION_FILES = [
   // 449 — all 21 momentum-rail photos move to Unsplash (image_url + thumbnail_url), idempotent; no
   // INSERT and no credit column. Ledger 2026-11-30-momentum-unsplash.
   "449_momentum_unsplash_photos.sql",
+  // 450 — Listing stock photos: NULL the 45 Unsplash URLs on provider_services.service_image and
+  // service_provider_forms.photo1 (photo1 lives on the form, not on `vendors`).
+  // DATA ONLY, idempotent, exact-match (host uploads untouched). Ledger 2026-11-30-listing-stock-photo-sweep.
+  "450_listing_stock_photos_null.sql",
   // 452 — Leon, Nov 30 2026: providers and experts pay 0% platform commission for now (the 7% traveler
   // fee, capped at $25, is the only fee). DATA ONLY: beta_flat, expert_beta_2026 and expert_standard go to
   // default_rate 0 / min_rate 0 with their descriptions rewritten, and per-expert overrides that charged a
   // fee are zeroed (the deprecated earner-share column goes to 100, not 0 — 0 there would take the whole
   // line). traveler_service_fee, ready_made_trip, provider_rails and the category/tier bands are untouched.
-  // Ledger 2026-11-30-zero-platform-commission. (450 is #2147 and 451 is the people pass, hence 452.)
+  // Ledger 2026-11-30-zero-platform-commission. (451 is the people pass, hence 452.)
   "452_zero_platform_commission.sql",
 ] as const;

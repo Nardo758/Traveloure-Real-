@@ -69,7 +69,7 @@ export async function seedExpertServices(experts: any[]) {
         { question: "Do you provide guiding services in person?", answer: "This is a planning package. In-person guiding available as add-on for $150/day." },
         { question: "What if I need to change dates?", answer: "Changes accepted up to 14 days before trip with no fee." }
       ],
-      serviceImage: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -96,7 +96,7 @@ export async function seedExpertServices(experts: any[]) {
         "Email follow-up for questions"
       ],
       requirements: ["Preferred neighborhoods", "Dietary restrictions", "Budget range"],
-      serviceImage: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -122,7 +122,7 @@ export async function seedExpertServices(experts: any[]) {
         "Alternative locations in case of bad weather"
       ],
       requirements: ["Dates", "Photography style preference", "Locations you want to visit"],
-      serviceImage: "https://images.unsplash.com/photo-1490806843957-31f4c9a91c65?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -152,7 +152,7 @@ export async function seedExpertServices(experts: any[]) {
         "Packing list for island hopping"
       ],
       requirements: ["Budget", "Travel dates", "Preferred islands", "Accommodation preferences"],
-      serviceImage: "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -179,7 +179,7 @@ export async function seedExpertServices(experts: any[]) {
         "Best neighborhood-by-neighborhood breakdown"
       ],
       requirements: ["How many days in Bangkok", "Food preferences", "Spice tolerance level"],
-      serviceImage: "https://images.unsplash.com/photo-1504754524776-8f4f37790ca0?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -207,7 +207,7 @@ export async function seedExpertServices(experts: any[]) {
         "Money-saving travel hacks"
       ],
       requirements: ["Must-see destinations", "Flexibility on accommodation type"],
-      serviceImage: "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.7",
@@ -239,7 +239,7 @@ export async function seedExpertServices(experts: any[]) {
         "Airport transfer"
       ],
       requirements: ["Physical fitness level", "Dietary restrictions", "Medical conditions"],
-      serviceImage: "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -266,7 +266,7 @@ export async function seedExpertServices(experts: any[]) {
         "Reading list on Balinese spirituality"
       ],
       requirements: ["What aspects of spirituality interest you most"],
-      serviceImage: "https://images.unsplash.com/photo-1555400038-63f5ba517a47?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -297,7 +297,7 @@ export async function seedExpertServices(experts: any[]) {
         "Rainy day backup plan"
       ],
       requirements: ["Budget", "Neighborhoods you prefer", "Must-see landmarks", "Any special occasion"],
-      serviceImage: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -325,7 +325,7 @@ export async function seedExpertServices(experts: any[]) {
         "Nearby cafe recommendations"
       ],
       requirements: ["Art periods you love", "How many days in Paris", "Must-see works"],
-      serviceImage: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -358,7 +358,7 @@ export async function seedExpertServices(experts: any[]) {
         "Recipe booklet"
       ],
       requirements: ["Dietary restrictions", "Wine preferences", "Mobility level"],
-      serviceImage: "https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -386,7 +386,7 @@ export async function seedExpertServices(experts: any[]) {
         "Market shopping tips"
       ],
       requirements: ["Food preferences", "Budget range", "Neighborhoods you're staying in"],
-      serviceImage: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -421,7 +421,7 @@ export async function seedExpertServices(experts: any[]) {
         "24/7 concierge service"
       ],
       requirements: ["Travel dates", "Accommodation preferences", "Special requests"],
-      serviceImage: "https://images.unsplash.com/photo-1533105079780-92b9be482077?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -449,7 +449,7 @@ export async function seedExpertServices(experts: any[]) {
         "Photo spot suggestions"
       ],
       requirements: ["Destinations in Greece", "Level of historical interest", "How many days"],
-      serviceImage: "https://images.unsplash.com/photo-1555993539-1732b0258235?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -482,7 +482,7 @@ export async function seedExpertServices(experts: any[]) {
         "Market shopping experience"
       ],
       requirements: ["Spanish language level", "Physical fitness", "Dietary restrictions"],
-      serviceImage: "https://images.unsplash.com/photo-1518638150340-f706e86654de?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -510,7 +510,7 @@ export async function seedExpertServices(experts: any[]) {
         "Money-saving strategies"
       ],
       requirements: ["Where in Mexico", "Budget amount", "Travel style"],
-      serviceImage: "https://images.unsplash.com/photo-1512813305858-8e0936a4e3f2?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.7",
@@ -543,7 +543,7 @@ export async function seedExpertServices(experts: any[]) {
         "First aid kit"
       ],
       requirements: ["Good physical condition", "Altitude acclimatization recommended", "Valid passport"],
-      serviceImage: "https://images.unsplash.com/photo-1526392060635-9d6019884377?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -571,7 +571,7 @@ export async function seedExpertServices(experts: any[]) {
         "Custom itinerary suggestions"
       ],
       requirements: ["Fitness level", "Adventure preferences", "Time available"],
-      serviceImage: "https://images.unsplash.com/photo-1531968455001-5c5272a41129?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -602,7 +602,7 @@ export async function seedExpertServices(experts: any[]) {
         "Best photo spots"
       ],
       requirements: ["Neighborhoods you want to explore", "Food preferences", "Budget range"],
-      serviceImage: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -630,7 +630,7 @@ export async function seedExpertServices(experts: any[]) {
         "Local pick spots"
       ],
       requirements: ["Cuisine preferences", "Budget range", "Neighborhoods visiting"],
-      serviceImage: "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -663,7 +663,7 @@ export async function seedExpertServices(experts: any[]) {
         "All activity permits"
       ],
       requirements: ["Good physical condition", "Cold weather tolerance", "Camera equipment (recommended)"],
-      serviceImage: "https://images.unsplash.com/photo-1504893524553-b855bce32c67?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -692,7 +692,7 @@ export async function seedExpertServices(experts: any[]) {
         "Permit requirements"
       ],
       requirements: ["Travel dates", "Photography style", "Fitness level for hiking"],
-      serviceImage: "https://images.unsplash.com/photo-1483347756197-71ef80e95f73?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -728,7 +728,7 @@ export async function seedExpertServices(experts: any[]) {
         "Volcano hot springs"
       ],
       requirements: ["Good walking ability", "Interest in wildlife", "Flexibility with schedules"],
-      serviceImage: "https://images.unsplash.com/photo-1621283788661-2b81f42e4a2a?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -756,7 +756,7 @@ export async function seedExpertServices(experts: any[]) {
         "Best eco-tour operators"
       ],
       requirements: ["Destinations in Costa Rica", "Activity preferences", "Budget range"],
-      serviceImage: "https://images.unsplash.com/photo-1584208039627-c612ecfd02e7?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -788,7 +788,7 @@ export async function seedExpertServices(experts: any[]) {
         "Digital travel handbook"
       ],
       requirements: ["Budget range", "Countries/cities of interest", "Special requests", "Travel style preferences"],
-      serviceImage: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -816,7 +816,7 @@ export async function seedExpertServices(experts: any[]) {
         "Follow-up email support"
       ],
       requirements: ["Destinations of interest", "Travel style", "Current loyalty program memberships"],
-      serviceImage: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -849,7 +849,7 @@ export async function seedExpertServices(experts: any[]) {
         "Helicopter transfer (optional)"
       ],
       requirements: ["Exact travel dates", "Group size", "Accommodation preferences", "Special requests"],
-      serviceImage: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "5.0",
@@ -881,7 +881,7 @@ export async function seedExpertServices(experts: any[]) {
         "Visa information"
       ],
       requirements: ["Must-see countries", "Budget amount", "Travel style (party vs. cultural)"],
-      serviceImage: "https://images.unsplash.com/photo-1552733407-5d5c46c3bb3b?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.7",
@@ -909,7 +909,7 @@ export async function seedExpertServices(experts: any[]) {
         "Remote work tools list"
       ],
       requirements: ["Your profession", "Budget", "Preferred regions"],
-      serviceImage: "https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.8",
@@ -942,7 +942,7 @@ export async function seedExpertServices(experts: any[]) {
         "Home-cooked Berber meal"
       ],
       requirements: ["Travel dates", "Dietary restrictions", "Physical fitness level"],
-      serviceImage: "https://images.unsplash.com/photo-1489749798305-4fea3ae63d43?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.9",
@@ -972,7 +972,7 @@ export async function seedExpertServices(experts: any[]) {
         "Cultural etiquette guide"
       ],
       requirements: ["Cities you want to visit", "Budget amount", "How many days"],
-      serviceImage: "https://images.unsplash.com/photo-1555881490-b7728d2e8e39?w=800",
+      serviceImage: null,
       status: "active",
       formStatus: "approved",
       averageRating: "4.7",

@@ -126,6 +126,8 @@ const hitLane = (file: string): string => {
   if (/unsplash\.ts/.test(file)) return "F — the URL optimiser, not the pipeline";
   if (/city-feed-card\.tsx/.test(file)) return "none — a comment, not an address";
   if (/experience-card\.tsx/.test(file)) return "none — legacy card, no seed writes it";
+  // The momentum gate itself: the ONE place the Unsplash prefix is allowed, and only for cities-rail (Leon, Nov 29).
+  if (file === "shared/city-events.ts") return "the momentum exception's gate (isAllowedMomentumPhoto) — not a photo";
   return "unassigned — inspect";
 };
 
