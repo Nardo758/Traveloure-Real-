@@ -124,7 +124,7 @@ test("U8b: a no-dates plan never reaches the gate", async ({ page }) => {
  * registration rate limit is not hit; each state is a fresh reload with its own fee reply.
  */
 const FEE_STATES = [
-  { name: "paid", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }, note: "You'll pay on the next screen" },
+  { name: "paid", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }, note: "You'll confirm payment on the next screen" },
   { name: "covered", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 3, tripPassRuns: { cap: 5, used: 1, left: 4 } }, note: "Included in your Trip Pass" },
   { name: "price-pending", body: null, note: "No amount is shown until the price has loaded" },
 ] as const;

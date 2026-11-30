@@ -26,6 +26,7 @@ import {
   type OptimizationPaymentSheet,
 } from "@/lib/optimization-gate";
 import { findingBadge, optimizeCtaLabel } from "@/components/plan/OptimizerLead";
+import { OPTIMIZE_PAY_LINE } from "@/lib/optimize-pay-copy";
 import type { OptimizationFeeQuote } from "@/lib/optimization-preview";
 import type { Finding } from "@shared/optimizer-lead";
 import { BOARD_BORDER, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_SLATE, BOARD_TEXT } from "@/components/r3/tokens";
@@ -33,7 +34,7 @@ import { BOARD_BORDER, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_SLATE
 /** DRAFT strings for Leon's stamp. */
 export const PAY_PANEL_LABEL = "Before you pay";
 export const PAY_PANEL_RUN = "This run";
-export const PAY_PANEL_NOTE = "You'll pay on the next screen; nothing runs until you do.";
+
 export const PAY_PANEL_VERSIONS_BASE = "Three versions, real travel times";
 /** The board's state strings. Each is drawn from a server field, cited in the PR body. */
 export const PAY_PANEL_COVERED = "Included in your Trip Pass — nothing is charged.";
@@ -272,7 +273,7 @@ export function OptimizePayPanel({
               ) : null}
               <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-note">
                 {state === "paid"
-                  ? PAY_PANEL_NOTE
+                  ? OPTIMIZE_PAY_LINE
                   : state === "covered"
                     ? PAY_PANEL_COVERED
                       : state === "price_pending"
