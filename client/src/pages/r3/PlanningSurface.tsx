@@ -109,6 +109,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const datesConfirmed = trip?.datesConfirmed === true;
   const noDates = !datesConfirmed;
   const readyMade = !!(data as any)?.readyMadeSource;
+  // V34 draws the ready-made plan's Optimize card away until dates are saved. Scoped to that clone deliberately: an
+  // ordinary undated plan keeps the card's own dates gate (U8b's money-path flow), which asks before it charges.
+  const hideOptimize = noDates && readyMade;
 
   const facts: NextQuestionFacts = {
     datesConfirmed: trip?.datesConfirmed === true,
@@ -517,8 +520,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           </button>
         </div>
       ) : null}
-      {/* V34: the Optimize card is hidden until dates are saved (opening days and travel times depend on the date). */}
-      {!noDates && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
+      {/* V34: the ready-made plan's Optimize card is hidden until dates are saved (its own dates gate stays for
+          ordinary undated plans - see `hideOptimize`). */}
+      {!hideOptimize && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <OptimizeCard
                 trip={{
                   id: tripId,
