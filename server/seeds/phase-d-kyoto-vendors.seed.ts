@@ -117,17 +117,19 @@ async function resolveCategoryIds(): Promise<Record<string, string>> {
   return keyToId;
 }
 
-// ─── Unsplash photos (free, retina-ready) ────────────────────────────────
-const IMG = {
-  kimono:     "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=800",
-  ceremony:   "https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=800",
-  florals:    "https://images.unsplash.com/photo-1487530811015-780780a4b0f7?w=800",
-  wedding_ph: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=800",
-  koto:       "https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=800",
-  corporate:  "https://images.unsplash.com/photo-1497366216548-37526070297c?w=800",
-  zen:        "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800",
-  interpret:  "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=800",
-  transport:  "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800",
+// Listing photos (ledger `2026-11-30-listing-stock-photo-sweep`): the vendor cards and their services carry NO
+// stock photo. Every entry is null, so a card draws its own no-photo state; a host upload on a real listing is
+// untouched by that rule and by migration 450 (which nulls only rows holding these exact URLs).
+const IMG: Record<string, string | null> = {
+  kimono:     null,
+  ceremony:   null,
+  florals:    null,
+  wedding_ph: null,
+  koto:       null,
+  corporate:  null,
+  zen:        null,
+  interpret:  null,
+  transport:  null,
 };
 
 interface VendorDef {
@@ -141,7 +143,7 @@ interface VendorDef {
   description: string;
   website?: string;
   instagramLink?: string;
-  photo1: string;
+  photo1: string | null;
   services: ServiceDef[];
 }
 
@@ -156,7 +158,7 @@ interface ServiceDef {
   priceType: string;
   deliveryMethod: string;
   neighborhood: string;
-  serviceImage: string;
+  serviceImage: string | null;
   whatIncluded: string[];
   location: string;
   isFeatured?: boolean;

@@ -2325,4 +2325,8 @@ export const MIGRATION_FILES = [
   // 449 — all 21 momentum-rail photos move to Unsplash (image_url + thumbnail_url), idempotent; no
   // INSERT and no credit column. Ledger 2026-11-30-momentum-unsplash.
   "449_momentum_unsplash_photos.sql",
+  // 450 — Listing stock photos: NULL the 45 Unsplash URLs on provider_services.service_image and
+  // service_provider_forms.photo1 (photo1 lives on the form, not on `vendors`).
+  // DATA ONLY, idempotent, exact-match (host uploads untouched). Ledger 2026-11-30-listing-stock-photo-sweep.
+  "450_listing_stock_photos_null.sql",
 ] as const;
