@@ -799,6 +799,25 @@ jobs:
           path: playwright/momentum-captures/
           retention-days: 14
           if-no-files-found: warn
+      # Seed photo sweep (ledger `2026-11-30-listing-stock-photo-sweep`, REVIEW 1 item 3): the CI runs these so Claude
+      # opens the runner's own images, not a local script's output — the services grid with a whole card at 1280 and
+      # 390, plus the listing page that card opens.
+      - name: "seed-sweep: services grid and one listing page at 1280 and 390"
+        id: seed_sweep
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: npx playwright test seed-sweep-captures --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the seed-sweep screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-sweep-captures-${{ github.sha }}
+          path: playwright/seed-sweep-captures/
+          retention-days: 14
+          if-no-files-found: warn
       - name: "waitlist-copy: three forms, consent labels and both traveler success variants at 1280 and 390"
         id: waitlist_copy
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
