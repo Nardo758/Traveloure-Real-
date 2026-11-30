@@ -13,6 +13,7 @@ import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns, r3Ideas } from "@/lib/r3-surface";
 import { r3StopIsBookable } from "@/lib/r3-no-dates";
+import { bookLabel } from "@/lib/plan-actions";
 import { StopMenu, type StopMenuEntry } from "@/components/r3/StopMenu";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { stopStateFor, stopStateTagLabel, type StopState, type QuoteForState } from "@/lib/r3-stop-state";
@@ -125,7 +126,7 @@ export function DaysBoard({
                             data-testid="r3-stop-book"
                             data-book-blocked="dates"
                           >
-                            Book
+                            {bookLabel("instant")}
                           </button>
                           <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="r3-stop-book-reason">
                             Add dates to book.

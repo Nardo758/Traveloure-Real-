@@ -13,6 +13,7 @@ import { BOARD_CELL, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } 
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns } from "@/lib/r3-surface";
 import { r3StopIsBookable } from "@/lib/r3-no-dates";
+import { bookLabel } from "@/lib/plan-actions";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { StopMenu } from "@/components/r3/StopMenu";
 import { weekdayOf } from "@/components/r3/DaysBoard";
@@ -187,7 +188,7 @@ export function PhoneDayBody({
                     data-testid="r3-phone-stop-book"
                     data-book-blocked="dates"
                   >
-                    Book
+                    {bookLabel("instant")}
                   </button>
                   <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="r3-phone-stop-book-reason">
                     Add dates to book.
