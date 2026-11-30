@@ -318,10 +318,16 @@ describe("V-21/V-27 — the consent documents name no fee rate and sell no retir
     // TRAVELER on top — so the page must say that, in the approved sentences.
     const copy = termsCopy();
     assert.match(copy, /No platform fee is deducted from your earnings during the beta/, "5.6.3 states the 0% take");
-    assert.match(copy, /you keep 100% of your price/, "5.6.3 says what the earner keeps");
+    assert.match(copy, /you receive 100% of your price/, "5.6.3 says what the earner receives");
+    assert.match(copy, /the Expert keeps 100% of their price/, "7.2 Expert matches the Provider sentence's structure");
+    assert.match(copy, /the Provider keeps 100% of their price/, "7.2 Provider keeps 100% of their price");
     assert.match(copy, /Travelers pay a 7% service fee, capped at \$25/, "the 7% is the traveler's, cap named");
+    assert.match(copy, /added to their total/, "the 7% is added to the traveler's total, not withheld");
     assert.match(copy, /does not retain a platform fee/, "7.2 no longer claims a retained fee");
     assert.doesNotMatch(copy, /Traveloure retains a platform fee/, "the removed claim stays removed");
+    // REVIEW 1: no traveler-facing surface says "You keep" — the Terms address the earner in the
+    // third person, and the first-person line lives only on the seller surfaces.
+    assert.doesNotMatch(copy, /You keep/, "the Terms must not say \"You keep\"");
   });
 
   it("T8 the Privacy Policy's CARD copy is untouched — the retired product is platform credits, not cards", () => {

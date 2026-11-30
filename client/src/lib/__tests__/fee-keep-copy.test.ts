@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BETA_KEEP_SENTENCE, earnKeepSentence, providerKeepLine, providerReviewKeepLine, platformTakePercent } from "../fee-keep-copy";
+import { BETA_KEEP_SENTENCE, earnKeepSentence, providerKeepLine, providerReviewKeepLine, platformTakePercent, waitlistProviderKeepLine } from "../fee-keep-copy";
 
 test("K1: a non-zero resolver rate renders the line, without the beta-cohort clause", () => {
   assert.equal(
@@ -72,4 +72,12 @@ test("K6 (ledger 2026-11-30-zero-platform-commission): a 0% take uses the approv
   );
   // The computed shape is still what a non-zero take gets — the beta wording is not a universal one.
   assert.equal(providerKeepLine({ providerPlatformRate: 0.1 }), "Providers keep 90% (10%).");
+  // REVIEW 1: the WAITLIST provider column keeps "Paid through Stripe." at a 100% take (true at
+  // any take — payouts run through Stripe Connect). /earn's own half does not gain it.
+  assert.equal(
+    waitlistProviderKeepLine({ providerPlatformRate: 0 }),
+    `${BETA_KEEP_SENTENCE} Paid through Stripe.`,
+  );
+  assert.equal(waitlistProviderKeepLine({ providerPlatformRate: 0.1 }), "Providers keep 90% (10%).");
+  assert.equal(waitlistProviderKeepLine({ providerPlatformRate: null }), null);
 });

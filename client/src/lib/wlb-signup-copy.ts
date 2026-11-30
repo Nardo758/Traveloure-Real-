@@ -17,7 +17,10 @@ export const WLB_SIGNUP_COPY = {
   website: "Website (optional)",
   languages: "Languages (optional)",
   // 100% keeps use the approved beta sentence (Leon, Nov 30 2026) instead of "Providers keep 100%".
-  providerKeep: (pct: number) => (pct === 100 ? BETA_KEEP_SENTENCE : `Providers keep ${pct}%. Paid through Stripe.`),
+  // "Paid through Stripe." stays on the provider line at 100% too: payouts run through Stripe
+  // Connect regardless of the rate, so the claim is as true at 0% as it was at 10%.
+  providerKeep: (pct: number) =>
+    pct === 100 ? `${BETA_KEEP_SENTENCE} Paid through Stripe.` : `Providers keep ${pct}%. Paid through Stripe.`,
   finishProfileLater: "Finish your provider profile when you're ready.",
   // Expert refusal: the message is the server's (HELD); the button is APPROVED (Leon, Oct 30, 2026).
   applyNow: "Apply Now",

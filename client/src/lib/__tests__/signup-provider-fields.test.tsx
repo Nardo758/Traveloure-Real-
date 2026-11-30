@@ -107,7 +107,8 @@ describe("WL-B screen: provider sign-up", () => {
     assert.equal(expertKeepLine({ expertPlatformRate: 0.15 }), "You keep 85% of what you earn.");
     assert.equal(expertKeepLine({}), null);
     // A 100% keep is the approved beta wording (Leon, Nov 30 2026), never "Providers keep 100%".
-    assert.equal(providerKeepLine({ providerPlatformRate: 0 }), BETA_KEEP_SENTENCE);
+    // "Paid through Stripe." stays at 100%: the payout rail is Stripe Connect whatever the rate.
+    assert.equal(providerKeepLine({ providerPlatformRate: 0 }), `${BETA_KEEP_SENTENCE} Paid through Stripe.`);
     assert.equal(expertKeepLine({ expertPlatformRate: 0 }), BETA_KEEP_SENTENCE);
     for (const src of [SIGNUP_SRC, WAITLIST_SRC, COPY_SRC, FORM_SRC]) assert.doesNotMatch(strip(src), /\b(85|90)%/);
   });

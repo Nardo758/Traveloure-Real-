@@ -5,7 +5,6 @@ import { GUEST_PLAN_COPY } from "@shared/guest-plan-copy";
 import { useEffect, useRef, useState } from "react";
 import { BUY_NOW_CART_PATH } from "@/lib/cart-intent";
 import { CART_ADD_FAILED_SENTENCE } from "@/lib/cart-copy";
-import { BETA_KEEP_SENTENCE } from "@/lib/fee-keep-copy";
 import { stopsPlaced } from "@/lib/itinerary-wording";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useParams, Link, useLocation, useSearch } from "wouter";
@@ -2554,14 +2553,6 @@ export default function ServiceDetailPage() {
                   )}
                 </div>
 
-                {/* Provider commission transparency (§8: the rate is stated, never computed here).
-                    The old line claimed a fee "is deducted from each booking"; at a 0% take that is
-                    false, so it reads the approved beta sentence instead (Leon, Nov 30 2026). */}
-                <div className="mt-4 p-3 rounded-[10px] bg-[var(--earn-chip)]">
-                  <p className="text-[11px] text-[color:var(--earn-muted)] text-center">
-                    {BETA_KEEP_SENTENCE}
-                  </p>
-                </div>
                 </>)}
               </DetailCard>
             </div>

@@ -54,6 +54,19 @@ export function providerKeepLine(rates: PublicKeepRates | null | undefined): str
 }
 
 /**
+ * The WAITLIST provider column (REVIEW 1, Nov 30 2026). Same numbers as `providerKeepLine`, but a
+ * 100% take keeps the payout fact the line carried before the beta wording: "Paid through Stripe."
+ * It is TRUE at any take — payouts run through Stripe Connect, not out of the platform fee — and the
+ * waitlist column is the one place the earners are asked to sign up, so the rail is worth naming.
+ * `/earn` does NOT use this: it already states the payout rail in its own sentence below the fold.
+ */
+export function waitlistProviderKeepLine(rates: PublicKeepRates | null | undefined): string | null {
+  const take = platformTakePercent(rates?.providerPlatformRate);
+  if (take === null) return null;
+  return take === 0 ? `${BETA_KEEP_SENTENCE} Paid through Stripe.` : `Providers keep ${100 - take}% (${take}%).`;
+}
+
+/**
  * The /become-provider review step (S-21). X is the share the earner keeps, from the
  * same provider rate. A rate that cannot be read returns null so the line is omitted
  * rather than filled with a typed number. At 0% the approved beta sentence replaces the

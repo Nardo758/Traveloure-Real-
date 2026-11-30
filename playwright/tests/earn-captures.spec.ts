@@ -135,4 +135,47 @@ test.describe("earn-grammar captures", () => {
     await page.getByText("Review Your Registration").waitFor({ state: "visible", timeout: 10_000 });
     await shot(page, "become-provider-review");
   });
+
+  // ── REVIEW 1 (Nov 30 2026): the seller-side note is gone from the traveler listing panel, and
+  //    the earner-facing surfaces (the two waitlist forms and the "Becoming a local expert" help
+  //    article) are captured at both widths for the looks review.
+  const WIDTHS = [
+    { width: DESKTOP.width, height: DESKTOP.height, suffix: "1280" },
+    { width: MOBILE.width, height: MOBILE.height, suffix: "390" },
+  ] as const;
+
+  async function shotBothWidths(page: Page, url: string, name: string) {
+    for (const w of WIDTHS) {
+      await page.setViewportSize({ width: w.width, height: w.height });
+      await settle(page, url);
+      await shot(page, `${name}-${w.suffix}`);
+    }
+  }
+
+  test("waitlist provider form — both widths", async ({ page }) => {
+    await shotBothWidths(page, "/waitlist/kyoto#providers", "waitlist-provider");
+  });
+
+  test("waitlist expert form — both widths", async ({ page }) => {
+    await shotBothWidths(page, "/waitlist/kyoto#experts", "waitlist-expert");
+  });
+
+  test("help article — Becoming a local expert, both widths", async ({ page }) => {
+    await shotBothWidths(page, "/help/become-a-local-expert", "help-become-a-local-expert");
+  });
+
+  test("listing page — the booking panel with no seller note, both widths", async ({ page }) => {
+    // Reach a real listing through the seeded storefront: the note lived on /services/:id, and the
+    // storefront's cards link there. A capture of the storefront itself would not prove it.
+    for (const w of WIDTHS) {
+      await page.setViewportSize({ width: w.width, height: w.height });
+      await settle(page, "/s/test-provider-qa");
+      const link = page.locator('a[href^="/services/"]').first();
+      await link.waitFor({ state: "visible", timeout: 15_000 });
+      await link.click();
+      await page.waitForURL(/\/services\//, { timeout: 15_000 });
+      await settle(page, page.url());
+      await shot(page, `listing-${w.suffix}`);
+    }
+  });
 });

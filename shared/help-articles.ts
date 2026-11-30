@@ -346,7 +346,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     keywords: ["become", "expert", "local", "earn", "apply", "pro"],
     blocks: [
       { kind: "p", text: "If you live in one of our cities, you can offer what you know: reviewing travelers' plans, suggesting what to change, and selling your own experiences. You set your prices and availability. Our team reviews your application before you appear, and you're paid through Stripe when what you offer is delivered." },
-      { kind: "p", text: "You keep 100% of your price during beta. Travelers pay a 7% service fee, capped at $25." },
+      { kind: "p", text: "Local experts keep 100% of their price during beta. Travelers pay a 7% service fee, capped at $25." },
       { kind: "p", text: "Pro is free through {proFreeUntil}." },
       { kind: "link", text: "Become a local expert", href: "/earn?role=local_expert" },
     ],
