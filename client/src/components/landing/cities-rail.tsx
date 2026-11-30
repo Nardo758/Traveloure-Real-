@@ -21,7 +21,7 @@ import { useRotation } from "@/hooks/use-rotation";
 import { getCityDiscoverHref } from "@/lib/city-discover-route";
 import { SectionHeader, OpenSection } from "./section-header";
 import { LIVE_MARKETS_ROUTE, liveRailCities } from "@shared/live-markets";
-import { isAllowedOwnOrCommonsPhoto } from "@shared/city-events";
+import { isAllowedMomentumPhoto } from "@shared/city-events";
 
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -102,7 +102,7 @@ export function CitiesRail() {
               compactPhotoSize="large"
               cityName={c.cityName}
               country={c.country}
-              imageUrl={isAllowedOwnOrCommonsPhoto(c.imageUrl) ? (c.imageUrl ?? null) : null}
+              imageUrl={isAllowedMomentumPhoto(c.imageUrl) ? (c.imageUrl ?? null) : null}
               photoCredit={c.photoCredit ?? null}
               photoCreditHref={c.photoSourcePage ?? null}
               score={null}

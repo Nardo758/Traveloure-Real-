@@ -1,61 +1,56 @@
 /**
- * Momentum rail photos (ledger `2026-11-29-momentum-commons`).
+ * Momentum rail photos (ledger `2026-11-30-momentum-unsplash`).
  *
- * M1  every entry is an allowed Commons original — `isAllowedOwnOrCommonsPhoto` passes, the host is
- *     `upload.wikimedia.org`, and nothing here is an Unsplash address
- * M2  every entry has an author, a licence and a Commons file page, and the licence is CC0 / public domain /
- *     CC BY / CC BY-SA — never NC, ND or fair use
- * M3  the credit string is "Author / Wikimedia Commons, Licence"
- * M4  a city with no entry resolves to null no matter what it is called, so the tile draws no photo — there is
- *     no Unsplash fallback (the API sends `imageUrl: null` for those cities)
+ * M1  every entry is an images.unsplash.com URL and the momentum gate accepts it
+ * M2  every entry has an author, the Unsplash License and an unsplash.com photo page
+ * M3  the credit string is "Author / Unsplash" (accented/Japanese names included verbatim)
+ * M4  all 21 rail cities resolve; an unknown city stays null and draws no photo (#2135)
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  CITY_PHOTOS,
-  cityPhotoCredit,
-  cityPhotoFor,
-  citySlug,
-} from "../city-photos";
-import { isAllowedOwnOrCommonsPhoto } from "../city-events";
+import { CITY_PHOTOS, cityPhotoCredit, cityPhotoFor, citySlug } from "../city-photos";
+import { isAllowedMomentumPhoto } from "../city-events";
 
-const ALLOWED_LICENSE = /^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)$/i;
+const CITY_NAMES = [
+  "Bali", "Bangkok", "Barcelona", "Cartagena", "Cape Town", "Edinburgh", "Goa", "Jaipur",
+  "Lisbon", "London", "Marrakech", "Mumbai", "New York", "Kyoto", "Porto", "Paris",
+  "Rome", "Sydney", "Bogotá", "Tokyo", "Dubai",
+];
 
-test("M1 every entry is an allowed Commons original and none is Unsplash", () => {
+test("M1 every entry is an Unsplash image and the momentum gate accepts it", () => {
+  assert.equal(Object.keys(CITY_PHOTOS).length, CITY_NAMES.length);
   for (const [slug, photo] of Object.entries(CITY_PHOTOS)) {
-    assert.ok(photo.url.startsWith("https://upload.wikimedia.org/"), `${slug}: host`);
-    assert.equal(isAllowedOwnOrCommonsPhoto(photo.url), true, `${slug}: the rail's gate`);
-    assert.equal(/unsplash/i.test(photo.url), false, `${slug}: no Unsplash`);
-    assert.equal(/images\.unsplash\.com/.test(photo.url), false, `${slug}: no Unsplash host`);
+    assert.ok(photo.url.startsWith("https://images.unsplash.com/photo-"), `${slug}: host`);
+    assert.equal(isAllowedMomentumPhoto(photo.url), true, `${slug}: momentum gate`);
+    assert.match(photo.thumbnailUrl, /\?auto=format&fit=crop&w=640&q=80$/, `${slug}: thumb params`);
+    assert.match(photo.url, /\?auto=format&fit=crop&w=1280&q=80$/, `${slug}: params`);
   }
 });
 
-test("M2 every entry has an author, a licence and a Commons file page, with an allowed licence", () => {
+test("M2 every entry has an author, the Unsplash License and a photo page", () => {
   for (const [slug, photo] of Object.entries(CITY_PHOTOS)) {
     assert.ok(photo.author.trim().length > 0, `${slug}: author`);
-    assert.ok(photo.license.trim().length > 0, `${slug}: licence`);
-    assert.match(photo.sourcePage, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, `${slug}: file page`);
-    assert.match(photo.license, ALLOWED_LICENSE, `${slug}: licence is CC0/PD/CC BY/CC BY-SA`);
-    assert.equal(/\b(nc|nd)\b/i.test(photo.license), false, `${slug}: no NC or ND`);
+    assert.equal(photo.license, "Unsplash License", `${slug}: licence`);
+    assert.match(photo.sourcePage, /^https:\/\/unsplash\.com\/photos\/[a-zA-Z0-9_-]+$/, `${slug}: page`);
   }
 });
 
-test("M3 the credit string is the gem card's format", () => {
+test("M3 the credit string is Author / Unsplash, names rendered verbatim", () => {
   for (const [slug, photo] of Object.entries(CITY_PHOTOS)) {
-    assert.equal(cityPhotoCredit(photo), `${photo.author} / Wikimedia Commons, ${photo.license}`, slug);
+    assert.equal(cityPhotoCredit(photo), `${photo.author} / Unsplash`, slug);
   }
+  const sample = { url: "", thumbnailUrl: "", sourcePage: "", author: "そらみみ", license: "Unsplash License" };
+  assert.equal(cityPhotoCredit(sample), "そらみみ / Unsplash");
+  assert.equal(cityPhotoCredit({ ...sample, author: "José Álvarez" }), "José Álvarez / Unsplash");
 });
 
-test("M4 a city with no entry resolves to no photo — never a fallback", () => {
+test("M4 all 21 rail cities resolve; unknown cities stay null", () => {
   assert.equal(citySlug("New York"), "new-york");
   assert.equal(citySlug("  Cape Town "), "cape-town");
+  assert.equal(citySlug("Bogotá"), "bogota");
+  for (const city of CITY_NAMES) assert.ok(cityPhotoFor(city), city);
   assert.equal(cityPhotoFor("Atlantis"), null);
   assert.equal(cityPhotoFor(""), null);
   assert.equal(cityPhotoFor(null), null);
   assert.equal(cityPhotoFor(undefined), null);
-  // Cities with no verified cover (Claude review 1 rejected every candidate): null, never an Unsplash address.
-  // Tokyo and Dubai are the follow-up lane; the rail renders them as no-photo tiles and migration 448 clears
-  // their stored URLs.
-  assert.ok(cityPhotoFor("Tokyo"), "Tokyo has a verified cover since ledger 2026-11-30-city-photo-tokyo-dubai");
-  assert.equal(cityPhotoFor("Dubai"), null, "Dubai still has no verified daytime exterior cover");
 });

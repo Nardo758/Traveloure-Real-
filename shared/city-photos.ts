@@ -1,24 +1,21 @@
 /**
- * Momentum rail photos — every city the home "Cities with momentum this month" rail can draw gets one Wikimedia
- * Commons file, with its author and licence (ledger `2026-11-29-momentum-commons`).
+ * Momentum rail photos — every city the home "Cities with momentum this month" rail can draw gets one
+ * Unsplash photo under the Unsplash License (ledger `2026-11-30-momentum-unsplash`).
  *
- * RULING (Coding Bot, Nov 29 2026): the credit lives HERE, in a shared module keyed by city slug — no schema change.
- * The API attaches it per city, and the tile renders "Author / Wikimedia Commons, Licence" like the gem card.
- * Migration 448 writes the same URLs onto the existing `travel_pulse_cities` rows; it carries NO credit column,
- * because the credit is editorial data, not row data.
+ * The credit lives HERE, in a shared module keyed by city slug — no schema change. The API attaches it per
+ * city, and the tile renders "Author / Unsplash". Migration 449 writes the same URLs onto the existing
+ * `travel_pulse_cities` rows; it carries no credit column because the credit is editorial data.
  *
- * THE RULE: a city photo is an allowed Commons original — `isAllowedOwnOrCommonsPhoto` accepts
- * `https://upload.wikimedia.org/` — landscape, a recognisable landmark or skyline, licence CC0 / public domain /
- * CC BY / CC BY-SA only. A city with no verified candidate is ABSENT here on purpose: `cityPhotoFor` returns null,
- * the API sends `imageUrl: null`, and the tile draws no photo — never an Unsplash one.
- *
- * Thumbnails are ~1200px served from `upload.wikimedia.org` (the API's `thumb.wikimedia.org` alias is rewritten and
- * its `utm_*` query stripped, because the gate matches the host exactly).
+ * Every entry was chosen by eye: landscape, daylight or golden hour, a recognisable landmark/street/skyline,
+ * no night, no people as the subject, no text/logos. A city with no verified candidate is ABSENT here; the
+ * tile then draws no photo (#2135).
  */
 export interface CityPhoto {
-  /** `https://upload.wikimedia.org/…`, ~1200px wide. */
+  /** `https://images.unsplash.com/…`, ~1280px wide. */
   url: string;
-  /** The Commons file page — the credit links here. */
+  /** The smaller tile URL (~640px). */
+  thumbnailUrl: string;
+  /** The Unsplash photo page — the credit links here. */
   sourcePage: string;
   author: string;
   license: string;
@@ -26,140 +23,167 @@ export interface CityPhoto {
 
 /** Keyed by the city slug the rail resolves from `city_name` (lowercase, spaces → hyphens). */
 export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
-  bali: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6c/Gunung_Kawi_Rice_Terrace_Tampaksiring_1.jpg/1280px-Gunung_Kawi_Rice_Terrace_Tampaksiring_1.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Gunung_Kawi_Rice_Terrace_Tampaksiring_1.jpg",
-    author: "Davenbelle",
-    license: "Public domain",
+  "bali": {
+    url: "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/rice-terraces-in-tegalalang-bali--2WlTWZLnRc",
+    author: "Niklas Weiss",
+    license: "Unsplash License",
   },
-  bangkok: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Bangkok_skytrain_sunset.jpg/1280px-Bangkok_skytrain_sunset.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Bangkok_skytrain_sunset.jpg",
-    author: "Diliff",
-    license: "CC BY-SA 3.0",
+  "bangkok": {
+    url: "https://images.unsplash.com/photo-1613672803979-a6edfc5a179b?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1613672803979-a6edfc5a179b?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/wat-arun-temple-in-bangkok-0DKDTSFBXc8",
+    author: "Anantachai Saothong",
+    license: "Unsplash License",
   },
-  barcelona: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Vista_de_Barcelona.jpg/1920px-Vista_de_Barcelona.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Vista_de_Barcelona.jpg",
-    author: "zenilorac",
-    license: "CC BY 2.0",
+  "barcelona": {
+    url: "https://images.unsplash.com/photo-1657705737451-85fd2bc9a90e?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1657705737451-85fd2bc9a90e?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/park-guell-with-a-tall-tower-2xomU4SF8Ck",
+    author: "Yevgeniya Tyumina",
+    license: "Unsplash License",
   },
-  cartagena: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/Cartagena_de_Indias.JPG/1280px-Cartagena_de_Indias.JPG",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Cartagena_de_Indias.JPG",
-    author: "Jean-Philippe Boulet",
-    license: "CC BY 3.0",
+  "cartagena": {
+    url: "https://images.unsplash.com/photo-1767743364534-15bf2ea67781?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1767743364534-15bf2ea67781?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/yellow-historic-clock-tower-in-a-sunny-plaza-oY-wv4XitLY",
+    author: "Carlos Sarmiento",
+    license: "Unsplash License",
   },
   "cape-town": {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Table_Mountain%2C_Cape_Town_%28P1050222%29.jpg/1280px-Table_Mountain%2C_Cape_Town_%28P1050222%29.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Table_Mountain,_Cape_Town_(P1050222).jpg",
-    author: "Matti Blume",
-    license: "CC BY-SA 4.0",
+    url: "https://images.unsplash.com/photo-1626894169601-482d26b23f35?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1626894169601-482d26b23f35?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/white-and-brown-buildings-on-brown-mountain-near-body-of-water-during-daytime-F1po0flco3k",
+    author: "Peter Burdon",
+    license: "Unsplash License",
   },
-  edinburgh: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Edinburgh_Castle_Rock.jpg/1280px-Edinburgh_Castle_Rock.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Edinburgh_Castle_Rock.jpg",
-    author: "Saffron Blaze",
-    license: "CC BY-SA 3.0",
+  "edinburgh": {
+    url: "https://images.unsplash.com/photo-1557096002-7f215e6b5dcf?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1557096002-7f215e6b5dcf?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/brown-concrete-castle-at-daytime-Y96OcAtUWw0",
+    author: "Ben Guerin",
+    license: "Unsplash License",
   },
-  goa: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/At_Palolem_Beach_-_panoramio.jpg/1280px-At_Palolem_Beach_-_panoramio.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:At_Palolem_Beach_-_panoramio.jpg",
-    author: "Deepak Patil",
-    license: "CC BY-SA 3.0",
+  "goa": {
+    url: "https://images.unsplash.com/photo-1713777072955-f9e9d0657df4?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1713777072955-f9e9d0657df4?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/a-view-of-the-ocean-from-a-hill-KBLmUT-2WJo",
+    author: "Rohit Sardar",
+    license: "Unsplash License",
   },
-  jaipur: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/20191218_Pa%C5%82ac_Wiatr%C3%B3w_w_Jaipurze_1129_9124.jpg/1280px-20191218_Pa%C5%82ac_Wiatr%C3%B3w_w_Jaipurze_1129_9124.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:20191218_Pa%C5%82ac_Wiatr%C3%B3w_w_Jaipurze_1129_9124.jpg",
-    author: "Jakub Hałun",
-    license: "CC BY-SA 4.0",
+  "jaipur": {
+    url: "https://images.unsplash.com/photo-1578999935853-4ec5fa6c1f60?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1578999935853-4ec5fa6c1f60?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/hawa-mahal-india-LgQoL6eOdHs",
+    author: "Roberto Reposo",
+    license: "Unsplash License",
   },
-  lisbon: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/f/f2/Trams_in_Lisbon_-a.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Trams_in_Lisbon_-a.jpg",
-    author: "Jorge Franganillo",
-    license: "CC BY 2.0",
+  "lisbon": {
+    url: "https://images.unsplash.com/photo-1585208798174-6cedd86e019a?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1585208798174-6cedd86e019a?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/yellow-tram-in-historic-lisbon-street-ljhCEaHYWJ8",
+    author: "Aayush Gupta",
+    license: "Unsplash License",
   },
-  london: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Tower_Bridge_at_Night.JPG/1280px-Tower_Bridge_at_Night.JPG",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Tower_Bridge_at_Night.JPG",
-    author: "Martin Falbisoner",
-    license: "CC BY-SA 3.0",
+  "london": {
+    url: "https://images.unsplash.com/photo-1533929736458-ca588d08c8be?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1533929736458-ca588d08c8be?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/tower-bridge-and-london-skyscrapers-Q6UehpkBSnQ",
+    author: "Charles Postiaux",
+    license: "Unsplash License",
   },
-  marrakech: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Koutoubia_Mosque2%28js%29.jpg/1280px-Koutoubia_Mosque2%28js%29.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Koutoubia_Mosque2(js).jpg",
-    author: "Jerzy Strzelecki",
-    license: "CC BY 3.0",
+  "marrakech": {
+    url: "https://images.unsplash.com/photo-1597212618440-806262de4f6b?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1597212618440-806262de4f6b?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/koutoubia-mosque-minaret-in-marrakesh-CFKksjYRSQ8",
+    author: "Paul Macallan",
+    license: "Unsplash License",
   },
-  mumbai: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/Gateway_Of_India.jpg/1280px-Gateway_Of_India.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Gateway_Of_India.jpg",
-    author: "Joe Ravi",
-    license: "CC BY-SA 3.0",
+  "mumbai": {
+    url: "https://images.unsplash.com/photo-1595658658481-d53d3f999875?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1595658658481-d53d3f999875?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/gateway-of-india-and-taj-mahal-MxabbMSLr_M",
+    author: "Renzo D'souza",
+    license: "Unsplash License",
   },
   "new-york": {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Lower_Manhattan_from_Jersey_City_July_2014_002.jpg/1280px-Lower_Manhattan_from_Jersey_City_July_2014_002.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Lower_Manhattan_from_Jersey_City_July_2014_002.jpg",
-    author: "King of Hearts",
-    license: "CC BY-SA 3.0",
+    url: "https://images.unsplash.com/photo-1448317846460-907988886b33?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1448317846460-907988886b33?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/empire-state-building-in-new-york-GMTx7uC6lNc",
+    author: "Todd Quackenbush",
+    license: "Unsplash License",
   },
-  kyoto: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/Kiyomizu-dera%2C_Kyoto%2C_November_2016_-01.jpg/1280px-Kiyomizu-dera%2C_Kyoto%2C_November_2016_-01.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera,_Kyoto,_November_2016_-01.jpg",
-    author: "Martin Falbisoner",
-    license: "CC BY-SA 4.0",
+  "kyoto": {
+    url: "https://images.unsplash.com/photo-1729864881494-d96345092845?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1729864881494-d96345092845?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/a-tall-building-sitting-on-top-of-a-lush-green-hillside-sy48ommznWk",
+    author: "Darren Budiman",
+    license: "Unsplash License",
   },
-  porto: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Historic_buildings_along_the_Douro_River%2C_Porto_%2826474227779%29.jpg/1280px-Historic_buildings_along_the_Douro_River%2C_Porto_%2826474227779%29.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Historic_buildings_along_the_Douro_River,_Porto_(26474227779).jpg",
-    author: "Matt Kieffer",
-    license: "CC BY-SA 2.0",
+  "porto": {
+    url: "https://images.unsplash.com/photo-1593296402448-ecf0742379d7?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1593296402448-ecf0742379d7?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/aerial-view-of-city-buildings-during-daytime-iZvVvvltzXM",
+    author: "Shaun Donnelly",
+    license: "Unsplash License",
   },
-  paris: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Eiffel_tower_from_trocadero.jpg/1920px-Eiffel_tower_from_trocadero.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Eiffel_tower_from_trocadero.jpg",
-    author: "NonOmnisMoriar",
-    license: "CC BY-SA 3.0",
+  "paris": {
+    url: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/eiffel-tower-paris-france-nnzkZNYWHaU",
+    author: "Chris Karidis",
+    license: "Unsplash License",
   },
-  rome: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Colosseum_in_Rome%2C_Italy_-_April_2007.jpg/1280px-Colosseum_in_Rome%2C_Italy_-_April_2007.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg",
-    author: "Diliff",
-    license: "CC BY-SA 2.5",
+  "rome": {
+    url: "https://images.unsplash.com/photo-1663143050642-69240b347b2b?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1663143050642-69240b347b2b?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/colosseum-in-rome-at-golden-hour-7Y015gklIDg",
+    author: "Matteo del Piano",
+    license: "Unsplash License",
   },
-  sydney: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Sydney_Opera_House_01.jpg/1280px-Sydney_Opera_House_01.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Sydney_Opera_House_01.jpg",
-    author: "Bernard Gagnon",
-    license: "CC BY-SA 3.0",
+  "sydney": {
+    url: "https://images.unsplash.com/photo-1624138784614-87fd1b6528f8?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1624138784614-87fd1b6528f8?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/sydney-opera-house-near-body-of-water-during-daytime-JmuyB_LibRo",
+    author: "Caleb",
+    license: "Unsplash License",
   },
-  bogota: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/04/Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg/1280px-Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Vistas_desde_Monserrate_-_Bogot%C3%A1_-_panoramio.jpg",
-    author: "diego_cue",
-    license: "CC BY-SA 3.0",
+  "bogota": {
+    url: "https://images.unsplash.com/photo-1759375352933-c96abe2e4be7?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1759375352933-c96abe2e4be7?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/cityscape-with-dramatic-clouds-and-sunbeams-BIaxvcmyUK4",
+    author: "Reza Madani",
+    license: "Unsplash License",
   },
-  tokyo: {
-    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Azumabashi%2C_Sumida_across_Sumidagawa_River.JPG/1920px-Azumabashi%2C_Sumida_across_Sumidagawa_River.JPG",
-    sourcePage: "https://commons.wikimedia.org/wiki/File:Azumabashi,_Sumida_across_Sumidagawa_River.JPG",
-    author: "そらみみ",
-    license: "CC BY-SA 3.0",
+  "tokyo": {
+    url: "https://images.unsplash.com/photo-1614932750312-440cdfc45fea?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1614932750312-440cdfc45fea?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/white-and-gray-concrete-tower-under-blue-sky-during-daytime-ztHc0NRbf9c",
+    author: "Ryoji Iwata",
+    license: "Unsplash License",
+  },
+  "dubai": {
+    url: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/burj-khalifa-and-highway-in-dubai-Fr6zexbmjmc",
+    author: "David Rodrigo",
+    license: "Unsplash License",
   },
 };
 
 export function citySlug(cityName: string): string {
-  // Diacritics are stripped so "Bogotá" resolves to the `bogota` key: NFD splits the accent, the range removes it.
+  // Diacritics are stripped so "Bogotá" resolves to the `bogota` key.
   return cityName.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, "-");
 }
 
-/** The verified photo for a city, or null when it has none (the tile then draws no photo — never an Unsplash one). */
+/** The verified photo for a city, or null when it has none (the tile then draws no photo). */
 export function cityPhotoFor(cityName: string | null | undefined): CityPhoto | null {
   if (!cityName) return null;
   return CITY_PHOTOS[citySlug(cityName)] ?? null;
 }
 
-/** "Author / Wikimedia Commons, Licence" — the gem card's format. */
+/** "Author / Unsplash" — the rail tile's credit line. */
 export function cityPhotoCredit(photo: CityPhoto): string {
-  return `${photo.author} / Wikimedia Commons, ${photo.license}`;
+  return `${photo.author} / Unsplash`;
 }
