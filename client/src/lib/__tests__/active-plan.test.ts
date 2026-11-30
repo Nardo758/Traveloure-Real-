@@ -66,7 +66,7 @@ describe("A4 one rule, every reader", () => {
     assert.match(readFileSync("client/src/lib/header-plan.ts", "utf8"), /return pickActivePlan\(trips, bound\);/);
     assert.match(readFileSync("client/src/lib/plan-add-runner.ts", "utf8"), /activeHeaderTrip\(trips, boundTripId\(/);
     assert.match(readFileSync("client/src/hooks/use-open-plans.ts", "utf8"), /byMostRecentlyUpdated/);
-    assert.match(readFileSync("server/storage.ts", "utf8"), /\.orderBy\(desc\(trips\.updatedAt\)\);\n/, "getTrips orders most-recently-updated first");
+    assert.match(readFileSync("server/storage.ts", "utf8").replace(/\r\n/g, "\n"), /\.orderBy\(desc\(trips\.updatedAt\)\);\n/, "getTrips orders most-recently-updated first");
     // The claim binds the claimed plan into the pen the moment it resolves.
     assert.match(readFileSync("client/src/App.tsx", "utf8"), /if \(claimed\) syncActiveTripToContext\(claimed\);/);
   });
