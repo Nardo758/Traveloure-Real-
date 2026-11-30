@@ -335,3 +335,94 @@ test("U8b: a plan with nothing optimizable never reaches the gate", async ({ pag
   await page.waitForTimeout(1500);
   expect(gateRequests, "nothing to optimize, so the gate is never asked").toBe(0);
 });
+
+/**
+ * U8b follow-ups: singular "1 free re-time"; the covered cell names the pass ONCE; the quote is re-read when the panel
+ * opens, and a quote that flips covered -> priced draws the paid cell.
+ */
+test("U8b follow-ups: singular re-time, covered once, paid after refetch", async ({ page }) => {
+  test.setTimeout(240_000);
+  fs.mkdirSync(OUT, { recursive: true });
+  const fee = (body: unknown) =>
+    JSON.stringify(body);
+  let current: any = { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 1 };
+  await page.route("**/api/optimization-fee**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: fee(current) }));
+  const tripId = await seededTrip(page);
+  for (const width of [1280, 390] as const) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-optimize-card")).toBeVisible({ timeout: 30_000 });
+    // singular, then covered
+    for (const st of ["paid-singular", "covered-once"] as const) {
+      current =
+        st === "paid-singular"
+          ? { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 1 }
+          : { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 1 };
+      const cta = page.getByTestId("r3-optimize-cta");
+      await cta.scrollIntoViewIfNeeded();
+      await cta.click();
+      await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
+      if (st === "paid-singular") {
+        // the panel re-reads the quote on open: wait for the settled paid cell, not the pending one
+        await expect(page.getByTestId("r3-pay-note")).toContainText("You'll confirm payment on the next screen", { timeout: 15_000 });
+        await expect(page.getByTestId("r3-pay-versions")).toContainText("1 free re-time for 24 hours");
+        await expect(page.getByTestId("r3-pay-versions")).not.toContainText("1 free re-times");
+      } else {
+        await expect(page.getByTestId("r3-pay-note")).toContainText("Included in your Trip Pass", { timeout: 15_000 });
+        const heading = await page.getByTestId("r3-pay-run").innerText();
+        expect(heading).toBe("This run");
+        const note = await page.getByTestId("r3-pay-note").innerText();
+        expect(note).toContain("Included in your Trip Pass");
+        expect(note.match(/Included in your Trip Pass/g)?.length).toBe(1);
+      }
+      await page.screenshot({ path: path.join(OUT, `pay-step-${st}-${width}.png`) });
+      await page.getByTestId("r3-pay-close").click();
+      await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
+      // the panel refetches the quote on open, so the next state is read afresh
+    }
+    // flip the quote to priced and re-open: the paid cell must draw
+    current = { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 };
+    const cta = page.getByTestId("r3-optimize-cta");
+    await cta.scrollIntoViewIfNeeded();
+    await cta.click();
+    await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("r3-pay-note")).toContainText("You'll confirm payment on the next screen");
+    await expect(page.getByTestId("r3-pay-run")).toContainText("$5.99");
+    await page.screenshot({ path: path.join(OUT, `pay-step-paid-after-refetch-${width}.png`) });
+    await page.getByTestId("r3-pay-close").click();
+    await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
+  }
+});
+
+/** Review 1.1: the pending cell while the quote is still in flight, then the paid cell when it lands. */
+for (const width of [1280, 390] as const) {
+  test(`U8b pending: the deferred quote holds the pending cell at ${width}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    fs.mkdirSync(OUT, { recursive: true });
+    let release: (() => void) | null = null;
+    let calls = 0;
+    await page.route("**/api/optimization-fee**", async (route) => {
+      calls += 1;
+      if (calls === 1) {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }) });
+        return;
+      }
+      // hold the re-read open until the test releases it
+      await new Promise<void>((resolve) => { release = resolve; });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 0 }) });
+    });
+    const tripId = await seededTrip(page);
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+    const cta = page.getByTestId("r3-optimize-cta");
+    await cta.scrollIntoViewIfNeeded();
+    await cta.click();
+    await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("r3-pay-note")).toContainText("No amount is shown until the price has loaded");
+    await expect(page.getByTestId("r3-pay-start")).toBeDisabled();
+    await page.screenshot({ path: path.join(OUT, `pay-step-pending-${width}.png`) });
+    await expect.poll(() => !!release, { timeout: 10_000 }).toBe(true);
+    release!();
+    await expect(page.getByTestId("r3-pay-note")).toContainText("Included in your Trip Pass", { timeout: 15_000 });
+  });
+}
