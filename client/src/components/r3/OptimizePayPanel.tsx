@@ -172,7 +172,9 @@ export function OptimizePayPanel({
   const amountLabel = optimizeCtaLabel(fee).replace(/^Optimize\s*\u00b7\s*/, "");
   // RULING (Nov 29 2026): freeRetimesPerVersion counts free re-times AFTER a run - it never means a free run. It is
   // drawn as a clause of the versions line and hidden when zero.
-  const freeRetimes = fee?.freeRetimesPerVersion ?? 0;
+  // REVIEW 1: while the quote is pending or its re-read failed, NOTHING is drawn from the old quote.
+  const quoteKnown = state === "paid" || state === "covered";
+  const freeRetimes = quoteKnown ? fee?.freeRetimesPerVersion ?? 0 : 0;
   const versionsLine = freeRetimes > 0
     ? `${PAY_PANEL_VERSIONS_BASE}, ${freeRetimes} free re-time${freeRetimes === 1 ? "" : "s"} for 24 hours`
     : PAY_PANEL_VERSIONS_BASE;
@@ -244,9 +246,11 @@ export function OptimizePayPanel({
                   ? PAY_PANEL_RUN
                   : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
               </p>
-              <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
-                {versionsLine}
-              </p>
+              {quoteKnown ? (
+                <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
+                  {versionsLine}
+                </p>
+              ) : null}
               {state !== "disabled" ? (
                 <button
                   type="button"

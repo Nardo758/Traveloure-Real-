@@ -404,7 +404,8 @@ for (const width of [1280, 390] as const) {
     await page.route("**/api/optimization-fee**", async (route) => {
       calls += 1;
       if (calls === 1) {
-        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }) });
+        // a quote WITH a price and 3 re-times, so any leak into the pending cell is visible
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 3 }) });
         return;
       }
       // hold the re-read open until the test releases it
@@ -420,6 +421,15 @@ for (const width of [1280, 390] as const) {
     await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("r3-pay-note")).toContainText("No amount is shown until the price has loaded");
     await expect(page.getByTestId("r3-pay-start")).toBeDisabled();
+    // nothing from the old quote: no amount, no re-times, and the card button carries no price either
+    const pendingBits = [
+      await page.getByTestId("r3-pay-run").innerText(),
+      (await page.getByTestId("r3-pay-versions").count()) ? await page.getByTestId("r3-pay-versions").innerText() : "",
+      await page.getByTestId("r3-optimize-cta").innerText(),
+    ].join(" | ");
+    expect(pendingBits).not.toContain("$");
+    expect(pendingBits).not.toContain("re-time");
+    await expect(page.getByTestId("r3-optimize-cta")).toHaveText("Optimize");
     await page.screenshot({ path: path.join(OUT, `pay-step-pending-${width}.png`) });
     await expect.poll(() => !!release, { timeout: 10_000 }).toBe(true);
     release!();
@@ -440,7 +450,7 @@ for (const width of [1280, 390] as const) {
     await page.route("**/api/optimization-fee**", async (route) => {
       calls += 1;
       if (calls === 1) {
-        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }) });
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 3 }) });
         return;
       }
       await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "boom" }) });
@@ -454,6 +464,14 @@ for (const width of [1280, 390] as const) {
     await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("r3-pay-note")).toContainText("Couldn't start optimization", { timeout: 20_000 });
     await expect(page.getByTestId("r3-pay-start")).toBeDisabled();
+    const errorBits = [
+      await page.getByTestId("r3-pay-run").innerText(),
+      (await page.getByTestId("r3-pay-versions").count()) ? await page.getByTestId("r3-pay-versions").innerText() : "",
+      await page.getByTestId("r3-optimize-cta").innerText(),
+    ].join(" | ");
+    expect(errorBits).not.toContain("$");
+    expect(errorBits).not.toContain("re-time");
+    await expect(page.getByTestId("r3-optimize-cta")).toHaveText("Optimize");
     await page.screenshot({ path: path.join(OUT, `pay-step-fee-error-${width}.png`) });
   });
 }

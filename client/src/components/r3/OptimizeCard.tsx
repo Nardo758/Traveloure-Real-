@@ -7,7 +7,7 @@
  *
  * Every string below is a DRAFT for Leon: the sentence and the expert button.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "wouter";
 import { OptimizePayPanel, PAY_PANEL_OFF, type PayPanelTrip, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
 import { DatesGate } from "@/components/plan/SlipAnchorPanels";
@@ -41,6 +41,8 @@ export function OptimizeCard({
   const [payBusy, setPayBusy] = useState(false);
   const [confirmedWindow, setConfirmedWindow] = useState<PayPanelWindow | null>(null);
   const [feeError, setFeeError] = useState(false);
+  // REVIEW 1.4: every open tags its re-read; a late answer from an earlier open is ignored.
+  const openSeq = useRef(0);
   // The SAME refusal the rail runs, from the SAME function: nothing to optimize, no destination, no dates.
   const optimizeDisabledReason = slipOptimizeDisabledReason({
     optimizableCount,
@@ -116,8 +118,11 @@ export function OptimizeCard({
                     if (payBusy || optimizeDisabledReason) return;
                     guard((dates) => {
                       setConfirmedWindow(dates);
+                      const seq = ++openSeq.current;
                       setFeeError(false);
-                      void refetchFee().then((ok) => setFeeError(!ok));
+                      void refetchFee().then((ok) => {
+                        if (openSeq.current === seq) setFeeError(!ok);
+                      });
                       setPanelOpen(true);
                     });
                   }}
@@ -128,7 +133,7 @@ export function OptimizeCard({
                   data-testid="r3-optimize-cta"
                   aria-disabled={payBusy || !!optimizeDisabledReason}
                 >
-                  {optimizeCtaLabel(fee)}
+                  {feeFetching || feeError ? "Optimize" : optimizeCtaLabel(fee)}
                 </button>
               )}
             </DatesGate>
