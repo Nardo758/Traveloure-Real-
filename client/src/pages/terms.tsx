@@ -4,6 +4,7 @@ import { PRICING_AND_LEGAL_TITLE_COPY } from "@/lib/pricing-and-legal-title-copy
 import { PageLayout, PAGE_ACTION, PAGE_H2_CLASS, HEADING_STYLE } from "@/components/company/company-page";
 import { COMPANY_CONTACT_EMAIL } from "@/lib/company-facts";
 import { CURRENT_TERMS_VERSION } from "@shared/legal-versions";
+import { MIN_PAYOUT_DOLLARS } from "@shared/payout-minimum";
 
 export default function TermsOfServicePage() {
   return (
@@ -245,10 +246,10 @@ export default function TermsOfServicePage() {
 
             <h3 className="mb-3 text-[20px] font-semibold" style={HEADING_STYLE}>5.6.3 Platform Fees</h3>
             <ul className="list-disc pl-6 space-y-2 text-muted-foreground">
-              <li><strong>Commission Rate:</strong> The platform fee applicable to a booking is set by Traveloure's published fee schedule in effect at the time of the booking. The amount you receive is shown in your Traveloure console on each earning and payout record</li>
+              <li><strong>Commission Rate:</strong> No platform fee is deducted from your earnings during the beta — you keep 100% of your price. Travelers pay a 7% service fee, capped at $25, which is added to their total rather than taken from you. Any fee that applies to a booking is set by Traveloure's published fee schedule in effect at the time of the booking, and the amount you receive is shown in your Traveloure console on each earning and payout record</li>
               <li><strong>Payment Processing:</strong> Fees are shown before you pay.</li>
               <li><strong>Payout Schedule:</strong> Weekly payouts for approved experts</li>
-              <li><strong>Minimum Payout:</strong> $25 threshold for withdrawal</li>
+              <li><strong>Minimum Payout:</strong> ${MIN_PAYOUT_DOLLARS} threshold for withdrawal</li>
             </ul>
           </section>
 
@@ -288,10 +289,10 @@ export default function TermsOfServicePage() {
 
             <h3 className="mb-3 text-[20px] font-semibold" style={HEADING_STYLE}>7.2 Commission Structure</h3>
             <p className="text-muted-foreground leading-relaxed mb-4">
-              <strong>Local Expert Commissions:</strong> Traveloure retains a platform fee from consultation fees and the Expert receives the remainder. The split is set by Traveloure's published fee schedule in effect at the time of the booking, and the amount you receive is shown in your Traveloure console on each earning and payout record.
+              <strong>Local Expert Commissions:</strong> Traveloure does not retain a platform fee from consultation fees during the beta — the Expert keeps 100% of what the traveler is charged, and the 7% service fee is the traveler's, added to their total and never withheld from the Expert. Any fee that applies is set by Traveloure's published fee schedule in effect at the time of the booking, and the amount you receive is shown in your Traveloure console on each earning and payout record.
             </p>
             <p className="text-muted-foreground leading-relaxed mb-6">
-              <strong>Service Provider Commissions:</strong> Traveloure retains a platform fee from the value of each booking. The fee is set by Traveloure's published fee schedule in effect at the time of the booking, and the amount you receive is shown in your Traveloure console on each earning and payout record.
+              <strong>Service Provider Commissions:</strong> Traveloure does not retain a platform fee from the value of each booking during the beta — the Provider keeps 100% of the price the traveler is charged, and the 7% service fee is the traveler's. Any fee that applies is set by Traveloure's published fee schedule in effect at the time of the booking, and the amount you receive is shown in your Traveloure console on each earning and payout record.
             </p>
 
             <h3 className="mb-3 text-[20px] font-semibold" style={HEADING_STYLE}>7.3 Payout Terms</h3>
@@ -302,7 +303,7 @@ export default function TermsOfServicePage() {
               <li>Payouts processed through Stripe Connect</li>
               <li>Standard payout schedule: 2-3 business days after service completion</li>
               <li>Funds may be held for up to 14 days for quality assurance and dispute resolution</li>
-              <li>Minimum payout threshold: $25</li>
+              <li>Minimum payout threshold: ${MIN_PAYOUT_DOLLARS}</li>
               <li>Tax reporting required; Forms 1099 issued for US-based users earning $600+ annually</li>
             </ul>
 

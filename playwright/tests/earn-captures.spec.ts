@@ -107,4 +107,32 @@ test.describe("earn-grammar captures", () => {
     await page.waitForTimeout(500);
     await shot(page, "nav-mobile-menu");
   });
+
+  // ── The 0% beta wording (ledger `2026-11-30-zero-platform-commission`), captured for the looks
+  //    review: the /earn keep sentence, the Terms fee + commission sections, and the provider
+  //    signup Review step (where the keep line is printed).
+  test("earn page — the keep sentence at 0%", async ({ page }) => {
+    await settle(page, "/earn");
+    await shot(page, "earn-keep-sentence");
+  });
+
+  test("terms — platform fees and commission sections", async ({ page }) => {
+    await settle(page, "/terms");
+    await shot(page, "terms");
+  });
+
+  test("provider signup — the Review step", async ({ page }) => {
+    // The funnel restores an in-progress application from sessionStorage (`DRAFT_KEY` in
+    // services-provider.tsx). Seeding step 4 lands the Review step without walking the form: the
+    // same state a returning applicant sees, so the shot is the real review screen and its keep line.
+    await page.addInitScript(() => {
+      sessionStorage.setItem(
+        "traveloure_provider_application_draft",
+        JSON.stringify({ formData: {}, currentStep: 4, savedAt: new Date().toISOString() }),
+      );
+    });
+    await settle(page, "/become-provider");
+    await page.getByText("Review Your Registration").waitFor({ state: "visible", timeout: 10_000 });
+    await shot(page, "become-provider-review");
+  });
 });

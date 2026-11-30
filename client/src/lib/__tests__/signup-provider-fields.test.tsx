@@ -43,6 +43,7 @@ import {
   providerSignupBody,
   providerSignupReady,
 } from "../wlb-signup-copy";
+import { BETA_KEEP_SENTENCE } from "../fee-keep-copy";
 import { ExpertForm } from "../../components/waitlist/ExpertWaitlistForm";
 
 (globalThis as any).React = React;
@@ -105,6 +106,9 @@ describe("WL-B screen: provider sign-up", () => {
     assert.equal(providerKeepLine({ providerPlatformRate: null }), null);
     assert.equal(expertKeepLine({ expertPlatformRate: 0.15 }), "You keep 85% of what you earn.");
     assert.equal(expertKeepLine({}), null);
+    // A 100% keep is the approved beta wording (Leon, Nov 30 2026), never "Providers keep 100%".
+    assert.equal(providerKeepLine({ providerPlatformRate: 0 }), BETA_KEEP_SENTENCE);
+    assert.equal(expertKeepLine({ expertPlatformRate: 0 }), BETA_KEEP_SENTENCE);
     for (const src of [SIGNUP_SRC, WAITLIST_SRC, COPY_SRC, FORM_SRC]) assert.doesNotMatch(strip(src), /\b(85|90)%/);
   });
 });
