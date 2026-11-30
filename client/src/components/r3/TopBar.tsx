@@ -11,6 +11,7 @@ import { UpdatesPanel } from "@/components/r3/UpdatesPanel";
 import { BOARD_CELL, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { PLAN_START_HREF } from "@/lib/plan-entry";
 import { r3IsPast, r3WhenLine } from "@/lib/r3-surface";
+import { planDatesAreConfirmed } from "@shared/plan-dates";
 import { useAuth } from "@/hooks/use-auth";
 
 export interface BarPlan {
@@ -18,13 +19,18 @@ export interface BarPlan {
   title?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  destination?: string | null;
+  timezone?: string | null;
+  datesConfirmedAt?: string | null;
 }
 
 export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans: BarPlan[]; tripId: string | null }) {
   const [openPanel, setOpenPanel] = useState<"plans" | "updates" | "account" | null>(null);
   const { user, logout } = useAuth();
   const initials = ((user?.firstName?.[0] || "") + (user?.lastName?.[0] || "")).toUpperCase() || "U";
-  const when = plan ? r3WhenLine(plan.startDate, plan.endDate) : "";
+  // U12 (V34): the placeholder window is NOT dates - a plan nobody dated says "No dates yet" even though
+  // start_date/end_date are NOT NULL on the row.
+  const when = plan && planDatesAreConfirmed(plan.datesConfirmedAt) ? r3WhenLine(plan.startDate, plan.endDate) : "";
   const panelStyle = { backgroundColor: BOARD_CELL, borderColor: BOARD_LINE } as const;
 
   return (
@@ -54,7 +60,7 @@ export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans:
                 <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Your plans</p>
                 <ul className="mt-2 space-y-1">
                   {plans.map((p) => {
-                    const dates = r3WhenLine(p.startDate, p.endDate);
+                    const dates = planDatesAreConfirmed(p.datesConfirmedAt) ? r3WhenLine(p.startDate, p.endDate) : "";
                     const past = r3IsPast(p.endDate);
                     const current = p.id === tripId;
                     return (

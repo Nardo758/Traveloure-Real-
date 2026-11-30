@@ -53,7 +53,7 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
   // /api/trips query - one read, only when the bar is shown.
   const planMatch = /^\/plans\/([^/?]+)/.exec(path);
   const r3TripId = r3Page && planMatch ? planMatch[1] : null;
-  const { data: plansList } = useQuery<Array<{ id: string; title?: string; startDate?: string | null; endDate?: string | null }>>({
+  const { data: plansList } = useQuery<Array<{ id: string; title?: string; startDate?: string | null; endDate?: string | null; destination?: string | null; timezone?: string | null; datesConfirmedAt?: string | null }>>({
     queryKey: ["/api/trips"],
     enabled: !!r3TripId,
   });

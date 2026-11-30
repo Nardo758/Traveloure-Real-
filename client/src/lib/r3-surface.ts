@@ -88,16 +88,20 @@ const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "O
 /** One column per day, in the plan's own order, each holding the stops the day rows name for it. */
 export function r3Columns(data: any): Array<{ day: number; label: string; shortLabel: string; stops: any[] }> {
   const days = Array.isArray(data?.days) ? data.days : [];
+  // U12 (V34): a plan with NO confirmed dates gets "Day 1..N", never calendar days. The row still carries the
+  // server's PLACEHOLDER window (the columns are NOT NULL), so the placeholder must not be read as a date here.
+  // Absent `datesConfirmed` (an older payload) keeps the pre-U12 behaviour.
+  const datesReal = (data as any)?.trip?.datesConfirmed !== false;
   return days.map((d: any, i: number) => {
     const day = Number(d?.dayNumber ?? i + 1);
     const raw = d?.date ?? d?.dayDate ?? null;
     // A day row need not carry its own date: the plan's start date plus the day's offset is the same answer, and the
     // board's heading is the DATE, never "Day N" (Leon, Nov 23 2026).
     const start = (data as any)?.trip?.startDate;
-    let date = typeof raw === "string" && raw ? new Date(`${raw.slice(0, 10)}T00:00:00`) : null;
+    let date = datesReal && typeof raw === "string" && raw ? new Date(`${raw.slice(0, 10)}T00:00:00`) : null;
     // A day row may carry a date we cannot parse (or none at all): both are "no date", never a "Day N" heading.
     if (date && Number.isNaN(date.getTime())) date = null;
-    if (!date && typeof start === "string" && start) {
+    if (!date && datesReal && typeof start === "string" && start) {
       const base = new Date(`${start.slice(0, 10)}T00:00:00`);
       if (!Number.isNaN(base.getTime())) {
         base.setDate(base.getDate() + (day - 1));
