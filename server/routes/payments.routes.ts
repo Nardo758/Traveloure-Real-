@@ -1741,12 +1741,6 @@ router.post("/api/checkout", isAuthenticated, requireVerifiedEmail("checkout"), 
       // charged, within this one request, can never disagree.
       const stayRatesByItemId = await resolveStayNightlyRates(cartData);
 
-      // safeParseRate: returns fallback when value is missing, non-numeric, or outside [0,1]
-      const safeParseRate = (value: any, fallback: number): number => {
-        const n = parseFloat(value);
-        return Number.isFinite(n) && n >= 0 && n <= 1 ? n : fallback;
-      };
-
       // Preload category slugs once to avoid N+1 queries in the item loops below.
       // Maps serviceCategories.id (UUID) → booking_fee_configs category key.
       const distinctCatIds = Array.from(new Set(
@@ -1952,16 +1946,20 @@ router.post("/api/checkout", isAuthenticated, requireVerifiedEmail("checkout"), 
             : { category: feeCategory, expertId: item.service.userId ?? null } // EXP-OVR.P2
         );
         // ONE precedence, shared by every quote and charge surface (`pickOwnerShareRate`):
-        //   rails (ruling 61) → direct D1 band (ruling 69 disposition 6) → the legacy path.
-        // Both resolver lanes deliberately outrank the per-service `revenueShareRate` snapshot,
-        // which ruling 47 dethroned as a first operand; letting a stale snapshot survive here
-        // would defeat an admin band edit exactly as audit C2/Q9 described. A line neither lane
-        // can price (expert-owned, or a refusal) is byte-identical to pre-1C.
+        //   rails (ruling 61) → direct D1 band (ruling 69 disposition 6) → the resolved band.
+        // The per-service `revenueShareRate` snapshot is NOT an operand any more (ledger
+        // 2026-11-30-zero-platform-commission). Ruling 47 dethroned it, but the legacy lane still
+        // read it first, so an expert line — which has no D1 band and therefore always lands on
+        // that lane — was priced by a stamp made when the listing was created. At a 0% take that
+        // stamp is a 75% snapshot charging 25%, and no band edit could ever reach it: exactly the
+        // stale-snapshot defeat audit C2/Q9 described, now with a money consequence. The band's
+        // own share is the legacy operand, so the resolver is the only rate authority on every
+        // lane. A line neither lane can price is still priced by this same resolved share.
         const itemRails = railsByItemId.get(item.id);
         const { shareRate: itemExpertShare } = pickOwnerShareRate({
           railsShareRate: itemRails?.rate?.providerShareRate ?? null,
           direct: directRateByItemId.get(item.id) ?? null,
-          legacyShareRate: safeParseRate(item.service.revenueShareRate, itemCategoryRates.expertShareRate),
+          legacyShareRate: itemCategoryRates.expertShareRate,
         });
         checkoutSubtotal += itemPrice;
         // FEE-2: insurance is part of the platform take; include it in the Stripe charge total
@@ -2025,13 +2023,15 @@ router.post("/api/checkout", isAuthenticated, requireVerifiedEmail("checkout"), 
         // expertShareRate: fraction expert earns; platform gets (1 - expertShareRate)
         // The SAME precedence and the SAME pre-pass decisions the quote loop above read — rails
         // (ruling 61) then the direct D1 band (ruling 69 disposition 6), both through the single
-        // resolver, both outranking the dethroned per-service snapshot.
+        // resolver. The per-service snapshot is NOT an operand here either; the band's own share is
+        // the legacy operand, so the charged split is the resolver's split (ledger
+        // 2026-11-30-zero-platform-commission).
         const itemRails2 = railsByItemId.get(item.id);
         const itemDirect2 = directRateByItemId.get(item.id) ?? null;
         const { shareRate: expertShareRate, lane: rateLane } = pickOwnerShareRate({
           railsShareRate: itemRails2?.rate?.providerShareRate ?? null,
           direct: itemDirect2,
-          legacyShareRate: safeParseRate(item.service.revenueShareRate, itemCategoryRates2.expertShareRate),
+          legacyShareRate: itemCategoryRates2.expertShareRate,
         });
         const baseExpertEarningsAmt = price * expertShareRate;
         const basePlatformFeeAmt = price - baseExpertEarningsAmt;
@@ -2772,11 +2772,6 @@ router.get("/api/cart/fee-preview", isAuthenticated, async (req, res) => {
         return res.json({ subtotal: 0, platformFeeTotal: 0, conciergeFeeTotal: 0, total: 0, itemCount: 0, tripPassFeeWaiver: null });
       }
 
-      const safeParseRate = (value: any, fallback: number): number => {
-        const n = parseFloat(value);
-        return Number.isFinite(n) && n >= 0 && n <= 1 ? n : fallback;
-      };
-
       // Preload category slugs once to avoid N+1 queries.
       const distinctCatIds = Array.from(new Set(
         cartData.filter(i => i.service?.categoryId).map(i => i.service!.categoryId as string)
@@ -2900,7 +2895,7 @@ router.get("/api/cart/fee-preview", isAuthenticated, async (req, res) => {
             categoryId: item.service.categoryId ?? null,
             serviceId: item.service.id ?? item.serviceId,
           }),
-          legacyShareRate: safeParseRate(item.service.revenueShareRate, itemRates.expertShareRate),
+          legacyShareRate: itemRates.expertShareRate,
         });
         previewSubtotal += itemPrice;
         const itemInsuranceFee = calcInsuranceFee(itemPrice, itemRates, feeCategory);

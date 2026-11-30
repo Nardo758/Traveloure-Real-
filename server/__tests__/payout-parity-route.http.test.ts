@@ -342,22 +342,30 @@ test("R1: route-stamped provider_earnings equals the shared recipe (default band
   );
 });
 
-test("R2: per-service revenueShareRate override flows through the route's safeParseRate path", async () => {
+test("R2: a stored per-service revenueShareRate does NOT override the resolver (ledger 2026-11-30-zero-platform-commission)", async () => {
   const price = 200;
-  const overrideRate = "0.55"; // valid [0,1] override; discriminator asserted below, no fee literal in the EXPECTATION
+  const overrideRate = "0.55"; // a stored snapshot that disagrees with every band; discriminator asserted below
   const serviceId = await makeService(price.toFixed(2), overrideRate);
-  const expected = await recipeExpectation(price, overrideRate);
-  const defaultBand = await recipeExpectation(price);
-  // Belt-and-braces: the override figure must DIFFER from the default-band figure, otherwise
-  // this test could not distinguish "route honoured the override" from "route ignored it".
-  assert.notEqual(expected.stamped, defaultBand.stamped, "fixture override must be distinguishable from the default band");
-  assert.notEqual(parseFloat(overrideRate), expected.defaultBandShare, "override rate must differ from the live band rate");
+  const bandFigure = await recipeExpectation(price);
+  const staleSnapshotFigure = await recipeExpectation(price, overrideRate);
+  // Belt-and-braces: the snapshot figure must DIFFER from the band figure, otherwise this test
+  // could not distinguish "the route ignored the snapshot" from "the two happened to agree".
+  assert.notEqual(
+    staleSnapshotFigure.stamped,
+    bandFigure.stamped,
+    "fixture snapshot must be distinguishable from the default band",
+  );
 
   const { row } = await checkoutThroughRoute(serviceId);
   assert.equal(
     Number(row.provider_earnings).toFixed(2),
-    expected.stamped,
-    "the route must stamp the per-service override figure (safeParseRate path), not the band figure",
+    bandFigure.stamped,
+    "the route must stamp the RESOLVED band figure: a per-service revenueShareRate snapshot is not a rate authority (it would freeze a 75% stamp on an expert line after the band went to 0%)",
+  );
+  assert.notEqual(
+    Number(row.provider_earnings).toFixed(2),
+    staleSnapshotFigure.stamped,
+    "the stale per-service snapshot must not price the booking",
   );
 });
 

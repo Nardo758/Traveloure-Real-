@@ -124,10 +124,29 @@ describe("expert_standard band → getExpertSplitRates (ruling 25)", () => {
     }
   });
 
+  it("a 0% band is a split, not a fallback: platform 0, expert 100%", async () => {
+    // Ledger 2026-11-30-zero-platform-commission: providers and experts pay 0% while the beta
+    // runs, so 0 is a REAL band rate. This is the case the old `band.rate > 0` guard got wrong —
+    // it silently served the 75/25 constants, so /earn and the Ready-Made fallback kept
+    // advertising a take the money path no longer charged.
+    const original = (await readBand(BAND_KEY))!;
+    try {
+      await setBandRate(BAND_KEY, 0);
+      clearExpertSplitCache();
+
+      const rates = await getExpertSplitRates();
+      assert.equal(rates.platformFeeRate, 0);
+      assert.equal(rates.expertShareRate, 1, "the expert keeps 100% of the planning fee");
+    } finally {
+      await setBandRate(BAND_KEY, original.rate);
+      clearExpertSplitCache();
+    }
+  });
+
   it("constants fallback kicks in when the band rate is out of the splittable range", async () => {
     const original = (await readBand(BAND_KEY))!;
     try {
-      // rate=1 is not a valid platform-take fraction for a split (guard: 0 < rate < 1)
+      // rate=1 is not a valid platform-take fraction for a split (guard: 0 <= rate < 1)
       await setBandRate(BAND_KEY, 1);
       clearExpertSplitCache();
 

@@ -2177,19 +2177,10 @@ ${bannedCopyPromptLine()}`;
           const ownerRole = ownerRow?.role ?? null;
 
           // isNewExpert: registered within the last 90 days
-          const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
-          const isNewExpert = ownerRow?.createdAt
-            ? Date.now() - new Date(ownerRow.createdAt).getTime() < NINETY_DAYS_MS
-            : false;
-
           // Role-vocabulary audit (Jul 27, 2026): users.role stores "service_provider",
           // NEVER bare "provider" — the previous `ownerRole === "provider"` was always
           // false, silently routing every provider-owned booking through the expert split.
           const ownerIsProvider = isProviderRole(ownerRole);
-          const commission =
-            ownerIsProvider
-              ? calculateCommission(totalAmount, BookingType.PROVIDER_BOOKING, { providerTier: 1 })
-              : calculateCommission(totalAmount, BookingType.EXPERT_SESSION, { isNewExpert });
 
           bookingType =
             ownerIsProvider ? BookingType.PROVIDER_BOOKING : BookingType.EXPERT_SESSION;
@@ -2207,24 +2198,27 @@ ${bannedCopyPromptLine()}`;
           // A refusal (expert lane / no category / breached band guard) never throws — the seam
           // leaves the INCUMBENT legacy rate standing for that line, so a booking-create is never the
           // casualty of a misconfigured band (the ruling-70 disposition-6 fallback posture, reused —
-          // not a second handler). The legacy operand is this path's own pre-1C incumbent share (the
-          // `calculateCommission` payout share, byte-identical to what it charged before 1C), with the
-          // snapshot demoted to that fallback's fallback.
-          const parseSnapshotRate = (v: unknown, fallback: number): number => {
-            const n = parseFloat(String(v));
-            return Number.isFinite(n) && n >= 0 && n <= 1 ? n : fallback;
-          };
+          // not a second handler). The legacy operand is now the RESOLVED share (ledger
+          // 2026-11-30-zero-platform-commission): it used to be the per-service `revenueShareRate`
+          // snapshot, else `calculateCommission`'s hardcoded pre-1C share. An expert line has no D1
+          // band, so it always lands on this lane — and a 75% snapshot stamped when the listing was
+          // created would keep charging 25% after the band went to 0%. The resolver is the rate
+          // authority; the provider lane is priced by `direct` above and never reaches this operand.
           const directRate = await resolveDirectProviderRate({
             serviceOwnerUserId: providerId,
             ownerRole,
             categoryId: service.categoryId ?? null,
             serviceId,
           });
-          const incumbentShare = 1 - commission.commissionRate;
+          const resolvedOwnerRates = await resolveCommissionRates(
+            ownerIsProvider
+              ? { source: "provider", providerId }
+              : { category: "default", expertId: providerId },
+          );
           const { shareRate: ownerShareRate } = pickOwnerShareRate({
             railsShareRate: null,
             direct: directRate,
-            legacyShareRate: parseSnapshotRate(service.revenueShareRate, incumbentShare),
+            legacyShareRate: resolvedOwnerRates.expertShareRate,
           });
           platformFeeAmt = (totalAmount * (1 - ownerShareRate)).toFixed(2);
           providerEarningsAmt = (totalAmount * ownerShareRate).toFixed(2);
@@ -9451,8 +9445,6 @@ app.get("/api/place-photos/:key", async (req, res) => {
       }
     }
 
-    const safeRate = (v: any, fb: number) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 && n <= 1 ? n : fb; };
-
     // FP-4 filed follow-up (parity): the quote previously omitted the provider-source rate
     // branch, the insurance leg, and the booking_concierge facilitation fee that /api/checkout
     // charges — so a cart with those items quoted LOWER than the eventual charge. Mirror all
@@ -9566,7 +9558,7 @@ app.get("/api/place-photos/:key", async (req, res) => {
           categoryId: item.service?.categoryId ?? null,
           serviceId: item.service?.id ?? item.serviceId,
         }),
-        legacyShareRate: safeRate(item.service?.revenueShareRate, rates.expertShareRate),
+        legacyShareRate: rates.expertShareRate,
       });
       subtotal += price;
       platformFeeTotal += price * (1 - expertShare) + calcInsuranceFee(price, rates, feeCategory);

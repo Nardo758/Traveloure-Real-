@@ -360,6 +360,14 @@ test("V-4c — a band whose reader REQUIRES a cap may not have it cleared, and t
 
 test("§19 — the patch body is an ALLOWLIST: an unknown key is refused, not stripped", () => {
   assert.equal(feeBandPatchBodySchema.safeParse({ defaultRate: 0.07 }).success, true);
+  // 0 is a REAL rate, not "unset": the beta take is 0% (ledger 2026-11-30-zero-platform-commission),
+  // so the PATCH must accept it. `z.number()` would still accept 0 — the point of this pin is that
+  // nobody "fixes" the schema or the unit-interval check into a minimum > 0.
+  assert.equal(
+    feeBandPatchBodySchema.safeParse({ defaultRate: 0, confirm: true }).success,
+    true,
+    "an admin PATCH must be able to save a 0% take",
+  );
   // The band's IDENTITY is not editable and is not in the pick.
   assert.equal(feeBandPatchBodySchema.safeParse({ bandKey: "other" }).success, false);
   assert.equal(feeBandPatchBodySchema.safeParse({ rateType: "percent" }).success, false);

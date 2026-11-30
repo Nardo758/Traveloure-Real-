@@ -314,3 +314,54 @@ test("F8: the backfill (migration 383) stamps approved cohort-role experts at th
   await db.execute(sql.raw(backfill));
   assert.deepEqual((await cohortOf(noAudit)).rate_locked_at, lockedBefore, "a second run changes nothing");
 });
+
+function patchRequestFor(bandKey: string, body: Record<string, unknown>) {
+  return { params: { bandKey }, body, user: { claims: { sub: adminId } }, ip: "127.0.0.1", get: () => "fe2-test" };
+}
+
+test("F9: the admin band PATCH accepts a 0% take", async () => {
+  // Ledger 2026-11-30-zero-platform-commission: 0 is a real rate the operator must be able to save.
+  // The old reader-treated-0-as-unset shape is gone, and the min/max guard must not refuse it once
+  // the band's own floor is 0 (migration 452).
+  const bandKey = "beta_flat";
+  const saved = await db.execute(sql`SELECT CAST(default_rate AS FLOAT) AS r FROM fee_bands WHERE band_key = ${bandKey}`);
+  const before = Number((saved.rows[0] as any).r);
+  try {
+    await db.execute(sql`UPDATE fee_bands SET min_rate = 0 WHERE band_key = ${bandKey}`);
+    const res = capture();
+    await patchHandler()(patchRequestFor(bandKey, { defaultRate: 0, confirm: true }) as any, res as any);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.equal(await bandRate(bandKey), 0, "the saved band carries the 0% take");
+  } finally {
+    await db.execute(sql`UPDATE fee_bands SET default_rate = ${before} WHERE band_key = ${bandKey}`);
+  }
+});
+
+test("F10: a 0% cohort band still applies, and the expert keeps 100%", async () => {
+  // `usableCohortRate` used to reject 0, so a 0% cohort band resolved to "no cohort": the charge
+  // rode expert_standard by luck while the label, the lock and the approval stamp silently vanished.
+  const expert = await makeUser("user", "f10");
+  const saved = await db.execute(sql`SELECT CAST(default_rate AS FLOAT) AS r FROM fee_bands WHERE band_key = ${BAND}`);
+  const before = Number((saved.rows[0] as any).r);
+  try {
+    await db.execute(sql`UPDATE fee_bands SET default_rate = 0, min_rate = 0 WHERE band_key = ${BAND}`);
+    clearExpertSplitCache();
+    await approve(expert, "travel_expert");
+    assert.equal(
+      (await cohortOf(expert)).rate_cohort,
+      "beta_2026",
+      "a 0% band is usable, so the approval still stamps the cohort",
+    );
+
+    const rates = await resolveCommissionRates({ category: "default", expertId: expert });
+    assert.equal(rates.platformFeeRate, 0);
+    assert.equal(rates.expertShareRate, 1, "the expert keeps 100% of the planning fee");
+
+    const view = await resolveExpertRateView(expert);
+    assert.equal(view.basis, "cohort", "the cohort prices the line; 0% is not 'no cohort'");
+    assert.equal(view.cohortLabel, "beta");
+  } finally {
+    await db.execute(sql`UPDATE fee_bands SET default_rate = ${before} WHERE band_key = ${BAND}`);
+    clearExpertSplitCache();
+  }
+});
