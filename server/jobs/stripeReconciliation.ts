@@ -106,9 +106,10 @@
 import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { getStripeSecretKey } from "../utils/stripe-key";
-import { gte, sql } from "drizzle-orm";
+import { gte, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { bookings, adminNotifications } from "@shared/schema";
+import { filterUnsuppressed, reconciliationDigest } from "../services/reconciliation-suppression";
+import { bookings, adminNotifications, reconciliationExceptionSuppressions } from "@shared/schema";
 import type { ReconciliationExceptionKind } from "@shared/schema";
 import type { ReconciliationRail } from "@shared/reconciliation-kinds";
 import { LATE_SUCCESS_REFUND_KEY, promotePaidCheckout } from "../services/checkout-claim.service";
@@ -1898,21 +1899,23 @@ async function persistExceptions(runId: string, exceptions: ReconciliationExcept
 }
 
 async function notifyDigest(exceptions: ReconciliationException[], newCount: number): Promise<void> {
+  // Migration 453: an operator's "known test item" adjudication keeps its row out of the digest. The
+  // exception fact itself is untouched (append-only), and REAL drift (no suppression row) still alerts.
+  const ids = exceptions.map((e) => String((e as any).id));
+  const suppressed = ids.length
+    ? await db
+        .select({ exceptionId: reconciliationExceptionSuppressions.exceptionId })
+        .from(reconciliationExceptionSuppressions)
+        .where(inArray(reconciliationExceptionSuppressions.exceptionId, ids))
+    : [];
+  const kept = filterUnsuppressed(exceptions as any, suppressed.map((r) => r.exceptionId));
+  const digest = reconciliationDigest(kept, newCount);
+  // Nothing unsuppressed is left: no notification at all, rather than a zero-exception one.
+  if (!digest) return;
   await db.insert(adminNotifications).values({
     type: "reconciliation_mismatch",
-    message:
-      `${exceptions.length} payment/booking drift exception(s) detected (${newCount} newly recorded) — ` +
-      `see GET /api/admin/reconciliation/exceptions`,
-    reason: JSON.stringify(
-      exceptions.map((e) => ({
-        type: e.kind,
-        rail: e.rail,
-        bookingId: e.bookingId ?? undefined,
-        paymentIntentId: e.paymentIntentId ?? undefined,
-        chargeId: e.chargeId ?? undefined,
-        amount: e.actualAmount ?? undefined,
-      })),
-    ),
+    message: digest.message,
+    reason: digest.reason,
   } as any);
 }
 

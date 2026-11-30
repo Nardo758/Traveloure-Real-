@@ -481,6 +481,14 @@ jobs:
         name: Fee-band admin guards (V-4 cap, V-5 deactivation ruling, V-6 visibility)
         run: npx tsx --test server/__tests__/fee-band-admin-guards.test.ts
 
+      # ── migration 453: reconciliation drift-alert suppression ────────────────────────────────
+      # A suppression is an operator adjudication: the append-only exception fact is untouched and
+      # only the daily digest changes. These pins prove a suppressed row is skipped, real drift
+      # still alerts, and UNDO (deleting the suppression row) restores the alert.
+      - if: ${{ !cancelled() }}
+        name: Reconciliation suppression (migration 453)
+        run: npx tsx --test server/__tests__/reconciliation-suppression.test.ts
+
       # ── R2-1 static compression ──────────────────────────────────────────────
       # The probe showed ~1.2 MB of JS/CSS per page load with no Content-Encoding. The test drives
       # the real handlers against a temp dist dir and decodes the bytes with zlib, so a regression
