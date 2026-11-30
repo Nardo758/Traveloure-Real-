@@ -42,7 +42,7 @@ export interface CityCardProps {
   imageUrl?: string | null;
   /** Momentum rail: "Author / Wikimedia Commons, Licence" (ledger `2026-11-29-momentum-commons`). */
   photoCredit?: string | null;
-  /** The Commons file page the credit links to. */
+  /** The photo page the credit links to. */
   photoCreditHref?: string | null;
 
   /** pulse: 0–100 pulse score · season: 0–10 season score (rendered "/10") */
@@ -137,7 +137,7 @@ export function CityCard(props: CityCardProps) {
                 Trend {score}
               </span>
             )}
-            {isReferencePhoto({ url: imageUrl }) && (
+            {!props.photoCredit && isReferencePhoto({ url: imageUrl }) && (
               <ReferencePhotoChip testId={testId ? `${testId}-reference-photo` : undefined} />
             )}
           </div>

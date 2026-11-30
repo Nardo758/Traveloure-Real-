@@ -60,7 +60,7 @@ interface Surface {
 }
 
 const SURFACES: Surface[] = [
-  { pattern: /^\/$/, sources: "city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art", rule: "none", lane: "none — the rail drops stock city photos" },
+  { pattern: /^\/$/, sources: "city rail: 21 Unsplash photos under the Leon exception (Nov 29); landing art is own", rule: "none", lane: "none — the rail uses the approved Unsplash exception" },
   { pattern: /^\/places\/|^\/discover\//, sources: "gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56)", rule: "B", lane: "none — Kyoto closed by #2128; other cities are seed debt" },
   { pattern: /^\/services$/, sources: "service cards only — no photo on the listing (host gallery on the detail page)", rule: "none", lane: "none — host gallery on the detail page" },
   { pattern: /^\/services\/:id$/, sources: "host uploads (provider gallery)", rule: "none", lane: "none — host-owned" },
@@ -78,6 +78,7 @@ const surfaceFor = (route: string): Surface | null => SURFACES.find((s) => s.pat
 // ── stock hits: literal addresses in the four scanned trees ──────────────────────────────────────────
 const HIT_RE = /(?:images|source)\.unsplash\.com/;
 const TREES = ["client/src", "shared", "playwright", "e2e"];
+const MOMENTUM_MIGRATION = "server/migrations/449_momentum_unsplash_photos.sql";
 const STOCK_HITS: Array<{ file: string; line: number; url: string }> = [];
 {
   const walk = (rel: string) => {
@@ -100,15 +101,26 @@ const STOCK_HITS: Array<{ file: string; line: number; url: string }> = [];
     }
   };
   for (const t of TREES) walk(t);
+  // 449 is outside the four trees, but its 21 URLs are part of the same approved exception.
+  if (fs.existsSync(path.join(ROOT, MOMENTUM_MIGRATION))) {
+    read(MOMENTUM_MIGRATION).split(/\r?\n/).forEach((line, n) => {
+      if (HIT_RE.test(line)) {
+        const url = line.match(/https?:\/\/[^\s"'`)]+/)?.[0]?.slice(0, 96) ?? "(component)";
+        STOCK_HITS.push({ file: MOMENTUM_MIGRATION, line: n + 1, url });
+      }
+    });
+  }
 }
 // Code-unit order, not the walk order and not a locale collation: the table must be byte-identical on every OS.
 STOCK_HITS.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 const hitClass = (file: string): string => {
+  if (file === MOMENTUM_MIGRATION) return "migration";
   if (/__tests__|\.test\.|\.spec\.|playwright\//.test(file)) return "test/fixture";
   if (/photo-map|site-map/.test(file)) return "audit script";
   return "production";
 };
 const hitLane = (file: string): string => {
+  if (file === "shared/city-photos.ts" || file === MOMENTUM_MIGRATION) return "allowed — Unsplash exception (Leon, Nov 29)";
   const c = hitClass(file);
   if (c !== "production") return "none — a fixture asserts a shape; it draws nothing";
   if (/unsplash\.ts/.test(file)) return "F — the URL optimiser, not the pipeline";
@@ -133,6 +145,9 @@ const summary = {
   routes: routeRows.length,
   offRule: OFF_RULE.length,
   stockHits: STOCK_HITS.length,
+  // The momentum rail's Unsplash photos are an APPROVED EXCEPTION (Leon, Nov 29 2026), so they are counted apart from
+  // the rest: a reader must be able to see how much of the stock total the exception explains.
+  exceptionHits: STOCK_HITS.filter((h) => h.file === MOMENTUM_MIGRATION || h.file === "shared/city-photos.ts").length,
   productionHits: STOCK_HITS.filter((h) => hitClass(h.file) === "production").length,
   commonsSurfaces: routeRows.filter((r) => /Wikimedia/.test(r.sources)).length,
 };
@@ -160,6 +175,8 @@ const md = [
   `| surfaces drawing a credited Wikimedia Commons file | **${summary.commonsSurfaces}** |`,
   `| literal Unsplash addresses in the scanned trees | **${summary.stockHits}** |`,
   `| …of those, in production code | **${summary.productionHits}** |`,
+  `| …of those, under the approved momentum exception (Leon, Nov 29 2026) | **${summary.exceptionHits}** |`,
+  `| …of those, outside the exception | **${summary.stockHits - summary.exceptionHits}** |`,
   "",
   `By owning lane: ${byLane.map(([lane, n]) => `${lane} **${n}**`).join(" · ")}.`,
   "",
@@ -182,7 +199,7 @@ const md = [
   "- **rule** — `A` the page's own social image with no third-party host; `B` no stock photo on a city or deal surface (a card with no licensed photo shows its tinted band); `D` no stock pipeline. `—`/`none` where the surface has no photo of its own.",
   "- **owning lane** — who closes the gap. `F` is the ready-made hero (`unsplash.service.ts` still has its caller); everything else is closed or on-rule.",
   "- **off-rule** — mirrors the site map's `(off-rule)` column. The script FAILS if a route the site map marks off-rule is missing from the table above, so the two censuses cannot drift.",
-  "- **class** — `production` addresses are drawn by the app; `test/fixture` addresses are asserted shapes and draw nothing.",
+  "- **class** — `production` addresses are drawn by the app; `migration` addresses are the approved 449 seed; `test/fixture` addresses are asserted shapes and draw nothing.",
   "",
 ];
 

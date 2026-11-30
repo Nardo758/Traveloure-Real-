@@ -15,6 +15,7 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 | old surface only (R3 off for this route) | **258** |
 | never captured by a spec | **98** |
 | off the photo rule | **14** |
+| approved photo exception (cited, not off-rule) | **1** |
 
 By role: signed-out 33 · traveler 83 · expert 42 · provider 42 · admin 62.
 
@@ -22,7 +23,7 @@ By role: signed-out 33 · traveler 83 · expert 42 · provider 42 · admin 62.
 
 | path | role | layout | R3 board | image sources | never-say | CI capture | shell |
 |---|---|---|---|---|---:|---|---|
-| `/` | signed-out | both | V27 | city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art | 0 | y | app shell (sidebar + banner) |
+| `/` | signed-out | both | V27 | city rail: 21 Unsplash photos under the Leon exception (Nov 29); the rest is own landing art **(approved exception — Leon, Nov 29 2026 — momentum tiles only)** | 0 | y | app shell (sidebar + banner) |
 | `/about` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/accept-terms` | signed-out | old only | none | none | 0 | y | bare |
 | `/admin` | admin | old only | none | none | 0 | y | redirect |
@@ -289,7 +290,7 @@ By role: signed-out 33 · traveler 83 · expert 42 · provider 42 · admin 62.
 
 - **layout** — `both` means one route serves the old page and the R3 bento behind `R3_SURFACE` + `?surface=r3`; `R3 only` means the page exists only behind the flag.
 - **R3 board** — the board that draws the surface, from `r3-view-map-v7.md` and `r3-pipeline-map.md`. `none` means no Revision 3 board draws it.
-- **image sources** — source classes only, from the photo audit. `(off-rule)` means at least one class is outside own/host, official-with-credit or Wikimedia CC/PD.
+- **image sources** — source classes only, from the photo audit. `(off-rule)` means at least one class is outside own/host, official-with-credit or Wikimedia CC/PD. `(approved exception — …)` means the class is stock but the named ruling allows it on THAT surface alone; it is counted apart from the off-rule total, never inside it.
 - **never-say** — recorded baseline hits summed over the route's page module and its DIRECT imports (one level). A hit above the baseline fails `check-never-say-copy` instead of appearing here.
 - **CI capture** — a spec in `playwright/` or `e2e/` NAMES the route. It is not a committed screenshot.
 - **shell** — the layout wrapper the route's element sits in.

@@ -25,6 +25,7 @@ import {
   daysUntil,
   deriveNights,
   isAcceptableTicketUrl,
+  isAllowedMomentumPhoto,
   isRenderableCityEvent,
   localDate,
   localTime,
@@ -157,6 +158,13 @@ describe("city events", () => {
     assert.equal(cityEventPlanShape(1), "moment");
     assert.equal(cityEventPlanShape(2), "trip");
     assert.equal(cityEventPlanShape(5), "trip");
+  });
+
+  it("momentum tiles accept Unsplash while event cards still reject it", () => {
+    assert.equal(isAllowedMomentumPhoto("https://images.unsplash.com/photo-1?auto=format&fit=crop&w=1280&q=80"), true);
+    assert.equal(isAllowedMomentumPhoto("https://storage.googleapis.com/traveloure-uploads/x.jpg"), true);
+    assert.equal(isAllowedMomentumPhoto("https://images.pexels.com/photos/1/a.jpg"), false);
+    assert.equal(isAllowedMomentumPhoto(null), false);
   });
 
   it("F5 a card uses only the event's own/credited Commons photo — never a city stock photo", () => {
