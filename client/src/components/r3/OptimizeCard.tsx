@@ -51,10 +51,12 @@ export function OptimizeCard({
   // The mode is the ONE the app already reads for priced controls (`useSignupMode`, `lib/signup-mode.ts`).
   const { mode } = useSignupMode();
   const waitlist = mode === "waitlist";
-  const { findings, fee } = useOptimizerLeadData(tripId, enabled && isOwner && !waitlist);
+  const { findings, fee, feeFetching, refetchFee } = useOptimizerLeadData(tripId, enabled && isOwner && !waitlist);
   // The board's cells, each off a server field: feeCents/aiDisabled/coveredByTripPass/freeRetimesPerVersion
   // (server/routes/optimization.routes.ts:249-258). `unverified email` is NOT a field and NOT a gate kind, so it is not drawn.
-  const payState: PayState =
+  const payState: PayState = feeFetching
+    ? "price_pending"
+    :
     !fee
       ? "price_pending"
       : fee.aiDisabled
@@ -111,6 +113,7 @@ export function OptimizeCard({
                     if (payBusy || optimizeDisabledReason) return;
                     guard((dates) => {
                       setConfirmedWindow(dates);
+                      refetchFee();
                       setPanelOpen(true);
                     });
                   }}

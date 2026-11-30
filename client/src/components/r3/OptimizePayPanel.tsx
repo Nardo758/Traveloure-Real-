@@ -172,7 +172,7 @@ export function OptimizePayPanel({
   // drawn as a clause of the versions line and hidden when zero.
   const freeRetimes = fee?.freeRetimesPerVersion ?? 0;
   const versionsLine = freeRetimes > 0
-    ? `${PAY_PANEL_VERSIONS_BASE}, ${freeRetimes} free re-times for 24 hours`
+    ? `${PAY_PANEL_VERSIONS_BASE}, ${freeRetimes} free re-time${freeRetimes === 1 ? "" : "s"} for 24 hours`
     : PAY_PANEL_VERSIONS_BASE;
 
   useEffect(() => {
@@ -238,11 +238,9 @@ export function OptimizePayPanel({
             ) : null}
             <div className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_BORDER, backgroundColor: BOARD_FILL }}>
               <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
-                {state === "disabled"
+                {state === "disabled" || state === "price_pending" || state === "covered"
                   ? PAY_PANEL_RUN
-                  : state === "price_pending"
-                    ? PAY_PANEL_RUN
-                    : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
+                  : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
               </p>
               <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
                 {versionsLine}
