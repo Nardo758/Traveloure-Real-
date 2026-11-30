@@ -35,6 +35,50 @@ export interface EnvelopeAvailabilityWindow {
   endTime?: string | null;
 }
 
+/** The v2 `logistics.travelerPickup` shape, structurally (server + client share this mapping). */
+export interface ViatorPickupLogistics {
+  logistics?: {
+    travelerPickup?: {
+      allowCustomTravelerPickup?: boolean;
+      pickupOptionType?: string;
+      additionalInfo?: string;
+      locations?: Array<{ location?: { ref?: string; name?: string; address?: Record<string, string | undefined> }; pickupType?: string }>;
+    };
+  } | null;
+}
+
+function viatorPickupLabel(location: { name?: string; address?: Record<string, string | undefined> } | undefined): string | null {
+  const name = location?.name?.trim();
+  if (name) return name;
+  const a = location?.address;
+  if (!a) return null;
+  const parts = [a.street, a.city, a.state, a.postcode, a.country].map((p) => p?.trim()).filter(Boolean);
+  return parts.length ? parts.join(", ") : null;
+}
+
+/**
+ * Viator v2 pickup → the ONE content-logistics envelope. `travelerPickup` absent is null (unknown);
+ * present with no locations and no custom pickup is an explicit "no"; any location or custom pickup is
+ * "yes" and the first named/address location becomes pickupPoint. Opaque `LOC-…` references carry no
+ * name/address, so they leave pickupPoint null until a locations endpoint resolves them.
+ */
+export function viatorPickupEnvelope(input: ViatorPickupLogistics | null | undefined): ContentLogisticsEnvelope {
+  const tp = input?.logistics?.travelerPickup;
+  if (!tp) return { coords: null, availabilityWindows: null, durationMinutes: null, transport: { provided: null, pickupPoint: null, dropOffPoint: null } };
+  const locations = Array.isArray(tp.locations) ? tp.locations : [];
+  const offered =
+    locations.length > 0 ||
+    tp.allowCustomTravelerPickup === true ||
+    (typeof tp.pickupOptionType === "string" && tp.pickupOptionType.startsWith("PICKUP"));
+  const pickupPoint = offered ? (locations.map((l) => viatorPickupLabel(l.location)).find((v) => v != null) ?? null) : null;
+  return {
+    coords: null,
+    availabilityWindows: null,
+    durationMinutes: null,
+    transport: { provided: offered ? "yes" : "no", pickupPoint, dropOffPoint: null },
+  };
+}
+
 export interface ContentLogisticsEnvelope {
   coords: EnvelopeCoords | null;
   availabilityWindows: EnvelopeAvailabilityWindow[] | null;

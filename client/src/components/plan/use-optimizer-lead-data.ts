@@ -23,7 +23,8 @@ export interface OptimizerLeadData {
   fee: OptimizationFeeQuote | null;
     /** U8b follow-up: the quote can be re-read when the pay panel opens. */
     feeFetching: boolean;
-    refetchFee: () => void;
+    /** U8b: re-reads the quote and reports whether THAT read worked (throwOnError, so cached data cannot mask it). */
+    refetchFee: () => Promise<boolean>;
   realised: unknown | null;
 }
 
@@ -51,7 +52,15 @@ export function useOptimizerLeadData(tripId: string, enabled: boolean): Optimize
     hasPricedItems: !!preview?.hasPricedItems,
     fee: enabled ? fee ?? null : null,
       feeFetching: enabled && feeFetching,
-      refetchFee: () => void refetchFee(),
+      refetchFee: async () => {
+        try {
+          // The RESULT's own status is the answer; retained cached data cannot make a failed read look successful.
+          const result = await refetchFee({ throwOnError: true });
+          return result.status !== "error" && !result.isError;
+        } catch {
+          return false;
+        }
+      },
     realised: plan?.lastOptimizedAt ? plan.optimizationDelta ?? null : null,
   };
 }

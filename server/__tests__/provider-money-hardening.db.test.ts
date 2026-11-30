@@ -324,10 +324,15 @@ test("P2: MI-1 UPDATE — a PATCH cannot move the split, and an admin BAND edit 
   } as any);
   createdServiceIds.push(expertOwned.id);
   const expertStamp = await readRate(expertOwned.id);
-  assert.notEqual(expertStamp, 1, "the client's 1.00 must never be persisted on the expert lane either");
+  // At a 0% take the derived share IS 1, so "the stamp is not 1" only discriminates while the band
+  // takes something. The equality below is the real pin: the client's 1.00 was never copied.
+  const expertDerived = await expertLaneOwnerShare(ids.expert);
+  if (expertDerived < 1) {
+    assert.notEqual(expertStamp, 1, "the client's 1.00 must never be persisted on the expert lane either");
+  }
   assert.equal(
     expertStamp.toFixed(4),
-    (await expertLaneOwnerShare(ids.expert)).toFixed(4),
+    expertDerived.toFixed(4),
     "the expert lane's stamp must equal the share the production derivation resolves from fee_bands",
   );
 

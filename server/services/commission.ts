@@ -117,8 +117,13 @@ export async function getExpertSplitRates(): Promise<{ expertShareRate: number; 
   if (expertSplitCache && expertSplitCache.expiresAt > now) return expertSplitCache.rates;
 
   const band = await getBand(EXPERT_STANDARD_BAND);
+  // 0 is a REAL band rate now (ledger 2026-11-30-zero-platform-commission: providers and experts
+  // pay 0% while the beta runs). The guard used to be `band.rate > 0`, so a 0% band silently fell
+  // back to the 75/25 constants and every reader of this function — /earn's keep-rate, the expert
+  // commission display, Ready-Made's fallback — kept advertising a 25% take the money path no
+  // longer charged. Excluding the exact upper bound (1) stays: a 100% band is not a split.
   const rates =
-    band && band.rateType === "percent" && band.rate > 0 && band.rate < 1
+    band && band.rateType === "percent" && band.rate >= 0 && band.rate < 1
       ? { expertShareRate: 1 - band.rate, platformFeeRate: band.rate }
       : { expertShareRate: EXPERT_SHARE_RATE, platformFeeRate: PLATFORM_FEE_RATE }; // fee-literal-ok: documented last-resort default mirroring the seeded row
 

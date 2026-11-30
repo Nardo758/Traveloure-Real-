@@ -60,10 +60,12 @@ describe("config completeness", () => {
   it("beta_flat is active for the beta period (R273 amends ruling 49)", async () => {
     // getBand only returns active bands. Migration 178 deactivated this row;
     // migration 338 turns it back on, and charge paths must see it.
+    // 0 is a legal rate: migration 452 sets the provider beta take to 0 (providers keep 100%),
+    // so this asserts the band IS the beta take, not that the take is positive.
     const band = await getBand("beta_flat");
     expect(band, "beta_flat must be active").not.toBeNull();
     expect(band!.rateType).toBe("percent");
-    expect(band!.rate).toBeGreaterThan(0);
+    expect(band!.rate).toBeGreaterThanOrEqual(0);
     expect(band!.rate).toBeLessThanOrEqual(1);
   });
 });

@@ -117,10 +117,12 @@ test("S1: a present revenue_splits row wins over the band", async () => {
 });
 
 test("S2: a missing row band-backs to fee_bands expert_standard — and an admin band edit changes the result", async () => {
-  // Baseline: whatever the band says now.
+  // Baseline: whatever the band says now. A 0% platform take is a legal band (ledger
+  // 2026-11-30-zero-platform-commission), and its band-backed share is 1 (the expert keeps all),
+  // so the baseline is asserted as a fraction in [0, 1], not as a positive take.
   clearExpertSplitCache();
   const baseline = await resolveExpertSharePct(undefined);
-  assert.ok(baseline > 0 && baseline < 1, "band-backed share must be a valid fraction");
+  assert.ok(baseline >= 0 && baseline <= 1, "band-backed share must be a fraction in [0, 1]");
 
   // Admin edits the band: platform take 0.40 → expert share 0.60.
   await db.execute(sql`
@@ -134,7 +136,11 @@ test("S2: a missing row band-backs to fee_bands expert_standard — and an admin
 });
 
 test("S3: invalid split percentages band-back — empty, zero, negative, >100, partial-numeric", async () => {
-  // Band is at 0.40 platform take from S2's edit → expert share 0.60.
+  // Pin the band this test reads rather than inheriting S2's edit, so the expectation holds
+  // whatever a previous test left behind (platform take 0.40 → expert share 0.60).
+  await db.execute(sql`
+    UPDATE fee_bands SET default_rate = '0.40' WHERE band_key = 'expert_standard'
+  `);
   clearExpertSplitCache();
   for (const bad of ["", "0", "-10", "101", "75junk", "abc", "  "]) {
     const share = await resolveExpertSharePct({ expertPercentage: bad });
