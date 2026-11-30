@@ -47,7 +47,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | details/SharedGemDetails.tsx (bookable detail — NO transport fact) | none | client/src/components/details/SharedGemDetails.tsx:9 |
 | city-feed-card-recommendation.tsx (bookable tile — NO transport fact) | none | client/src/components/city-feed-card-recommendation.tsx:47 |
 | pages/deals.tsx (deal card — NO transport fact) | none | client/src/pages/deals.tsx:98 |
-| travelpulse/CityCard.tsx (city tile — NO transport fact) | none | client/src/components/travelpulse/CityCard.tsx:88 |
+| travelpulse/CityCard.tsx (city tile — NO transport fact) | none | client/src/components/travelpulse/CityCard.tsx:92 |
 | landing/events-strip.tsx (event card — NO transport fact) | none | client/src/components/landing/events-strip.tsx:114 |
 | pages/ready-made-detail.tsx (bookable detail — NO transport fact) | none | client/src/pages/ready-made-detail.tsx:218 |
 | plan/PlanEntry.tsx (bookable event picker — NO transport fact) | none | client/src/components/plan/PlanEntry.tsx:263 |
@@ -60,7 +60,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | service-map-authoring — Pickup coverage | pickupCoverageMode, serviceRadius, pickup route stops | no | client/src/components/provider/service-map-authoring.tsx:139 |
 | plan/LegRow — pickup details | pickupPoint, pickupTime | no | client/src/components/plan/LegRow.tsx:130 |
 | PATCH /api/transport-legs — expert/admin API | pickupPoint, pickupTime | no | server/routes/transport-legs.routes.ts:225 |
-| admin content facts — meeting point | meetingPoint | no | server/routes/content.routes.ts:4201 |
+| admin content facts — meeting point | meetingPoint | no | server/routes/content.routes.ts:4202 |
 | service-languages-card — translation editor | meetingPoint | no | client/src/components/service-languages-card.tsx:64 |
 | seed — earn-demo | meetingPoint | fixture only | server/seeds/earn-demo.seed.ts:294 |
 | import/fixture — archetype seed | meetingPoint | fixture only | scripts/seed-archetype-fixtures.ts:174 |

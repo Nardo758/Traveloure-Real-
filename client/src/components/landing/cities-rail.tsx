@@ -32,6 +32,9 @@ interface PulseCity {
   /** TravelPulse PR 2: the resolver's crowd band (low|moderate|high|peak), or null = no label. */
   crowdBand?: string | null;
   imageUrl?: string | null;
+  /** "Author / Wikimedia Commons, Licence" from `shared/city-photos.ts`, or null when the city has no photo. */
+  photoCredit?: string | null;
+  photoSourcePage?: string | null;
 }
 
 const VISIBLE = 4;
@@ -100,6 +103,8 @@ export function CitiesRail() {
               cityName={c.cityName}
               country={c.country}
               imageUrl={isAllowedOwnOrCommonsPhoto(c.imageUrl) ? (c.imageUrl ?? null) : null}
+              photoCredit={c.photoCredit ?? null}
+              photoCreditHref={c.photoSourcePage ?? null}
               score={null}
               crowdLevel={c.crowdBand ?? null}
               primaryLabel="View"

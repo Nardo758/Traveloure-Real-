@@ -2318,4 +2318,8 @@ export const MIGRATION_FILES = [
   // 446 — Kyoto gem covers: the research Sheet's final rows on existing gems, image_url + image_credit only,
   // keyed by gem_id or (city, place_name). DATA ONLY, idempotent. Ledger 2026-11-28-kyoto-gem-commons-covers.
   "446_kyoto_gem_photos.sql",
+  // 448 — Momentum rail photos: one Wikimedia Commons file per travel_pulse_cities row, so the rail's
+  // isAllowedOwnOrCommonsPhoto gate passes. DATA ONLY (image_url + thumbnail_url), idempotent. The credit lives in
+  // shared/city-photos.ts, not in a column. Ledger 2026-11-29-momentum-commons.
+  "448_momentum_city_photos.sql",
 ] as const;
