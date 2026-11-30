@@ -23,9 +23,7 @@ export interface OptimizerLeadData {
   fee: OptimizationFeeQuote | null;
     /** U8b follow-up: the quote can be re-read when the pay panel opens. */
     feeFetching: boolean;
-    refetchFee: () => Promise<boolean>;
-    /** The quote's re-read failed: the panel keeps the button off and shows the generic error cell. */
-    feeFailed: boolean;
+    refetchFee: () => void;
   realised: unknown | null;
 }
 
@@ -34,7 +32,7 @@ export function useOptimizerLeadData(tripId: string, enabled: boolean): Optimize
     queryKey: ["/api/optimization-preview", { tripId }],
     enabled: enabled && !!tripId,
   });
-  const { data: fee, isFetching: feeFetching, refetch: refetchFee, isError: feeFailed } = useQuery<OptimizationFeeQuote>({
+  const { data: fee, isFetching: feeFetching, refetch: refetchFee } = useQuery<OptimizationFeeQuote>({
     queryKey: ["/api/optimization-fee", { tripId }],
     enabled: enabled && !!tripId,
   });
@@ -53,11 +51,7 @@ export function useOptimizerLeadData(tripId: string, enabled: boolean): Optimize
     hasPricedItems: !!preview?.hasPricedItems,
     fee: enabled ? fee ?? null : null,
       feeFetching: enabled && feeFetching,
-      refetchFee: async () => {
-        const r = await refetchFee();
-        return !(r as any).error && !r.isError;
-      },
-      feeFailed: enabled && feeFailed,
+      refetchFee: () => void refetchFee(),
     realised: plan?.lastOptimizedAt ? plan.optimizationDelta ?? null : null,
   };
 }

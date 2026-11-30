@@ -43,9 +43,7 @@ export const PAY_PANEL_OFF = "Optimize is unavailable right now.";
 export const PAY_PANEL_GENERATE = "Generate 3 versions";
 export const PAY_PANEL_CONTINUE = "Continue";
 
-export type PayState = "paid" | "covered" | "price_pending" | "disabled" | "fee_error";
-/** The generic cell drawn when the quote re-read fails; the SAME string the panel already uses for a failed start. */
-export const PAY_PANEL_ERROR = "Couldn't start optimization.";
+export type PayState = "paid" | "covered" | "price_pending" | "disabled";
 
 export type PayPanelWindow = { startDate: string; endDate: string };
 
@@ -240,7 +238,7 @@ export function OptimizePayPanel({
             ) : null}
             <div className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_BORDER, backgroundColor: BOARD_FILL }}>
               <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
-                {state === "disabled" || state === "price_pending" || state === "covered" || state === "fee_error"
+                {state === "disabled" || state === "price_pending" || state === "covered"
                   ? PAY_PANEL_RUN
                   : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
               </p>
@@ -251,7 +249,7 @@ export function OptimizePayPanel({
                 <button
                   type="button"
                   onClick={start}
-                  disabled={busy || state === "price_pending" || state === "fee_error"}
+                  disabled={busy || state === "price_pending"}
                   className="mt-3 h-11 w-full rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
                   style={{ backgroundColor: BOARD_CTA }}
                   data-testid="r3-pay-start"
