@@ -158,7 +158,12 @@ test("U8b states: the four panel cells at 1280 and 390", async ({ page }) => {
       await cta.click();
       await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("r3-pay-note")).toContainText(st.note);
-      await expect(page.getByTestId("r3-pay-versions")).toContainText("Three versions, real travel times");
+      if (st.name === "price-pending") {
+        // REVIEW 1.1: with the quote unknown, nothing is drawn from it - no versions line at all
+        await expect(page.getByTestId("r3-pay-versions")).toHaveCount(0);
+      } else {
+        await expect(page.getByTestId("r3-pay-versions")).toContainText("Three versions, real travel times");
+      }
       await page.screenshot({ path: path.join(OUT, `pay-step-${st.name}-${width}.png`) });
       await page.getByTestId("r3-pay-close").click();
       await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
