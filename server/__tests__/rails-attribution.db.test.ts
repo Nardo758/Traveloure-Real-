@@ -50,6 +50,8 @@ let otherProviderCode: string;
 let expiredCode: string;
 let expertCode: string;
 let originalRate: number;
+/** The governing band's rate before any test moves it (restored in after()). */
+let originalGoverningRate: number;
 let bookingId: string;
 
 const SUBTOTAL = 400;
@@ -82,8 +84,23 @@ function itemArgs(overrides: Record<string, unknown> = {}) {
   } as any;
 }
 
+/**
+ * The band the LIVE policy actually charges this provider line: `beta_flat` under the beta policy,
+ * the category tier under `tiered` (the same derivation R6 uses). R1/R5/R7 must raise THIS band
+ * above the rails band to exercise the rails lane — raising `moderate` no longer does, because the
+ * beta take is 0% and `min(0, rails)` is 0 on every line (ledger 2026-11-30-zero-platform-commission).
+ */
+async function governingBandKey(): Promise<string> {
+  const policyRow = await db.execute(sql`
+    SELECT setting_value FROM platform_settings WHERE setting_key = 'active_provider_commission_policy' LIMIT 1
+  `);
+  const policy = providerCommissionPolicy((policyRow.rows[0] as { setting_value?: string } | undefined)?.setting_value);
+  return policy === "tiered" ? BAND_UNDER_TEST : BETA_FLAT_BAND;
+}
+
 before(async () => {
   originalRate = (await requireBand(BAND_UNDER_TEST)).rate;
+  originalGoverningRate = (await requireBand(await governingBandKey())).rate;
 
   const cat = await db.execute(sql`
     INSERT INTO service_categories (id, name, slug, commission_band_key)
@@ -121,6 +138,7 @@ before(async () => {
 
 after(async () => {
   await db.execute(sql`UPDATE fee_bands SET default_rate = ${originalRate} WHERE band_key = ${BAND_UNDER_TEST}`);
+  await db.execute(sql`UPDATE fee_bands SET default_rate = ${originalGoverningRate} WHERE band_key = ${await governingBandKey()}`);
   await db.execute(sql`DELETE FROM fee_ledger WHERE booking_id = ${bookingId}`);
   await db.execute(sql`DELETE FROM service_bookings WHERE id = ${bookingId}`);
   await db.execute(sql`DELETE FROM short_links WHERE code IN (${providerCode}, ${otherProviderCode}, ${expiredCode}, ${expertCode})`);
@@ -134,9 +152,12 @@ after(async () => {
  * the expectation is read from `fee_bands`.
  */
 test("R1: a valid provider link resolves the rails lane — min(band, rails) + the traveler-fee waiver", async () => {
-  // Put the category band ABOVE rails so the rails band is the one min() picks.
+  // Put the band the LIVE POLICY charges ABOVE rails so the rails band is the one min() picks.
+  // (Under the beta policy that band is beta_flat, not the category tier — and the beta take is
+  // 0%, so raising the category band alone would leave min() at 0 and skip the rails lane.)
   const rails = await requireBand(PROVIDER_RAILS_BAND);
-  await db.execute(sql`UPDATE fee_bands SET default_rate = ${round2(rails.rate * 2)} WHERE band_key = ${BAND_UNDER_TEST}`);
+  const governingKey = await governingBandKey();
+  await db.execute(sql`UPDATE fee_bands SET default_rate = ${round2(rails.rate * 2)} WHERE band_key = ${governingKey}`);
 
   const r = await resolveRailsForItem(itemArgs());
   assert.equal(r.attributed, true, "a valid, unexpired, owner-matched ref must select the rails lane");
@@ -217,7 +238,7 @@ test("R5: the ref cannot carry a rate — the rate provably comes from fee_bands
 
   // Same ref, same everything — only the RAILS BAND moves.
   const rails = await requireBand(PROVIDER_RAILS_BAND);
-  await db.execute(sql`UPDATE fee_bands SET default_rate = ${round2(rails.rate * 3)} WHERE band_key = ${BAND_UNDER_TEST}`);
+  await db.execute(sql`UPDATE fee_bands SET default_rate = ${round2(rails.rate * 3)} WHERE band_key = ${await governingBandKey()}`);
   const before = await resolveRailsForItem(itemArgs());
   assert.equal(before.rate!.platformRate, rails.rate);
 
@@ -265,7 +286,7 @@ test("R6: a premium band under rails wins — rails never raises the rate", asyn
  */
 test("R7: the rails fee event is recorded once, stamped, with the waiver visible", async () => {
   const rails = await requireBand(PROVIDER_RAILS_BAND);
-  await db.execute(sql`UPDATE fee_bands SET default_rate = ${round2(rails.rate * 2)} WHERE band_key = ${BAND_UNDER_TEST}`);
+  await db.execute(sql`UPDATE fee_bands SET default_rate = ${round2(rails.rate * 2)} WHERE band_key = ${await governingBandKey()}`);
   const resolution = await resolveRailsForItem(itemArgs());
   assert.equal(resolution.attributed, true);
 

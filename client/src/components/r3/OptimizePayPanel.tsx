@@ -43,7 +43,9 @@ export const PAY_PANEL_OFF = "Optimize is unavailable right now.";
 export const PAY_PANEL_GENERATE = "Generate 3 versions";
 export const PAY_PANEL_CONTINUE = "Continue";
 
-export type PayState = "paid" | "covered" | "price_pending" | "disabled";
+export type PayState = "paid" | "covered" | "price_pending" | "disabled" | "fee_error";
+/** The generic cell when the quote's re-read fails; the SAME string this surface already uses for a failed start. */
+export const PAY_PANEL_ERROR = "Couldn't start optimization.";
 
 export type PayPanelWindow = { startDate: string; endDate: string };
 
@@ -170,9 +172,11 @@ export function OptimizePayPanel({
   const amountLabel = optimizeCtaLabel(fee).replace(/^Optimize\s*\u00b7\s*/, "");
   // RULING (Nov 29 2026): freeRetimesPerVersion counts free re-times AFTER a run - it never means a free run. It is
   // drawn as a clause of the versions line and hidden when zero.
-  const freeRetimes = fee?.freeRetimesPerVersion ?? 0;
+  // REVIEW 1: while the quote is pending or its re-read failed, NOTHING is drawn from the old quote.
+  const quoteKnown = state === "paid" || state === "covered";
+  const freeRetimes = quoteKnown ? fee?.freeRetimesPerVersion ?? 0 : 0;
   const versionsLine = freeRetimes > 0
-    ? `${PAY_PANEL_VERSIONS_BASE}, ${freeRetimes} free re-times for 24 hours`
+    ? `${PAY_PANEL_VERSIONS_BASE}, ${freeRetimes} free re-time${freeRetimes === 1 ? "" : "s"} for 24 hours`
     : PAY_PANEL_VERSIONS_BASE;
 
   useEffect(() => {
@@ -238,20 +242,20 @@ export function OptimizePayPanel({
             ) : null}
             <div className="mt-3 rounded-xl border p-3" style={{ borderColor: BOARD_BORDER, backgroundColor: BOARD_FILL }}>
               <p className="text-[13px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-run">
-                {state === "disabled"
+                {state === "disabled" || state === "price_pending" || state === "covered" || state === "fee_error"
                   ? PAY_PANEL_RUN
-                  : state === "price_pending"
-                    ? PAY_PANEL_RUN
-                    : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
+                  : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
               </p>
-              <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
-                {versionsLine}
-              </p>
+              {quoteKnown ? (
+                <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
+                  {versionsLine}
+                </p>
+              ) : null}
               {state !== "disabled" ? (
                 <button
                   type="button"
                   onClick={start}
-                  disabled={busy || state === "price_pending"}
+                  disabled={busy || state === "price_pending" || state === "fee_error"}
                   className="mt-3 h-11 w-full rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
                   style={{ backgroundColor: BOARD_CTA }}
                   data-testid="r3-pay-start"
@@ -264,7 +268,7 @@ export function OptimizePayPanel({
                     </span>
                   ) : state === "paid" ? (
                     optimizeCtaLabel(fee)
-                  ) : state === "price_pending" ? (
+                  ) : state === "price_pending" || state === "fee_error" ? (
                     PAY_PANEL_CONTINUE
                   ) : (
                     PAY_PANEL_GENERATE
@@ -278,7 +282,9 @@ export function OptimizePayPanel({
                     ? PAY_PANEL_COVERED
                       : state === "price_pending"
                         ? PAY_PANEL_PRICE_PENDING
-                        : PAY_PANEL_OFF}
+                        : state === "fee_error"
+                          ? PAY_PANEL_ERROR
+                          : PAY_PANEL_OFF}
               </p>
               {error ? (
                 <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_INK }} data-testid="r3-pay-error">

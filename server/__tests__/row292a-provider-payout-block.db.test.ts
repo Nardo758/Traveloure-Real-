@@ -401,7 +401,11 @@ test("P3: a beta_flat edit shows on the next GET; a stored split stays put", asy
   assert.equal(storedBefore.settingId, "stored-band");
   assert.equal(storedBefore.source, "fee_band");
 
-  const next = beforeBand.rate >= 0.5 ? beforeBand.rate / 2 : beforeBand.rate * 2;
+  // Doubling a 0% take is still 0, so pick a distinct fixture rate when the take is 0 — the edit is
+  // a test input, never a rate the app reads.
+  const next = beforeBand.rate > 0
+    ? (beforeBand.rate >= 0.5 ? beforeBand.rate / 2 : beforeBand.rate * 2)
+    : 0.2;
   assert.notEqual(next, beforeBand.rate);
   try {
     await db.execute(sql`

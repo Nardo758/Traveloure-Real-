@@ -475,7 +475,14 @@ test("Q6 · ACCEPT under a DOUBLE CALL mints EXACTLY ONE booking, priced off the
   const amount = 482.5;
   assert.equal(booking.platform_fee, (amount * (1 - share)).toFixed(2));
   assert.equal(booking.provider_earnings, (amount * share).toFixed(2));
-  assert.ok(Number(booking.platform_fee) > 0, "the platform's commission is never an invented zero");
+  // The original guard was `platform_fee > 0` — it caught a swallowed resolver failure minting 0.
+  // At a 0% take (ledger 2026-11-30-zero-platform-commission) 0 IS the answer, so the guard is the
+  // resolved split: a positive take must mint a positive fee, and a 0% take must mint exactly 0.
+  if (share < 1) {
+    assert.ok(Number(booking.platform_fee) > 0, "the platform's commission is never an invented zero when the take is positive");
+  } else {
+    assert.equal(Number(booking.platform_fee), 0, "a 0% take is a real 0 — `share !== null` above proves the resolver answered");
+  }
 
   const q = await quoteRow(req.quote.id);
   assert.equal(q.status, "accepted");
@@ -724,7 +731,11 @@ test("F2 · an EXPERT-owned quote on a category whose raw slug names no band is 
   ).rows[0] as any;
   assert.ok(band, "fee_bands carries an active expert_standard band");
   const amount = 200;
-  assert.ok(Number(booking.platform_fee) > 0, `platform_fee must not be 0 (got ${booking.platform_fee})`);
+  // The equality is the real pin: an unmapped slug must reach the SAME band a cart line reaches.
+  // `> 0` only discriminates while the band's take is positive — a 0% band's answer is 0.
+  if (Number(band.rate) > 0) {
+    assert.ok(Number(booking.platform_fee) > 0, `platform_fee must not be 0 (got ${booking.platform_fee})`);
+  }
   assert.equal(booking.platform_fee, (amount * band.rate).toFixed(2));
   assert.equal(booking.provider_earnings, (amount * (1 - band.rate)).toFixed(2));
 

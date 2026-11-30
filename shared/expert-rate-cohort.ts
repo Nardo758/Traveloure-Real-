@@ -99,11 +99,14 @@ export function expertCohortSettingRefusal(settingKey: string, value: string): s
   return null;
 }
 
-/** A platform-take fraction a cohort band may be read as: a number strictly between 0 and 1. */
+/** A platform-take fraction a cohort band may be read as: a number from 0 (inclusive) to 1 (exclusive). */
 export function usableCohortRate(rate: number | string | null | undefined): number | null {
   if (rate === null || rate === undefined || rate === "") return null;
   const value = Number(rate);
-  return Number.isFinite(value) && value > 0 && value < 1 ? value : null;
+  // 0 is usable: the beta cohort pays a 0% take (ledger 2026-11-30-zero-platform-commission). The
+  // old `value > 0` made a 0% cohort band resolve to null, so the cohort silently stopped applying —
+  // no label, no approval stamp, no /earn cohort copy — while the charge quietly rode expert_standard.
+  return Number.isFinite(value) && value >= 0 && value < 1 ? value : null;
 }
 
 /** "Oct 16, 2026" (UTC), or null for a missing or invalid date. */

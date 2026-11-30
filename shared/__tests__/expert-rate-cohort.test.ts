@@ -8,6 +8,7 @@ import {
   expertRateLine,
   expertCohortSettingRefusal,
   isExpertCohortRole,
+  usableCohortRate,
 } from "../expert-rate-cohort";
 
 test("RC1: the beta_2026 cohort pays expert_beta_2026 and its end date is expert_beta_end_date", () => {
@@ -37,10 +38,26 @@ test("RC3: the expert's rate line", () => {
 test("RC4: no cohort clause without a cohort, and no line without a usable rate", () => {
   assert.equal(expertRateLine({ platformRate: 0.25, cohortLabel: null, lockedAt: null }), "Your rate: 25%");
   assert.equal(expertRateLine({ platformRate: 0.25, cohortLabel: "beta", lockedAt: null }), "Your rate: 25%");
+  // 0 is a real rate (ledger 2026-11-30-zero-platform-commission): the line says 0%, it does not vanish.
+  assert.equal(expertRateLine({ platformRate: 0, cohortLabel: null, lockedAt: null }), "Your rate: 0%");
   for (const rate of [null, undefined, NaN, -0.1, 1, 1.5]) {
     assert.equal(expertRateLine({ platformRate: rate as any, cohortLabel: "beta", lockedAt: "2026-10-16" }), null);
   }
   assert.equal(expertRateLine(null), null);
+});
+
+test("RC8: a cohort band may be read at 0% — the beta cohort's own rate", () => {
+  // The old `value > 0` guard made a 0% cohort band read as "no band", so the cohort silently
+  // stopped applying while the charge rode expert_standard. 0 and the whole open unit interval are
+  // usable; 1 and above are not a split, and an unparseable value is not a rate.
+  assert.equal(usableCohortRate(0), 0);
+  assert.equal(usableCohortRate("0"), 0);
+  assert.equal(usableCohortRate(0.15), 0.15);
+  assert.equal(usableCohortRate(1), null);
+  assert.equal(usableCohortRate(-0.01), null);
+  assert.equal(usableCohortRate(null), null);
+  assert.equal(usableCohortRate(""), null);
+  assert.equal(usableCohortRate("abc"), null);
 });
 
 test("RC5: the end date is inclusive; a blank end date never ends; a malformed one ends", () => {

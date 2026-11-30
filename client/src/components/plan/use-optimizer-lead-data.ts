@@ -21,6 +21,10 @@ export interface OptimizerLeadData {
   retryPreview: () => void;
   hasPricedItems: boolean;
   fee: OptimizationFeeQuote | null;
+    /** U8b follow-up: the quote can be re-read when the pay panel opens. */
+    feeFetching: boolean;
+    /** U8b: re-reads the quote and reports whether THAT read worked (throwOnError, so cached data cannot mask it). */
+    refetchFee: () => Promise<boolean>;
   realised: unknown | null;
 }
 
@@ -29,7 +33,7 @@ export function useOptimizerLeadData(tripId: string, enabled: boolean): Optimize
     queryKey: ["/api/optimization-preview", { tripId }],
     enabled: enabled && !!tripId,
   });
-  const { data: fee } = useQuery<OptimizationFeeQuote>({
+  const { data: fee, isFetching: feeFetching, refetch: refetchFee } = useQuery<OptimizationFeeQuote>({
     queryKey: ["/api/optimization-fee", { tripId }],
     enabled: enabled && !!tripId,
   });
@@ -47,6 +51,16 @@ export function useOptimizerLeadData(tripId: string, enabled: boolean): Optimize
     retryPreview: () => void retryPreview(),
     hasPricedItems: !!preview?.hasPricedItems,
     fee: enabled ? fee ?? null : null,
+      feeFetching: enabled && feeFetching,
+      refetchFee: async () => {
+        try {
+          // The RESULT's own status is the answer; retained cached data cannot make a failed read look successful.
+          const result = await refetchFee({ throwOnError: true });
+          return result.status !== "error" && !result.isError;
+        } catch {
+          return false;
+        }
+      },
     realised: plan?.lastOptimizedAt ? plan.optimizationDelta ?? null : null,
   };
 }
