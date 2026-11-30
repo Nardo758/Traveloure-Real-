@@ -20,6 +20,7 @@ import {
   type ViatorSurface,
 } from "../config/viator.config";
 import { stripPartnerCardPhrase } from "@shared/banned-copy";
+import { viatorPickupEnvelope, type ContentLogisticsEnvelope } from "@shared/content-logistics";
 
 export const VIATOR_ATTRIBUTION = "Viator";
 
@@ -34,6 +35,8 @@ export interface ViatorLiveItem {
   rating: number | null;
   reviewCount: number | null;
   durationMinutes: number | null;
+  /** v2 logistics.travelerPickup, mapped once through the shared content-logistics envelope. */
+  transport: ContentLogisticsEnvelope["transport"];
   productUrl: string | null;
   provider: "viator";
   attribution: typeof VIATOR_ATTRIBUTION;
@@ -103,6 +106,7 @@ export function toViatorLiveItem(p: any, surface: ViatorSurface): ViatorLiveItem
     rating: num(p.reviews?.combinedAverageRating),
     reviewCount: num(p.reviews?.totalReviews),
     durationMinutes: num(d.fixedDurationInMinutes) ?? num(d.variableDurationFromMinutes),
+    transport: viatorPickupEnvelope(p).transport,
     productUrl: withCampaign(p.productUrl, surface),
     provider: "viator",
     attribution: VIATOR_ATTRIBUTION,
