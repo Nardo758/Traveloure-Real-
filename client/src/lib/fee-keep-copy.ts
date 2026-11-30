@@ -96,6 +96,9 @@ export function expertKeepLine(rates: PublicKeepRates | null | undefined): strin
  * halves answer with the SAME approved sentence, so it is said once rather than twice.
  */
 export function earnKeepSentence(rates: PublicKeepRates | null | undefined): string | null {
-  const parts = [...new Set([expertKeepLine(rates), providerKeepLine(rates)].filter((p): p is string => p !== null))];
+  // No `new Set(...)` here: spreading a Set needs `--downlevelIteration`, which this tsconfig does
+  // not set (it is one of the new `error TS` lines the typecheck gate counts against its ceiling).
+  const halves = [expertKeepLine(rates), providerKeepLine(rates)].filter((p): p is string => p !== null);
+  const parts = halves.length === 2 && halves[0] === halves[1] ? [halves[0]] : halves;
   return parts.length === 0 ? null : parts.join(" ");
 }
