@@ -148,6 +148,12 @@ test.describe('Lane D — landing ticker', () => {
       await page.route('**/api/public/live-markets*', (r) =>
         r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ marketKeys: ['kyoto', 'goa'] }) }),
       );
+      await page.route('**/api/travelpulse/cities*', (r) =>
+        r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ cities: [
+          { cityName: 'Kyoto', country: 'Japan', trendingScore: 90, imageUrl: 'https://storage.googleapis.com/traveloure-uploads/kyoto.jpg' },
+          { cityName: 'Goa', country: 'India', trendingScore: 80, imageUrl: 'https://storage.googleapis.com/traveloure-uploads/goa.jpg' },
+        ] }) }),
+      );
       await settle(page, '/');
       const t = page.getByTestId('cities-ticker');
       const clipped = await t.evaluate((el: HTMLElement) => {
