@@ -363,9 +363,12 @@ test("U8b follow-ups: singular re-time, covered once, paid after refetch", async
       await cta.click();
       await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
       if (st === "paid-singular") {
+        // the panel re-reads the quote on open: wait for the settled paid cell, not the pending one
+        await expect(page.getByTestId("r3-pay-note")).toContainText("You'll confirm payment on the next screen", { timeout: 15_000 });
         await expect(page.getByTestId("r3-pay-versions")).toContainText("1 free re-time for 24 hours");
         await expect(page.getByTestId("r3-pay-versions")).not.toContainText("1 free re-times");
       } else {
+        await expect(page.getByTestId("r3-pay-note")).toContainText("Included in your Trip Pass", { timeout: 15_000 });
         const heading = await page.getByTestId("r3-pay-run").innerText();
         expect(heading).toBe("This run");
         const note = await page.getByTestId("r3-pay-note").innerText();
