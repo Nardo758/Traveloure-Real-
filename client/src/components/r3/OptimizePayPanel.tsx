@@ -34,16 +34,15 @@ import { BOARD_BORDER, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_SLATE
 export const PAY_PANEL_LABEL = "Before you pay";
 export const PAY_PANEL_RUN = "This run";
 export const PAY_PANEL_NOTE = "You'll pay on the next screen; nothing runs until you do.";
-export const PAY_PANEL_VERSIONS = "Three versions, real travel times, 3 free re-times for 24 hours";
+export const PAY_PANEL_VERSIONS_BASE = "Three versions, real travel times";
 /** The board's state strings. Each is drawn from a server field, cited in the PR body. */
 export const PAY_PANEL_COVERED = "Included in your Trip Pass — nothing is charged.";
-export const PAY_PANEL_FREE = "Nothing is charged for this run.";
 export const PAY_PANEL_PRICE_PENDING = "No amount is shown until the price has loaded. The button waits for it.";
 export const PAY_PANEL_OFF = "Optimize is unavailable right now.";
 export const PAY_PANEL_GENERATE = "Generate 3 versions";
 export const PAY_PANEL_CONTINUE = "Continue";
 
-export type PayState = "paid" | "covered" | "free" | "price_pending" | "disabled";
+export type PayState = "paid" | "covered" | "price_pending" | "disabled";
 
 export type PayPanelWindow = { startDate: string; endDate: string };
 
@@ -168,6 +167,12 @@ export function OptimizePayPanel({
 
   const shown = (findings ?? []).slice(0, 3);
   const amountLabel = optimizeCtaLabel(fee).replace(/^Optimize\s*\u00b7\s*/, "");
+  // RULING (Nov 29 2026): freeRetimesPerVersion counts free re-times AFTER a run - it never means a free run. It is
+  // drawn as a clause of the versions line and hidden when zero.
+  const freeRetimes = fee?.freeRetimesPerVersion ?? 0;
+  const versionsLine = freeRetimes > 0
+    ? `${PAY_PANEL_VERSIONS_BASE}, ${freeRetimes} free re-times for 24 hours`
+    : PAY_PANEL_VERSIONS_BASE;
 
   useEffect(() => {
     if (!open) return;
@@ -239,7 +244,7 @@ export function OptimizePayPanel({
                     : `${PAY_PANEL_RUN} \u00b7 ${amountLabel}`}
               </p>
               <p className="mt-1 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-versions">
-                {PAY_PANEL_VERSIONS}
+                {versionsLine}
               </p>
               {state !== "disabled" ? (
                 <button
@@ -270,8 +275,6 @@ export function OptimizePayPanel({
                   ? PAY_PANEL_NOTE
                   : state === "covered"
                     ? PAY_PANEL_COVERED
-                    : state === "free"
-                      ? PAY_PANEL_FREE
                       : state === "price_pending"
                         ? PAY_PANEL_PRICE_PENDING
                         : PAY_PANEL_OFF}

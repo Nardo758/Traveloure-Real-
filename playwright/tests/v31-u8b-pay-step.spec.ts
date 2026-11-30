@@ -126,7 +126,6 @@ test("U8b: a no-dates plan never reaches the gate", async ({ page }) => {
 const FEE_STATES = [
   { name: "paid", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }, note: "You'll pay on the next screen" },
   { name: "covered", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 3, tripPassRuns: { cap: 5, used: 1, left: 4 } }, note: "Included in your Trip Pass" },
-  { name: "free-retime", body: { complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 3 }, note: "Nothing is charged for this run" },
   { name: "price-pending", body: null, note: "No amount is shown until the price has loaded" },
 ] as const;
 
@@ -159,6 +158,7 @@ test("U8b states: the four panel cells at 1280 and 390", async ({ page }) => {
       await cta.click();
       await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("r3-pay-note")).toContainText(st.note);
+      await expect(page.getByTestId("r3-pay-versions")).toContainText("Three versions, real travel times");
       await page.screenshot({ path: path.join(OUT, `pay-step-${st.name}-${width}.png`) });
       await page.getByTestId("r3-pay-close").click();
       await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
@@ -296,4 +296,42 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   expect(patchBody?.endDate).toBe("2026-11-12");
   expect(comparisonBody.startDate).toBe("2026-11-10");
   expect(comparisonBody.endDate).toBe("2026-11-12");
+});
+
+/**
+ * Money rule 2: the refusal counts the items the OPTIMIZER would read (the rail's own countOptimizableItems), not the
+ * number of stops. A plan whose items are all already booked has nothing to optimize and must never reach the gate.
+ */
+test("U8b: a plan with nothing optimizable never reaches the gate", async ({ page }) => {
+  test.setTimeout(180_000);
+  let gateRequests = 0;
+  await page.route("**/api/optimization-payments", async (route) => {
+    gateRequests += 1;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ unavailable: true }) });
+  });
+  const tripId = await seededTrip(page);
+  // every item reads as booked / not in planning, so countOptimizableItems(...) is 0 while stops exist
+  await page.route("**/api/trips/**/plancard**", async (route) => {
+    const res = await route.fetch();
+    const json = await res.json();
+    const stamp = (o: any) => {
+      if (Array.isArray(o?.activities)) {
+        for (const a of o.activities) {
+          a.routingStatus = "booked";
+          a.booking = { id: "b1" };
+        }
+      }
+    };
+    stamp(json);
+    stamp(json.trip);
+    for (const d of json.days ?? []) stamp(d);
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+  const cta = page.getByTestId("r3-optimize-cta");
+  await expect(cta).toHaveAttribute("aria-disabled", "true", { timeout: 30_000 });
+  await cta.click({ force: true }).catch(() => {});
+  await page.waitForTimeout(1500);
+  expect(gateRequests, "nothing to optimize, so the gate is never asked").toBe(0);
 });

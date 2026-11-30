@@ -61,9 +61,7 @@ export function OptimizeCard({
         ? "disabled"
         : fee.coveredByTripPass
           ? "covered"
-          : (fee.freeRetimesPerVersion ?? 0) > 0
-            ? "free"
-            : "paid";
+          : "paid";
   const shown = (findings ?? []).slice(0, 3);
   if (!isOwner || waitlist) return null;
 
