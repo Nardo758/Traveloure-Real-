@@ -573,17 +573,25 @@ test("R6: fee-preview total equals what checkout charges — price + concierge +
     expectedTotal.toFixed(2),
     "fee-preview total must equal subtotal + conciergeFeeTotal + travelerFee — matching what checkout would charge (ledger 2026-09-08-cart-fee-line)",
   );
-  // THE WITHHELD TERMS ARE ABSENT, asserted rather than inferred from a sum that happens to
-  // match. The band must produce a positive platform take or this assertion proves nothing.
-  assert.ok(
-    Number(expected.platformFee) > 0,
-    "the recipe's platform take must be positive, or 'the commission is not in the total' is not discriminable",
-  );
-  assert.notEqual(
-    preview.total.toFixed(2),
-    preRulingTotal.toFixed(2),
-    "fee-preview total still contains the provider's WITHHELD share (commission + insurance) — that is the double collection ledger 2026-09-08-cart-fee-line removes",
-  );
+  // THE WITHHELD TERMS ARE ABSENT. When the recipe's take is positive, the "old" total (price +
+  // withheld commission + concierge + traveler fee) and the new total differ, so the comparison
+  // discriminates. At the 0% beta take (ledger 2026-11-30-zero-platform-commission) there is no
+  // withheld amount, both totals are the same number by construction, and the honest assertion is
+  // that the total is exactly the three traveler-facing terms — said out loud, not weakened.
+  const withheldTake = Number(expected.platformFee);
+  if (withheldTake > 0) {
+    assert.notEqual(
+      preview.total.toFixed(2),
+      preRulingTotal.toFixed(2),
+      "fee-preview total still contains the provider's WITHHELD share (commission + insurance) — that is the double collection ledger 2026-09-08-cart-fee-line removes",
+    );
+  } else {
+    assert.equal(
+      preview.total.toFixed(2),
+      expectedTotal.toFixed(2),
+      "at a 0% take there is no withheld commission to double-collect: the total is exactly subtotal + concierge + traveler fee",
+    );
+  }
   const residue = preview.total - preview.subtotal - preview.conciergeFeeTotal - preview.travelerFee;
   assert.ok(
     Math.abs(residue) < 0.005,
