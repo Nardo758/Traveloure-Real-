@@ -143,7 +143,7 @@ interface VendorDef {
   description: string;
   website?: string;
   instagramLink?: string;
-  photo1: string;
+  photo1: string | null;
   services: ServiceDef[];
 }
 
@@ -158,7 +158,7 @@ interface ServiceDef {
   priceType: string;
   deliveryMethod: string;
   neighborhood: string;
-  serviceImage: string;
+  serviceImage: string | null;
   whatIncluded: string[];
   location: string;
   isFeatured?: boolean;
