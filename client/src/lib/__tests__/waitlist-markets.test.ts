@@ -94,12 +94,13 @@ describe("M4 — no promise for another city beyond an email when it opens", () 
   it("on the page: the preset list is gone and the note is free text", () => {
     assert.equal((PAGE.match(/Planning somewhere else\? Tell us where\./g) ?? []).length, 0, "the prompt is the shared constant, not retyped");
     assert.ok(PAGE.includes("WAITLIST_OTHER_CITY_PROMPT"));
-    assert.equal((PAGE.match(/<ElsewhereField /g) ?? []).length, 2);
+    assert.equal((PAGE.match(/<ElsewhereField /g) ?? []).length, 1, "only the traveler form carries the note");
     assert.doesNotMatch(PAGE, /<option[^>]*>Goa</);
     for (const city of ["Goa", "Mumbai", "Jaipur", "Edinburgh", "Porto", "Bogotá", "Cartagena"]) {
       assert.equal(PAGE.includes(city), false, city);
     }
-    assert.ok(PAGE.includes("{waitlistConsentLine(market)}"));
+    assert.ok(PAGE.includes("WAITLIST_PARTNER_CONSENT_LINE"));
+    assert.ok(PAGE.includes("role === \"traveler\" ? waitlistConsentLine(market)"));
     assert.ok(WAITLIST_TRIP_TYPES.some((t) => t.key === "wedding" && t.label === "Wedding"));
     assert.equal(PAGE.includes("WAITLIST_TRIP_TYPES.map"), false, "WL-1 hides the traveler trip-type field");
     assert.equal(PAGE.includes('data-testid="input-waitlist-worry"'), false, "WL-1 hides the worry box");
@@ -112,7 +113,7 @@ describe("M5 — the other city is an optional note, and the sign-up stays one m
     assert.doesNotMatch(PAGE, /<select[^>]*multiple/);
     // WAIT-1 (§7, sanctioned): each form posts its markets list (the page's market pre-ticked), not one `market`.
     assert.equal((PAGE.match(/\n      markets,\n/g) ?? []).length, 2, "each form posts its markets");
-    assert.equal((PAGE.match(/otherCity: otherCity\.trim\(\)/g) ?? []).length, 2);
+    assert.equal((PAGE.match(/otherCity: otherCity\.trim\(\)/g) ?? []).length, 1, "only the traveler form posts the note");
     // 291b (ruling 2): exactly two boxes per form, through ONE shared component carrying the role.
     assert.equal((PAGE.match(/<ConsentBoxes\n/g) ?? []).length, 2, "each form draws the shared consent boxes once");
     assert.ok(PAGE.includes('<ConsentBoxes\n        role="traveler"') && PAGE.includes('<ConsentBoxes\n        role="provider"'));

@@ -40,6 +40,10 @@ export interface CityCardProps {
   cityName: string;
   country: string;
   imageUrl?: string | null;
+  /** Momentum rail: "Author / Wikimedia Commons, Licence" (ledger `2026-11-29-momentum-commons`). */
+  photoCredit?: string | null;
+  /** The Commons file page the credit links to. */
+  photoCreditHref?: string | null;
 
   /** pulse: 0–100 pulse score · season: 0–10 season score (rendered "/10") */
   score?: number | null;
@@ -116,8 +120,12 @@ export function CityCard(props: CityCardProps) {
         className={`group focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[12px] ${onCardClick ? "cursor-pointer" : ""}`}
         data-testid={testId}
       >
+        {/* #2135 / ledger `2026-11-29-momentum-commons`: a tile with no allowed photo renders NO band and
+            NO reserved frame — the block is conditional, so nothing is drawn and the name is the whole tile. */}
         {imageUrl && (
-          <div className={`relative overflow-hidden rounded-[12px] ${props.compactPhotoSize === "large" ? "h-40 sm:h-44" : "h-24"}`}>
+          <div
+            data-testid={testId ? `${testId}-photo` : undefined}
+            className={`relative overflow-hidden rounded-[12px] ${props.compactPhotoSize === "large" ? "h-40 sm:h-44" : "h-24"}`}>
             <img
               src={optimizeUnsplashUrl(imageUrl, { w: props.compactPhotoSize === "large" ? 720 : 480 })}
               alt=""
@@ -135,6 +143,20 @@ export function CityCard(props: CityCardProps) {
           </div>
         )}
         <h4 className="mt-2 text-[14px] font-semibold text-[var(--earn-ink)]">{cityName}</h4>
+        {props.photoCredit && (
+          <p
+            className="mt-0.5 text-[10px] leading-snug text-[var(--earn-muted)]"
+            data-testid={testId ? `${testId}-photo-credit` : undefined}
+          >
+            {props.photoCreditHref ? (
+              <a href={props.photoCreditHref} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                {props.photoCredit}
+              </a>
+            ) : (
+              props.photoCredit
+            )}
+          </p>
+        )}
         {compactMeta.length > 0 && (
           <div className="font-mono text-[10.5px] text-[var(--earn-muted)]">
             {compactMeta.join(" · ")}

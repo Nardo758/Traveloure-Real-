@@ -37,6 +37,8 @@
  * their callers — all errors are caught, logged, and recorded on the row.
  */
 
+import { createHmac } from "node:crypto";
+import { isIP } from "node:net";
 import { db } from "../db";
 import { and, eq, sql, type SQL } from "drizzle-orm";
 import { emailOutbox, itineraryComparisons, users, type InsertEmailOutbox } from "../../shared/schema";
@@ -50,6 +52,8 @@ import { LegacyBookingEmailPersistenceError } from "./legacy-booking-email-persi
 import {
   buildBookingAlertEmailPayload,
   buildBookingConfirmationEmailPayload,
+  buildExistingAccountNotice,
+  getAppBaseUrl,
   emailSendsEnabled,
   emailTemplateAllowed,
   emailTemplateAllowlist,
@@ -76,8 +80,264 @@ import {
   MARKETING_EMAIL_TYPES,
   outboxDeliveryPrioritySql,
   WAITLIST_MARKETING_REVOKED_REASON,
+  EXISTING_ACCOUNT_NOTICE,
 } from "./email-outbox-classes";
 import { outboxSettleForSendRefusal } from "./email-suppression";
+
+type NoticeTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type NoticeAccount = typeof users.$inferSelect;
+type NoticeRow = typeof emailOutbox.$inferSelect;
+
+/** Gap A15: retained keyed counter identity; never persist a raw request IP. */
+export function noticeIpDigest(ip: string | undefined, key: string | undefined): string | null {
+  if (!ip || !key || !isIP(ip)) return null;
+  try {
+    // URL canonicalization also folds uppercase/compressed and IPv4-mapped forms.
+    const canonical = new URL(`http://[${isIP(ip) === 4 ? `::ffff:${ip}` : ip}]`).hostname;
+    return createHmac("sha256", key).update(`existing-account-notice:${canonical}`).digest("hex");
+  } catch {
+    return null;
+  }
+}
+
+export function noticeSuppressionReason(
+  account: Pick<NoticeAccount, "email" | "isDeleted" | "isSuspended"> | undefined,
+  recipient: string,
+): string | null {
+  if (!account || account.isDeleted) return "account_gone";
+  if (account.isSuspended) return "account_suspended";
+  if (!account.email) return "no_email";
+  return account.email === recipient ? null : "recipient_changed";
+}
+
+/** Gap A15: the retained capped producer, narrowed into the existing outbox module. */
+export async function enqueueExistingAccountNotice(
+  accountId: string, ip: string | undefined,
+): Promise<{ outboxId: number | null; reason: string }> {
+  try {
+    const digest = noticeIpDigest(ip, process.env.SESSION_SECRET);
+    if (!digest) {
+      logger.info({ emailType: EXISTING_ACCOUNT_NOTICE, decision: "untrusted_ip_or_missing_key" }, "[email-outbox] signup notice skipped");
+      return { outboxId: null, reason: "untrusted_ip_or_missing_key" };
+    }
+    const { dispatchMessagingEvent } = await import("../automations/messaging/runtime");
+    const outcome = await dispatchMessagingEvent(
+      "messaging.auth-existing-account-notice", "auth.existing_account_notice",
+      { accountId }, {},
+      () => db.transaction(async (tx) => {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`existing-notice:${digest}`}, 0))`);
+        const [account] = await tx.select().from(users).where(eq(users.id, accountId)).for("update");
+        if (!account?.email || account.isDeleted || account.isSuspended) {
+          return { outboxId: null, reason: "account_unavailable" };
+        }
+        const ipCount = await tx.execute(sql`
+          SELECT count(*)::int AS n FROM email_outbox
+          WHERE email_type = ${EXISTING_ACCOUNT_NOTICE}
+            AND metadata->>'noticeIpDigest' = ${digest}
+            AND created_at > NOW() - INTERVAL '1 hour'`);
+        if (Number(ipCount.rows[0]?.n) >= 10) return { outboxId: null, reason: "ip_hourly_limit" };
+        const prior = await tx.execute(sql`
+          SELECT id FROM email_outbox WHERE email_type = ${EXISTING_ACCOUNT_NOTICE}
+            AND metadata->>'noticeAccountId' = ${accountId}
+            AND metadata->>'noticeObligation' = 'true'
+            AND (created_at > NOW() - INTERVAL '24 hours'
+              OR sent_at > NOW() - INTERVAL '24 hours'
+              OR status IN ('pending', 'processing', 'failed', 'held')
+              OR metadata->>'noticeAttemptState' = 'started')
+          LIMIT 1`);
+        const capped = prior.rows.length > 0;
+        const hold = !emailSendsEnabled() ? "EMAIL_SENDS_ENABLED"
+          : !emailTemplateAllowed(EXISTING_ACCOUNT_NOTICE) ? "EMAIL_TEMPLATE_ALLOWLIST" : null;
+        const payload = buildExistingAccountNotice(account.email, getAppBaseUrl());
+        const [row] = await tx.insert(emailOutbox).values({
+          emailType: EXISTING_ACCOUNT_NOTICE,
+          toEmail: account.email, subject: payload.subject, html: payload.html, textBody: payload.text,
+          status: capped ? "cancelled" : hold ? "held" : "pending",
+          lastError: capped ? "account_daily_limit" : hold,
+          metadata: { noticeVersion: 1, noticeAccountId: accountId,
+            noticeIpDigest: digest, noticeObligation: !capped },
+        }).returning({ id: emailOutbox.id });
+        if (!row) throw new Error("Notice outbox insertion failed");
+        return { outboxId: capped ? null : row.id, reason: capped ? "account_daily_limit" : hold ? "held" : "queued" };
+      }),
+    );
+    logger.info({ emailType: EXISTING_ACCOUNT_NOTICE, decision: outcome.reason }, "[email-outbox] signup notice decision");
+    return outcome;
+  } catch {
+    // Never expose eligibility, SQL/bind values or delivery state to the signup response.
+    logger.warn({ emailType: EXISTING_ACCOUNT_NOTICE, decision: "enqueue_failed" }, "[email-outbox] signup notice skipped");
+    return { outboxId: null, reason: "enqueue_failed" };
+  }
+}
+
+/** Account → outbox ordering matches address change/suspension; never reverse it. */
+async function lockExistingNotice(tx: NoticeTx, id: number): Promise<{
+  row: NoticeRow; account: NoticeAccount | undefined; binding: unknown;
+} | null> {
+  const [peek] = await tx.select({ metadata: emailOutbox.metadata }).from(emailOutbox).where(eq(emailOutbox.id, id));
+  const binding = readMetadata(peek?.metadata).noticeAccountId;
+  const [account] = typeof binding === "string"
+    ? await tx.select().from(users).where(eq(users.id, binding)).for("update")
+    : [];
+  const [row] = await tx.select().from(emailOutbox).where(eq(emailOutbox.id, id)).for("update");
+  return row?.emailType === EXISTING_ACCOUNT_NOTICE && row.status === "processing"
+    ? { row, account, binding } : null;
+}
+
+async function existingNoticeReason(
+  tx: NoticeTx, locked: NonNullable<Awaited<ReturnType<typeof lockExistingNotice>>>,
+): Promise<string | null> {
+  const { row, account, binding } = locked;
+  const meta = readMetadata(row.metadata);
+  if (meta.noticeVersion !== 1 || typeof meta.noticeAccountId !== "string" ||
+      meta.noticeAccountId !== binding || meta.noticeObligation !== true) return "invalid_notice_metadata";
+  const unavailable = noticeSuppressionReason(account, row.toEmail);
+  if (unavailable) return unavailable;
+  const prior = await tx.execute(sql`
+    SELECT id FROM email_outbox WHERE email_type = ${EXISTING_ACCOUNT_NOTICE}
+      AND id <> ${row.id} AND metadata->>'noticeAccountId' = ${meta.noticeAccountId}
+      AND ((status = 'sent' AND sent_at > NOW() - INTERVAL '24 hours')
+        OR metadata->>'noticeAttemptState' = 'started')
+    LIMIT 1`);
+  return prior.rows.length ? "account_daily_limit" : null;
+}
+
+/**
+ * Gap A15: retained durable-intent protocol, through the existing dispatcher/exit.
+ * Only proven pre-handoff errors use the shared retry ladder. An uncertain handoff
+ * remains visible as a dead row, never an automatic second provider call.
+ */
+async function deliverExistingAccountNotice(
+  outboxId: number, priorAttemptCount: number, maxAttempts: number,
+): Promise<void> {
+  let intentCommitted = false;
+  let initialDecision: string | null = null;
+  try {
+    const prepared = await db.transaction(async (tx) => {
+      const locked = await lockExistingNotice(tx, outboxId);
+      if (!locked) return false;
+      const meta = readMetadata(locked.row.metadata);
+      if (meta.noticeAttemptState === "started" || meta.noticeAttemptState === "accepted") {
+        await tx.update(emailOutbox).set({
+          status: "dead", lastError: "provider_outcome_uncertain_manual_review", retryAfter: null, updatedAt: new Date(),
+        }).where(eq(emailOutbox.id, outboxId));
+        initialDecision = "provider_outcome_uncertain_manual_review";
+        return false;
+      }
+      const reason = await existingNoticeReason(tx, locked);
+      if (reason) {
+        await tx.update(emailOutbox).set({ status: "cancelled", lastError: reason, retryAfter: null, updatedAt: new Date() })
+          .where(eq(emailOutbox.id, outboxId));
+        initialDecision = reason;
+        return false;
+      }
+      await tx.update(emailOutbox).set({
+        attemptCount: locked.row.attemptCount + 1, updatedAt: new Date(),
+        metadata: { ...meta, noticeAttemptState: "started", noticeAttemptStartedAt: new Date().toISOString() },
+      }).where(eq(emailOutbox.id, outboxId));
+      return true;
+    });
+    if (!prepared) {
+      if (initialDecision) logger.info({ outboxId, emailType: EXISTING_ACCOUNT_NOTICE, decision: initialDecision },
+        "[email-outbox] committed signup notice decision");
+      return;
+    }
+    intentCommitted = true;
+    let settledDecision: string | null = null;
+    await db.transaction(async (tx) => {
+      const locked = await lockExistingNotice(tx, outboxId);
+      if (!locked) return;
+      const reason = await existingNoticeReason(tx, locked);
+      if (reason) {
+        await tx.update(emailOutbox).set({ status: "cancelled", lastError: reason, retryAfter: null, updatedAt: new Date(),
+          metadata: { ...readMetadata(locked.row.metadata), noticeAttemptState: "cancelled_before_handoff" },
+        }).where(eq(emailOutbox.id, outboxId));
+        settledDecision = reason;
+        return;
+      }
+      const row = locked.row;
+      const result = await sendThroughNoSendGate({
+        to: row.toEmail, subject: row.subject, html: row.html,
+        ...(row.textBody ? { text: row.textBody } : {}),
+        emailType: EXISTING_ACCOUNT_NOTICE, idempotencyKey: `existing-account-notice-${row.id}`,
+      });
+      const meta = readMetadata(row.metadata);
+      if (result.suppressed) {
+        const refusal = outboxSettleForSendRefusal(result);
+        const status = refusal?.status ?? (result.suppressed === "development_gate" ? "cancelled" : "held");
+        delete meta.noticeAttemptState;
+        delete meta.noticeAttemptStartedAt;
+        await tx.update(emailOutbox).set({
+          status, lastError: refusal?.lastError ?? result.suppressed,
+          retryAfter: null, attemptCount: Math.max(0, row.attemptCount - 1), metadata: meta, updatedAt: new Date(),
+        }).where(eq(emailOutbox.id, outboxId));
+        settledDecision = result.suppressed;
+        return;
+      }
+      const accepted = result.ok && typeof result.id === "string" && result.id.trim().length > 0;
+      await tx.update(emailOutbox).set({
+        status: accepted ? "sent" : "dead", resendId: accepted ? result.id! : null,
+        sentAt: accepted ? new Date() : null,
+        lastError: accepted ? null : "provider_outcome_uncertain_manual_review",
+        retryAfter: null, updatedAt: new Date(),
+        metadata: { ...meta, noticeAttemptState: accepted ? "accepted" : "started" },
+      }).where(eq(emailOutbox.id, outboxId));
+      settledDecision = accepted ? "sent" : "provider_outcome_uncertain_manual_review";
+    });
+    // A provider acceptance is not a committed outbox outcome until this transaction returns.
+    if (settledDecision) logger.info({ outboxId, emailType: EXISTING_ACCOUNT_NOTICE, decision: settledDecision },
+      "[email-outbox] committed signup notice delivery decision");
+  } catch {
+    const attemptCount = priorAttemptCount + 1;
+    const terminal = intentCommitted || attemptCount >= maxAttempts;
+    try {
+      await db.update(emailOutbox).set({
+        status: terminal ? "dead" : "failed", attemptCount,
+        lastError: intentCommitted ? "provider_outcome_uncertain_manual_review" : "notice_preflight_failed",
+        retryAfter: terminal ? null : _nextRetryAfter(attemptCount), updatedAt: new Date(),
+      }).where(and(eq(emailOutbox.id, outboxId), eq(emailOutbox.status, "processing")));
+    } catch {
+      // A retained durable intent is inspected again by the existing stuck-row recovery.
+    }
+    logger.warn({ outboxId, emailType: EXISTING_ACCOUNT_NOTICE,
+      decision: intentCommitted ? "provider_outcome_uncertain_manual_review" : "notice_preflight_failed",
+    }, "[email-outbox] signup notice retained for recovery or manual review");
+  }
+}
+
+/**
+ * Only a proven pre-handoff retry (or a policy hold) may become pending again.
+ * The claim itself remains a single pending -> processing UPDATE RETURNING.
+ * A stale durable intent is terminal, including after a worker restart.
+ */
+async function prepareExistingAccountNotices(outboxId?: number): Promise<void> {
+  const scope = outboxId === undefined ? sql`TRUE` : sql`id = ${outboxId}`;
+  const uncertain = await db.execute(sql`
+    UPDATE email_outbox
+    SET status = 'dead', last_error = 'provider_outcome_uncertain_manual_review',
+        retry_after = NULL, updated_at = NOW()
+    WHERE email_type = ${EXISTING_ACCOUNT_NOTICE} AND ${scope}
+      AND metadata->>'noticeAttemptState' IN ('started', 'accepted')
+      AND (status IN ('pending', 'failed', 'held')
+        OR (status = 'processing' AND retry_after < NOW() - INTERVAL '1 minute'))
+    RETURNING id
+  `);
+  for (const row of uncertain.rows) {
+    logger.warn({ outboxId: row.id, emailType: EXISTING_ACCOUNT_NOTICE,
+      reason: "provider_outcome_uncertain_manual_review",
+    }, "[email-outbox] recovered signup notice requires manual review");
+  }
+  await db.execute(sql`
+    UPDATE email_outbox SET status = 'pending', updated_at = NOW()
+    WHERE email_type = ${EXISTING_ACCOUNT_NOTICE} AND ${scope}
+      AND (metadata->>'noticeAttemptState' IS NULL
+        OR metadata->>'noticeAttemptState' = 'cancelled_before_handoff')
+      AND (retry_after IS NULL OR retry_after <= NOW())
+      AND (status = 'held'
+        OR (status = 'failed' AND last_error = 'notice_preflight_failed')
+        OR (status = 'processing' AND retry_after < NOW() - INTERVAL '1 minute'))
+  `);
+}
 
 // ── Backoff schedule ──────────────────────────────────────────────────────────
 
@@ -474,6 +734,7 @@ async function drainOutboxImpl(): Promise<DrainOutboxResult> {
   let claimed: ClaimedRow[];
 
   try {
+    if (emailTemplateAllowed(EXISTING_ACCOUNT_NOTICE)) await prepareExistingAccountNotices();
     // Single atomic statement: select due rows (skipping locked ones held by
     // concurrent drains or live enqueue deliveries) and move them to
     // 'processing' with a fresh 10-minute lease.
@@ -531,6 +792,7 @@ async function drainOutboxImpl(): Promise<DrainOutboxResult> {
              updated_at  = NOW()
       FROM   candidates c
       WHERE  o.id = c.id
+        AND (o.email_type <> ${EXISTING_ACCOUNT_NOTICE} OR o.status = 'pending')
       RETURNING o.id, o.to_email, o.subject, o.html, o.text_body,
                 o.from_address, o.reply_to, o.attempt_count, o.max_attempts, o.email_type,
                 o.metadata, o.expires_at, o.created_at
@@ -571,6 +833,11 @@ async function drainOutboxImpl(): Promise<DrainOutboxResult> {
 /** Claim one committed, due notice; competing drains share the same lease guard. */
 export async function deliverQueuedEmail(outboxId: number): Promise<void> {
   try {
+    // This normalization cannot grant ownership: only the UPDATE RETURNING below
+    // can do that. Never allow a second worker to reclaim a live processing row.
+    if (emailTemplateAllowed(EXISTING_ACCOUNT_NOTICE) || !emailSendsEnabled()) {
+      await prepareExistingAccountNotices(outboxId);
+    }
     if (emailSendsEnabled()) {
       const peek = await db.execute(sql`
         SELECT email_type FROM email_outbox
@@ -597,6 +864,7 @@ export async function deliverQueuedEmail(outboxId: number): Promise<void> {
       UPDATE email_outbox SET status = 'processing',
         retry_after = NOW() + INTERVAL '10 minutes', updated_at = NOW()
       WHERE id = ${outboxId} AND status IN ('pending', 'failed', 'held')
+        AND (email_type <> ${EXISTING_ACCOUNT_NOTICE} OR status = 'pending')
         AND (retry_after IS NULL OR retry_after <= NOW())
         AND ${allowlistGate}
       RETURNING to_email, subject, html, text_body, reply_to, attempt_count, max_attempts, email_type, metadata, expires_at
@@ -763,6 +1031,10 @@ async function attemptDelivery(
   // before sendEmail.
   let result: SendEmailResult;
   try {
+    if (outboxId !== null && current.emailType === EXISTING_ACCOUNT_NOTICE) {
+      await deliverExistingAccountNotice(outboxId, current.attemptCount, current.maxAttempts);
+      return;
+    }
     if (outboxId !== null && current.emailType === "signup_welcome") {
       const { deliverSignupWelcome } = await import("./signup-welcome-outbox.service");
       await deliverSignupWelcome(outboxId, (payload) => sendThroughNoSendGate(payload), _nextRetryAfter);

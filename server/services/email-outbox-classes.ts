@@ -12,7 +12,7 @@
  * inbox, or a vendor contract address. A match on a user's previous address
  * would be a coincidence.
  *
- * Must-have is 22 types. Cancelled-by-default is 15. earner_no_response stays
+ * Must-have is 22 types. Cancelled-by-default is 16. earner_no_response stays
  * cancelled. The must-have list is the one table in this module.
  *
  * email_changed_old is named ahead of its sender. Row 172 slice d creates
@@ -27,6 +27,7 @@
 import { sql, type SQL } from "drizzle-orm";
 
 export const SECURITY_EMAIL_TYPES = ["password_reset", "email_verification"] as const;
+export const EXISTING_ACCOUNT_NOTICE = "existing_account_notice";
 
 /** Must-have. 22 types. One table. */
 export const MUST_HAVE_EMAIL_TYPES = [
@@ -72,10 +73,12 @@ export const NOT_ACCOUNT_BOUND_EMAIL_TYPES = [
 ] as const;
 
 /**
- * Cancelled under the ruling. 15 types. earner_no_response stays cancelled
+ * Cancelled under the ruling. 16 types. earner_no_response stays cancelled
  * (Architect, Oct 26 2026, 6:50 PM ET).
  */
 export const CANCELLED_BY_DEFAULT_EMAIL_TYPES = [
+  // A signup attempt is bound to its original recipient, not a future address.
+  EXISTING_ACCOUNT_NOTICE,
   "itinerary_nudge_2h",
   "itinerary_followup_24h",
   "itinerary_reengagement_5d",

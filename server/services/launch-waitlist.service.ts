@@ -28,8 +28,8 @@ import {
   WAITLIST_EXPERT_LINK_SOURCE,
   WAITLIST_MARKET_OPTIONS,
   waitlistCityName,
-  waitlistConsentText,
-  waitlistConsentVersion,
+  waitlistConsentTextForRole,
+  waitlistConsentVersionForRole,
   normalizeWaitlistEmail,
   normalizeWaitlistSource,
   waitlistLanguagesList,
@@ -50,11 +50,11 @@ function textArray(list: string[] | null): SQL {
  * Records the market's consent wording once (ON CONFLICT DO NOTHING on (consent_key, version)); returns its version.
  * LW-2: one row per market, version `f1-2026-10-15:<market>`, body the exact text shown beside that city's tick.
  */
-export async function ensureConsentText(marketSlug: string, exec: SqlClient = db): Promise<string> {
-  const version = waitlistConsentVersion(marketSlug);
+export async function ensureConsentText(marketSlug: string, role: WaitlistJoinBody["role"] = "traveler", exec: SqlClient = db): Promise<string> {
+  const version = waitlistConsentVersionForRole(role ?? "traveler", marketSlug);
   await exec.execute(sql`
     INSERT INTO consent_texts (id, consent_key, version, body, created_at)
-    VALUES (gen_random_uuid(), ${WAITLIST_CONSENT_KEY}, ${version}, ${waitlistConsentText(marketSlug)}, NOW())
+    VALUES (gen_random_uuid(), ${WAITLIST_CONSENT_KEY}, ${version}, ${waitlistConsentTextForRole(role ?? "traveler", marketSlug)}, NOW())
     ON CONFLICT (consent_key, version) DO NOTHING
   `);
   return version;
@@ -190,7 +190,7 @@ async function upsertWaitlistRow(
   // are equal only when this statement born the row. That is the invite's once-per-sign-up gate (S-22).
   // Consent rows are written in the SAME transaction as the upsert. An unticked box writes nothing.
   {
-    const consentVersion = consent ? await ensureConsentText(marketSlug, tx) : null;
+    const consentVersion = consent ? await ensureConsentText(marketSlug, role, tx) : null;
     const marketingVersion = marketingConsent ? await marketingTextVersion(tx) : null;
     const written = await tx.execute(sql`
       INSERT INTO launch_waitlist
