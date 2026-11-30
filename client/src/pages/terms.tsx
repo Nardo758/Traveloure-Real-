@@ -205,7 +205,7 @@ export default function TermsOfServicePage() {
               <li><strong>Referral Commission:</strong> A share of the value of bookings made by travelers you refer, set by Traveloure's published fee schedule in effect at the time of the booking and shown in your Traveloure console</li>
               <li><strong>Content Bonus:</strong> Additional compensation for featured platform content</li>
               <li><strong>Affiliate Links:</strong> Unique tracking links with 30-day cookie duration</li>
-              <li><strong>Payout Terms:</strong> Monthly payouts, minimum $50 threshold, via Stripe</li>
+              <li><strong>Payout Terms:</strong> Monthly payouts, minimum ${MIN_PAYOUT_DOLLARS} threshold, via Stripe</li>
             </ul>
 
             <h3 className="mb-3 text-[20px] font-semibold" style={HEADING_STYLE}>5.5.4 Content Creator Responsibilities</h3>

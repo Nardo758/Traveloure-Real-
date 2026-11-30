@@ -302,7 +302,8 @@ describe("V-21/V-27 — the consent documents name no fee rate and sell no retir
       "the Stripe card clause survives — the retired product is platform CREDITS, not credit cards",
     );
     // The threshold is a fact the payout rail enforces, and the page reads THAT constant instead
-    // of typing its own copy of it (it said "$25" while the rail enforced $10).
+    // of typing its own copy of it (it said "$25" while the rail enforced $10; the creator line
+    // said "$50"). REVIEW 2: all THREE payout lines must read the constant.
     assert.match(
       copy,
       /Minimum payout threshold: \$\{MIN_PAYOUT_DOLLARS\}/,
@@ -310,6 +311,9 @@ describe("V-21/V-27 — the consent documents name no fee rate and sell no retir
     );
     assert.equal(MIN_PAYOUT_DOLLARS, 10, "the payout rail's platform floor is $10");
     assert.doesNotMatch(copy, /Minimum payout threshold: \$25/, "the stale $25 threshold is gone");
+    assert.doesNotMatch(copy, /\$50/, "the old $50 creator payout threshold is gone");
+    const thresholdUses = copy.match(/\$\{MIN_PAYOUT_DOLLARS\}/g) ?? [];
+    assert.equal(thresholdUses.length, 3, "all three payout lines (5.5.3, 5.6.3, 7.3) read the rail's constant");
   });
 
   it("T9 the beta wording is true: the earner keeps 100%, the traveler pays the 7% fee (ledger 2026-11-30-zero-platform-commission)", () => {

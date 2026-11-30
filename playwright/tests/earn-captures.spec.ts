@@ -111,14 +111,28 @@ test.describe("earn-grammar captures", () => {
   // ── The 0% beta wording (ledger `2026-11-30-zero-platform-commission`), captured for the looks
   //    review: the /earn keep sentence, the Terms fee + commission sections, and the provider
   //    signup Review step (where the keep line is printed).
+  const WIDTHS = [
+    { width: DESKTOP.width, height: DESKTOP.height, suffix: "1280" },
+    { width: MOBILE.width, height: MOBILE.height, suffix: "390" },
+  ] as const;
+
+  async function shotBothWidths(page: Page, url: string, name: string) {
+    for (const w of WIDTHS) {
+      await page.setViewportSize({ width: w.width, height: w.height });
+      await settle(page, url);
+      await shot(page, `${name}-${w.suffix}`);
+    }
+  }
+
   test("earn page — the keep sentence at 0%", async ({ page }) => {
     await settle(page, "/earn");
     await shot(page, "earn-keep-sentence");
   });
 
-  test("terms — platform fees and commission sections", async ({ page }) => {
-    await settle(page, "/terms");
-    await shot(page, "terms");
+  test("terms — platform fees and commission sections, both widths", async ({ page }) => {
+    // REVIEW 2: the capture must show Terms v1.2 — the 7.2 third-person wording, the November 30
+    // 2026 footer and $10 on all three payout lines — at both widths.
+    await shotBothWidths(page, "/terms", "terms");
   });
 
   test("provider signup — the Review step", async ({ page }) => {
@@ -139,19 +153,6 @@ test.describe("earn-grammar captures", () => {
   // ── REVIEW 1 (Nov 30 2026): the seller-side note is gone from the traveler listing panel, and
   //    the earner-facing surfaces (the two waitlist forms and the "Becoming a local expert" help
   //    article) are captured at both widths for the looks review.
-  const WIDTHS = [
-    { width: DESKTOP.width, height: DESKTOP.height, suffix: "1280" },
-    { width: MOBILE.width, height: MOBILE.height, suffix: "390" },
-  ] as const;
-
-  async function shotBothWidths(page: Page, url: string, name: string) {
-    for (const w of WIDTHS) {
-      await page.setViewportSize({ width: w.width, height: w.height });
-      await settle(page, url);
-      await shot(page, `${name}-${w.suffix}`);
-    }
-  }
-
   test("waitlist provider form — both widths", async ({ page }) => {
     await shotBothWidths(page, "/waitlist/kyoto#providers", "waitlist-provider");
   });
