@@ -264,7 +264,7 @@ export function OptimizePayPanel({
                     </span>
                   ) : state === "paid" ? (
                     optimizeCtaLabel(fee)
-                  ) : state === "price_pending" ? (
+                  ) : state === "price_pending" || state === "fee_error" ? (
                     PAY_PANEL_CONTINUE
                   ) : (
                     PAY_PANEL_GENERATE
