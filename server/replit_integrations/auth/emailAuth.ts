@@ -6,7 +6,7 @@ import { users } from "@shared/models/auth";
 import { eq } from "drizzle-orm";
 import { sendPasswordResetEmail, sendPasswordChangedEmail, getAppBaseUrl } from "../../services/email.service";
 import { enqueueSignupWelcome } from "../../services/signup-welcome-outbox.service";
-import { deliverQueuedEmail } from "../../services/email-outbox.service";
+import { deliverQueuedEmail, enqueueExistingAccountNotice } from "../../services/email-outbox.service";
 import { trackFunnelEvent } from "../../utils/funnelTracker";
 import { getPlatformFlag, FLAG_REGISTRATION_ENABLED, getTravelerSignupMode, getLaunchMarketSlug } from "../../services/platform-flags";
 import { qaSignupAllowed } from "../../services/qa-signup-code";
@@ -182,7 +182,8 @@ export function setupEmailAuth(app: Express): void {
 
       // AUTH-1 fix 3b: from here a new address and an existing one get the SAME answer (202, neutral body, no
       // session). The password is hashed BEFORE the existing-account lookup, so both paths do the same scrypt work;
-      // a duplicate simply discards the hash. Nothing is written, sent or signed in for a duplicate.
+      // a duplicate discards the hash. No account/session is written; only a capped
+      // operational outbox obligation may be queued. This route never sends it.
       const hashedPassword = await hashPassword(password);
 
       const existingUser = await db
@@ -193,6 +194,7 @@ export function setupEmailAuth(app: Express): void {
 
       if (existingUser) {
         stagingAuthDiagnostics.record("register_existing");
+        await enqueueExistingAccountNotice(existingUser.id, req.ip);
         return res.status(REGISTRATION_NEUTRAL_STATUS).json(registrationNeutralBody());
       }
 
@@ -229,6 +231,13 @@ export function setupEmailAuth(app: Express): void {
         created = null;
       }
       if (!created) {
+        try {
+          const [raced] = await db.select({ id: users.id }).from(users)
+            .where(eq(users.email, email.toLowerCase()));
+          if (raced) await enqueueExistingAccountNotice(raced.id, req.ip);
+        } catch {
+          console.warn("[auth] existing-account notice unavailable; neutral response retained");
+        }
         return res.status(REGISTRATION_NEUTRAL_STATUS).json(registrationNeutralBody());
       }
       const { newUser, welcomeId } = created;
