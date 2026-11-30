@@ -10,6 +10,8 @@ import { useParams, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { SlipView, type SlipData } from "@/components/plancard/SlipView";
 import { R3PlanningSurface } from "@/pages/r3/PlanningSurface";
+import { PastPlanCard } from "@/components/r3/PastPlanCard";
+import { r3PlanIsPast } from "@/lib/r3-past";
 import { useR3SurfaceOn } from "@/lib/r3-surface";
 import { useSlipLegs } from "@/components/plan/useSlipLegs";
 import { ConciergeCard } from "@/components/marketplace/concierge-card";
@@ -57,6 +59,11 @@ export default function SlipViewPage() {
   // R3 FIRST: before the loading guard, the rate-limit return and the load-error return, so the surface is
   // reachable even while the old page would still be spinning.
   if (r3On && data) {
+    // U11 (V33): a past plan is the past Trip Card, not the days board. The rule is the plan city's day after the
+    // end date; `r3PlanIsPast` owns it (and refuses to call an undated plan past).
+    if (r3PlanIsPast(data.trip as any)) {
+      return <PastPlanCard data={data} tripId={tripId!} />;
+    }
     return <R3PlanningSurface data={data} tripId={tripId!} />;
   }
 
