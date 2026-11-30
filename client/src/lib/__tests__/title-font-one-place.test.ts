@@ -42,6 +42,13 @@ test("no file outside the shared constant spells the title serif", () => {
   assert.deepEqual(offenders, [], `title serif literals outside lib/title-font.ts: ${offenders.join(", ")}`);
 });
 
+test("the plan card title still wears the title font", () => {
+  const text = fs.readFileSync(path.join(clientSrc, "components", "plancard", "PlanCardHeader.tsx"), "utf8");
+  assert.match(text, /import \{ TITLE_FONT \} from "@\/lib\/title-font";/);
+  assert.match(text, /style=\{\{ fontFamily: TITLE_FONT \}\}/);
+  assert.doesNotMatch(text, /font-\['Fraunces'/);
+});
+
 test("the shared constant is the stack that carries the macron fallback", () => {
   const text = fs.readFileSync(path.join(clientSrc, "lib", "title-font.ts"), "utf8");
   assert.match(text, /export const TITLE_FONT = "'Fraunces Macron', 'Fraunces', Georgia, serif";/);

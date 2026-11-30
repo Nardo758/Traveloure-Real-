@@ -813,7 +813,7 @@ jobs:
       - name: "listing-no-photo: the collapsed card and the full-width listing title at 1280 and 390"
         id: listing_no_photo
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: npx playwright test listing-no-photo-captures --project=chromium
+        run: npx playwright test listing-no-photo-captures listing-no-photo-structure --project=chromium
         env:
           BASE_URL: http://localhost:5000
           CI: 'true'
