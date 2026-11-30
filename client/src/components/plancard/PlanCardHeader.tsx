@@ -120,7 +120,7 @@ export function PlanCardHeader({
           </div>
         ) : null}
         <h2
-          className={`${eyebrow ? "mt-1" : "mt-2"} font-['Fraunces',Georgia,serif] text-[24px] font-semibold leading-[1.1] pr-2 text-white`}
+          className={`${eyebrow ? "mt-1" : "mt-2"}  text-[24px] font-semibold leading-[1.1] pr-2 text-white`}
           data-testid={testId ? `${testId}-title` : undefined}
         >
           {title}

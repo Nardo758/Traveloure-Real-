@@ -127,6 +127,7 @@ import {
 import { useAskExpert } from "@/lib/use-ask-expert";
 // THE ONE price-unit derivation (§18 rule 1) — see the priceLabel comment below.
 import { resolvePriceUnit, priceUnitWord } from "@/lib/price-unit";
+import { TITLE_FONT } from "@/lib/title-font";
 // S10 (Gate G4): the shared bundle-component summary shape + pure link/label helpers, so the
 // available/unavailable rendering decision lives in exactly one place (unit-tested separately).
 import {
@@ -2021,7 +2022,7 @@ export default function ServiceDetailPage() {
                 <div className="flex items-baseline gap-[7px] flex-wrap border-b border-[color:var(--earn-border)] pb-[17px]">
                   <strong
                     className="text-[color:var(--earn-navy)] text-[30px] leading-none"
-                    style={{ fontFamily: "Fraunces, serif" }}
+                    style={{ fontFamily: TITLE_FONT }}
                     data-testid="text-price"
                   >
                     {priceLabel}
@@ -2806,7 +2807,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <h2
       className="text-[20px] leading-[1.15] font-semibold text-[color:var(--earn-navy)] tracking-[-0.03em] mb-[13px]"
-      style={{ fontFamily: "Fraunces, serif" }}
+      style={{ fontFamily: TITLE_FONT }}
     >
       {children}
     </h2>

@@ -1,19 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Geist+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=DM+Serif+Display&display=swap');
 
 /**
- * Glyph-only fallback (ledger `2026-12-01-listing-no-photo`): Fraunces has a glyph for the lowercase macron vowels but
- * draws the macron detached from the base letter (uppercase Ō/Ū are fine). This face claims ONLY those five codepoints
- * — ā ē ī ō ū — so a title swaps just those letters to DM Serif Display and keeps Fraunces for everything else.
+ * Glyph-only fallback (ledger `2026-11-30-listing-no-photo`). Fraunces has a glyph for the lowercase macron vowels but
+ * draws the macron detached (uppercase Ō/Ū are fine). A SAME-NAME overlay was tried first and does NOT win the overlap
+ * (the Google face keeps the codepoints — capture byte-identical), so this face needs its own family and every title
+ * stack names it first. It claims ONLY ā ē ī ō ū; everything else stays Fraunces. The file is DM Serif Display
+ * (SIL OFL, licence at /fonts/OFL.txt), self-hosted so the face needs no gstatic round-trip.
  */
 @font-face {
   font-family: "Fraunces Macron";
   font-style: normal;
   font-weight: 400 900;
   font-display: swap;
-  src: url("https://fonts.gstatic.com/s/dmserifdisplay/v17/-nFnOHM81r4j6k0gjAW3mujVU2B2G_5x0ujy.woff2") format("woff2");
+  src: url("/fonts/dm-serif-display-latin-ext.woff2") format("woff2");
   unicode-range: U+0101, U+0113, U+012B, U+014D, U+016B;
 }
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -478,7 +479,7 @@
    review surface, not a storefront: warm hairlines, restrained type, and semantic
    earn colours only. */
 .itinerary-comparison-page.review-board {
-  --review-display: "Fraunces", Georgia, serif;
+  --review-display: "Fraunces Macron", "Fraunces", Georgia, serif;
   --review-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --review-mono: "Geist Mono", "SFMono-Regular", Consolas, monospace;
   font-family: var(--review-body);

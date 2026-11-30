@@ -601,10 +601,11 @@ export function ServiceCard({
 
         {/* Body */}
         <div className="p-3.5 flex-1 flex flex-col">
-          {/* `leading-relaxed` + `py-0.5`: a clamped `leading-snug` line box clips the macron of ū/ō at 15px, which is
-              what made "Wafū" read as "Wafu¯". The glyph is in Fraunces' latin-ext subset (U+016B) — it only needed room. */}
+                    {/* Fraunces draws the lowercase macron vowels detached (a glyph defect: the latin-ext face does contain
+              U+016B, verified with fontTools, and loading it changes nothing). "Fraunces Macron" in index.css claims only
+              ā ē ī ō ū so those letters come from a face that draws them attached; see lib/title-font.ts. */}
           <h4
-            className="text-[15px] font-semibold leading-relaxed py-0.5 line-clamp-1"
+            className="text-[15px] font-semibold leading-snug line-clamp-1"
             style={HEADING_STYLE}
             data-testid={`text-service-name-${service.id}`}
           >

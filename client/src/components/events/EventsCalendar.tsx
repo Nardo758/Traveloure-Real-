@@ -39,7 +39,7 @@ import { MonthGrid, MONO } from "./MonthGrid";
 import { WhatsOn } from "./WhatsOn";
 import { WhereToGo } from "./WhereToGo";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
 /** The viewer's own calendar date — used only for the "today" mark and the Today button. */

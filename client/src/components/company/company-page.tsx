@@ -17,9 +17,11 @@
  */
 import type { ReactNode } from "react";
 
-/** Titles put "Fraunces Macron" first: it claims only ā ē ī ō ū (see index.css), so a macron letter swaps to a
- *  face that draws it attached while every other character stays Fraunces. Uppercase Ō/Ū are NOT in the range. */
-export const FRAUNCES = "'Fraunces Macron', 'Fraunces', Georgia, serif";
+/** The one title stack: re-exported so the ~20 company surfaces keep their import site while the definition stays
+ *  in `lib/title-font.ts` (guard: title-font-one-place.test.ts). */
+import { TITLE_FONT } from "@/lib/title-font";
+
+export const FRAUNCES = TITLE_FONT;
 export const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export type PageWidth = "content" | "reading";

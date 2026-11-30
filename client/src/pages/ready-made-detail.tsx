@@ -67,6 +67,7 @@ import { ITEM_KINDS, itemKindChip } from "@shared/item-kind";
 import { resolveFormat } from "@/lib/build-formats/registry";
 import { refreshPlanLists } from "@/lib/plan-lists";
 import { getAcquisitionRef } from "@/lib/acquisition";
+import { TITLE_FONT } from "@/lib/title-font";
 import {
   arrivalRef,
   readyMadeWaitlistLabel,
@@ -315,7 +316,7 @@ export default function ReadyMadeDetailPage() {
     return (
       <div className="min-h-screen bg-[#f8faf9] flex items-center justify-center" style={{ fontFamily: '"DM Sans", "Inter", sans-serif' }}>
         <div className="max-w-md mx-auto px-6 py-16 text-center">
-          <h1 className="text-[#193752] font-semibold text-[24px] mb-2" style={{ fontFamily: "Fraunces, serif" }}>Trip not found</h1>
+          <h1 className="text-[#193752] font-semibold text-[24px] mb-2" style={{ fontFamily: TITLE_FONT }}>Trip not found</h1>
           <p className="text-[#738091] text-[13px] mb-6">It may have been removed or isn't available yet.</p>
           <Button asChild className="rounded-[8px] bg-[#f34d6e] hover:bg-[#f34d6e]/90 border border-[#f34d6e] text-white font-bold text-[12px]">
             <Link href="/ready-made">Browse Ready Made Trips</Link>
@@ -389,7 +390,7 @@ export default function ReadyMadeDetailPage() {
             </p>
             <h1
               className="text-[#193752] font-semibold text-[38px] lg:text-[58px] leading-[0.98] tracking-[-0.055em] max-w-[780px]"
-              style={{ fontFamily: "Fraunces, serif" }}
+              style={{ fontFamily: TITLE_FONT }}
               data-testid="text-rm-title"
             >
               {listing.title}
@@ -453,7 +454,7 @@ export default function ReadyMadeDetailPage() {
                   />
                   <div className="absolute z-[1] left-5 right-5 lg:left-7 lg:right-7 bottom-5 lg:bottom-7 text-white">
                     <span className="block mb-[7px] text-[10px] font-extrabold uppercase tracking-[0.08em]">{listing.market}</span>
-                    <strong className="block max-w-[500px] font-semibold text-[24px] lg:text-[30px] leading-[1.04] tracking-[-0.035em]" style={{ fontFamily: "Fraunces, serif" }}>
+                    <strong className="block max-w-[500px] font-semibold text-[24px] lg:text-[30px] leading-[1.04] tracking-[-0.035em]" style={{ fontFamily: TITLE_FONT }}>
                       {listing.title}
                     </strong>
                   </div>
@@ -469,7 +470,7 @@ export default function ReadyMadeDetailPage() {
                 >
                   <div className="relative z-[1] grid gap-2 text-white">
                     <span className="text-[10px] font-extrabold uppercase tracking-[0.1em] opacity-75">Ready-Made Trip</span>
-                    <strong className="font-semibold text-[32px] lg:text-[38px] leading-none tracking-[-0.045em]" style={{ fontFamily: "Fraunces, serif" }}>
+                    <strong className="font-semibold text-[32px] lg:text-[38px] leading-none tracking-[-0.045em]" style={{ fontFamily: TITLE_FONT }}>
                       {listing.market}
                     </strong>
                     <small className="max-w-[230px] text-[11px] leading-[1.45] opacity-80">A thoughtfully built route, ready to make your own.</small>
@@ -640,11 +641,11 @@ export default function ReadyMadeDetailPage() {
           <aside className="lg:sticky lg:top-[18px]">
             <RmCard className="shadow-[0_15px_40px_rgba(20,43,69,0.06)]">
               <p className="text-[#f34d6e] text-[11px] font-extrabold tracking-[0.08em] uppercase mb-2">One-time purchase</p>
-              <h2 className="text-[#193752] font-semibold text-[23px] leading-[1.1] tracking-[-0.035em]" style={{ fontFamily: "Fraunces, serif" }}>
+              <h2 className="text-[#193752] font-semibold text-[23px] leading-[1.1] tracking-[-0.035em]" style={{ fontFamily: TITLE_FONT }}>
                 Make this plan yours
               </h2>
               <div className="mt-[17px]">
-                <strong className="text-[#193752] font-semibold text-[34px] leading-none" style={{ fontFamily: "Fraunces, serif" }} data-testid="text-rm-price">
+                <strong className="text-[#193752] font-semibold text-[34px] leading-none" style={{ fontFamily: TITLE_FONT }} data-testid="text-rm-price">
                   {price === null ? "—" : `$${price}`}
                 </strong>
                 {listing.pricingMode === "per_traveler" && price !== null && (
@@ -760,7 +761,7 @@ function RmCard({ children, className = "" }: { children: React.ReactNode; class
 
 function RmSectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-[#193752] font-semibold text-[23px] leading-[1.1] tracking-[-0.035em]" style={{ fontFamily: "Fraunces, serif" }}>
+    <h2 className="text-[#193752] font-semibold text-[23px] leading-[1.1] tracking-[-0.035em]" style={{ fontFamily: TITLE_FONT }}>
       {children}
     </h2>
   );
@@ -781,7 +782,7 @@ function RmFact({ icon: Icon, label, value }: { icon: typeof MapPin; label: stri
 function RmCount({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-[8px] bg-[#f2f6f8] p-3">
-      <strong className="block text-[#193752] font-semibold text-[22px] leading-none" style={{ fontFamily: "Fraunces, serif" }}>{value}</strong>
+      <strong className="block text-[#193752] font-semibold text-[22px] leading-none" style={{ fontFamily: TITLE_FONT }}>{value}</strong>
       <span className="block mt-[5px] text-[#738091] text-[10px] leading-[1.25]">{label}</span>
     </div>
   );
