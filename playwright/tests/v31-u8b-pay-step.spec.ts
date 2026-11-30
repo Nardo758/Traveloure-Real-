@@ -238,3 +238,62 @@ test("U8b: a payment_sheet reply locks both controls and sends no second gate", 
   expect(gateRequests, "no second gate request while the sheet is unsettled").toBe(1);
   expect(comparisons, "no comparison before the sheet is settled").toBe(0);
 });
+
+/**
+ * Money rule 1b: with the dates UNCONFIRMED (but present) the press goes through the rail's dates step, and the window
+ * SAVED there - not the one the trip held - is what reaches createComparison.
+ */
+test("U8b: the dates gate's saved window reaches createComparison", async ({ page }) => {
+  test.setTimeout(180_000);
+  let comparisonBody: any = null;
+  let gateRequests = 0;
+  let patchBody: any = null;
+  await page.route("**/api/optimization-payments", async (route) => {
+    gateRequests += 1;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ freeRerun: true }) });
+  });
+  await page.route("**/api/itinerary-comparisons", async (route) => {
+    comparisonBody = route.request().postDataJSON();
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: "cmp-dates-test" }) });
+  });
+  await page.route("**/api/trips/**/plancard**", async (route) => {
+    const res = await route.fetch();
+    const json = await res.json();
+    // datesConfirmed=false while the dates themselves stay: the card is not refused, it opens the dates step.
+    const set = (o: any) => {
+      if (o && typeof o === "object" && "datesConfirmed" in o) o.datesConfirmed = false;
+    };
+    set(json);
+    set(json.trip);
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(json) });
+  });
+  const tripId = await seededTrip(page);
+  await page.route(`**/api/trips/${tripId}`, async (route) => {
+    if (route.request().method() !== "PATCH") return route.fallback();
+    patchBody = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true }) });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+  const cta = page.getByTestId("r3-optimize-cta");
+  await cta.scrollIntoViewIfNeeded();
+  await expect(cta).toBeEnabled({ timeout: 15_000 });
+  await cta.click({ timeout: 10_000 });
+  const gate = page.getByTestId("r3-optimize-dates-gate");
+  await expect(gate).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
+  // a CHANGED window, picked on the calendar
+  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-10").click();
+  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-12").click();
+  const saveDates = page.getByTestId("button-slip-dates-save");
+  await expect(saveDates).toBeEnabled({ timeout: 10_000 });
+  await saveDates.click({ timeout: 10_000 });
+  await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("r3-pay-start").click();
+  await expect.poll(() => comparisonBody, { timeout: 15_000 }).not.toBeNull();
+  expect(gateRequests).toBe(1);
+  expect(patchBody?.startDate).toBe("2026-11-10");
+  expect(patchBody?.endDate).toBe("2026-11-12");
+  expect(comparisonBody.startDate).toBe("2026-11-10");
+  expect(comparisonBody.endDate).toBe("2026-11-12");
+});
