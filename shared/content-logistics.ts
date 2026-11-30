@@ -42,7 +42,7 @@ export interface ViatorPickupLogistics {
       allowCustomTravelerPickup?: boolean;
       pickupOptionType?: string;
       additionalInfo?: string;
-      locations?: Array<{ location?: { name?: string; address?: Record<string, string | undefined> }; pickupType?: string }>;
+      locations?: Array<{ location?: { ref?: string; name?: string; address?: Record<string, string | undefined> }; pickupType?: string }>;
     };
   } | null;
 }
@@ -66,7 +66,10 @@ export function viatorPickupEnvelope(input: ViatorPickupLogistics | null | undef
   const tp = input?.logistics?.travelerPickup;
   if (!tp) return { coords: null, availabilityWindows: null, durationMinutes: null, transport: { provided: null, pickupPoint: null, dropOffPoint: null } };
   const locations = Array.isArray(tp.locations) ? tp.locations : [];
-  const offered = locations.length > 0 || tp.allowCustomTravelerPickup === true;
+  const offered =
+    locations.length > 0 ||
+    tp.allowCustomTravelerPickup === true ||
+    (typeof tp.pickupOptionType === "string" && tp.pickupOptionType.startsWith("PICKUP"));
   const pickupPoint = offered ? (locations.map((l) => viatorPickupLabel(l.location)).find((v) => v != null) ?? null) : null;
   return {
     coords: null,
