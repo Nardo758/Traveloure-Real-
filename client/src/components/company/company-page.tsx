@@ -17,7 +17,9 @@
  */
 import type { ReactNode } from "react";
 
-export const FRAUNCES = "'Fraunces', Georgia, serif";
+/** Titles put "Fraunces Macron" first: it claims only ā ē ī ō ū (see index.css), so a macron letter swaps to a
+ *  face that draws it attached while every other character stays Fraunces. Uppercase Ō/Ū are NOT in the range. */
+export const FRAUNCES = "'Fraunces Macron', 'Fraunces', Georgia, serif";
 export const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export type PageWidth = "content" | "reading";

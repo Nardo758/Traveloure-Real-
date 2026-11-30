@@ -1,4 +1,5 @@
 import { CANCELLATION_TIER_LABELS } from "@shared/cancellation-schedule";
+import { FRAUNCES } from "@/components/company/company-page";
 import { announceTripAdd, runGuestAdd } from "@/lib/plan-add-runner";
 import { savedRefKey } from "@/lib/saved-refs";
 import { GUEST_PLAN_COPY } from "@shared/guest-plan-copy";
@@ -1431,9 +1432,13 @@ export default function ServiceDetailPage() {
           {/* Hero — two-panel: real cover image, or an honest abstract placeholder when none
               exists (§13 — never a stock/fabricated photo), beside the title/kicker/badges/meta
               note. Mirrors the ratified continuity mock's hero anatomy. */}
+          {/* No-photo listing (ledger `2026-12-01-listing-no-photo`): with no cover image the gradient panel was an empty
+              half of the hero. Drop it whole and let the title block span the full width — the panel is the PHOTO's
+              half, not a decoration. */}
           <section
-            className="grid lg:grid-cols-[minmax(0,1.32fr)_minmax(275px,0.68fr)] min-h-[220px] lg:min-h-[292px] border border-[color:var(--earn-border)] rounded-2xl overflow-hidden bg-[var(--earn-teal-wash)] shadow-[0_10px_28px_rgba(25,55,82,0.05)]"
+            className={`grid ${service.serviceImage ? "lg:grid-cols-[minmax(0,1.32fr)_minmax(275px,0.68fr)]" : "grid-cols-1"} min-h-[220px] lg:min-h-[292px] border border-[color:var(--earn-border)] rounded-2xl overflow-hidden bg-[var(--earn-teal-wash)] shadow-[0_10px_28px_rgba(25,55,82,0.05)]`}
             aria-label="Service overview"
+            data-testid="service-hero"
           >
             {service.serviceImage ? (
               <div className="relative bg-[var(--earn-teal-wash)]" data-testid="img-hero">
@@ -1443,14 +1448,8 @@ export default function ServiceDetailPage() {
                   className="w-full h-full min-h-[220px] max-h-[420px] object-cover"
                 />
               </div>
-            ) : (
-              <div
-                className="relative overflow-hidden min-h-[220px]"
-                style={{ background: "linear-gradient(135deg, var(--earn-teal-wash) 0%, var(--earn-gold-wash) 52%, var(--earn-coral-border) 100%)" }}
-                aria-hidden="true"
-              />
-            )}
-            <div className="flex flex-col justify-center px-6 py-7 lg:px-8 bg-[var(--earn-gold-wash)] border-t lg:border-t-0 lg:border-l border-black/[0.08]">
+            ) : null}
+            <div className={`flex flex-col justify-center px-6 py-7 lg:px-8 bg-[var(--earn-gold-wash)] ${service.serviceImage ? "border-t lg:border-t-0 lg:border-l" : ""} border-black/[0.08]`}>
               {(service.deliveryMethod || displayLocation) && (
                 <span className="text-[color:var(--earn-coral-ink)] text-[10px] font-bold tracking-[0.1em] uppercase mb-2.5">
                   {[service.deliveryMethod?.replace(/_/g, " "), displayLocation].filter(Boolean).join(" · ")}
@@ -1458,7 +1457,7 @@ export default function ServiceDetailPage() {
               )}
               <h1
                 className="text-[color:var(--earn-navy)] font-semibold text-[26px] lg:text-[38px] leading-[1.06] tracking-[-0.04em]"
-                style={{ fontFamily: "Fraunces, serif" }}
+                style={{ fontFamily: FRAUNCES }}
                 data-testid="text-service-name"
               >
                 {service.serviceName}

@@ -810,6 +810,22 @@ jobs:
           BASE_URL: http://localhost:5000
           CI: 'true'
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: "listing-no-photo: the collapsed card and the full-width listing title at 1280 and 390"
+        id: listing_no_photo
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: npx playwright test listing-no-photo-captures --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the listing no-photo screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-photo-collapse-${{ github.sha }}
+          path: playwright/seed-photo-collapse/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload the seed-sweep screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
