@@ -311,7 +311,11 @@ describe("V-21/V-27 — the consent documents name no fee rate and sell no retir
     );
     assert.equal(MIN_PAYOUT_DOLLARS, 10, "the payout rail's platform floor is $10");
     assert.doesNotMatch(copy, /Minimum payout threshold: \$25/, "the stale $25 threshold is gone");
-    assert.doesNotMatch(copy, /\$50/, "the old $50 creator payout threshold is gone");
+    assert.doesNotMatch(
+      copy,
+      /minimum \$50 threshold/,
+      "the old $50 creator payout threshold is gone (the $50 FORFEITURE clause at 5.5.5 is a different fact and stays)",
+    );
     const thresholdUses = copy.match(/\$\{MIN_PAYOUT_DOLLARS\}/g) ?? [];
     assert.equal(thresholdUses.length, 3, "all three payout lines (5.5.3, 5.6.3, 7.3) read the rail's constant");
   });
