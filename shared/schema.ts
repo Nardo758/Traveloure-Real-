@@ -9394,10 +9394,12 @@ export const reconciliationExceptionSuppressions = pgTable(
     dedupeKey: text("dedupe_key").notNull(),
     reason: text("reason").notNull().default("known_test"),
     note: text("note"),
-    actorUserId: varchar("actor_user_id"),
+    /** The admin who adjudicated it; SET NULL keeps the audit row when the account is removed. */
+    actorUserId: varchar("actor_user_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => ({
+    dedupeIdx: uniqueIndex("recon_exc_supp_dedupe_idx").on(table.dedupeKey),
     exceptionIdx: uniqueIndex("recon_exc_supp_exception_idx").on(table.exceptionId),
   }),
 );

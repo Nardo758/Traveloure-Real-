@@ -182,10 +182,14 @@ export default function AdminReconciliation() {
       setKnownNote("");
       void queryClient.invalidateQueries({ queryKey: ["/api/admin/reconciliation/exceptions"] });
     },
+    onError: (err: any) =>
+      toast({ variant: "destructive", title: "Couldn't mark it as a known test item", description: err?.message }),
   });
   const unsuppressMutation = useMutation({
     mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/reconciliation/exceptions/${id}/suppression`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/admin/reconciliation/exceptions"] }),
+    onError: (err: any) =>
+      toast({ variant: "destructive", title: "Couldn't undo the suppression", description: err?.message }),
   });
 
   // PERSISTED drift exceptions + the last recorded run (reconciliation-detection lane).
@@ -1028,14 +1032,26 @@ export default function AdminReconciliation() {
                         </td>
                         <td className="py-2 px-3">
                           {e.suppression_id ? (
-                            <button
-                              type="button"
-                              className="text-xs text-blue-700 underline"
-                              onClick={() => unsuppressMutation.mutate(e.id)}
-                              data-testid={`button-undo-known-${e.id}`}
-                            >
-                              Undo
-                            </button>
+                            <div className="flex flex-col gap-1">
+                              <button
+                                type="button"
+                                className="text-xs text-blue-700 underline"
+                                onClick={() => unsuppressMutation.mutate(e.id)}
+                                data-testid={`button-undo-known-${e.id}`}
+                              >
+                                Undo
+                              </button>
+                              {e.suppression_note ? (
+                                <span className="text-[10px] text-gray-600" data-testid={`text-known-note-${e.id}`}>
+                                  {e.suppression_note}
+                                </span>
+                              ) : null}
+                              {e.suppressed_at ? (
+                                <span className="text-[10px] text-gray-400" data-testid={`text-known-date-${e.id}`}>
+                                  {new Date(e.suppressed_at).toLocaleDateString()}
+                                </span>
+                              ) : null}
+                            </div>
                           ) : markingId === e.id ? (
                             <div className="flex flex-col gap-1">
                               <input

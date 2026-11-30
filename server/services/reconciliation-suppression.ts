@@ -26,6 +26,19 @@ export function filterUnsuppressed<T extends { [key: string]: unknown }>(rows: r
 }
 
 /**
+ * The digest's real filter: suppressions are keyed on `dedupe_key`, the identity the scan's exception
+ * objects actually carry (`ReconciliationException.dedupeKey`, no id). Real drift has no matching key
+ * and still alerts on every pass.
+ */
+export function filterUnsuppressedByKeys<T extends { dedupeKey?: unknown }>(
+  rows: readonly T[],
+  suppressedKeys: Iterable<string>,
+): T[] {
+  const suppressed = new Set(suppressedKeys);
+  return rows.filter((row) => !suppressed.has(String(row.dedupeKey ?? "")));
+}
+
+/**
  * The digest's message + payload, or NULL when every exception is suppressed.
  * Pure: the job feeds it the rows and its own newCount.
  */
@@ -49,4 +62,68 @@ export function reconciliationDigest(
       })),
     ),
   };
+}
+
+/**
+ * The write paths behind the admin routes, in ONE place so the routes and the DB test run the same
+ * code: a suppression is keyed on the exception's dedupe_key and the audit row names the actor.
+ */
+import { eq, inArray } from "drizzle-orm";
+import { db } from "../db";
+import { reconciliationExceptionSuppressions, reconciliationExceptions } from "@shared/schema";
+
+export async function suppressExceptionForAdmin(input: {
+  exceptionId: string;
+  actorUserId: string;
+  reason?: string | null;
+  note?: string | null;
+}): Promise<{ ok: true; suppression: unknown } | { ok: false; status: number; message: string }> {
+  const rows = await db
+    .select({ id: reconciliationExceptions.id, dedupeKey: reconciliationExceptions.dedupeKey })
+    .from(reconciliationExceptions)
+    .where(eq(reconciliationExceptions.id, input.exceptionId))
+    .limit(1);
+  const exception = rows[0];
+  if (!exception) return { ok: false, status: 404, message: "Exception not found" };
+  const inserted = await db
+    .insert(reconciliationExceptionSuppressions)
+    .values({
+      exceptionId: exception.id,
+      dedupeKey: exception.dedupeKey,
+      reason: input.reason?.trim() || "known_test",
+      note: input.note?.trim() || null,
+      actorUserId: input.actorUserId,
+    })
+    .onConflictDoNothing({ target: reconciliationExceptionSuppressions.dedupeKey })
+    .returning();
+  return { ok: true, suppression: inserted[0] ?? null };
+}
+
+/** UNDO: deletes the suppression row for the exception's dedupe_key ONLY; the fact is untouched. */
+export async function undoSuppressionForAdmin(input: {
+  exceptionId: string;
+}): Promise<{ ok: true; deleted: unknown } | { ok: false; status: number; message: string }> {
+  const rows = await db
+    .select({ dedupeKey: reconciliationExceptions.dedupeKey })
+    .from(reconciliationExceptions)
+    .where(eq(reconciliationExceptions.id, input.exceptionId))
+    .limit(1);
+  const exception = rows[0];
+  if (!exception) return { ok: false, status: 404, message: "Exception not found" };
+  const deleted = await db
+    .delete(reconciliationExceptionSuppressions)
+    .where(eq(reconciliationExceptionSuppressions.dedupeKey, exception.dedupeKey))
+    .returning();
+  if (deleted.length === 0) return { ok: false, status: 404, message: "No suppression to undo" };
+  return { ok: true, deleted: deleted[0] };
+}
+
+/** The digest's suppression keys for a pass. */
+export async function suppressedDedupeKeys(keys: readonly string[]): Promise<string[]> {
+  if (keys.length === 0) return [];
+  const rows = await db
+    .select({ dedupeKey: reconciliationExceptionSuppressions.dedupeKey })
+    .from(reconciliationExceptionSuppressions)
+    .where(inArray(reconciliationExceptionSuppressions.dedupeKey, [...keys]));
+  return rows.map((r) => r.dedupeKey);
 }

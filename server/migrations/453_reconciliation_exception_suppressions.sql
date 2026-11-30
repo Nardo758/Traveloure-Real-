@@ -23,9 +23,15 @@ CREATE TABLE IF NOT EXISTS reconciliation_exception_suppressions (
   dedupe_key TEXT NOT NULL,
   reason TEXT NOT NULL DEFAULT 'known_test',
   note TEXT,
-  actor_user_id VARCHAR,
+  actor_user_id VARCHAR REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 
+-- ONE adjudication per DRIFT FACT: the digest matches suppressions by the exception's dedupe_key,
+-- which is itself unique on reconciliation_exceptions.
+CREATE UNIQUE INDEX IF NOT EXISTS recon_exc_supp_dedupe_idx
+  ON reconciliation_exception_suppressions (dedupe_key);
+
+-- One row per exception as well, so a second press answers the existing adjudication.
 CREATE UNIQUE INDEX IF NOT EXISTS recon_exc_supp_exception_idx
   ON reconciliation_exception_suppressions (exception_id);

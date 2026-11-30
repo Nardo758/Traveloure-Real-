@@ -108,7 +108,7 @@ import Stripe from "stripe";
 import { getStripeSecretKey } from "../utils/stripe-key";
 import { gte, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { filterUnsuppressed, reconciliationDigest } from "../services/reconciliation-suppression";
+import { filterUnsuppressedByKeys, reconciliationDigest } from "../services/reconciliation-suppression";
 import { bookings, adminNotifications, reconciliationExceptionSuppressions } from "@shared/schema";
 import type { ReconciliationExceptionKind } from "@shared/schema";
 import type { ReconciliationRail } from "@shared/reconciliation-kinds";
@@ -1898,17 +1898,17 @@ async function persistExceptions(runId: string, exceptions: ReconciliationExcept
   return inserted;
 }
 
-async function notifyDigest(exceptions: ReconciliationException[], newCount: number): Promise<void> {
+export async function notifyDigest(exceptions: ReconciliationException[], newCount: number): Promise<void> {
   // Migration 453: an operator's "known test item" adjudication keeps its row out of the digest. The
   // exception fact itself is untouched (append-only), and REAL drift (no suppression row) still alerts.
-  const ids = exceptions.map((e) => String((e as any).id));
-  const suppressed = ids.length
+  const keys = exceptions.map((e) => e.dedupeKey);
+  const suppressed = keys.length
     ? await db
-        .select({ exceptionId: reconciliationExceptionSuppressions.exceptionId })
+        .select({ dedupeKey: reconciliationExceptionSuppressions.dedupeKey })
         .from(reconciliationExceptionSuppressions)
-        .where(inArray(reconciliationExceptionSuppressions.exceptionId, ids))
+        .where(inArray(reconciliationExceptionSuppressions.dedupeKey, keys))
     : [];
-  const kept = filterUnsuppressed(exceptions as any, suppressed.map((r) => r.exceptionId));
+  const kept = filterUnsuppressedByKeys(exceptions as any, suppressed.map((r) => r.dedupeKey));
   const digest = reconciliationDigest(kept, newCount);
   // Nothing unsuppressed is left: no notification at all, rather than a zero-exception one.
   if (!digest) return;

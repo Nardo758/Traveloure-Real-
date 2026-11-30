@@ -481,13 +481,6 @@ jobs:
         name: Fee-band admin guards (V-4 cap, V-5 deactivation ruling, V-6 visibility)
         run: npx tsx --test server/__tests__/fee-band-admin-guards.test.ts
 
-      # ── migration 453: reconciliation drift-alert suppression ────────────────────────────────
-      # A suppression is an operator adjudication: the append-only exception fact is untouched and
-      # only the daily digest changes. These pins prove a suppressed row is skipped, real drift
-      # still alerts, and UNDO (deleting the suppression row) restores the alert.
-      - if: ${{ !cancelled() }}
-        name: Reconciliation suppression (migration 453)
-        run: npx tsx --test server/__tests__/reconciliation-suppression.test.ts
 
       # ── R2-1 static compression ──────────────────────────────────────────────
       # The probe showed ~1.2 MB of JS/CSS per page load with no Content-Encoding. The test drives
@@ -1992,6 +1985,14 @@ jobs:
       # slug / key, `venue` and `custom_other` byte-unchanged, a second run a byte-for-byte no-op,
       # and a drifted slug repaired BY NAME in place. Also runs both taxonomy guards as real
       # processes with 289 registered.
+      # Migration 453: the digest is called for real and the admin write paths run against the DB —
+      # suppressed is skipped, real drift alerts, Undo restores.
+      - if: ${{ !cancelled() }}
+        name: Reconciliation suppression (migration 453, real path)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/reconciliation-suppression.db.test.ts
+        env:
+          STRIPE_SECRET_KEY: sk_test_ci_stub_no_real_calls
+
       - if: ${{ !cancelled() }}
         name: Migration 289 category_key repair
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/category-key-repair.db.test.ts
