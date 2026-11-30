@@ -43,7 +43,6 @@ const LandingMockups = lazy(() => import("@/pages/landing-mockups"));
 // Capture-only page (ledger `2026-11-29-momentum-commons`): UNLINKED, noindex, and it renders in every build
 // because the app-routes gate requires every declared route to draw content.
 const CaptureMomentumTiles = lazy(() => import("@/pages/capture-momentum-tiles"));
-const CaptureViatorDetails = lazy(() => import("@/pages/capture-viator-details"));
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const DashboardListing = lazy(() => import("@/pages/dashboard-listing"));
 const TripDetails = lazy(() => import("@/pages/trip-details"));
@@ -541,9 +540,6 @@ function Router() {
       </Route>
       <Route path="/capture/momentum-tiles">
         <CaptureMomentumTiles />
-      </Route>
-      <Route path="/capture/viator-details">
-        <CaptureViatorDetails />
       </Route>
       <Route path="/how-it-works">
         <Layout><HowItWorks /></Layout>

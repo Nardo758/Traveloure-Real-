@@ -59,18 +59,20 @@ function viatorPickupLabel(location: { name?: string; address?: Record<string, s
 /**
  * Viator v2 pickup → the ONE content-logistics envelope. `travelerPickup` absent is null (unknown);
  * present with no locations and no custom pickup is an explicit "no"; any location or custom pickup is
- * "yes" and the first named/address location becomes pickupPoint. Never inferred beyond the payload.
+ * "yes" and the first named/address location becomes pickupPoint. Opaque `LOC-…` references carry no
+ * name/address, so they leave pickupPoint null until a locations endpoint resolves them.
  */
 export function viatorPickupEnvelope(input: ViatorPickupLogistics | null | undefined): ContentLogisticsEnvelope {
   const tp = input?.logistics?.travelerPickup;
   if (!tp) return { coords: null, availabilityWindows: null, durationMinutes: null, transport: { provided: null, pickupPoint: null, dropOffPoint: null } };
   const locations = Array.isArray(tp.locations) ? tp.locations : [];
   const offered = locations.length > 0 || tp.allowCustomTravelerPickup === true;
+  const pickupPoint = offered ? (locations.map((l) => viatorPickupLabel(l.location)).find((v) => v != null) ?? null) : null;
   return {
     coords: null,
     availabilityWindows: null,
     durationMinutes: null,
-    transport: { provided: offered ? "yes" : "no", pickupPoint: offered ? viatorPickupLabel(locations[0]?.location) : null, dropOffPoint: null },
+    transport: { provided: offered ? "yes" : "no", pickupPoint, dropOffPoint: null },
   };
 }
 

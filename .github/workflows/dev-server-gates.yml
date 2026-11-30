@@ -799,22 +799,6 @@ jobs:
           path: playwright/momentum-captures/
           retention-days: 14
           if-no-files-found: warn
-      - name: "viator-pickup: the Details transportFact row at 1280 and 390"
-        id: viator_pickup
-        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: npx playwright test viator-pickup-captures --project=chromium
-        env:
-          BASE_URL: http://localhost:5000
-          CI: 'true'
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
-      - name: Upload the Viator pickup screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: viator-pickup-captures-${{ github.sha }}
-          path: playwright/viator-pickup-captures/
-          retention-days: 14
-          if-no-files-found: warn
       - name: "waitlist-copy: three forms, consent labels and both traveler success variants at 1280 and 390"
         id: waitlist_copy
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}

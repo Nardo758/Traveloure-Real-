@@ -1,4 +1,5 @@
 import { reportProviderResult, outcomeFromHttpStatus } from "./provider-health.service";
+import { viatorPickupEnvelope, type ContentLogisticsEnvelope } from "@shared/content-logistics";
 
 const VIATOR_API_KEY = process.env.VIATOR_API_KEY;
 const VIATOR_BASE_URL = process.env.VIATOR_BASE_URL || 'https://api.sandbox.viator.com/partner';
@@ -115,6 +116,8 @@ export interface ViatorProduct {
     allNamesByLocale?: Record<string, string>;
   }>;
   logistics?: ViatorLogistics;
+  /** v2 logistics.travelerPickup, mapped once through the shared content-logistics envelope. */
+  transport?: ContentLogisticsEnvelope["transport"];
   itinerary?: {
     itineraryType: string;
     duration?: {
@@ -173,6 +176,10 @@ export interface ViatorDestination {
 export interface ViatorSearchResult {
   products: ViatorProduct[];
   totalCount: number;
+}
+
+export function withViatorTransport<T extends { logistics?: ViatorLogistics }>(product: T): T & { transport: ContentLogisticsEnvelope["transport"] } {
+  return { ...product, transport: viatorPickupEnvelope(product).transport };
 }
 
 class ViatorService {
@@ -308,7 +315,7 @@ class ViatorService {
   async getProductDetails(productCode: string): Promise<ViatorProduct | null> {
     try {
       const response = await this.makeRequest<ViatorProduct>(`/products/${productCode}`, 'GET');
-      return response;
+      return withViatorTransport(response);
     } catch (error: any) {
       console.error('Viator product details error:', error);
       return null;
