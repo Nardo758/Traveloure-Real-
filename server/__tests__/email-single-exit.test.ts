@@ -376,6 +376,26 @@ after(() => {
 });
 
 describe("sendEmail allowlist gate", () => {
+  it("A15: declaring the notice never opts it into the unchanged send allowlist", async () => {
+    armMail();
+    const calls = installProvider();
+    stubExecute();
+    const warns = captureLoggerWarn();
+    try {
+      const { buildExistingAccountNotice } = await import("../services/email.service.js");
+      const notice = buildExistingAccountNotice(TO, "https://app.example.test");
+      assert.equal(notice.emailType, "existing_account_notice");
+      const result = await sendEmail(notice);
+      assert.equal(result.ok, false);
+      assert.equal(result.suppressed, "template_not_allowed");
+      assert.equal(calls.length, 0);
+      assert.match(JSON.stringify(warns.lines), /EMAIL_TEMPLATE_ALLOWLIST/);
+      assertNoRecipient(JSON.stringify(warns.lines));
+    } finally {
+      warns.restore();
+    }
+  });
+
   it("refuses a missing or empty type and never calls the provider", async () => {
     const calls = installProvider();
     stubExecute();

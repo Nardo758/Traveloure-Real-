@@ -259,6 +259,13 @@ export function isAllowedOwnOrCommonsPhoto(value: string | null | undefined): bo
   return OWN_IMAGE_ALLOWLIST.has(src) || src.startsWith("https://storage.googleapis.com/") || src.startsWith("https://upload.wikimedia.org/");
 }
 
+/** Momentum tiles are the one rail allowed to draw Unsplash; event cards still use the own/Commons gate. */
+export function isAllowedMomentumPhoto(value: string | null | undefined): boolean {
+  const src = value?.trim();
+  if (!src) return false;
+  return isAllowedOwnOrCommonsPhoto(src) || src.startsWith("https://images.unsplash.com/");
+}
+
 export function cityEventPhoto(imagePath: string | null): { src: string; fallback: false; credit?: string } | null {
   const src = imagePath?.trim();
   if (!src || !isAllowedOwnOrCommonsPhoto(src)) return null;

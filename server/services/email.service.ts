@@ -46,6 +46,7 @@ import { canQueueGenerationNotice } from "./itinerary-outcome-email";
 import { escHtml, stripCrLf } from "../utils/email-escape";
 import { PASSWORD_CHANGED_COPY } from "./password-changed-copy";
 import { EMAIL_CHANGED_OLD_COPY } from "./email-changed-copy";
+import { EXISTING_ACCOUNT_NOTICE } from "./email-outbox-classes";
 import type { OutboxHoldSummary } from "./email-outbox-expiry";
 import { reconciliationKindLabel } from "@shared/reconciliation-kinds";
 import { shapeAdminDigestLists } from "./admin-digest-shape";
@@ -197,6 +198,23 @@ export const _emailProviderTestHooks: {
  * Returns { ok: true, id } on success or { ok: false, error } on failure —
  * it never throws into the caller.
  */
+/** Gap A15: reuse the retained neutral account-help copy and the shared escaper. */
+export function buildExistingAccountNotice(to: string, baseUrl: string): SendEmailParams {
+  const base = new URL(baseUrl);
+  if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) {
+    throw new Error("Invalid notice link origin");
+  }
+  const login = new URL("/login", base).href;
+  const reset = new URL("/forgot-password", base).href;
+  return {
+    to,
+    emailType: EXISTING_ACCOUNT_NOTICE,
+    subject: "You already have a Traveloure account",
+    text: `Someone tried to create a Traveloure account using this email address. An account already uses it.\n\nIf that was you, sign in: ${login}\nOr request a password reset: ${reset}\n\nIf this wasn't you, you can ignore this email. No account details have been changed.`,
+    html: `<div lang="en" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px"><h1>You already have a Traveloure account</h1><p>Someone tried to create a Traveloure account using this email address. An account already uses it.</p><p>If that was you, <a href="${escHtml(login)}">sign in</a> or <a href="${escHtml(reset)}">request a password reset</a>.</p><p>If this wasn't you, you can ignore this email. No account details have been changed.</p></div>`,
+  };
+}
+
 export async function sendEmail(params: SendEmailParams): Promise<SendEmailResult> {
   // EMAIL_SENDS_ENABLED is in front of canQueueGenerationNotice and the admin
   // kill switch. Auth-critical mail does not skip it. Nothing about the

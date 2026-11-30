@@ -9,15 +9,15 @@
  */
 import { SEOHead } from "@/components/seo-head";
 import { CityCard } from "@/components/travelpulse/CityCard";
-import { cityPhotoCredit, cityPhotoFor } from "@shared/city-photos";
+import { cityPhotoCredit, cityPhotoFor, citySlug } from "@shared/city-photos";
 
 /** The cities this lane changed, in the review's order. */
 const CITIES: Array<[string, string]> = [
-  ["Barcelona", "Spain"],
-  ["Paris", "France"],
-  ["Lisbon", "Portugal"],
-  ["Tokyo", "Japan"],
-  ["Dubai", "United Arab Emirates"],
+  ["Bali", "Indonesia"], ["Bangkok", "Thailand"], ["Barcelona", "Spain"], ["Cartagena", "Colombia"],
+  ["Cape Town", "South Africa"], ["Edinburgh", "United Kingdom"], ["Goa", "India"], ["Jaipur", "India"],
+  ["Lisbon", "Portugal"], ["London", "United Kingdom"], ["Marrakech", "Morocco"], ["Mumbai", "India"],
+  ["New York", "USA"], ["Kyoto", "Japan"], ["Porto", "Portugal"], ["Paris", "France"],
+  ["Rome", "Italy"], ["Sydney", "Australia"], ["Bogotá", "Colombia"], ["Tokyo", "Japan"], ["Dubai", "United Arab Emirates"],
 ];
 
 export default function CaptureMomentumTiles() {
@@ -29,7 +29,7 @@ export default function CaptureMomentumTiles() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {CITIES.map(([cityName, country]) => {
           const photo = cityPhotoFor(cityName);
-          const slug = cityName.toLowerCase();
+          const slug = citySlug(cityName);
           return (
             <div key={cityName} data-testid={`capture-tile-${slug}`}>
               <CityCard
@@ -49,6 +49,22 @@ export default function CaptureMomentumTiles() {
             </div>
           );
         })}
+        <div data-testid="capture-tile-no-photo">
+          <CityCard
+            variant="pulse"
+            density="compact"
+            compactPhotoSize="large"
+            cityName="Test City"
+            country="No-photo state"
+            imageUrl={null}
+            photoCredit={null}
+            photoCreditHref={null}
+            score={null}
+            crowdLevel={null}
+            primaryLabel="View"
+            testId="city-compact-test-city"
+          />
+        </div>
       </div>
     </div>
   );

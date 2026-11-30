@@ -14,6 +14,7 @@ import { db, pool } from "../db";
 import { logger } from "../infrastructure/logger";
 import {
   CANCELLED_BY_DEFAULT_EMAIL_TYPES,
+  EXISTING_ACCOUNT_NOTICE,
   MUST_HAVE_EMAIL_TYPES,
   NOT_ACCOUNT_BOUND_EMAIL_TYPES,
   OLD_ADDRESS_BY_DESIGN_EMAIL_TYPES,
@@ -506,7 +507,7 @@ describe("readdressOutboxOnEmailChange", () => {
         NOT_ACCOUNT_BOUND_EMAIL_TYPES.length,
         CANCELLED_BY_DEFAULT_EMAIL_TYPES.length,
       ],
-      [2, 22, 1, 7, 15],
+      [2, 22, 1, 7, 16],
     );
 
     const known = new Set<string>([
@@ -515,8 +516,9 @@ describe("readdressOutboxOnEmailChange", () => {
       "email_verification",
       "itinerary_nudge_2h",
       "itinerary_followup_24h",
+      EXISTING_ACCOUNT_NOTICE,
     ]);
-    assert.equal(known.size, UNWINDOWED_EMAIL_TYPES.length + 4);
+    assert.equal(known.size, UNWINDOWED_EMAIL_TYPES.length + 5);
 
     const sets: Array<readonly string[]> = [
       SECURITY_EMAIL_TYPES,
@@ -538,6 +540,8 @@ describe("readdressOutboxOnEmailChange", () => {
     assert.equal(isDeliveryPriorityEmail("booking_confirmation", {}), true);
     assert.equal(isDeliveryPriorityEmail("admin_digest_24h", { authCritical: true }), false);
     assert.equal(isDeliveryPriorityEmail("signup_welcome", {}), false);
+    assert.equal(isDeliveryPriorityEmail(EXISTING_ACCOUNT_NOTICE, {}), false);
+    assert.equal(classifyOutboxEmail(EXISTING_ACCOUNT_NOTICE, {}), "cancelled_by_default");
     assert.equal(classifyOutboxEmail("email_changed_old", { authCritical: true }), "old_address_by_design");
     assert.equal(classifyOutboxEmail("zz_unknown_auth", { authCritical: true }), "security");
 

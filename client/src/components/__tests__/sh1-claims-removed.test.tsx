@@ -112,7 +112,7 @@ describe("homepage rail", () => {
     assert.ok(!t.includes("90"), "no score on the tiles");
   });
 
-  it("F5/G1 the home rail draws no Pexels/Unsplash city photo, and a Commons/own photo is kept", () => {
+  it("F5/G1 the home rail rejects Pexels and keeps an own photo", () => {
     const cities: Array<{ cityName: string; country: string; trendingScore: number; imageUrl: string | null }> = PULSE.map((c) => ({ ...c, imageUrl: null }));
     cities[0].imageUrl = "https://images.pexels.com/photos/1/a.jpg";
     cities[3].imageUrl = "https://storage.googleapis.com/traveloure-uploads/porto.jpg";
@@ -123,8 +123,12 @@ describe("homepage rail", () => {
     assert.match(html, /src="https:\/\/storage\.googleapis\.com\/traveloure-uploads\/porto\.jpg"/, "an own city photo is kept");
   });
 
-  it("DS2 no allowed photo on any rail tile ⇒ the whole rail is hidden", () => {
-    const cities: Array<{ cityName: string; country: string; trendingScore: number; imageUrl: string | null }> = PULSE.map((c, i) => ({ ...c, imageUrl: i % 2 ? "https://images.pexels.com/photos/1/a.jpg" : "https://images.unsplash.com/photo-1" }));
+  it("DS2 all-Unsplash tiles ⇒ rail shows; no allowed photo ⇒ rail hidden", () => {
+    const unsplash: Array<{ cityName: string; country: string; trendingScore: number; imageUrl: string | null }> = PULSE.map((c) => ({ ...c, imageUrl: "https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80" }));
+    const shown = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities: unsplash }], [[LIVE_MARKETS_ROUTE], { marketKeys: ["kyoto", "porto"] }]]);
+    assert.ok(shown.includes("section-cities-rail"), "all-Unsplash rail renders");
+    assert.match(shown, /images\.unsplash\.com/, "Unsplash tile image is drawn");
+    const cities: Array<{ cityName: string; country: string; trendingScore: number; imageUrl: string | null }> = PULSE.map((c) => ({ ...c, imageUrl: "https://images.pexels.com/photos/1/a.jpg" }));
     const html = render(<CitiesRail />, [[["/api/travelpulse/cities"], { cities }], [[LIVE_MARKETS_ROUTE], { marketKeys: ["kyoto", "porto"] }]]);
     assert.ok(!html.includes("section-cities-rail"), "heading and tiles are both absent");
   });

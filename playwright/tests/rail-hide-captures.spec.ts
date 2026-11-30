@@ -11,11 +11,11 @@ const OUT = path.resolve("playwright/ds2-rail-captures");
 fs.mkdirSync(OUT, { recursive: true });
 
 const CITIES = ["Kyoto", "Tokyo", "Osaka", "Porto", "Mumbai", "Bogota", "Edinburgh", "Goa"];
-const ALLOWED = (city: string, i: number) => `https://upload.wikimedia.org/wikipedia/commons/${i}/${city.toLowerCase()}.jpg`;
-const STOCK = (i: number) => (i % 2 ? `https://images.pexels.com/photos/${i}/a.jpg` : `https://images.unsplash.com/photo-${i}`);
+const ALLOWED = (city: string, i: number) => `https://images.unsplash.com/photo-1555400038-63f5ba517a${i}?auto=format&fit=crop&w=1280&q=80`;
+const STOCK = (i: number) => `https://images.pexels.com/photos/${i}/a.jpg`;
 
 async function stub(page: Page, images: (city: string, i: number) => string) {
-  await page.route("https://upload.wikimedia.org/**", (route) =>
+  await page.route("https://images.unsplash.com/**", (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: fs.readFileSync(path.resolve("playwright/fixtures/d1-photo-a.png")) }),
   );
   await page.route("**/api/public/live-markets", (route) => route.fulfill({

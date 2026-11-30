@@ -8,7 +8,7 @@
  */
 import { formatMoneyCents, type OptimizationFeeQuote } from "./optimization-preview";
 
-export const OPTIMIZE_PAY_LINE = "You'll pay on the next screen; nothing runs until you do.";
+export const OPTIMIZE_PAY_LINE = "You'll confirm payment on the next screen; nothing runs until you do.";
 export const OPTIMIZE_COVERED_LINE = "Included in your Trip Pass — nothing is charged.";
 
 /**

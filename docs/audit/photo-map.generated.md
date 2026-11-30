@@ -14,16 +14,18 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | routes with a photo surface | **79** |
 | off the photo rule (the site map's `(off-rule)` rows) | **14** |
 | surfaces drawing a credited Wikimedia Commons file | **11** |
-| literal Unsplash addresses in the scanned trees | **29** |
-| …of those, in production code | **9** |
+| literal Unsplash addresses in the scanned trees | **99** |
+| …of those, in production code | **53** |
+| …of those, under the approved momentum exception (Leon, Nov 29 2026) | **64** |
+| …of those, outside the exception | **35** |
 
-By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail drops stock city photos **1**.
+By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **63** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
 
 ## Surfaces
 
 | route | source classes | rule | owning lane | off-rule |
 |---|---|---|---|---|
-| `/` | city rail: own/Commons only (stock travel_pulse_cities photos dropped); the rest is own landing art | none | none — the rail drops stock city photos | n |
+| `/` | city rail: 21 Unsplash photos under the Leon exception (Nov 29); landing art is own | none | none — the rail uses the approved Unsplash exception | n |
 | `/admin/affiliate-partners` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/ai-costs` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/analytics` | mixed: host uploads, partner logos; no photo surface | none | none | n |
@@ -110,7 +112,7 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | file:line | address | class | owning lane |
 |---|---|---|---|
 | `client/src/components/__tests__/row250-photo-fallback.test.tsx:85` | `https://images.unsplash.com/photo-missing` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `client/src/components/__tests__/sh1-claims-removed.test.tsx:127` | `https://images.pexels.com/photos/1/a.jpg` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/components/__tests__/sh1-claims-removed.test.tsx:127` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/city-feed-card.tsx:63` | `(component)` | production | none — a comment, not an address |
 | `client/src/components/plancard/__tests__/row-cms1.test.tsx:35` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/plancard/__tests__/row-cms1.test.tsx:39` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
@@ -124,14 +126,84 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `e2e/supply-demand/s1-provider-publish.spec.ts:396` | `https://images.unsplash.com/photo-1545048702-79362596cdc9` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/photo-rule-captures/capture-cities.mjs:21` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/photo-rule-captures/capture-cities.mjs:22` | `https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `playwright/tests/f5-event-no-stock-photo.spec.ts:29` | `https://images.pexels.com/photos/1/a.jpg` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/momentum-tiles.spec.ts:43` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/momentum-tiles.spec.ts:48` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/personas/supply-expert.spec.ts:60` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/tests/personas/supply-expert.spec.ts:63` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1080` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `playwright/tests/rail-hide-captures.spec.ts:15` | `https://images.pexels.com/photos/${i}/a.jpg` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `shared/__tests__/city-events.test.ts:172` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/rail-hide-captures.spec.ts:14` | `https://images.unsplash.com/photo-1555400038-63f5ba517a${i}?auto=format&fit=crop&w=1280&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `playwright/tests/rail-hide-captures.spec.ts:18` | `https://images.unsplash.com/**` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `server/migrations/449_momentum_unsplash_photos.sql:11` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:15` | `https://images.unsplash.com/photo-1613672803979-a6edfc5a179b?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:19` | `https://images.unsplash.com/photo-1657705737451-85fd2bc9a90e?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:23` | `https://images.unsplash.com/photo-1767743364534-15bf2ea67781?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:27` | `https://images.unsplash.com/photo-1626894169601-482d26b23f35?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:31` | `https://images.unsplash.com/photo-1557096002-7f215e6b5dcf?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:35` | `https://images.unsplash.com/photo-1713777072955-f9e9d0657df4?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:39` | `https://images.unsplash.com/photo-1578999935853-4ec5fa6c1f60?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:43` | `https://images.unsplash.com/photo-1585208798174-6cedd86e019a?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:47` | `https://images.unsplash.com/photo-1533929736458-ca588d08c8be?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:51` | `https://images.unsplash.com/photo-1597212618440-806262de4f6b?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:55` | `https://images.unsplash.com/photo-1595658658481-d53d3f999875?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:59` | `https://images.unsplash.com/photo-1448317846460-907988886b33?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:63` | `https://images.unsplash.com/photo-1729864881494-d96345092845?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:67` | `https://images.unsplash.com/photo-1593296402448-ecf0742379d7?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:71` | `https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:75` | `https://images.unsplash.com/photo-1663143050642-69240b347b2b?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:79` | `https://images.unsplash.com/photo-1624138784614-87fd1b6528f8?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:83` | `https://images.unsplash.com/photo-1759375352933-c96abe2e4be7?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:87` | `https://images.unsplash.com/photo-1614932750312-440cdfc45fea?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `server/migrations/449_momentum_unsplash_photos.sql:91` | `https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/__tests__/city-events.test.ts:164` | `https://images.unsplash.com/photo-1?auto=format&fit=crop&w=1280&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-events.test.ts:180` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-photos.test.ts:4` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-photos.test.ts:24` | `https://images.unsplash.com/photo-` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:30` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/city-events.ts:266` | `https://images.unsplash.com/` | production | unassigned — inspect |
+| `shared/city-photos.ts:14` | `https://images.unsplash.com/…` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:27` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:28` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:34` | `https://images.unsplash.com/photo-1613672803979-a6edfc5a179b?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:35` | `https://images.unsplash.com/photo-1613672803979-a6edfc5a179b?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:41` | `https://images.unsplash.com/photo-1657705737451-85fd2bc9a90e?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:42` | `https://images.unsplash.com/photo-1657705737451-85fd2bc9a90e?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:48` | `https://images.unsplash.com/photo-1767743364534-15bf2ea67781?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:49` | `https://images.unsplash.com/photo-1767743364534-15bf2ea67781?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:55` | `https://images.unsplash.com/photo-1626894169601-482d26b23f35?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:56` | `https://images.unsplash.com/photo-1626894169601-482d26b23f35?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:62` | `https://images.unsplash.com/photo-1557096002-7f215e6b5dcf?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:63` | `https://images.unsplash.com/photo-1557096002-7f215e6b5dcf?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:69` | `https://images.unsplash.com/photo-1713777072955-f9e9d0657df4?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:70` | `https://images.unsplash.com/photo-1713777072955-f9e9d0657df4?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:76` | `https://images.unsplash.com/photo-1578999935853-4ec5fa6c1f60?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:77` | `https://images.unsplash.com/photo-1578999935853-4ec5fa6c1f60?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:83` | `https://images.unsplash.com/photo-1585208798174-6cedd86e019a?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:84` | `https://images.unsplash.com/photo-1585208798174-6cedd86e019a?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:90` | `https://images.unsplash.com/photo-1533929736458-ca588d08c8be?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:91` | `https://images.unsplash.com/photo-1533929736458-ca588d08c8be?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:97` | `https://images.unsplash.com/photo-1597212618440-806262de4f6b?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:98` | `https://images.unsplash.com/photo-1597212618440-806262de4f6b?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:104` | `https://images.unsplash.com/photo-1595658658481-d53d3f999875?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:105` | `https://images.unsplash.com/photo-1595658658481-d53d3f999875?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:111` | `https://images.unsplash.com/photo-1448317846460-907988886b33?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:112` | `https://images.unsplash.com/photo-1448317846460-907988886b33?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:118` | `https://images.unsplash.com/photo-1729864881494-d96345092845?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:119` | `https://images.unsplash.com/photo-1729864881494-d96345092845?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:125` | `https://images.unsplash.com/photo-1593296402448-ecf0742379d7?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:126` | `https://images.unsplash.com/photo-1593296402448-ecf0742379d7?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:132` | `https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:133` | `https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:139` | `https://images.unsplash.com/photo-1663143050642-69240b347b2b?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:140` | `https://images.unsplash.com/photo-1663143050642-69240b347b2b?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:146` | `https://images.unsplash.com/photo-1624138784614-87fd1b6528f8?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:147` | `https://images.unsplash.com/photo-1624138784614-87fd1b6528f8?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:153` | `https://images.unsplash.com/photo-1759375352933-c96abe2e4be7?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:154` | `https://images.unsplash.com/photo-1759375352933-c96abe2e4be7?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:160` | `https://images.unsplash.com/photo-1614932750312-440cdfc45fea?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:161` | `https://images.unsplash.com/photo-1614932750312-440cdfc45fea?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:167` | `https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:168` | `https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/kyoto-gem-photos.ts:87` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-gem-photos.ts:102` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-gem-photos.ts:120` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
@@ -144,4 +216,4 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 - **rule** — `A` the page's own social image with no third-party host; `B` no stock photo on a city or deal surface (a card with no licensed photo shows its tinted band); `D` no stock pipeline. `—`/`none` where the surface has no photo of its own.
 - **owning lane** — who closes the gap. `F` is the ready-made hero (`unsplash.service.ts` still has its caller); everything else is closed or on-rule.
 - **off-rule** — mirrors the site map's `(off-rule)` column. The script FAILS if a route the site map marks off-rule is missing from the table above, so the two censuses cannot drift.
-- **class** — `production` addresses are drawn by the app; `test/fixture` addresses are asserted shapes and draw nothing.
+- **class** — `production` addresses are drawn by the app; `migration` addresses are the approved 449 seed; `test/fixture` addresses are asserted shapes and draw nothing.

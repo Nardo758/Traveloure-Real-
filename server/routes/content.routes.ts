@@ -5801,7 +5801,7 @@ router.get("/api/travelpulse/cities", async (req, res) => {
         return {
           ...omitTravelerSeasonalFields(city),
           imageUrl: photo?.url ?? null,
-          thumbnailUrl: photo?.url ?? null,
+          thumbnailUrl: photo?.thumbnailUrl ?? null,
           photoCredit: photo ? cityPhotoCredit(photo) : null,
           photoSourcePage: photo?.sourcePage ?? null,
         };

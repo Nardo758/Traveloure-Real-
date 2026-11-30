@@ -26,7 +26,7 @@ for (const width of [1280, 390] as const) {
       body: JSON.stringify({
         cities: ["Kyoto", "Tokyo", "Osaka", "Porto", "Mumbai", "Bogota", "Edinburgh", "Goa"].map((cityName, i) => ({
           cityName, country: "X", trendingScore: 90 - i,
-          imageUrl: i % 2 ? "https://images.pexels.com/photos/1/a.jpg" : "https://images.unsplash.com/photo-1",
+          imageUrl: "https://images.pexels.com/photos/1/a.jpg",
         })),
       }),
     }));
