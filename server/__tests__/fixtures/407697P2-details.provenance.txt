@@ -1,0 +1,1 @@
+Produced by GET /products/407697P2 against the Viator sandbox (api.sandbox.viator.com/partner), for a Kyoto product linked in docs/findings/SIX_SIGMA_PROVIDER_PASS.md.

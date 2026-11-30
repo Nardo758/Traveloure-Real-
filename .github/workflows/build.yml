@@ -480,6 +480,9 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Fee-band admin guards (V-4 cap, V-5 deactivation ruling, V-6 visibility)
         run: npx tsx --test server/__tests__/fee-band-admin-guards.test.ts
+      - if: ${{ !cancelled() }}
+        name: Viator v2 pickup mapping (offered / not offered / absent)
+        run: npx tsx --test server/__tests__/viator-pickup.test.ts
 
 
       # ── R2-1 static compression ──────────────────────────────────────────────
