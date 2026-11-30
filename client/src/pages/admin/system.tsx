@@ -14,7 +14,6 @@ import {
   Settings,
   Server,
   Shield,
-  Database,
   Mail,
   CreditCard,
   Bot,
@@ -531,32 +530,6 @@ export default function AdminSystem() {
           <SeasonWindowsCard key={market} market={market} rows={settingsRows} />
         ))}
 
-        {/* Security & Backup — infrastructure monitoring is not wired to live data yet.
-            The previous cards asserted fabricated status (2FA "Enabled", SSL "245 days",
-            "Last backup Today 3AM") that an admin could dangerously act on. Gated honestly
-            until backed by a real infra-status source. */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-blue-600" />
-              Security &amp; Backup
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-start gap-3 py-2">
-              <Database className="w-5 h-5 text-gray-400 mt-0.5" />
-              <div>
-                <p className="font-medium">Infrastructure monitoring is coming soon</p>
-                <p className="text-sm text-gray-500 mt-1 max-w-xl">
-                  Live security posture (2FA enforcement, SSL expiry, last audit) and
-                  backup/restore status will appear here once wired to the platform's
-                  infrastructure sources. Until then, check these directly in your hosting
-                  and database dashboards — this page won't assert a status it can't verify.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
       </div>
         </TabsContent>
       </Tabs>
