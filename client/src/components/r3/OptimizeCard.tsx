@@ -113,7 +113,7 @@ export function OptimizeCard({
                     if (payBusy || optimizeDisabledReason) return;
                     guard((dates) => {
                       setConfirmedWindow(dates);
-                      refetchFee();
+                      void refetchFee();
                       setPanelOpen(true);
                     });
                   }}

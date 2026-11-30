@@ -390,3 +390,36 @@ test("U8b follow-ups: singular re-time, covered once, paid after refetch", async
     await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
   }
 });
+
+/** Review 1.1: the pending cell while the quote is still in flight, then the paid cell when it lands. */
+for (const width of [1280, 390] as const) {
+  test(`U8b pending: the deferred quote holds the pending cell at ${width}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    fs.mkdirSync(OUT, { recursive: true });
+    let release: (() => void) | null = null;
+    let calls = 0;
+    await page.route("**/api/optimization-fee**", async (route) => {
+      calls += 1;
+      if (calls === 1) {
+        await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: false, freeRetimesPerVersion: 0 }) });
+        return;
+      }
+      // hold the re-read open until the test releases it
+      await new Promise<void>((resolve) => { release = resolve; });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ complexityTier: "standard", feeCents: 599, currency: "usd", aiDisabled: false, coveredByTripPass: true, freeRetimesPerVersion: 0 }) });
+    });
+    const tripId = await seededTrip(page);
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await page.goto(`${BASE}/plans/${tripId}?surface=r3&capture=1`);
+    const cta = page.getByTestId("r3-optimize-cta");
+    await cta.scrollIntoViewIfNeeded();
+    await cta.click();
+    await expect(page.getByTestId("r3-pay-panel")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("r3-pay-note")).toContainText("No amount is shown until the price has loaded");
+    await expect(page.getByTestId("r3-pay-start")).toBeDisabled();
+    await page.screenshot({ path: path.join(OUT, `pay-step-pending-${width}.png`) });
+    await expect.poll(() => !!release, { timeout: 10_000 }).toBe(true);
+    release!();
+    await expect(page.getByTestId("r3-pay-note")).toContainText("Included in your Trip Pass", { timeout: 15_000 });
+  });
+}
