@@ -61,7 +61,7 @@ export function SignInModal({
   const { t } = useTranslation("auth");
   // DX-4 P3: only draw a social button for a provider this deployment can actually start. The list
   // starts empty, so an unconfigured provider is never visible — not even for a frame.
-  const { providers: socialProviders } = useSocialAuthProviders();
+  const socialProviders = useSocialAuthProviders();
   // A-7 (Lane 2): a traveler is not offered sign-up in waitlist mode; a supply sign-up (provider / expert) still is.
   const travelerSignupShown = useTravelerSignupShown() || intent === "supply";
   // Ruling 60 Phase A: the sign-in title/description are OVERRIDABLE by the caller (a

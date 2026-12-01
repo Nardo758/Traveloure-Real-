@@ -30,14 +30,13 @@ async function readProviders(): Promise<SocialAuthProvider[]> {
   }
 }
 
-export function useSocialAuthProviders(): { providers: SocialAuthProvider[]; ready: boolean } {
+/** The configured providers. Empty until the answer arrives, so gated UI fails closed. */
+export function useSocialAuthProviders(): SocialAuthProvider[] {
   const [providers, setProviders] = useState<SocialAuthProvider[]>(cached ?? []);
-  const [ready, setReady] = useState(cached !== null);
 
   useEffect(() => {
     if (cached) {
       setProviders(cached);
-      setReady(true);
       return;
     }
     let alive = true;
@@ -47,13 +46,7 @@ export function useSocialAuthProviders(): { providers: SocialAuthProvider[]; rea
     });
     inflight
       .then((list) => {
-        if (alive) {
-          setProviders(list);
-          setReady(true);
-        }
-      })
-      .catch(() => {
-        if (alive) setReady(true);
+        if (alive) setProviders(list);
       })
       .finally(() => {
         inflight = null;
@@ -63,11 +56,5 @@ export function useSocialAuthProviders(): { providers: SocialAuthProvider[]; rea
     };
   }, []);
 
-  return { providers, ready };
-}
-
-/** Test seam: forget the cached answer (never called by app code). */
-export function resetSocialAuthProvidersCacheForTests(): void {
-  cached = null;
-  inflight = null;
+  return providers;
 }
