@@ -11643,6 +11643,12 @@ app.get("/api/place-photos/:key", async (req, res) => {
             description: `Traveloure event coordination fee (${eventType})`,
             idempotencyKey: `coord-fee-${coordinationId}`,
           });
+          // A DECLINE is its own answer (ledger `2026-11-30-optimize-one-tap` generalises the outcome): nothing was
+          // charged, there is no PaymentIntent to record, and the payer must be told the card failed rather than be
+          // dropped into a second sheet with no explanation.
+          if (oneClick.status === "declined") {
+            return res.status(402).json({ error: "card_declined", message: oneClick.message || "That card was declined." });
+          }
           if (oneClick.status !== "no_saved_method") {
             await db
               .update(coordinationStates)

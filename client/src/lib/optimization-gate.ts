@@ -26,6 +26,7 @@ import {
   type ResolvedCustomPin,
 } from "@shared/custom-location-pin";
 import { isStalePinnedAnchor, pinnedAnchorDetail } from "./custom-pin-refusal";
+import { CARD_DECLINED } from "./optimize-one-tap";
 import type { ComparisonPinnedAnchorType } from "./create-comparison";
 
 /** The state the Stripe payment sheet (StripeCheckout) needs — cart.tsx's OptimizationPaymentState. */
@@ -52,6 +53,12 @@ export type OptimizationGateOutcome =
    * cart.tsx's payWithSavedCard fallback.
    */
   | { kind: "no_saved_card" }
+  /**
+   * A saved-card charge was offered and the card was DECLINED (HTTP 402 `card_declined`, ledger
+   * `2026-11-30-optimize-one-tap`). Distinct from `no_saved_card`: there IS a card, it failed, and the
+   * payer must be told that in place — telling them to add a payment method would be a lie.
+   */
+  | { kind: "card_declined"; message: string }
   /**
    * The server refused before any Stripe call (fix #971's pre-flight): currently
    * 409 `trip_empty_convert_cart`. Surfaced as data, never swallowed — each caller
@@ -172,6 +179,11 @@ export async function requestOptimizationGate(
   if (!res.ok) {
     if (data.error === "ai_concierge_disabled") {
       return { kind: "unavailable" };
+    }
+    // The saved card was declined (402 from the one-tap path) — its own outcome, with the server's message when it
+    // sent one, so the pay step says "declined" instead of "no card" (ledger `2026-11-30-optimize-one-tap`).
+    if (res.status === 402 && data.error === "card_declined") {
+      return { kind: "card_declined", message: typeof data.message === "string" && data.message ? data.message : CARD_DECLINED };
     }
     if (isTripEmptyRefusal(res.status, data)) {
       return { kind: "refused", status: res.status, body: data };

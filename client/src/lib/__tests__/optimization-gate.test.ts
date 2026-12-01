@@ -148,6 +148,25 @@ describe("requestOptimizationGate — saved-card (FP-2 one-click) path", () => {
       /Could not start payment/,
     );
   });
+
+  // Ledger `2026-11-30-optimize-one-tap`: a declined saved card is its own outcome, not "no card" and not a throw.
+  it("maps 402 card_declined to its own outcome and carries the server's message", async () => {
+    const { fetchImpl } = mockFetch(402, { error: "card_declined", message: "Your card was declined." });
+    const outcome = await requestOptimizationGate({ tripId: "t", useSavedCard: true, fetchImpl });
+    assert.deepStrictEqual(outcome, { kind: "card_declined", message: "Your card was declined." });
+  });
+
+  it("falls back to the DRAFT copy when a decline carries no message", async () => {
+    const { fetchImpl } = mockFetch(402, { error: "card_declined" });
+    const outcome = await requestOptimizationGate({ tripId: "t", useSavedCard: true, fetchImpl });
+    assert.strictEqual(outcome.kind, "card_declined");
+    assert.match((outcome as { message: string }).message, /declined/i);
+  });
+
+  it("a 402 that is NOT a decline still throws (it is not a card state)", async () => {
+    const { fetchImpl } = mockFetch(402, { error: "something_else" });
+    await assert.rejects(requestOptimizationGate({ tripId: "t", useSavedCard: true, fetchImpl }));
+  });
 });
 
 describe("confirmOptimizationPayment", () => {

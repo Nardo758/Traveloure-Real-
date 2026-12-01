@@ -27,6 +27,7 @@ import { handleStripePaymentSuccess } from './stripe.service';
 import { kickLegacyConfirmationDelivery, persistLegacyBookingConfirmationEmail } from './email-outbox.service';
 import { trackFunnelEvent } from '../utils/funnelTracker';
 import { logger } from '../infrastructure/logger';
+import { oneClickErrorOutcome } from './one-click-charge-outcome';
 import {
   BOOKING_IS_NOT_PAID,
   BOOKING_IS_PENDING,
@@ -250,6 +251,12 @@ export function refundedCentsOnPaymentIntent(pi: Stripe.PaymentIntent): number {
   if (!charge || typeof charge !== 'object') return 0;
   return Number.isFinite(charge.amount_refunded) ? charge.amount_refunded : 0;
 }
+
+/**
+ * What a FAILED on-session saved-card charge means — moved to its own module (`one-click-charge-outcome.ts`) so the
+ * mapping is testable without a Stripe key; imported here and re-exported for the callers that grew up with it.
+ */
+export { oneClickErrorOutcome } from './one-click-charge-outcome';
 
 const STRIPE_REFUND_REASONS: readonly StripeRefundReason[] = [
   'duplicate',
@@ -621,6 +628,7 @@ class StripePaymentService {
   ): Promise<
     | { status: 'succeeded'; paymentIntentId: string }
     | { status: 'requires_action'; paymentIntentId: string; clientSecret: string }
+    | { status: 'declined'; message: string }
     | { status: 'no_saved_method' }
   > {
     if (!this.isReady()) return { status: 'no_saved_method' };
@@ -684,15 +692,14 @@ class StripePaymentService {
         ? { status: 'requires_action', paymentIntentId: pi.id, clientSecret: pi.client_secret }
         : { status: 'no_saved_method' };
     } catch (err: any) {
-      // Card declined off-session or bank demands authentication: Stripe attaches the PI to the
-      // error — hand its clientSecret back so the user completes it interactively (honest
-      // fallback, never a silent retry loop).
-      const errPi = err?.raw?.payment_intent ?? err?.payment_intent;
-      if (errPi?.client_secret) {
-        return { status: 'requires_action', paymentIntentId: errPi.id, clientSecret: errPi.client_secret };
+      // ONE mapping, exported and unit-tested (`oneClickErrorOutcome`): a decline is its own outcome now, so the
+      // Optimize pay step can say "that card was declined" in place instead of dressing a decline as "no saved card"
+      // (which would tell a traveler with a card to go add one) or as a 500.
+      const outcome = oneClickErrorOutcome(err);
+      if (outcome.status === 'no_saved_method') {
+        logger.warn({ err: err?.message, userId }, '[FP-1] on-session saved-method charge failed without recoverable PI');
       }
-      logger.warn({ err: err?.message, userId }, '[FP-1] on-session saved-method charge failed without recoverable PI');
-      return { status: 'no_saved_method' };
+      return outcome;
     }
   }
 
