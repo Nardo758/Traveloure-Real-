@@ -78,6 +78,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MIN_PAYOUT_DOLLARS } from "@shared/payout-minimum";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const page = (file: string) => join(HERE, "..", "..", "pages", file);
@@ -300,11 +301,41 @@ describe("V-21/V-27 — the consent documents name no fee rate and sell no retir
       /does not store complete credit card numbers/,
       "the Stripe card clause survives — the retired product is platform CREDITS, not credit cards",
     );
+    // The threshold is a fact the payout rail enforces, and the page reads THAT constant instead
+    // of typing its own copy of it (it said "$25" while the rail enforced $10; the creator line
+    // said "$50"). REVIEW 2: all THREE payout lines must read the constant.
     assert.match(
       copy,
-      /Minimum payout threshold: \$25/,
-      "payout thresholds are amounts the payout rail enforces, not commission rates",
+      /Minimum payout threshold: \$\{MIN_PAYOUT_DOLLARS\}/,
+      "the payout threshold must be rendered from MIN_PAYOUT_DOLLARS, not typed on the page",
     );
+    assert.equal(MIN_PAYOUT_DOLLARS, 10, "the payout rail's platform floor is $10");
+    assert.doesNotMatch(copy, /Minimum payout threshold: \$25/, "the stale $25 threshold is gone");
+    assert.doesNotMatch(
+      copy,
+      /minimum \$50 threshold/,
+      "the old $50 creator payout threshold is gone (the $50 FORFEITURE clause at 5.5.5 is a different fact and stays)",
+    );
+    const thresholdUses = copy.match(/\$\{MIN_PAYOUT_DOLLARS\}/g) ?? [];
+    assert.equal(thresholdUses.length, 3, "all three payout lines (5.5.3, 5.6.3, 7.3) read the rail's constant");
+  });
+
+  it("T9 the beta wording is true: the earner keeps 100%, the traveler pays the 7% fee (ledger 2026-11-30-zero-platform-commission)", () => {
+    // The old 7.2 said "Traveloure retains a platform fee" and 5.6.3 said a fee "is" deducted from
+    // the amount received. Both are false while the take is 0%, and the 7% is charged to the
+    // TRAVELER on top — so the page must say that, in the approved sentences.
+    const copy = termsCopy();
+    assert.match(copy, /No platform fee is deducted from your earnings during the beta/, "5.6.3 states the 0% take");
+    assert.match(copy, /you receive 100% of your price/, "5.6.3 says what the earner receives");
+    assert.match(copy, /the Expert keeps 100% of their price/, "7.2 Expert matches the Provider sentence's structure");
+    assert.match(copy, /the Provider keeps 100% of their price/, "7.2 Provider keeps 100% of their price");
+    assert.match(copy, /Travelers pay a 7% service fee, capped at \$25/, "the 7% is the traveler's, cap named");
+    assert.match(copy, /added to their total/, "the 7% is added to the traveler's total, not withheld");
+    assert.match(copy, /does not retain a platform fee/, "7.2 no longer claims a retained fee");
+    assert.doesNotMatch(copy, /Traveloure retains a platform fee/, "the removed claim stays removed");
+    // REVIEW 1: no traveler-facing surface says "You keep" — the Terms address the earner in the
+    // third person, and the first-person line lives only on the seller surfaces.
+    assert.doesNotMatch(copy, /You keep/, "the Terms must not say \"You keep\"");
   });
 
   it("T8 the Privacy Policy's CARD copy is untouched — the retired product is platform credits, not cards", () => {

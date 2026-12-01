@@ -153,6 +153,7 @@ const BOARDS: Array<[RegExp, string]> = [
   [/^\/plans\/:tripId$/, "V1 V2 V5 V6 V7 V8 V8a V15 V23 V24 V27 V28 V29 V32"],
   [/^\/plans\/:tripId\/(compare|versions)/, "V8"],
   [/^\/plans\/new$/, "V23"],
+  [/^\/plans\/past$/, "V33"],
   [/^\/plans$/, "V24"],
   [/^\/services\/:id$/, "V31 V27"],
   [/^\/services$/, "V26 V27"],
@@ -173,7 +174,7 @@ const boardOf = (p: string): string => BOARDS.find(([re]) => re.test(p))?.[1] ??
  * bento, and "R3 only" when the page exists only behind the flag.
  */
 const R3_BOTH = [/^\/plans\/:tripId$/, /^\/$/];
-const R3_ONLY_MODULES = new Set(["pages/r3-settings", "pages/r3-payment-methods"]);
+const R3_ONLY_MODULES = new Set(["pages/r3-settings", "pages/r3-payment-methods", "pages/r3/PastPlans"]);
 const R3_ONLY_PATHS = [/^\/settings$/, /^\/payment-methods$/];
 const layoutOf = (p: string, module: string | null): string => {
   if (module && R3_ONLY_MODULES.has(module)) return "R3 only";

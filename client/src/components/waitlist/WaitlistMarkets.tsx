@@ -7,7 +7,7 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import { MARKET_STATUS_COPY, marketStatus, marketStatusLabel, type MarketStatusSettings } from "@shared/ticker";
-import { KEEP_RATES_ENDPOINT, expertKeepLine, providerKeepLine, type PublicKeepRates } from "@/lib/fee-keep-copy";
+import { KEEP_RATES_ENDPOINT, expertKeepLine, waitlistProviderKeepLine, type PublicKeepRates } from "@/lib/fee-keep-copy";
 import { WAITLIST_SIGNUP_ROW_COPY, becomeProviderHref, toggleWaitlistMarket, waitlistMarketPath } from "@/lib/waitlist-markets";
 
 /** The market chips: every operating market with its status label; the page's market is pre-ticked by the form. */
@@ -67,7 +67,8 @@ export function WaitlistSignupRow({
 }) {
   const c = WAITLIST_SIGNUP_ROW_COPY;
   const expertKeep = expertKeepLine(keepRates);
-  const providerKeep = providerKeepLine(keepRates);
+  // The provider column keeps "Paid through Stripe." at a 100% take (REVIEW 1, Nov 30 2026).
+  const providerKeep = waitlistProviderKeepLine(keepRates);
   return (
     <section className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="section-waitlist-signup-row">
       <div className="rounded-lg border p-4" data-testid="signup-col-traveler">

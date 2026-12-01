@@ -56,6 +56,7 @@ function walk(dir: string, out: string[] = []): string[] {
 /** Comments stripped, so prose describing the rule is never read as a second implementation. */
 function code(file: string): string {
   return readFileSync(file, "utf8")
+    .replace(/\r\n/g, "\n")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
