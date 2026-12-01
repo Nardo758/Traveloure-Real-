@@ -19,8 +19,8 @@ UPDATE travel_pulse_cities SET image_url = 'https://images.unsplash.com/photo-16
 UPDATE travel_pulse_cities SET image_url = 'https://images.unsplash.com/photo-1566152704884-2610b8197648?auto=format&fit=crop&w=1280&q=80', thumbnail_url = 'https://images.unsplash.com/photo-1566152704884-2610b8197648?auto=format&fit=crop&w=640&q=80'
   WHERE city_name = 'Bangkok';
 
--- Barcelona — Colin + Meg — a crowd of people walking in front of a castle — https://unsplash.com/photos/a-crowd-of-people-walking-in-front-of-a-castle-wlJTouPox_U
-UPDATE travel_pulse_cities SET image_url = 'https://images.unsplash.com/photo-1650964827770-421afa7960ac?auto=format&fit=crop&w=1280&q=80', thumbnail_url = 'https://images.unsplash.com/photo-1650964827770-421afa7960ac?auto=format&fit=crop&w=640&q=80'
+-- Barcelona — Jeffrey Eisen — tourists among Park Guell's mosaic buildings — https://unsplash.com/photos/park-guell-buildings-in-barcelona-GPbn2G1fdMo
+UPDATE travel_pulse_cities SET image_url = 'https://images.unsplash.com/photo-1792768292559-ccb4cb7232d6?auto=format&fit=crop&w=1280&q=80', thumbnail_url = 'https://images.unsplash.com/photo-1792768292559-ccb4cb7232d6?auto=format&fit=crop&w=640&q=80'
   WHERE city_name = 'Barcelona';
 
 -- Cartagena — Carlos Sarmiento — Yellow historic clock tower in a sunny plaza — https://unsplash.com/photos/yellow-historic-clock-tower-in-a-sunny-plaza-oY-wv4XitLY

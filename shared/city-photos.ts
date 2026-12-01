@@ -38,10 +38,10 @@ export const CITY_PHOTOS: Readonly<Record<string, CityPhoto>> = {
     license: "Unsplash License",
   },
   "barcelona": {
-    url: "https://images.unsplash.com/photo-1650964827770-421afa7960ac?auto=format&fit=crop&w=1280&q=80",
-    thumbnailUrl: "https://images.unsplash.com/photo-1650964827770-421afa7960ac?auto=format&fit=crop&w=640&q=80",
-    sourcePage: "https://unsplash.com/photos/a-crowd-of-people-walking-in-front-of-a-castle-wlJTouPox_U",
-    author: "Colin + Meg",
+    url: "https://images.unsplash.com/photo-1792768292559-ccb4cb7232d6?auto=format&fit=crop&w=1280&q=80",
+    thumbnailUrl: "https://images.unsplash.com/photo-1792768292559-ccb4cb7232d6?auto=format&fit=crop&w=640&q=80",
+    sourcePage: "https://unsplash.com/photos/park-guell-buildings-in-barcelona-GPbn2G1fdMo",
+    author: "Jeffrey Eisen",
     license: "Unsplash License",
   },
   "cartagena": {

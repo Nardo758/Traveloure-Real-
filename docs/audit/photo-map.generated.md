@@ -168,8 +168,8 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `shared/city-photos.ts:28` | `https://images.unsplash.com/photo-1624935851312-845758a99160?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:34` | `https://images.unsplash.com/photo-1566152704884-2610b8197648?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:35` | `https://images.unsplash.com/photo-1566152704884-2610b8197648?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
-| `shared/city-photos.ts:41` | `https://images.unsplash.com/photo-1650964827770-421afa7960ac?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
-| `shared/city-photos.ts:42` | `https://images.unsplash.com/photo-1650964827770-421afa7960ac?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:41` | `https://images.unsplash.com/photo-1792768292559-ccb4cb7232d6?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/city-photos.ts:42` | `https://images.unsplash.com/photo-1792768292559-ccb4cb7232d6?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:48` | `https://images.unsplash.com/photo-1767743364534-15bf2ea67781?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:49` | `https://images.unsplash.com/photo-1767743364534-15bf2ea67781?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:55` | `https://images.unsplash.com/photo-1580737123512-b720ac34049a?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
