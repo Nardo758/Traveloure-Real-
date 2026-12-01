@@ -69,6 +69,8 @@ const SURFACES: Surface[] = [
   { pattern: /^\/experts/, sources: "host avatar uploads; ready-made heroes are Unsplash", rule: "D", lane: "F — ready-made hero" },
   { pattern: /^\/admin\/template-approvals/, sources: "seller hero (Unsplash, R936)", rule: "D", lane: "F — ready-made hero" },
   { pattern: /^\/cart$/, sources: "content-line imageUrl (supplier upload or Wikimedia seed)", rule: "B", lane: "none" },
+  // U11: the Past plans list draws no photo of its own (rows are the traveler's titles, dates and counts).
+  { pattern: /^\/plans\/past$/, sources: "none", rule: "none", lane: "none" },
   { pattern: /^\/plans/, sources: "host uploads, Wikimedia Commons CC/PD, Google Places live photos — all attributed", rule: "B", lane: "none (Places photos are live and attributed)" },
   { pattern: /^\/admin\//, sources: "mixed: host uploads, partner logos; no photo surface", rule: "none", lane: "none" },
 ];

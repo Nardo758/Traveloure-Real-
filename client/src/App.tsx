@@ -37,6 +37,7 @@ import { GUEST_SESSION_STORAGE_KEY } from "@/lib/guest-session-key";
 
 const LandingPage = lazy(() => import("@/pages/landing"));
 const R3SettingsPage = lazy(() => import("@/pages/r3-settings").then((m) => ({ default: m.R3SettingsPage })));
+const R3PastPlansPage = lazy(() => import("@/pages/r3/PastPlans").then((m) => ({ default: m.PastPlansPage })));
 const R3PaymentMethodsPage = lazy(() => import("@/pages/r3-payment-methods").then((m) => ({ default: m.R3PaymentMethodsPage })));
 import { R3NoPlanSwitch } from "@/pages/r3-no-plan";
 const LandingMockups = lazy(() => import("@/pages/landing-mockups"));
@@ -923,6 +924,24 @@ function Router() {
       {/* R3-19 (round 3, ledger `2026-11-05-r3-followups-2`): /plans is the plan list's address too — it goes to /my-trips. */}
       <Route path="/plans">
         <Redirect to="/my-trips" replace />
+      </Route>
+      {/* U11 (V33 panels 6/8): the one list the switcher's "Past plans" row opens. Registered BEFORE
+          `/plans/:tripId`, which would otherwise read "past" as a plan id. Same auth posture as the slip:
+          the server's own read gates decide, the URL grants nothing. */}
+      <Route path="/plans/past">
+        {() =>
+          new URLSearchParams(window.location.search).get("surface") === "r3" ? (
+            <PageErrorBoundary fallbackHeading="Past Plans Not Found">
+              <PlanPageShell>
+                <Suspense fallback={<PageLoader />}>
+                  <ProtectedRoute component={R3PastPlansPage} skipTermsCheck={false} />
+                </Suspense>
+              </PlanPageShell>
+            </PageErrorBoundary>
+          ) : (
+            <Redirect to="/my-trips" replace />
+          )
+        }
       </Route>
       <Route path="/plans/new">
         <Layout><GuestPlanMapPage /></Layout>

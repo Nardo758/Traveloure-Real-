@@ -51,11 +51,17 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
   const { user } = useAuth();
   // U4 (V24): on a plan page under ?surface=r3 the bar replaces the console header. The plans list is the app's own
   // /api/trips query - one read, only when the bar is shown.
+  // U11 (V33 panels 6/8): the Past plans list is an R3 shell too — it keeps the bar, with the plan the traveler came
+  // from (`?from=<planId>`), and hides the console sidebar exactly as a plan page does.
   const planMatch = /^\/plans\/([^/?]+)/.exec(path);
-  const r3TripId = r3Page && planMatch ? planMatch[1] : null;
+  const pastListPage = r3Page && path === "/plans/past";
+  const r3TripId = r3Page && planMatch && planMatch[1] !== "past" ? planMatch[1] : null;
+  const fromTripId = pastListPage ? (new URLSearchParams(search).get("from") ?? "") : "";
+  const barTripId = r3TripId ?? (/^[A-Za-z0-9_-]+$/.test(fromTripId) ? fromTripId : null);
+  const r3Shell = !!barTripId || pastListPage;
   const { data: plansList } = useQuery<Array<{ id: string; title?: string; startDate?: string | null; endDate?: string | null; destination?: string | null; timezone?: string | null; datesConfirmedAt?: string | null }>>({
     queryKey: ["/api/trips"],
-    enabled: !!r3TripId,
+    enabled: r3Shell,
   });
   const storageKey = sidebarStorageKey((user as any)?.id ?? null);
   const [open, setOpen] = React.useState<boolean>(() => {
@@ -100,12 +106,12 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
           surfaces. The scope class carries the tokens; the raw console hex literals that
           used to live here are gone (sidebar reads tokens). */}
       <div className="console-scope flex min-h-screen w-full" style={{ background: "var(--console-ground)" }}>
-        {r3TripId ? null : <DashboardSidebar />}
+        {r3Shell ? null : <DashboardSidebar />}
         <div className="flex flex-col flex-1 min-w-0" style={{ "--chrome-nav-h": "52px" } as React.CSSProperties}>
-          {r3TripId ? (
+          {r3Shell ? (
             <R3TopBar
-              tripId={r3TripId}
-              plan={(plansList ?? []).find((p) => p.id === r3TripId) ?? { id: r3TripId }}
+              tripId={barTripId}
+              plan={(plansList ?? []).find((p) => p.id === barTripId) ?? (barTripId ? { id: barTripId } : null)}
               plans={plansList ?? []}
             />
           ) : (

@@ -669,6 +669,7 @@ test("U4: the switcher with three plans (current, no dates, past)", async ({ pag
       { ...(current ?? { id: tripId, title: "Your Kyoto plan", startDate: "2027-04-01", endDate: "2027-04-03", datesConfirmedAt: "2026-11-01T00:00:00.000Z" }) },
       // U12: a plan with no dates says so, even though the row carries a placeholder window.
       { id: "stub-no-dates", title: "Your plan", startDate: null, endDate: null, datesConfirmedAt: null },
+      // U11: past is a CONFIRMED window behind us. A placeholder window is "No dates yet", never Past.
       { id: "stub-past", title: "Your Kyoto plan", startDate: "2026-04-03", endDate: "2026-04-05", datesConfirmedAt: "2026-03-01T00:00:00.000Z" },
     ];
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) });
@@ -679,7 +680,8 @@ test("U4: the switcher with three plans (current, no dates, past)", async ({ pag
   await page.getByTestId("r3-plan-switcher-button").click();
   await expect(page.getByTestId("r3-plan-row")).toHaveCount(3);
   await expect(page.getByTestId("r3-plan-row").first()).toBeVisible();
-  await expect(page.getByTestId("r3-plan-row").nth(2), "the ended plan reads Past").toContainText("Past");
+  await expect(page.getByTestId("r3-plan-row").nth(1), "the undated plan says so").toContainText("No dates yet");
+  await expect(page.getByTestId("r3-plan-row").nth(2), "one row for every past plan (V33)").toContainText("Past plans");
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-tile-loaded").length > 0, { timeout: 20_000 }).catch(() => {});
   await maskEmails(page);
   await shootStable(page, path.join(OUT_DIR, "u4-switcher-three-1280.png"));
@@ -2227,6 +2229,208 @@ test("R3 U12: a plan with no dates yet, Add dates, and the same plan once dated"
     await pool.query(`DELETE FROM trips WHERE id = ANY($1)`, [[tripId, sourceTripId, ordinaryTripId]]).catch(() => {});
     await pool.query(`DELETE FROM provider_services WHERE id = $1`, [serviceId]).catch(() => {});
     await pool.query(`DELETE FROM users WHERE id = $1`, [providerId]).catch(() => {});
+    await pool.end().catch(() => {});
+  }
+});
+
+/**
+ * U11 / boards V33 (panels 1, 3, 5, 6, 7, 8) and V25 panel 3 â€” the past Trip Card, the review form and Past plans.
+ *
+ * Seeds a traveler and a KYOTO plan whose dates are behind us (through the app's own APIs), then one completed
+ * service booking on each of two stops through SQL (the platform has no test-only "complete a booking" API). The
+ * review itself goes through the app's EXISTING rail, `POST /api/services/:serviceId/reviews` â€” nothing is stubbed
+ * except the last, deliberate failure case, which intercepts the POST to prove the form keeps what was typed.
+ *
+ * Writes `playwright/r3-captures/u11-*.png` at 1280 and 390, uploaded as `r3-captures-<sha>`.
+ */
+test("R3 U11: the past Trip Card, the review form and the Past plans list", async ({ page }) => {
+  test.setTimeout(180_000);
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const suffix = uid();
+  const email = `e2e-r3-u11-${suffix}@example.com`;
+  const { id: travelerId } = await registerAndSignIn(
+    page.request,
+    { email, password: "R3Surface123!", firstName: "R3", lastName: "U11" },
+    BASE_URL,
+  );
+
+  const tripRes = await page.request.post(`${BASE_URL}/api/trips`, {
+    data: { title: "Your Kyoto plan", destination: "Kyoto, Japan", startDate: "2026-11-08", endDate: "2026-11-10" },
+  });
+  expect(tripRes.status(), await tripRes.text()).toBe(201);
+  const { id: tripId } = await tripRes.json();
+  // Two live plans so the switcher photograph has the board's shape: coming, no dates, then the ONE Past plans row.
+  const liveRes = await page.request.post(`${BASE_URL}/api/trips`, {
+    data: { title: "Your Jaipur plan", destination: "Kyoto, Japan", startDate: "2027-03-01", endDate: "2027-03-04" },
+  });
+  expect(liveRes.status(), await liveRes.text()).toBe(201);
+  const { id: liveTripId } = await liveRes.json();
+  const undatedRes = await page.request.post(`${BASE_URL}/api/trips`, {
+    data: { title: "Your plan", destination: "Kyoto, Japan" },
+  });
+  expect(undatedRes.status(), await undatedRes.text()).toBe(201);
+  const { id: undatedTripId } = await undatedRes.json();
+
+  const stopRes = await page.request.post(`${BASE_URL}/api/trips/${tripId}/itinerary-items`, {
+    data: { title: "Dinner in Gion", dayNumber: 1, startTime: "18:30", latitude: "35.0036", longitude: "135.7788" },
+  });
+  expect([200, 201], await stopRes.text()).toContain(stopRes.status());
+  const { id: dinnerItemId } = await stopRes.json();
+  const teaRes = await page.request.post(`${BASE_URL}/api/trips/${tripId}/itinerary-items`, {
+    data: { title: "Tea ceremony, private", dayNumber: 2, startTime: "15:00", latitude: "35.0116", longitude: "135.7681" },
+  });
+  expect([200, 201], await teaRes.text()).toContain(teaRes.status());
+  const { id: teaItemId } = await teaRes.json();
+
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("DATABASE_URL is required to seed the completed bookings for U11");
+  const pool = new Pool({ connectionString, max: 2 });
+  const providerId = crypto.randomUUID();
+  const dinnerService = crypto.randomUUID();
+  const teaService = crypto.randomUUID();
+  const dinnerBooking = crypto.randomUUID();
+  const teaBooking = crypto.randomUUID();
+  const providerEmail = `e2e-r3-u11-provider-${suffix}@example.com`;
+
+  try {
+    await pool.query(
+      `INSERT INTO users (id, email, password, first_name, last_name, role) VALUES ($1, $2, 'x', 'Aiko', 'Tanaka', 'service_provider')`,
+      [providerId, providerEmail],
+    );
+    await pool.query(`INSERT INTO provider_services (id, user_id, service_name) VALUES ($1, $2, 'Dinner in Gion')`, [dinnerService, providerId]);
+    await pool.query(`INSERT INTO provider_services (id, user_id, service_name) VALUES ($1, $2, 'Tea ceremony, private')`, [teaService, providerId]);
+    for (const [bookingId, serviceId] of [[dinnerBooking, dinnerService], [teaBooking, teaService]] as const) {
+      await pool.query(
+        `INSERT INTO service_bookings
+           (id, service_id, traveler_id, provider_id, trip_id, status, total_amount, booking_details, confirmed_at, completed_at)
+         VALUES ($1, $2, $3, $4, $5, 'completed', '120.00', '{}'::jsonb, NOW(), NOW())`,
+        [bookingId, serviceId, travelerId, providerId, tripId],
+      );
+    }
+    // The plancard attaches a stop's booking through `itinerary_items.booking_id` (migration 159); link the dinner.
+    await pool.query(`UPDATE itinerary_items SET booking_id = $1 WHERE id = $2 AND trip_id = $3`, [dinnerBooking, dinnerItemId, tripId]);
+
+    // â”€â”€ 1280: the past Trip Card, its rows, and the form over it â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-past-plan")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-past-title")).toContainText("Your Kyoto plan");
+    await expect(page.getByTestId("r3-past-dates")).toContainText("Sun 8 \u2013 Tue 10 Nov");
+    await expect(page.getByTestId("r3-past-review-row")).toHaveCount(2);
+    await expect(page.getByTestId("r3-past-write-review")).toHaveCount(2);
+    await maskEmails(page);
+    await shootStable(page, path.join(OUT_DIR, "u11-past-card-1280.png"));
+
+    const dinnerRow = page.locator('[data-testid="r3-past-review-row"]', { hasText: "Dinner in Gion" });
+    await dinnerRow.getByTestId("r3-past-write-review").click();
+    await expect(page.getByTestId("r3-review-sheet")).toBeVisible();
+    const sheetBox = await page.getByTestId("r3-review-sheet").boundingBox();
+    expect(Math.round(sheetBox?.width ?? 0), "the desktop form is the board's 440 wide").toBe(440);
+    // Centred over the dimmed card (V33 panel 5).
+    expect(Math.abs((sheetBox!.x + sheetBox!.width / 2) - 640), "the form is centred at 1280").toBeLessThanOrEqual(8);
+    await page.getByTestId("r3-review-star").nth(4).click();
+    await page.getByTestId("r3-review-text").fill("The counter seats were worth asking for. Go hungry.");
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u11-review-1280.png") });
+
+    await page.getByTestId("r3-review-send").click();
+    await expect(page.getByTestId("r3-review-sheet")).toHaveCount(0, { timeout: 15_000 });
+    await expect(dinnerRow.getByTestId("r3-past-review-sent")).toContainText("Review sent", { timeout: 15_000 });
+    await expect(page.getByTestId("r3-past-write-review")).toHaveCount(1, { timeout: 15_000 });
+    await maskEmails(page);
+    await shootStable(page, path.join(OUT_DIR, "u11-review-sent-1280.png"));
+
+    // The switcher's ONE "Past plans" row, with the count (V33 panel 7).
+    await page.getByTestId("r3-plan-switcher-button").click();
+    const pastRow = page.locator('[data-testid="r3-plan-row"][data-past-row="true"]');
+    await expect(pastRow).toHaveCount(1);
+    await expect(pastRow).toContainText("Past plans");
+    await expect(page.getByTestId("r3-plan-past-count")).toHaveText("1");
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u11-switcher-1280.png") });
+
+    // The list it opens (V33 panel 8).
+    await pastRow.click();
+    await expect(page.getByTestId("r3-past-plans")).toBeVisible();
+    await expect(page).toHaveURL(/\/plans\/past\?.*surface=r3/);
+    await expect(page.getByTestId("r3-past-plans-count")).toHaveText("1 plan");
+    await expect(page.getByTestId("r3-past-plan-row")).toHaveCount(1);
+    await expect(page.getByTestId("r3-past-plan-row")).toContainText("Your Kyoto plan");
+    await expect(page.getByTestId("r3-past-plan-reviews")).toContainText("1 review to write");
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u11-past-plans-1280.png"), fullPage: true });
+
+    // â”€â”€ 390: the sheet from the bottom, and the failure state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-past-plan")).toBeVisible({ timeout: 30_000 });
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u11-past-card-390.png"), fullPage: true });
+    const noHScroll = await page.evaluate(() => document.documentElement.scrollWidth === 390);
+    expect(noHScroll, "the phone past card is exactly 390 wide").toBe(true);
+
+    // The same list at 390 (V33 panel 6): cards with the Past tag and the review pill.
+    await page.goto(`${BASE_URL}/plans/past?surface=r3&from=${tripId}`);
+    await expect(page.getByTestId("r3-past-plans")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-past-plan-row")).toHaveCount(1);
+    await expect(page.getByTestId("r3-past-plan-past")).toHaveText("Past");
+    await expect(page.getByTestId("r3-past-plan-reviews")).toContainText("1 review to write");
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u11-past-plans-390.png"), fullPage: true });
+
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-past-plan")).toBeVisible({ timeout: 30_000 });
+
+    const teaRow = page.locator('[data-testid="r3-past-review-row"]', { hasText: "Tea ceremony" });
+    await teaRow.getByTestId("r3-past-write-review").click();
+    await expect(page.getByTestId("r3-review-sheet")).toBeVisible();
+    const phoneSheet = await page.getByTestId("r3-review-sheet").boundingBox();
+    expect(Math.round(phoneSheet?.width ?? 0), "the phone form is the full 390 sheet").toBe(390);
+    expect(Math.round(phoneSheet?.y ?? 0), "the phone form comes up from the bottom").toBeGreaterThan(300);
+    await page.getByTestId("r3-review-star").nth(3).click();
+    await page.getByTestId("r3-review-text").fill("Lovely room and a generous host.");
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u11-review-390.png") });
+
+    // The failed send keeps what was typed and offers Retry (V33 panel 3).
+    await page.route("**/api/services/*/reviews", (route) =>
+      route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ message: "nope" }) }),
+    );
+    await page.getByTestId("r3-review-send").click();
+    await expect(page.getByTestId("r3-review-failed")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("r3-review-text")).toHaveValue("Lovely room and a generous host.");
+    await expect(page.getByTestId("r3-review-retry")).toBeVisible();
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u11-review-failed-390.png") });
+    await page.unroute("**/api/services/*/reviews");
+    await page.getByTestId("r3-review-cancel").click();
+    await expect(page.getByTestId("r3-review-sheet")).toHaveCount(0);
+
+    // 409 = a review already exists for this booking (a double-tap, or a second tab). The booking IS reviewed; the row
+    // closes to "Review sent ✓" and never shows the failed state.
+    await page.route("**/api/services/*/reviews", (route) =>
+      route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "This booking has already been reviewed" }),
+      }),
+    );
+    await teaRow.getByTestId("r3-past-write-review").click();
+    await expect(page.getByTestId("r3-review-sheet")).toBeVisible();
+    await page.getByTestId("r3-review-star").nth(4).click();
+    await page.getByTestId("r3-review-text").fill("A second tap.");
+    await page.getByTestId("r3-review-send").click();
+    await expect(page.getByTestId("r3-review-sheet")).toHaveCount(0, { timeout: 15_000 });
+    await expect(teaRow.getByTestId("r3-past-review-sent")).toContainText("Review sent", { timeout: 15_000 });
+    await expect(page.getByTestId("r3-past-write-review")).toHaveCount(0);
+    await page.unroute("**/api/services/*/reviews");
+  } finally {
+    await pool.query(`DELETE FROM service_reviews WHERE booking_id = ANY($1)`, [[dinnerBooking, teaBooking]]).catch(() => {});
+    await pool.query(`DELETE FROM service_bookings WHERE id = ANY($1)`, [[dinnerBooking, teaBooking]]).catch(() => {});
+    await pool.query(`DELETE FROM provider_services WHERE id = ANY($1)`, [[dinnerService, teaService]]).catch(() => {});
+    await pool.query(`DELETE FROM users WHERE id = $1`, [providerId]).catch(() => {});
+    await pool.query(`DELETE FROM itinerary_items WHERE trip_id = $1`, [tripId]).catch(() => {});
+    await pool.query(`DELETE FROM trips WHERE id = ANY($1)`, [[tripId, liveTripId, undatedTripId]]).catch(() => {});
     await pool.end().catch(() => {});
   }
 });

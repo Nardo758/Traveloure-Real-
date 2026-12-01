@@ -198,6 +198,7 @@ export const CLIENT_ROUTES: readonly string[] = [
   "/plans/:tripId/guests",
   "/plans/:tripId/stays/:itemId/booked",
   "/plans/new",
+  "/plans/past",
   "/plus/occasions",
   "/press",
   "/pricing",

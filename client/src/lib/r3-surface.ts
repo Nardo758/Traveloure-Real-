@@ -172,10 +172,3 @@ export function r3WhenLine(start?: string | null, end?: string | null): string {
   if (!b || Number.isNaN(b.getTime())) return left;
   return `${left} \u2013 ${W[b.getDay()]} ${b.getDate()} ${M[b.getMonth()]}`;
 }
-
-/** True when the plan's end date is in the past (the switcher tags the row "Past"). */
-export function r3IsPast(end?: string | null, now: Date = new Date()): boolean {
-  if (!end) return false;
-  const d = new Date(`${String(end).slice(0, 10)}T23:59:59`);
-  return !Number.isNaN(d.getTime()) && d.getTime() < now.getTime();
-}
