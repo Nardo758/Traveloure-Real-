@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { tileActionLabel } from "@/lib/bento-action-state";
 import { trackRecruitmentClick } from "@/lib/analytics";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 function toTitleCase(str: string): string {

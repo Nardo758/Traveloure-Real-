@@ -21,7 +21,7 @@ interface UpcomingPayload {
   asOf: string;
 }
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const KIND_TONE: Record<UpcomingRow["kind"], { color: string; bg: string }> = {

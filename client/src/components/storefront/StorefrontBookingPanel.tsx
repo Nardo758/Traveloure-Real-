@@ -62,7 +62,7 @@ import {
   type PanelTrip,
 } from "@/lib/storefront-booking-panel";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 const EYEBROW = "text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[color:var(--earn-coral-ink)]";
 const PRIMARY =

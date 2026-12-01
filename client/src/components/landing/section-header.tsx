@@ -5,7 +5,7 @@
  */
 import { Link } from "wouter";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export function SectionHeader({

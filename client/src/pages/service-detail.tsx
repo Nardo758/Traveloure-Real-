@@ -126,6 +126,7 @@ import {
 import { useAskExpert } from "@/lib/use-ask-expert";
 // THE ONE price-unit derivation (§18 rule 1) — see the priceLabel comment below.
 import { resolvePriceUnit, priceUnitWord } from "@/lib/price-unit";
+import { TITLE_FONT } from "@/lib/title-font";
 // S10 (Gate G4): the shared bundle-component summary shape + pure link/label helpers, so the
 // available/unavailable rendering decision lives in exactly one place (unit-tested separately).
 import {
@@ -1431,9 +1432,13 @@ export default function ServiceDetailPage() {
           {/* Hero — two-panel: real cover image, or an honest abstract placeholder when none
               exists (§13 — never a stock/fabricated photo), beside the title/kicker/badges/meta
               note. Mirrors the ratified continuity mock's hero anatomy. */}
+          {/* No-photo listing (ledger `2026-11-30-listing-no-photo`): with no cover image the gradient panel was an empty
+              half of the hero. Drop it whole and let the title block span the full width — the panel is the PHOTO's
+              half, not a decoration. */}
           <section
-            className="grid lg:grid-cols-[minmax(0,1.32fr)_minmax(275px,0.68fr)] min-h-[220px] lg:min-h-[292px] border border-[color:var(--earn-border)] rounded-2xl overflow-hidden bg-[var(--earn-teal-wash)] shadow-[0_10px_28px_rgba(25,55,82,0.05)]"
+            className={`grid ${service.serviceImage ? "lg:grid-cols-[minmax(0,1.32fr)_minmax(275px,0.68fr)]" : "grid-cols-1"} min-h-[220px] lg:min-h-[292px] border border-[color:var(--earn-border)] rounded-2xl overflow-hidden bg-[var(--earn-teal-wash)] shadow-[0_10px_28px_rgba(25,55,82,0.05)]`}
             aria-label="Service overview"
+            data-testid="service-hero"
           >
             {service.serviceImage ? (
               <div className="relative bg-[var(--earn-teal-wash)]" data-testid="img-hero">
@@ -1443,14 +1448,8 @@ export default function ServiceDetailPage() {
                   className="w-full h-full min-h-[220px] max-h-[420px] object-cover"
                 />
               </div>
-            ) : (
-              <div
-                className="relative overflow-hidden min-h-[220px]"
-                style={{ background: "linear-gradient(135deg, var(--earn-teal-wash) 0%, var(--earn-gold-wash) 52%, var(--earn-coral-border) 100%)" }}
-                aria-hidden="true"
-              />
-            )}
-            <div className="flex flex-col justify-center px-6 py-7 lg:px-8 bg-[var(--earn-gold-wash)] border-t lg:border-t-0 lg:border-l border-black/[0.08]">
+            ) : null}
+            <div className={`flex flex-col justify-center px-6 py-7 lg:px-8 bg-[var(--earn-gold-wash)] ${service.serviceImage ? "border-t lg:border-t-0 lg:border-l" : ""} border-black/[0.08]`}>
               {(service.deliveryMethod || displayLocation) && (
                 <span className="text-[color:var(--earn-coral-ink)] text-[10px] font-bold tracking-[0.1em] uppercase mb-2.5">
                   {[service.deliveryMethod?.replace(/_/g, " "), displayLocation].filter(Boolean).join(" · ")}
@@ -1458,7 +1457,7 @@ export default function ServiceDetailPage() {
               )}
               <h1
                 className="text-[color:var(--earn-navy)] font-semibold text-[26px] lg:text-[38px] leading-[1.06] tracking-[-0.04em]"
-                style={{ fontFamily: "Fraunces, serif" }}
+                style={{ fontFamily: TITLE_FONT }}
                 data-testid="text-service-name"
               >
                 {service.serviceName}
@@ -2022,7 +2021,7 @@ export default function ServiceDetailPage() {
                 <div className="flex items-baseline gap-[7px] flex-wrap border-b border-[color:var(--earn-border)] pb-[17px]">
                   <strong
                     className="text-[color:var(--earn-navy)] text-[30px] leading-none"
-                    style={{ fontFamily: "Fraunces, serif" }}
+                    style={{ fontFamily: TITLE_FONT }}
                     data-testid="text-price"
                   >
                     {priceLabel}
@@ -2553,12 +2552,6 @@ export default function ServiceDetailPage() {
                   )}
                 </div>
 
-                {/* Provider commission transparency (§8: no hardcoded rate literal). */}
-                <div className="mt-4 p-3 rounded-[10px] bg-[var(--earn-chip)]">
-                  <p className="text-[11px] text-[color:var(--earn-muted)] text-center">
-                    A platform service fee is deducted from each booking; the provider receives the remainder.
-                  </p>
-                </div>
                 </>)}
               </DetailCard>
             </div>
@@ -2807,7 +2800,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
     <h2
       className="text-[20px] leading-[1.15] font-semibold text-[color:var(--earn-navy)] tracking-[-0.03em] mb-[13px]"
-      style={{ fontFamily: "Fraunces, serif" }}
+      style={{ fontFamily: TITLE_FONT }}
     >
       {children}
     </h2>

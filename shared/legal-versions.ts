@@ -7,5 +7,5 @@
  * Bump it only when the Terms text changes in a way that needs a new acceptance; editing the
  * page's footer without it is impossible, because the footer reads this.
  */
-export const CURRENT_TERMS_VERSION = "1.1";
+export const CURRENT_TERMS_VERSION = "1.2";
 export const CURRENT_PRIVACY_VERSION = "1.0";

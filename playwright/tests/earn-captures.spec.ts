@@ -107,4 +107,83 @@ test.describe("earn-grammar captures", () => {
     await page.waitForTimeout(500);
     await shot(page, "nav-mobile-menu");
   });
+
+  // ── The 0% beta wording (ledger `2026-11-30-zero-platform-commission`), captured for the looks
+  //    review: the /earn keep sentence, the Terms fee + commission sections, and the provider
+  //    signup Review step (where the keep line is printed).
+  const WIDTHS = [
+    { width: DESKTOP.width, height: DESKTOP.height, suffix: "1280" },
+    { width: MOBILE.width, height: MOBILE.height, suffix: "390" },
+  ] as const;
+
+  async function shotBothWidths(page: Page, url: string, name: string) {
+    for (const w of WIDTHS) {
+      await page.setViewportSize({ width: w.width, height: w.height });
+      await settle(page, url);
+      await shot(page, `${name}-${w.suffix}`);
+    }
+  }
+
+  test("earn page — the keep sentence at 0%", async ({ page }) => {
+    await settle(page, "/earn");
+    await shot(page, "earn-keep-sentence");
+  });
+
+  test("terms — platform fees and commission sections, both widths", async ({ page }) => {
+    // REVIEW 2: the capture must show Terms v1.2 — the 7.2 third-person wording, the November 30
+    // 2026 footer and $10 on all three payout lines — at both widths.
+    await shotBothWidths(page, "/terms", "terms");
+  });
+
+  test("provider signup — the Review step", async ({ page }) => {
+    // The funnel restores an in-progress application from sessionStorage (`DRAFT_KEY` in
+    // services-provider.tsx). Seeding step 4 lands the Review step without walking the form: the
+    // same state a returning applicant sees, so the shot is the real review screen and its keep line.
+    await page.addInitScript(() => {
+      sessionStorage.setItem(
+        "traveloure_provider_application_draft",
+        JSON.stringify({ formData: {}, currentStep: 4, savedAt: new Date().toISOString() }),
+      );
+    });
+    await settle(page, "/become-provider");
+    await page.getByText("Review Your Registration").waitFor({ state: "visible", timeout: 10_000 });
+    await shot(page, "become-provider-review");
+  });
+
+  // ── REVIEW 1 (Nov 30 2026): the seller-side note is gone from the traveler listing panel, and
+  //    the earner-facing surfaces (the two waitlist forms and the "Becoming a local expert" help
+  //    article) are captured at both widths for the looks review.
+  test("waitlist provider form — both widths", async ({ page }) => {
+    await shotBothWidths(page, "/waitlist/kyoto#providers", "waitlist-provider");
+  });
+
+  test("waitlist expert form — both widths", async ({ page }) => {
+    await shotBothWidths(page, "/waitlist/kyoto#experts", "waitlist-expert");
+  });
+
+  test("help article — Becoming a local expert, both widths", async ({ page }) => {
+    await shotBothWidths(page, "/help/become-a-local-expert", "help-become-a-local-expert");
+  });
+
+  test("listing page — the booking panel with no seller note, both widths", async ({ page, request }) => {
+    // The note lived on /services/:id. Resolve a real public listing from the public browse read
+    // (`GET /api/services`) rather than clicking a storefront card: the storefront's cards are not
+    // guaranteed to link straight to a listing, and a capture of the storefront would prove nothing.
+    let id: string | null = null;
+    try {
+      const res = await request.get("/api/services");
+      if (res.ok()) {
+        const rows = (await res.json()) as Array<{ id?: string }>;
+        id = rows.find((r) => r?.id)?.id ?? null;
+      }
+    } catch {
+      /* fall through to skip */
+    }
+    test.skip(!id, "no public service listing in seed data");
+    for (const w of WIDTHS) {
+      await page.setViewportSize({ width: w.width, height: w.height });
+      await settle(page, `/services/${id}`);
+      await shot(page, `listing-${w.suffix}`);
+    }
+  });
 });

@@ -45,7 +45,7 @@ test("V3 no other server file writes a terms/privacy version literal", () => {
   assert.deepEqual(offenders, []);
 });
 
-test("V4 the recorded Terms version is the one the page shows today (1.1), unchanged by this fix", () => {
-  assert.equal(CURRENT_TERMS_VERSION, "1.1");
+test("V4 the recorded Terms version is the one the page shows today (1.2: the 0% beta wording, Nov 30 2026)", () => {
+  assert.equal(CURRENT_TERMS_VERSION, "1.2");
   assert.equal(CURRENT_PRIVACY_VERSION, "1.0");
 });

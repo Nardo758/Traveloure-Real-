@@ -10,7 +10,9 @@ import { Bell, ChevronDown } from "lucide-react";
 import { UpdatesPanel } from "@/components/r3/UpdatesPanel";
 import { BOARD_CELL, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { PLAN_START_HREF } from "@/lib/plan-entry";
-import { r3IsPast, r3WhenLine } from "@/lib/r3-surface";
+import { r3PastPlans } from "@/lib/r3-past";
+import { r3WhenLine } from "@/lib/r3-surface";
+import { planDatesAreConfirmed } from "@shared/plan-dates";
 import { useAuth } from "@/hooks/use-auth";
 
 export interface BarPlan {
@@ -18,13 +20,22 @@ export interface BarPlan {
   title?: string | null;
   startDate?: string | null;
   endDate?: string | null;
+  destination?: string | null;
+  timezone?: string | null;
+  datesConfirmedAt?: string | null;
 }
 
 export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans: BarPlan[]; tripId: string | null }) {
   const [openPanel, setOpenPanel] = useState<"plans" | "updates" | "account" | null>(null);
   const { user, logout } = useAuth();
   const initials = ((user?.firstName?.[0] || "") + (user?.lastName?.[0] || "")).toUpperCase() || "U";
-  const when = plan ? r3WhenLine(plan.startDate, plan.endDate) : "";
+  const when = plan && planDatesAreConfirmed(plan.datesConfirmedAt) ? r3WhenLine(plan.startDate, plan.endDate) : "";
+  // U11 (V33 panel 7): ONE "Past plans" row replaces V24's row per past plan. Past is the plan city's day after the
+  // end date (one rule, in r3-past), and the row carries the count the list will show.
+  const pastPlans = r3PastPlans(plans);
+  const pastIds = new Set(pastPlans.map((p) => p.id));
+  const livePlans = plans.filter((p) => !pastIds.has(p.id));
+  const pastHref = `/plans/past?surface=r3${tripId ? `&from=${encodeURIComponent(tripId)}` : ""}`;
   const panelStyle = { backgroundColor: BOARD_CELL, borderColor: BOARD_LINE } as const;
 
   return (
@@ -53,9 +64,8 @@ export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans:
               <div className="absolute left-0 top-full z-40 mt-1 w-[320px] max-w-[calc(100vw-2rem)] rounded-xl border p-3 shadow-xl" style={panelStyle} data-testid="r3-plan-switcher-panel">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground">Your plans</p>
                 <ul className="mt-2 space-y-1">
-                  {plans.map((p) => {
-                    const dates = r3WhenLine(p.startDate, p.endDate);
-                    const past = r3IsPast(p.endDate);
+                  {livePlans.map((p) => {
+                    const dates = planDatesAreConfirmed(p.datesConfirmedAt) ? r3WhenLine(p.startDate, p.endDate) : "";
                     const current = p.id === tripId;
                     return (
                       <li key={p.id}>
@@ -72,14 +82,26 @@ export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans:
                               <span className="block text-[13px] font-medium" style={{ color: BOARD_INK }}>{p.title ?? "Your plan"}</span>
                               <span className="block text-[12px] text-muted-foreground">{dates || "No dates yet"}</span>
                             </span>
-                            {past ? (
-                              <span className="shrink-0 text-[11px] font-medium text-muted-foreground" data-testid="r3-plan-past">Past</span>
-                            ) : null}
                           </span>
                         </Link>
                       </li>
                     );
                   })}
+                  {pastPlans.length > 0 ? (
+                    <li>
+                      <Link
+                        href={pastHref}
+                        onClick={() => setOpenPanel(null)}
+                        className="flex items-center justify-between gap-2 rounded-lg border px-2 py-2"
+                        style={{ borderColor: BOARD_LINE }}
+                        data-testid="r3-plan-row"
+                        data-past-row="true"
+                      >
+                        <span className="text-[13px] font-medium" style={{ color: BOARD_INK }}>Past plans</span>
+                        <span className="shrink-0 text-[12px] text-muted-foreground" data-testid="r3-plan-past-count">{pastPlans.length}</span>
+                      </Link>
+                    </li>
+                  ) : null}
                 </ul>
                 <Link
                   href={PLAN_START_HREF}

@@ -8,7 +8,7 @@ import { Link } from "wouter";
 import { SEASON_GROUP_LABELS, type WhereToGoRow, type SeasonGroup } from "@shared/events-calendar";
 import { MONO } from "./MonthGrid";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 
 export const VIBES = ["Romantic", "Adventure", "Cultural", "Beach", "Foodie", "Nightlife", "Family", "Nature"] as const;
 

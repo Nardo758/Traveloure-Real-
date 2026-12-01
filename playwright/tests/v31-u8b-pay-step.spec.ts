@@ -287,15 +287,31 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   const gate = page.getByTestId("r3-optimize-dates-gate");
   await expect(gate).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
-  // a CHANGED window, picked on the calendar. The gate opens on the current month (datesConfirmed is
-  // false), so page two months ahead and use two real days there; never a hard-coded past date.
-  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const now = new Date();
-  const startDay = iso(new Date(now.getFullYear(), now.getMonth() + 2, 10));
-  const endDay = iso(new Date(now.getFullYear(), now.getMonth() + 2, 12));
-  const nextMonth = page.getByRole("button", { name: /next month/i }).last();
-  await nextMonth.click();
-  await nextMonth.click();
+  // A CHANGED window, picked on the calendar. The days are READ OFF the month it drew, never hard-coded: this panel
+  // opens on an EMPTY window (`datesConfirmed=false` is what this test mocks, and an unconfirmed plan gets no
+  // prefill), so the calendar starts on the CURRENT month. Fixed ids (`…-2026-11-10`) passed only while the clock
+  // was in November 2026 and went red at the month boundary — the day cell simply was not drawn any more.
+  const dayCells = page.locator('[data-testid^="r3-optimize-dates-gate-calendar-day-"]');
+  await expect(dayCells.first()).toBeVisible({ timeout: 15_000 });
+  const openDays = await dayCells.evaluateAll((els) =>
+    els
+      .map((el) => ({
+        iso: (el.getAttribute("data-testid") ?? "").replace("r3-optimize-dates-gate-calendar-day-", ""),
+        disabled: (el.closest("button") as HTMLButtonElement | null)?.disabled ?? false,
+      }))
+      .filter((d) => !d.disabled)
+      .map((d) => d.iso),
+  );
+  // The grid also draws the previous/next month's spill-over days, so "the month it drew" is the one holding the
+  // most cells — never `openDays[0]`, which can be an outside day from the month before.
+  const byMonth = new Map<string, string[]>();
+  for (const iso of openDays) {
+    const key = iso.slice(0, 7);
+    byMonth.set(key, [...(byMonth.get(key) ?? []), iso]);
+  }
+  const [month, monthDays] = [...byMonth.entries()].sort((a, b) => b[1].length - a[1].length)[0] ?? ["", []];
+  expect(monthDays.length, `the drawn month (${month}) offers open days`).toBeGreaterThan(2);
+  const [startDay, endDay] = [monthDays[0], monthDays[2]];
   await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${startDay}`).click();
   await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${endDay}`).click();
   const saveDates = page.getByTestId("button-slip-dates-save");

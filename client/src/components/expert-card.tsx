@@ -139,7 +139,7 @@ interface ExpertCardProps {
   variant?: "default" | "anchor";
 }
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 
 /** Lowest real starting price across an expert's offerings, or null (§13). */
 function expertLowestPrice(expert: ExpertCardProps["expert"]): number | null {
