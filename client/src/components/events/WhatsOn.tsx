@@ -5,14 +5,15 @@
  *
  * Each row: title, city, venue, local dates, the start time only when the organizer published
  * one, and "Plan around it" — the existing `planAroundSource(event, "events_page")` door — and
- * "Event details", the event's own page (2b, ledger `2026-10-06-event-page`; brief item 25).
+ * "Details", which opens the shared V31 DetailsView (part 2b) over the page; the event's own page
+ * is still reachable at its address.
  */
+import { useState } from "react";
 import { splitBandsBySeason } from "@/lib/season-band";
 import { Link } from "wouter";
 import { cityEventPhoto, countdownLabel } from "@shared/city-events";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import {
-  eventDetailPath,
   eventPlace,
   eventTag,
   eventWhen,
@@ -26,6 +27,8 @@ import type { PlanningSource } from "@/contexts/PlanningContext";
 import { MONO } from "./MonthGrid";
 import { EventRow } from "./EventRow";
 import { EventAddButton } from "./EventAddButton";
+import { EventDetails } from "@/components/details/EventDetails";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
 /** The add beside "Plan around it": the same height and radius as that button, outlined. */
 const EVENT_ADD_CLASS = "inline-flex min-h-[36px] items-center self-start rounded-[8px] border border-border px-3 text-[13px] font-semibold";
@@ -49,21 +52,22 @@ function PlanButton({ event, filled, onPlanAround }: { event: CalendarEvent; fil
   );
 }
 
-function DetailsLink({ event }: { event: CalendarEvent }) {
+function DetailsButton({ event, onOpen }: { event: CalendarEvent; onOpen: () => void }) {
   return (
-    <Link
-      href={eventDetailPath(event.sourceId)}
+    <button
+      type="button"
+      onClick={onOpen}
       className="inline-flex min-h-[36px] items-center text-[13px] font-semibold underline-offset-2 hover:underline"
       style={{ color: "var(--earn-coral-ink)" }}
       data-testid={`events-details-${event.id}`}
     >
-      Event details
-    </Link>
+      {PLAN_ACTIONS_COPY.details}
+    </button>
   );
 }
 
 /** One "What's on" row — the shared `EventRow` with this surface's words (SH-1 Launch item 13). */
-function WhatsOnRow({ event, isNext, onPlanAround }: { event: CalendarEvent; isNext: boolean; onPlanAround: (s: PlanningSource) => void }) {
+function WhatsOnRow({ event, isNext, onPlanAround, onDetails }: { event: CalendarEvent; isNext: boolean; onPlanAround: (s: PlanningSource) => void; onDetails: (event: CalendarEvent) => void }) {
   const photo = cityEventPhoto(event.imagePath);
   // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
   const shown = photo ? { src: photo.src, credit: photo.credit } : null;
@@ -85,8 +89,8 @@ function WhatsOnRow({ event, isNext, onPlanAround }: { event: CalendarEvent; isN
         <>
           <PlanButton event={event} filled={isNext} onPlanAround={onPlanAround} />
           {/* F2 (Leon, Nov 19): the event's own add, beside the start-a-plan door. A partner row names no row of ours. */}
-          <EventAddButton event={event} testIdPrefix="events-add" className={EVENT_ADD_CLASS} />
-          {event.partner ? null : <DetailsLink event={event} />}
+          {event.partner ? null : <EventAddButton event={event} testIdPrefix="events-add" className={EVENT_ADD_CLASS} />}
+          <DetailsButton event={event} onOpen={() => onDetails(event)} />
         </>
       }
     />
@@ -121,6 +125,7 @@ export function WhatsOn({
   jump: { label: string; go: () => void } | null;
   onPlanAround: (s: PlanningSource) => void;
 }) {
+  const [detailsEvent, setDetailsEvent] = useState<CalendarEvent | null>(null);
   // SH-1 item 4: an event outside its market city counts toward its venue city, never the market city.
   const cities = new Set(rows.map(countedCityKey)).size;
   const sub = rows.length === 0 ? "No dated events" : `${rows.length} ${rows.length === 1 ? "event" : "events"} · ${cities} ${cities === 1 ? "city" : "cities"}`;
@@ -147,7 +152,7 @@ export function WhatsOn({
       </div>
 
       {rows.map((e) => (
-        <WhatsOnRow key={e.id} event={e} isNext={e.id === nextId} onPlanAround={onPlanAround} />
+        <WhatsOnRow key={e.id} event={e} isNext={e.id === nextId} onPlanAround={onPlanAround} onDetails={setDetailsEvent} />
       ))}
 
       {/* A band with an admin season window carries "In season all month"; one without still shows for the whole
@@ -207,6 +212,14 @@ export function WhatsOn({
           </div>
         </div>
       )}
+
+      {detailsEvent ? (
+        <EventDetails
+          event={detailsEvent}
+          onClose={() => setDetailsEvent(null)}
+          onPlanAround={() => onPlanAround(planAroundSource(detailsEvent, "events_page"))}
+        />
+      ) : null}
     </aside>
   );
 }
