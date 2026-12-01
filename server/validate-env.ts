@@ -44,7 +44,9 @@ import { deploymentEnvProblems } from "./utils/deploy-env";
 {
   const problems = deploymentEnvProblems();
   if (problems.length > 0) {
-    throw new Error(`[validate-env] Refusing to start this deployment: ${problems.join("; ")}. See docs/RELEASE.md.`);
+    const message = `[validate-env] Refusing to start this deployment: ${problems.join("; ")}. See docs/RELEASE.md.`;
+    console.error(message);
+    throw new Error(message);
   }
 }
 import { getStripeSecretKey, getStripeWebhookSecret } from "./utils/stripe-key";
@@ -68,11 +70,12 @@ const isProdStrict = isProdStrictEnv();
 if (key) {
   const prefixCheck = checkStripeKeyPrefix(key, isProdStrict);
   if (!prefixCheck.ok) {
-    throw new Error(
+    const message =
       `${prefixCheck.reason} (NODE_ENV=${process.env.NODE_ENV || "undefined"}, ` +
-        `ENVIRONMENT=${process.env.ENVIRONMENT || "undefined"}). Refusing to start. ` +
-        `Update the STRIPE_SECRET_KEY secret.`
-    );
+      `ENVIRONMENT=${process.env.ENVIRONMENT || "undefined"}). Refusing to start. ` +
+      `Update the STRIPE_SECRET_KEY secret.`;
+    console.error(message);
+    throw new Error(message);
   }
 
   /**
