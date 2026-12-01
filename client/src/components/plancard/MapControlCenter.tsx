@@ -28,6 +28,7 @@ import { readSlipTokensMode, slipTokensAttr } from "@/lib/slip-tokens-mode";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Layers, MapPin, MessageSquare, Plus } from "lucide-react";
+import { BreakableText } from "@/components/BreakableText";
 import { SiApple, SiGoogle } from "react-icons/si";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -108,8 +109,8 @@ export function MapFallbackList({ tripId, activities }: { tripId: string; activi
       {activities.length ? (
         <ol className="space-y-1 text-sm">
           {activities.map((a, i) => (
-            <li key={a.id} className="break-words [overflow-wrap:anywhere]" data-testid={`map-fallback-list-item-${a.id}`}>
-              {i + 1}. {a.name}
+            <li key={a.id} data-testid={`map-fallback-list-item-${a.id}`}>
+              {i + 1}. <BreakableText text={a.name} />
               {a.time ? <span className="text-muted-foreground"> · {a.time}</span> : null}
             </li>
           ))}

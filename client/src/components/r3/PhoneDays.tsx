@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, GripVertical, MoreHorizontal, Plus } from "lucide-react";
+import { BreakableText } from "@/components/BreakableText";
 import { BOARD_CELL, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns } from "@/lib/r3-surface";
@@ -159,7 +160,7 @@ export function PhoneDayBody({
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] text-muted-foreground" data-testid="r3-phone-stop-time">{String(stop?.startTime ?? "").slice(0, 5)}</p>
                 <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
-                  <p className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-[15px] font-medium leading-snug text-foreground" data-testid="r3-phone-stop-name">{String(stop?.name ?? stop?.title ?? "")}</p>
+                  <p className="min-w-0 flex-1 text-[15px] font-medium leading-snug text-foreground" data-testid="r3-phone-stop-name"><BreakableText text={String(stop?.name ?? stop?.title ?? "")} /></p>
                   {stopStateFor(stop, quotes) ? (
                     <span className="mt-0.5 max-w-full shrink-0 whitespace-normal break-normal rounded-full px-1.5 py-0.5 text-left text-[10px] leading-tight" style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }} data-testid="r3-stop-state" data-state={stopStateFor(stop, quotes) ?? undefined}>
                       {stopStateTagLabel(stopStateFor(stop, quotes)!)}
@@ -251,8 +252,8 @@ export function PhoneNextCard({ stops, nowClock }: { stops: readonly any[]; nowC
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-80" data-testid="r3-phone-next-label">
         NEXT
       </p>
-      <p className="mt-1 break-words text-[16px] font-semibold [overflow-wrap:anywhere]" data-testid="r3-phone-next-name">
-        {String(upcoming.stop?.name ?? upcoming.stop?.title ?? "")} · {upcoming.time.slice(0, 5)}
+      <p className="mt-1 text-[16px] font-semibold" data-testid="r3-phone-next-name">
+        <BreakableText text={String(upcoming.stop?.name ?? upcoming.stop?.title ?? "")} /> · {upcoming.time.slice(0, 5)}
       </p>
     </section>
   );
