@@ -667,6 +667,7 @@ test("U4: the switcher with three plans (current, no dates, past)", async ({ pag
     const current = Array.isArray(real) ? real.find((p: any) => p.id === tripId) : null;
     const rows = [
       { ...(current ?? { id: tripId, title: "Your Kyoto plan", startDate: "2027-04-01", endDate: "2027-04-03", datesConfirmedAt: "2026-11-01T00:00:00.000Z" }) },
+      // U12: a plan with no dates says so, even though the row carries a placeholder window.
       { id: "stub-no-dates", title: "Your plan", startDate: null, endDate: null, datesConfirmedAt: null },
       // U11: past is a CONFIRMED window behind us. A placeholder window is "No dates yet", never Past.
       { id: "stub-past", title: "Your Kyoto plan", startDate: "2026-04-03", endDate: "2026-04-05", datesConfirmedAt: "2026-03-01T00:00:00.000Z" },
@@ -2033,6 +2034,205 @@ test("R3 U10 Today: the live day and its NEXT stop, with the April plan as the n
   expect(aprilChips.join(" | ")).not.toContain("Today");
   await page.screenshot({ path: "playwright/r3-captures/april-390.png" });
 });
+
+/**
+ * U12 / board V34 — a plan with no dates yet. A bought ready-made trip's clone (`dates_confirmed_at` NULL) keeps its
+ * days in order and says Day 1..N: no WHEN chip, no Today/NEXT, no Optimize, Book and Finalize off with one line each.
+ * "Add dates" opens the one range calendar; picking the first day fills the trip's length, Save stamps the plan, and
+ * the same page becomes a dated plan. "Skip for now" stores nothing and asks again on the next visit.
+ *
+ * Seeds the clone's provenance for real (`ready_made_purchases.clone_trip_id`) so `readyMadeSource` is the app's own
+ * answer, never a stub. Writes `playwright/r3-captures/u12-*.png` at 1280 and 390.
+ */
+test("R3 U12: a plan with no dates yet, Add dates, and the same plan once dated", async ({ page }) => {
+  test.setTimeout(180_000);
+  fs.mkdirSync(OUT_DIR, { recursive: true });
+  const suffix = uid();
+  const { id: travelerId } = await registerAndSignIn(
+    page.request,
+    { email: `e2e-r3-u12-${suffix}@example.com`, password: "R3Surface123!", firstName: "R3", lastName: "U12" },
+    BASE_URL,
+  );
+
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) throw new Error("DATABASE_URL is required to seed the ready-made clone provenance for U12");
+  const pool = new Pool({ connectionString, max: 2 });
+  const providerId = crypto.randomUUID();
+  const serviceId = crypto.randomUUID();
+  const sourceTripId = crypto.randomUUID();
+  const listingId = crypto.randomUUID();
+  const purchaseId = crypto.randomUUID();
+
+  const tripRes = await page.request.post(`${BASE_URL}/api/trips`, {
+    data: { title: "Three days in Kyoto", destination: "Kyoto, Japan" },
+  });
+  expect(tripRes.status(), await tripRes.text()).toBe(201);
+  const { id: tripId } = await tripRes.json();
+  // An ORDINARY undated plan (no ready-made provenance) next to the clone: the Optimize card keeps its U8b dates gate
+  // there, which is the deliberate scope of V34's hidden card.
+  const ordinaryRes = await page.request.post(`${BASE_URL}/api/trips`, {
+    data: { title: "Date-less ordinary plan", destination: "Kyoto, Japan" },
+  });
+  expect(ordinaryRes.status(), await ordinaryRes.text()).toBe(201);
+  const { id: ordinaryTripId } = await ordinaryRes.json();
+
+  try {
+    await pool.query(
+      `INSERT INTO users (id, email, password, first_name, last_name, role) VALUES ($1, $2, 'x', 'Haruka', 'Sato', 'local_expert')`,
+      [providerId, `e2e-r3-u12-provider-${suffix}@example.com`],
+    );
+    await pool.query(`INSERT INTO provider_services (id, user_id, service_name) VALUES ($1, $2, 'Dinner in Gion')`, [serviceId, providerId]);
+
+    const addItem = async (data: Record<string, unknown>) => {
+      const res = await page.request.post(`${BASE_URL}/api/trips/${tripId}/itinerary-items`, { data });
+      expect([200, 201], await res.text()).toContain(res.status());
+      return (await res.json()).id as string;
+    };
+    await addItem({ title: "Fushimi Inari Shrine", dayNumber: 1, startTime: "09:00", latitude: "34.9671", longitude: "135.7727" });
+    await addItem({ title: "Arashiyama Bamboo Grove", dayNumber: 2, startTime: "09:30", latitude: "35.0094", longitude: "135.6668" });
+    await addItem({ title: "Kiyomizu-dera", dayNumber: 3, startTime: "09:00", latitude: "34.9949", longitude: "135.785" });
+    const dinnerItemId = await addItem({
+      title: "Dinner in Gion",
+      dayNumber: 1,
+      startTime: "18:30",
+      latitude: "35.0036",
+      longitude: "135.7788",
+    });
+    // The add rail re-reads a listing source and refuses a draft listing; the stop's bookability is the one fact the
+    // board draws on, so the service link is stamped on the row directly after the add.
+    await pool.query(`UPDATE itinerary_items SET provider_service_id = $1 WHERE id = $2`, [serviceId, dinnerItemId]);
+    await markSeededItemsAsOsm(tripId);
+    const ordinaryItem = await page.request.post(`${BASE_URL}/api/trips/${ordinaryTripId}/itinerary-items`, {
+      data: { title: "Somewhere", dayNumber: 1, startTime: "09:00", latitude: "34.9671", longitude: "135.7727" },
+    });
+    expect([200, 201], await ordinaryItem.text()).toContain(ordinaryItem.status());
+
+    // The clone's real provenance: one approved ready-made listing and the buyer's purchase pointing at this trip.
+    await pool.query(
+      `INSERT INTO trips (id, user_id, author_id, title, destination, start_date, end_date)
+       VALUES ($1, NULL, $2, 'Source build', 'Kyoto', CURRENT_DATE + 30, CURRENT_DATE + 32)`,
+      [sourceTripId, providerId],
+    );
+    await pool.query(
+      `INSERT INTO ready_made_trips (id, author_id, source_trip_id, market, title, duration_days, price_cents, status)
+       VALUES ($1, $2, $3, 'Kyoto', 'Three days in Kyoto', 3, 12500, 'approved')`,
+      [listingId, providerId, sourceTripId],
+    );
+    await pool.query(
+      `INSERT INTO ready_made_purchases (id, buyer_id, ready_made_trip_id, price_paid_cents, stripe_payment_intent_id, status, clone_trip_id)
+       VALUES ($1, $2, $3, 12500, $4, 'paid', $5)`,
+      [purchaseId, travelerId, listingId, `pi_e2e_u12_${suffix}`, tripId],
+    );
+
+    // The first day the sheet will be given: two days out, inside the calendar's current month grid.
+    const start = new Date();
+    start.setDate(start.getDate() + 2);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const startIso = `${start.getFullYear()}-${pad(start.getMonth() + 1)}-${pad(start.getDate())}`;
+
+    // -- 1280: the no-dates plan, its sub-line, its off controls, and the Add dates sheet ---------------------
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-nodates-subline")).toHaveText("Ready-Made \u00b7 3 days \u00b7 No dates yet");
+    await expect(page.getByTestId("r3-chip-when")).toHaveCount(0);
+    expect(await page.getByTestId("r3-day-label").allInnerTexts(), "no dates -> Day 1..N, never a calendar day").toEqual([
+      "Day 1",
+      "Day 2",
+      "Day 3",
+    ]);
+    await expect(page.getByTestId("r3-optimize-card")).toHaveCount(0);
+    await expect(page.getByTestId("r3-stop-book")).toBeVisible();
+    await expect(page.getByTestId("r3-stop-book")).toBeDisabled();
+    await expect(page.getByTestId("r3-stop-book-reason")).toHaveText("Add dates to book.");
+    await expect(page.getByTestId("r3-finalize")).toBeDisabled();
+    await expect(page.getByTestId("r3-finalize-blocked")).toHaveText("Add dates to finalize.");
+    await expect(page.getByTestId("r3-question")).toContainText("Your days stay in this order and take real dates.");
+    await expect(page.getByTestId("r3-question-action")).toHaveText("Add dates");
+    await expect(page.getByTestId("r3-question-skip")).toHaveText("Skip for now");
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-no-dates-1280.png"), fullPage: true });
+
+    // The ordinary undated plan next door KEEPS the Optimize card (U8b's dates gate), which is the ruled scope of the
+    // clone's hidden card.
+    await page.goto(`${BASE_URL}/plans/${ordinaryTripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-nodates-subline")).toHaveText("No dates yet");
+    await expect(page.getByTestId("r3-optimize-card")).toBeVisible();
+    await expect(page.getByTestId("r3-optimize-cta")).toBeEnabled();
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-ordinary-no-dates-1280.png"), fullPage: true });
+
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-nodates-subline")).toHaveText("Ready-Made \u00b7 3 days \u00b7 No dates yet");
+
+    await page.getByTestId("r3-question-action").click();
+    await expect(page.getByTestId("r3-add-dates")).toBeVisible();
+    await expect(page.getByTestId("r3-add-dates-title")).toHaveText("When are you going?");
+    await expect(page.getByTestId("r3-add-dates-panel-intro")).toHaveText("Pick the first day. This trip is 3 days.");
+    const dialog = await page.getByTestId("r3-add-dates").boundingBox();
+    expect(Math.round(dialog?.width ?? 0), "the desktop Add dates dialog is 440 wide").toBe(440);
+    await page.getByTestId(`r3-add-dates-panel-calendar-day-${startIso}`).click();
+    await expect(page.getByTestId("button-slip-dates-save")).toBeEnabled();
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-add-dates-1280.png") });
+    // "Skip for now" closes without writing; the plan asks again (asserted below after a reload).
+    await page.getByTestId("r3-add-dates-panel-calendar-skip").click();
+    await expect(page.getByTestId("r3-add-dates")).toHaveCount(0);
+    await expect(page.getByTestId("r3-question-action")).toHaveText("Add dates");
+
+    // -- 390: the same plan, the sheet from the bottom, and the save that dates it -----------------------------
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-phone-next")).toHaveCount(0);
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-no-dates-390.png"), fullPage: true });
+    await page.getByTestId("r3-question-action").click();
+    await expect(page.getByTestId("r3-add-dates")).toBeVisible();
+    const sheet = await page.getByTestId("r3-add-dates").boundingBox();
+    expect(Math.round(sheet?.width ?? 0), "the phone Add dates sheet is the full 390").toBe(390);
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-add-dates-390.png") });
+
+    // Pick the first day; the trip's own length fills the end day (V34 panel 3).
+    await page.getByTestId(`r3-add-dates-panel-calendar-day-${startIso}`).click();
+    await expect(page.getByTestId("button-slip-dates-save")).toBeEnabled();
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-add-dates-picked-390.png") });
+    await page.getByTestId("button-slip-dates-save").click();
+    await expect(page.getByTestId("r3-add-dates")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByTestId("r3-nodates-subline")).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByTestId("r3-chip-when")).toBeVisible();
+    await expect(page.getByTestId("r3-finalize")).toBeEnabled();
+    await expect(page.getByTestId("r3-optimize-card")).toBeVisible();
+    await expect(page.getByTestId("r3-stop-book")).toHaveCount(0);
+    expect((await page.getByTestId("r3-day-label").allInnerTexts())[0], "the dated plan draws calendar days").not.toBe("Day 1");
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-dated-390.png"), fullPage: true });
+
+    // The same save at 1280: the no-dates state is gone and the plan is a normal dated plan.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("r3-nodates-subline")).toHaveCount(0);
+    await expect(page.getByTestId("r3-chip-when")).toBeVisible();
+    await expect(page.getByTestId("r3-optimize-card")).toBeVisible();
+    await expect(page.getByTestId("r3-finalize")).toBeEnabled();
+    await maskEmails(page);
+    await page.screenshot({ path: path.join(OUT_DIR, "u12-dated-1280.png"), fullPage: true });
+  } finally {
+    await pool.query(`DELETE FROM ready_made_purchases WHERE id = $1`, [purchaseId]).catch(() => {});
+    await pool.query(`DELETE FROM ready_made_trips WHERE id = $1`, [listingId]).catch(() => {});
+    await pool.query(`DELETE FROM itinerary_items WHERE trip_id = ANY($1)`, [[tripId, sourceTripId, ordinaryTripId]]).catch(() => {});
+    await pool.query(`DELETE FROM trips WHERE id = ANY($1)`, [[tripId, sourceTripId, ordinaryTripId]]).catch(() => {});
+    await pool.query(`DELETE FROM provider_services WHERE id = $1`, [serviceId]).catch(() => {});
+    await pool.query(`DELETE FROM users WHERE id = $1`, [providerId]).catch(() => {});
+    await pool.end().catch(() => {});
+  }
+});
+
 /**
  * U11 / boards V33 (panels 1, 3, 5, 6, 7, 8) and V25 panel 3 â€” the past Trip Card, the review form and Past plans.
  *

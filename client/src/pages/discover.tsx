@@ -579,32 +579,39 @@ export function ServiceCard({
         className="h-full flex flex-col bg-[var(--earn-card)] border border-[color:var(--earn-border)] rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-shadow"
         data-testid={`card-service-${service.id}`}
       >
-        {/* Photo — honest flat token placeholder (never a stock photo, §13); opens the detail page. */}
-        <Link href={detailHref} data-testid={`link-service-${service.id}`}>
-          <div className="relative h-[140px] cursor-pointer bg-[color:var(--earn-chip)]">
-            <span
-              className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md text-[9.5px] uppercase tracking-wide bg-[color-mix(in_srgb,var(--earn-ink)_70%,transparent)] text-white"
-              style={{ fontFamily: EARN_MONO }}
-            >
-              {serviceType}
-            </span>
-            <span
-              className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--earn-card)] text-[color:var(--earn-ink)] border border-[color:var(--earn-border)]"
-              style={{ fontFamily: EARN_MONO }}
-            >
-              {reviewCount > 0 ? `★ ${rating.toFixed(1)}` : "New"}
-            </span>
-          </div>
-        </Link>
+        {/* No photo band (ledger `2026-11-30-listing-no-photo`): `/api/discover` sends no image field for a service, so
+            there is no photo to draw and the 140px placeholder band was an empty frame. The type chip and the rating /
+            "New" badge sit in a SLIM ROW above the title instead, and the title carries the link to the detail page. */}
+        <div className="flex items-center justify-between gap-2 px-3.5 pt-3">
+          <span
+            className="px-2 py-0.5 rounded-md text-[9.5px] uppercase tracking-wide bg-[color-mix(in_srgb,var(--earn-ink)_70%,transparent)] text-white"
+            style={{ fontFamily: EARN_MONO }}
+            data-testid={`chip-service-type-${service.id}`}
+          >
+            {serviceType}
+          </span>
+          <span
+            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--earn-card)] text-[color:var(--earn-ink)] border border-[color:var(--earn-border)]"
+            style={{ fontFamily: EARN_MONO }}
+            data-testid={`badge-service-rating-${service.id}`}
+          >
+            {reviewCount > 0 ? `★ ${rating.toFixed(1)}` : "New"}
+          </span>
+        </div>
 
         {/* Body */}
         <div className="p-3.5 flex-1 flex flex-col">
+                    {/* Fraunces draws the lowercase macron vowels detached (a glyph defect: the latin-ext face does contain
+              U+016B, verified with fontTools, and loading it changes nothing). "Fraunces Macron" in index.css claims only
+              ā ē ī ō ū so those letters come from a face that draws them attached; see lib/title-font.ts. */}
           <h4
             className="text-[15px] font-semibold leading-snug line-clamp-1"
             style={HEADING_STYLE}
             data-testid={`text-service-name-${service.id}`}
           >
-            {service.serviceName}
+            <Link href={detailHref} data-testid={`link-service-${service.id}`} className="hover:underline">
+              {service.serviceName}
+            </Link>
           </h4>
           {service.themeLabel ? (
             <p className="text-[12px] text-[color:var(--earn-muted)] mt-0.5" data-testid={`text-service-theme-${service.id}`}>

@@ -14,7 +14,7 @@ import { Link } from "wouter";
 import { homeHowItWorksSteps } from "@/lib/how-it-works-steps";
 import { useSignupMode } from "@/lib/signup-mode";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export function HowItWorks() {

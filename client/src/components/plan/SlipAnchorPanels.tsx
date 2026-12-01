@@ -17,11 +17,12 @@ import { DEFAULT_ADULTS } from "@shared/plan-vocabulary";
 import { asksKidsCount, partyFields } from "@/lib/plan-steps";
 import type { OccasionSwitchRow } from "@/lib/occasion-switches";
 import { api } from "@shared/routes";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PlanDatesCalendar } from "@/components/plan/PlanDatesCalendar";
 import { initialRange, isoDay, validateRange, type DayRange } from "@/lib/plan-dates-range";
+import { r3EndDateFor } from "@/lib/r3-no-dates";
 import { Label } from "@/components/ui/label";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { writePlanAnswersToContext } from "@/lib/trip-context";
@@ -71,6 +72,10 @@ export function InlineDatesPanel({
   onSkip,
   testId = "slip-dates-panel",
   submit,
+  title,
+  fixedDays,
+  skipFirst,
+  saveStyle,
 }: {
   tripId: string;
   startDate?: string | Date | null;
@@ -86,6 +91,17 @@ export function InlineDatesPanel({
   testId?: string;
   /** GATE-1B: the guest plan saves through its own rail (PATCH /api/guest-plans/current); the slip omits this. */
   submit?: (dates: PlanWindow) => Promise<void>;
+  /** U12: a sheet that draws the board's title itself passes null; omitted keeps the calendar's own title. */
+  title?: string | null;
+  /**
+   * U12 (V34 panel 3): the trip's length is fixed by the plan's day count. One tap on the first day fills the end
+   * day (start + days - 1); omitted keeps the general range picker.
+   */
+  fixedDays?: number | null;
+  /** U12 (V34): "Skip for now" before "Save dates", as the board draws the sheet. */
+  skipFirst?: boolean;
+  /** U12: the R3 sheet's Save keeps the board's own CTA colour. */
+  saveStyle?: CSSProperties;
 }) {
   const [range, setRange] = useState<DayRange>(() => initialRange({ startDate, endDate, datesConfirmed }));
   const [saving, setSaving] = useState(false);
@@ -122,11 +138,22 @@ export function InlineDatesPanel({
       ) : null}
       <PlanDatesCalendar
         value={range}
-        onChange={setRange}
+        onChange={(next) => {
+          // U12: on a fixed-length plan, picking the first day selects the whole trip (V34 panel 3). The traveller can
+          // still start over by tapping another day; the end always follows the plan's own day count.
+          if (typeof fixedDays === "number" && fixedDays > 0 && next.start) {
+            setRange({ start: next.start, end: r3EndDateFor(next.start, fixedDays) ?? next.end });
+            return;
+          }
+          setRange(next);
+        }}
         onSave={(d) => void save(d)}
         saving={saving}
         onSkip={onSkip}
         testId={`${testId}-calendar`}
+        title={title}
+        skipFirst={skipFirst}
+        saveStyle={saveStyle}
         trailing={
           onCancel ? (
             <Button type="button" size="sm" variant="ghost" onClick={onCancel} data-testid={`${testId}-cancel`}>
