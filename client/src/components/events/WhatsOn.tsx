@@ -60,6 +60,7 @@ function DetailsButton({ event, onOpen }: { event: CalendarEvent; onOpen: () => 
       className="inline-flex min-h-[36px] items-center text-[13px] font-semibold underline-offset-2 hover:underline"
       style={{ color: "var(--earn-coral-ink)" }}
       data-testid={`events-details-${event.id}`}
+      data-source-id={event.sourceId}
     >
       {PLAN_ACTIONS_COPY.details}
     </button>
