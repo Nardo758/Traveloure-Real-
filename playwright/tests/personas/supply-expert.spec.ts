@@ -57,14 +57,16 @@ const EXPERT_SERVICES = [
 const READY_MADE_TITLE = "Quiet Gion: A Dawn-to-Dusk Kyoto Day";
 const READY_MADE_PRICE_CENTS = 3900;
 
-// A real images.unsplash.com URL shape — provenance is checked by host, not by fetching it
-// (server/routes/ready-made.routes.ts isUnsplashImageUrl). Same fixture shape as
-// scripts/verify-ready-made-phase2.ts's UNSPLASH_URL/UNSPLASH_META.
-const UNSPLASH_URL = "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1080";
-const UNSPLASH_META = {
-  unsplashId: "photo-1493976040374",
+// D1 photo rule (Leon, Nov 27 2026): stock is never a hero. The stock-photo URL this fixture used to send is now
+// REFUSED on save (400), which is what broke the nightly: the PATCH failed, so planType and price never landed, submit
+// answered 400 "Not ready to submit", and approve answered 409 on the leftover draft. The hero must be a source the
+// rule accepts AND that the approval screen can see a credit on: Wikimedia Commons with its licence.
+const HERO_URL =
+  "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/Kiyomizu-dera_in_Ky%C5%8Dto.jpg/1280px-Kiyomizu-dera_in_Ky%C5%8Dto.jpg";
+const HERO_META = {
   photographer: "Persona Lane B Fixture",
-  profileUrl: "https://unsplash.com/@fixture?utm_source=traveloure",
+  profileUrl: "https://commons.wikimedia.org/wiki/File:Kiyomizu-dera_in_Ky%C5%8Dto.jpg",
+  license: "CC BY-SA 4.0",
 };
 
 async function adminApprove(path: string, data?: Record<string, unknown>, as: "admin" | "owner" = "admin"): Promise<number> {
@@ -277,13 +279,16 @@ test.describe("supply-expert — Kyoto trip planner (ready-made)", () => {
       verdict: actor.role === "travel_expert" ? "PASS" : "FAIL",
     });
 
-    // Idempotent from here: if a listing already exists for this title/author, reuse it instead
-    // of creating a second (the ready-made ship-to-store endpoint is itself idempotent per
-    // sourceTripId, but a full re-run of "create a build" is not — so we check first).
-    let listingId = await scalar<string>(
-      `SELECT id FROM ready_made_trips WHERE author_id = $1 AND title = $2 LIMIT 1`,
+    // Re-runnable by construction (the nightly runs this suite TWICE against one database). We reuse the listing
+    // this persona already owns — never a second row — but we do NOT skip the pipeline: an approved/submitted row
+    // cannot be re-approved (409 "Only submitted listings can be approved"), and a draft left behind by an earlier
+    // failing run cannot be approved at all. `POST /withdraw` is the app's own door back (W2-B: 'withdrawn' is not
+    // terminal, and it is allowed from submitted OR approved), so every pass walks author → submit → approve again.
+    const existing = await rows<{ id: string; status: string }>(
+      `SELECT id, status FROM ready_made_trips WHERE author_id = $1 AND title = $2 LIMIT 1`,
       [actor.id, READY_MADE_TITLE],
     );
+    let listingId = existing[0]?.id ?? null;
 
     if (!listingId) {
       // The authoring wizard is a large, separate surface (Workstation build); the handoff
@@ -308,43 +313,55 @@ test.describe("supply-expert — Kyoto trip planner (ready-made)", () => {
       expect(shipRes.status(), `ship to store failed: ${await shipRes.text()}`).toBe(201);
       listingId = (await shipRes.json()).listingId;
 
-      const patchRes = await request.patch(`${BASE_URL}/api/expert/ready-made/${listingId}`, {
-        data: {
-          title: READY_MADE_TITLE,
-          market: KYOTO,
-          durationDays: 1,
-          planType: "city_itinerary",
-          planTypeCustom: null,
-          bestSeason: null,
-          pricingMode: "fixed",
-          priceCents: READY_MADE_PRICE_CENTS,
-          heroImageUrl: UNSPLASH_URL,
-          heroImageMeta: UNSPLASH_META,
-        },
-      });
       report.record({
-        action: "author the listing (title, plan type, hero, $39 price)",
-        ui: `PATCH listing status ${patchRes.status()}`,
-        db: `ready_made_trips.id=${listingId}`,
-        verdict: patchRes.status() === 200 ? "PASS" : "FAIL",
-      });
-
-      const submitRes = await request.post(`${BASE_URL}/api/expert/ready-made/${listingId}/submit`);
-      report.record({
-        action: "submit for review",
-        ui: `POST submit status ${submitRes.status()}`,
-        db: `ready_made_trips.id=${listingId}`,
-        verdict: submitRes.status() === 200 ? "PASS" : "FAIL",
-        note: submitRes.status() === 200 ? undefined : await submitRes.text(),
-      });
-    } else {
-      report.record({
-        action: "listing already exists (idempotent re-run) — skip authoring, go straight to assertion",
-        ui: "n/a",
+        action: "build the plan, give it a day, and ship it to the store",
+        ui: `POST build 201, POST item 201, POST from-trip 201`,
         db: `ready_made_trips.id=${listingId}`,
         verdict: "PASS",
       });
+    } else if (existing[0].status !== "withdrawn") {
+      const withdrawRes = await request.post(`${BASE_URL}/api/expert/ready-made/${listingId}/withdraw`);
+      report.record({
+        action: `withdraw the earlier pass's "${existing[0].status}" listing so this pass re-runs the pipeline`,
+        ui: `POST withdraw status ${withdrawRes.status()}`,
+        db: `ready_made_trips.id=${listingId}`,
+        verdict: withdrawRes.status() === 200 ? "PASS" : "FAIL",
+        note: withdrawRes.status() === 200 ? undefined : await withdrawRes.text(),
+      });
     }
+
+    // Authoring and submit run on EVERY pass (they used to sit inside the "no listing yet" branch, which is how a
+    // re-run reached approve with the row still in draft and got the 409 the nightly reported).
+    const patchRes = await request.patch(`${BASE_URL}/api/expert/ready-made/${listingId}`, {
+      data: {
+        title: READY_MADE_TITLE,
+        market: KYOTO,
+        durationDays: 1,
+        planType: "city_itinerary",
+        planTypeCustom: null,
+        bestSeason: null,
+        pricingMode: "fixed",
+        priceCents: READY_MADE_PRICE_CENTS,
+        heroImageUrl: HERO_URL,
+        heroImageMeta: HERO_META,
+      },
+    });
+    report.record({
+      action: "author the listing (title, plan type, credited hero, $39 price)",
+      ui: `PATCH listing status ${patchRes.status()}`,
+      db: `ready_made_trips.id=${listingId}`,
+      verdict: patchRes.status() === 200 ? "PASS" : "FAIL",
+      note: patchRes.status() === 200 ? undefined : await patchRes.text(),
+    });
+
+    const submitRes = await request.post(`${BASE_URL}/api/expert/ready-made/${listingId}/submit`);
+    report.record({
+      action: "submit for review",
+      ui: `POST submit status ${submitRes.status()}`,
+      db: `ready_made_trips.id=${listingId}`,
+      verdict: submitRes.status() === 200 ? "PASS" : "FAIL",
+      note: submitRes.status() === 200 ? undefined : await submitRes.text(),
+    });
 
     // CMS-1 (ledger `2026-11-04-cms1-launch-screens`): the admin confirms the cover photo's rights on approval.
     const approveStatus = await adminApprove(`/api/admin/ready-made/${listingId}/approve`, { photoRightsTicked: true });

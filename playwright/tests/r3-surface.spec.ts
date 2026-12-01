@@ -1981,6 +1981,13 @@ test("U9: the stop menu, the stop sheet, undo and the asked-for tags", async ({ 
 /**
  * U10 / board V25 panel 1. A plan pinned to today: the day chip reads "Today", it opens first, and the NEXT card
  * names the stop later today. The April plan is the negative case - no Today, no NEXT.
+ *
+ * THE CLOCK IS FROZEN. This test used to build its stop from the real clock (`now + 2h`), which rolls past midnight
+ * whenever the run happens at 22:00-24:00 Asia/Tokyo (13:00-15:00 UTC): the stop then lands on tomorrow's clock
+ * ("00:30"), `PhoneNextCard` compares `startTime >= clockIn(Asia/Tokyo)` and finds nothing later today, and
+ * `r3-phone-next` is hidden - a red run nobody changed (hit #2152, #2157, #2159). Both the plan's "today"
+ * (`planTodayDay`) and the NEXT comparison (`clockIn`) are read from the PAGE clock, so fixing the instant makes them
+ * deterministic: Tokyo is 10:00 on 2027-05-12 and the stop is 12:00 the same Tokyo day, whenever CI runs.
  */
 test("R3 U10 Today: the live day and its NEXT stop, with the April plan as the negative", async ({ page }) => {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -1989,7 +1996,14 @@ test("R3 U10 Today: the live day and its NEXT stop, with the April plan as the n
     new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const tokyoTime = (d: Date) =>
     new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
-  const today = new Date();
+  /**
+   * 10:00 JST on 2027-03-10: "later today" (+2h) is 12:00 JST on the SAME Tokyo day. The date also keeps the April
+   * plan `sixStopTrip` seeds (2027-04-01..03) in the FUTURE, which is what makes it the negative case — a PAST plan
+   * renders the past-plan surface, not this one. Fixture and page clock share this instant.
+   */
+  const FROZEN = new Date("2027-03-10T01:00:00.000Z");
+  await page.clock.setFixedTime(FROZEN); // Date only: timers keep running (the page's own waits still work)
+  const today = FROZEN;
   const inTwo = new Date(today.getTime() + 2 * 86_400_000);
   const later = new Date(today.getTime() + 2 * 3_600_000);
 
