@@ -464,6 +464,15 @@ router.post("/api/optimization-payments", isAuthenticated, requireVerifiedEmail(
           creditTowardCoordination,
         }, placedPin.resolved, placedPin.placement));
       }
+      // A CARD decline with no recoverable intent (ledger `2026-11-30-optimize-one-tap`): its own 402 so the pay
+      // step can say "that card was declined" in place. Before this it fell through to the sheet flow, which built a
+      // second PaymentIntent for a press that had already failed — the payer saw the sheet without being told why.
+      if (oneClick.status === "declined") {
+        return res.status(402).json({
+          error: "card_declined",
+          message: oneClick.message || "That card was declined.",
+        });
+      }
       // no_saved_method → fall through to the normal sheet flow below.
     }
 
