@@ -48,6 +48,12 @@ for (const width of [1280, 390] as const) {
     const title = card.locator("h4").first();
     const stack = await title.evaluate((el) => getComputedStyle(el).fontFamily);
     expect(stack.startsWith('"Fraunces Macron"'), `title stack starts with the macron face: ${stack}`).toBe(true);
+    // A unicode-range face is "unloaded" until a matching glyph is asked for. Ask for one explicitly, then
+    // read the face; this is the same face the Wafū card uses, without depending on that card being in the seed.
+    await page.evaluate(async () => {
+      await document.fonts.load('16px "Fraunces Macron"', 'Wafū');
+      await document.fonts.ready;
+    });
     const faces = await page.evaluate(() => {
       const f = [...document.fonts].find((x) => x.family.replace(/"/g, "") === "Fraunces Macron");
       return f ? { range: f.unicodeRange, status: f.status } : null;
