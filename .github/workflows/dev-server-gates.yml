@@ -925,7 +925,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: v31-captures-${{ github.sha }}
-          path: playwright/v31-captures/
+          path: |
+            playwright/v31-captures/
+            playwright/admin-captures/
           retention-days: 14
           if-no-files-found: warn
       - name: Upload the v31-captures Playwright JSON report (the spec-arming gate reads playwright-json*)
