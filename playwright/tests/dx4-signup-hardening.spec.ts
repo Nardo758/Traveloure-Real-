@@ -372,3 +372,36 @@ test("DX-4 password inputs are replaced everywhere", async () => {
     `[dx4-toggle-count]    signup=${counts["client/src/components/auth/SignupForm.tsx"]} signin=${counts["client/src/components/SignInModal.tsx"]} reset=${counts["client/src/pages/reset-password.tsx"]} admin=${counts["client/src/pages/admin/users.tsx"]} expert_settings=${counts["client/src/pages/expert/settings.tsx"]}`,
   );
 });
+
+test("DX-4 P3 sign-in: no social button when no provider is configured, toggle labelled both ways", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.waitForTimeout(800);
+  const navButton = page.locator('[data-testid="button-sign-in"]');
+  await expect(navButton).toBeVisible({ timeout: 15_000 });
+  await navButton.click();
+  const modal = page.locator('[data-testid="modal-sign-in"]');
+  await expect(modal).toBeVisible({ timeout: 10_000 });
+
+  // This environment configures no social provider, so the button must not be drawn at all — the
+  // old behaviour pointed it at a route that answers raw JSON 404.
+  await expect(page.locator('[data-testid="button-social-login"]')).toHaveCount(0);
+
+  const password = page.locator('[data-testid="input-password"]');
+  const toggle = page.locator('[data-testid="input-password-toggle"]');
+  await expect(toggle).toHaveAttribute("aria-label", "Show password");
+  await maskEmails(page);
+  await page.screenshot({ path: path.join(CAPTURES, "dx4-signin-toggle-1280.png") });
+
+  await toggle.click();
+  expect(await password.getAttribute("type")).toBe("text");
+  await expect(toggle).toHaveAttribute("aria-label", "Hide password");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  await maskEmails(page);
+  await page.screenshot({ path: path.join(CAPTURES, "dx4-signin-toggle-390.png") });
+  const h390 = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  expect(h390).toBe(false);
+  console.log(`[dx4-social-hidden]   providers_configured=0 social_buttons=0 toggle="Show password"->"Hide password" hscroll_390=${h390}`);
+});

@@ -21,6 +21,7 @@ import { getRoleHomePath } from "@/lib/role-utils";
 import { sanitizeReturnTo } from "@/lib/safe-return-to";
 import { TRAVELER_WAITLIST, type SignupIntent } from "@shared/launch-signup";
 import { socialSignInHref, supplySourceTag } from "@/lib/social-sign-in";
+import { useSocialAuthProviders } from "@/lib/use-auth-providers";
 import {
   EMPTY_SIGNUP_DRAFT,
   SignupFields,
@@ -58,6 +59,9 @@ export function SignInModal({
   intent,
 }: SignInModalProps) {
   const { t } = useTranslation("auth");
+  // DX-4 P3: only draw a social button for a provider this deployment can actually start. The list
+  // starts empty, so an unconfigured provider is never visible — not even for a frame.
+  const { providers: socialProviders } = useSocialAuthProviders();
   // A-7 (Lane 2): a traveler is not offered sign-up in waitlist mode; a supply sign-up (provider / expert) still is.
   const travelerSignupShown = useTravelerSignupShown() || intent === "supply";
   // Ruling 60 Phase A: the sign-in title/description are OVERRIDABLE by the caller (a
@@ -385,24 +389,28 @@ export function SignInModal({
               )}
             </Button>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">{t("modal.or")}</span>
-              </div>
-            </div>
+            {socialProviders.includes("replit") && (
+              <>
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">{t("modal.or")}</span>
+                  </div>
+                </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleReplitSignIn}
-              data-testid="button-social-login"
-            >
-              {t("modal.socialLogin")}
-            </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleReplitSignIn}
+                  data-testid="button-social-login"
+                >
+                  {t("modal.socialLogin")}
+                </Button>
+              </>
+            )}
 
             <p className="text-sm text-center text-muted-foreground">
               {mode === "reset" ? (
