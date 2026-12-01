@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "0b72d77ef4e4c5c9c96aa1d8836ba3758d9fc7ac4dce01bd3a91c72cac005697",
-  "timestamp": "2026-12-01T00:23:37.328Z",
+  "manifestSha256": "8cebd9f259725f5aa597489d0eb9949a66a4c5efce08592cf740b79fb725d9c7",
+  "timestamp": "2026-12-01T01:08:36.081Z",
   "passed": false,
   "suites": [
     {
@@ -49,10 +49,16 @@
       "id": "payments-resource-ownership",
       "context": "payments-resource-owner",
       "command": "MUTATION_AUTH_AUDIT_OK=1 node --import tsx --test server/__tests__/mutation-auth/payments-mutation-auth.test.ts",
-      "passed": false,
+      "passed": true,
       "skipped": false,
-      "exitStatus": 1,
-      "endpointKeys": [],
+      "exitStatus": 0,
+      "endpointKeys": [
+        "POST /api/bookings/:id/confirm-completion",
+        "POST /api/bookings/:id/dispute",
+        "POST /api/bookings/:id/pay-balance",
+        "POST /api/bookings/confirm-payment",
+        "POST /api/bookings/refund"
+      ],
       "log": "generated/security/evidence-logs/payments-resource-ownership.log"
     },
     {

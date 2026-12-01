@@ -5,16 +5,16 @@
   "manifestSha256": "8cebd9f259725f5aa597489d0eb9949a66a4c5efce08592cf740b79fb725d9c7",
   "evidence": {
     "path": "generated/security/mutation-auth-evidence.json",
-    "state": "evidence manifest SHA-256 is stale",
-    "timestamp": "2026-12-01T00:23:37.328Z"
+    "state": "fresh",
+    "timestamp": "2026-12-01T01:08:36.081Z"
   },
   "totals": {
-    "tested": 0,
+    "tested": 16,
     "total": 755,
-    "remaining": 755,
+    "remaining": 739,
     "categories": {
       "payments": {
-        "tested": 0,
+        "tested": 16,
         "total": 31
       },
       "admin": {
@@ -52,7 +52,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/affiliate/partners/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -74,7 +74,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/categories/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -96,7 +96,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/content-placement-rules/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -118,7 +118,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/event-packages/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -140,7 +140,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/expert-offering-types/:key",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -162,7 +162,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/guest-plans/:tripId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -184,7 +184,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/neighborhoods/:id/coverage-targets/:categoryKey",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -206,7 +206,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/notifications/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -228,7 +228,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/qa/checklist-progress",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -250,7 +250,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/service-offering-types/:key",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -272,7 +272,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/service-templates/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -294,7 +294,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/services/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -316,7 +316,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/slow-queries",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -338,7 +338,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/subcategories/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -360,7 +360,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/users/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -382,7 +382,7 @@
       "diagnostics": [],
       "key": "DELETE /api/admin/waitlist/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -422,7 +422,7 @@
       "diagnostics": [],
       "key": "DELETE /api/auth/account",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -462,7 +462,7 @@
       "diagnostics": [],
       "key": "DELETE /api/cart",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -482,7 +482,7 @@
       "diagnostics": [],
       "key": "DELETE /api/cart/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -502,7 +502,7 @@
       "diagnostics": [],
       "key": "DELETE /api/contracts/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -522,7 +522,7 @@
       "diagnostics": [],
       "key": "DELETE /api/conversations/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -624,7 +624,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/ai-tasks/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -646,7 +646,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/clients/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -668,7 +668,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/communications/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -690,7 +690,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/events/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -712,7 +712,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/executives/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -734,7 +734,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/gifts/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -756,7 +756,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/travel/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -778,7 +778,7 @@
       "diagnostics": [],
       "key": "DELETE /api/ea/venues/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "DELETE",
@@ -838,7 +838,7 @@
       "diagnostics": [],
       "key": "DELETE /api/expert/knowledge-nuggets/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -858,7 +858,7 @@
       "diagnostics": [],
       "key": "DELETE /api/expert/ready-made/build/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "DELETE",
@@ -878,7 +878,7 @@
       "diagnostics": [],
       "key": "DELETE /api/expert/selected-services/:serviceOfferingId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -898,7 +898,7 @@
       "diagnostics": [],
       "key": "DELETE /api/expert/service-listings/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -918,7 +918,7 @@
       "diagnostics": [],
       "key": "DELETE /api/expert/specializations/:specialization",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1018,7 +1018,7 @@
       "diagnostics": [],
       "key": "DELETE /api/me/ea-links/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1038,7 +1038,7 @@
       "diagnostics": [],
       "key": "DELETE /api/me/payment-methods/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1058,7 +1058,7 @@
       "diagnostics": [],
       "key": "DELETE /api/me/profile-photo",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1098,7 +1098,7 @@
       "diagnostics": [],
       "key": "DELETE /api/me/waitlist-markets/:market",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1118,7 +1118,7 @@
       "diagnostics": [],
       "key": "DELETE /api/messages/block/:targetUserId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1178,7 +1178,7 @@
       "diagnostics": [],
       "key": "DELETE /api/participants/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1318,7 +1318,7 @@
       "diagnostics": [],
       "key": "DELETE /api/provider/services/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1358,7 +1358,7 @@
       "diagnostics": [],
       "key": "DELETE /api/saved-items/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1378,7 +1378,7 @@
       "diagnostics": [],
       "key": "DELETE /api/saved-items/shares/:shareId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1418,7 +1418,7 @@
       "diagnostics": [],
       "key": "DELETE /api/trips/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1438,7 +1438,7 @@
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/changes/:changeId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1458,7 +1458,7 @@
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/itinerary-items/:itemId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1478,7 +1478,7 @@
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/option-sets/:setId/options/:optionId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1498,7 +1498,7 @@
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/phone-delivery/calendar",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1518,7 +1518,7 @@
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/transport-legs/:legId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "DELETE",
@@ -1600,7 +1600,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/affiliate/partners/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1622,7 +1622,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/affiliate/reconciliation/:earningId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1644,7 +1644,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/blog/posts/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1666,7 +1666,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/bookings/auto-cancel/config",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1688,7 +1688,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/bot-accounts/:id/scopes",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1710,7 +1710,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/categories/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1732,7 +1732,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/concierge-task-kinds/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1754,7 +1754,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/contact-submissions/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1776,7 +1776,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/content-placement-rules/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1798,7 +1798,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/content-sources/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1820,7 +1820,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/event-packages/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1842,7 +1842,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/evidence-thresholds/:key",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1864,7 +1864,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/experience-themes/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1886,7 +1886,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-applications/:id/rejection-reason",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1908,7 +1908,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-applications/:id/status",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1930,7 +1930,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-offering-types/:key",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1952,7 +1952,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-templates/:id/roles",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1974,7 +1974,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/fee-bands/:bandKey",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -1996,7 +1996,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/invoices/:invoiceNumber/status",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2018,7 +2018,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/lead-routing-logs/:id/override",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2040,7 +2040,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/message-reports/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2062,7 +2062,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/neighborhoods/:id/adjacency",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2084,7 +2084,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/notifications/:id/read",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2106,7 +2106,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/notifications/read-all",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2128,7 +2128,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/partner-items/:table/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2150,7 +2150,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/payouts/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2172,7 +2172,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/platform-settings/:settingKey",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2194,7 +2194,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/provider-applications/:id/rejection-reason",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2216,7 +2216,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/provider-applications/:id/status",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2238,7 +2238,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/ready-made/:id/badge",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2260,7 +2260,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/reviews/:id/status",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2282,7 +2282,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/service-offering-types/:key",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2304,7 +2304,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/service-requests/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2326,7 +2326,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/service-templates/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2348,7 +2348,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/services/:id/affinity-tags",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2370,7 +2370,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/services/:id/featured",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2392,7 +2392,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/services/:id/status",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2414,7 +2414,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/subcategories/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2436,7 +2436,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/ticker/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2458,7 +2458,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/commission-override",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2480,7 +2480,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/suspend",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2502,7 +2502,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/test-flag",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2524,7 +2524,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/unsuspend",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2546,7 +2546,7 @@
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/verification",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2586,7 +2586,7 @@
       "diagnostics": [],
       "key": "PATCH /api/cart/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -2606,7 +2606,7 @@
       "diagnostics": [],
       "key": "PATCH /api/contracts/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -2626,7 +2626,7 @@
       "diagnostics": [],
       "key": "PATCH /api/conversations/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -2728,7 +2728,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/ai-tasks/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2750,7 +2750,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/clients/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2772,7 +2772,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/events/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2794,7 +2794,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/executives/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2816,7 +2816,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/gifts/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2838,7 +2838,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/preferences",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2860,7 +2860,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/travel/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -2882,7 +2882,7 @@
       "diagnostics": [],
       "key": "PATCH /api/ea/venues/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PATCH",
@@ -3082,7 +3082,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/knowledge-nuggets/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3102,7 +3102,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/neighborhoods",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3122,7 +3122,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/photo",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3142,7 +3142,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/profile",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3162,7 +3162,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/profile-notes",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3182,7 +3182,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/ready-made/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3202,7 +3202,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/ready-made/build/:tripId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3242,7 +3242,7 @@
       "diagnostics": [],
       "key": "PATCH /api/expert/service-listings/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3382,7 +3382,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/home-city",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3402,7 +3402,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/itinerary-email-preferences",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3422,7 +3422,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/notification-email",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3442,7 +3442,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/preferences",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3482,7 +3482,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/storefront",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3502,7 +3502,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/travel-preferences",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3522,7 +3522,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/traveler-profile",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3542,7 +3542,7 @@
       "diagnostics": [],
       "key": "PATCH /api/me/vacation",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3562,7 +3562,7 @@
       "diagnostics": [],
       "key": "PATCH /api/messages/:messageId/read",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3582,7 +3582,7 @@
       "diagnostics": [],
       "key": "PATCH /api/messages/conversation/:conversationId/read-all",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3662,7 +3662,7 @@
       "diagnostics": [],
       "key": "PATCH /api/participants/:id/rsvp",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3682,7 +3682,7 @@
       "diagnostics": [],
       "key": "PATCH /api/profile",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -3982,7 +3982,7 @@
       "diagnostics": [],
       "key": "PATCH /api/trips/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -4022,7 +4022,7 @@
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/expert-notes",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -4042,7 +4042,7 @@
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/expert-traveler-note",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -4062,7 +4062,7 @@
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/itinerary-items/:itemId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -4082,7 +4082,7 @@
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/occasion",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -4102,7 +4102,7 @@
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/transport-legs/:legId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "PATCH",
@@ -4164,7 +4164,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4186,7 +4186,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4208,7 +4208,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/page-extract",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4230,7 +4230,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4252,7 +4252,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/scrape",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4274,7 +4274,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/reconciliation",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4296,7 +4296,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/drafts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4318,7 +4318,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/event-guides",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4340,7 +4340,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/posts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4362,7 +4362,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/posts/:id/publish",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4384,7 +4384,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/posts/:id/submit",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4406,7 +4406,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/posts/:id/withdraw",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4428,7 +4428,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/race-weekends",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4450,7 +4450,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/series-follows",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4472,7 +4472,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/blog/travelpulse-weekly",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4494,7 +4494,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:bookingId/exception-refund",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4516,7 +4516,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:bookingId/lost-chargeback/reconcile",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4538,7 +4538,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:bookingId/out-of-band-refund/clear",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4560,7 +4560,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:kind(service|legacy|liteapi)/:id/resolve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4582,7 +4582,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bookings/auto-cancel/run",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4604,7 +4604,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bot-accounts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4626,7 +4626,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bot-accounts/:id/revoke",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4648,7 +4648,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bot-proposals/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4670,7 +4670,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bot-proposals/:id/assign",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4692,7 +4692,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bot-proposals/:id/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4714,7 +4714,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/bot-proposals/refresh-facts/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4736,7 +4736,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/catalog/ingest",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4758,7 +4758,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/categories",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4780,7 +4780,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/categories/:categoryId/subcategories",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4802,7 +4802,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/city-knowledge/:cityKey/sign-off",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4824,7 +4824,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/concierge-task-kinds",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4846,7 +4846,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content-placement-rules",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4868,7 +4868,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content-placement-rules/auto-index",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4890,7 +4890,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content-sources",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4912,7 +4912,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content-sources/:id/activate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4934,7 +4934,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content-sources/:id/deactivate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4956,7 +4956,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content-sources/:id/public-ok",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -4978,7 +4978,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content-sources/:id/signoff",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5000,7 +5000,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content/:trackingNumber/moderate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5022,7 +5022,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content/flags/:flagId/resolve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5044,7 +5044,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/content/register",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5066,7 +5066,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/coordination-states/:id/assign-coordinator",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5088,7 +5088,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/coordination-states/:id/review-ledger-gap",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5110,7 +5110,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/demand/onepager/:market/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5132,7 +5132,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/demand/onepager/:market/generate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5154,7 +5154,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/demand/onepager/:market/withdraw",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5176,7 +5176,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/destination-events/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5198,7 +5198,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/destination-events/:id/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5220,7 +5220,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/digest/send-now",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5242,7 +5242,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/disputes/:bookingId/refund-rejected-artifact",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5264,7 +5264,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/disputes/:bookingId/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5286,7 +5286,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/disputes/:bookingId/uphold",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5308,7 +5308,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/analyze-gaps",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5330,7 +5330,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/ingest-gaps",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5352,7 +5352,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/ingest-kyoto",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5374,7 +5374,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/ingest-youtube",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5396,7 +5396,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/intake/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5418,7 +5418,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/intake/:id/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5440,7 +5440,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/publish-batch",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5462,7 +5462,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/publish/:id",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5484,7 +5484,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/resolve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5506,7 +5506,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/dmo/sync-registry",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5528,7 +5528,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/email-outbox/:id/retry",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5550,7 +5550,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/event-packages",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5572,7 +5572,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/experience-theme-suggestions/:id/accept",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5594,7 +5594,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/experience-theme-suggestions/:id/dismiss",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5616,7 +5616,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/experience-themes",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5638,7 +5638,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/expert-applications/:id/city-knowledge/retake",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5660,7 +5660,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/expert-applications/:id/rescore",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5682,7 +5682,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/expert-offering-types",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5704,7 +5704,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/experts/:userId/remind-stripe",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5726,7 +5726,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/gem-candidates/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5748,7 +5748,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/gem-candidates/:id/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5770,7 +5770,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/gems/:id/verify",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5792,7 +5792,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/gems/backfill-photos",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5814,7 +5814,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/handoffs/:id/assign",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5836,7 +5836,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/invoices",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5858,7 +5858,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/leads/:expertRequestId/assign",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5880,7 +5880,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/leads/:expertRequestId/confirm",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5902,7 +5902,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/markets",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5924,7 +5924,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/markets/:slug/refresh-geography",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5946,7 +5946,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/neighborhood-claims/:id/ratify",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5968,7 +5968,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/neighborhood-claims/:id/rescore",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -5990,7 +5990,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/neighborhood-claims/:id/return",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6012,7 +6012,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/neighborhood-claims/manual-entry",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6034,7 +6034,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/neighborhoods/:id/coverage-targets",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6056,7 +6056,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/neighborhoods/backfill",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6078,7 +6078,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/optimization-fees",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6100,7 +6100,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/payouts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6122,7 +6122,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/payouts/:id/mark-paid",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6144,7 +6144,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/place-photo-blocks",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6166,7 +6166,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/provider-services/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6188,7 +6188,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/provider-services/:id/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6210,7 +6210,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/providers/:userId/remind-stripe",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6232,7 +6232,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/qa/run-nightly",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6254,7 +6254,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/:id/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6276,7 +6276,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/:id/reject",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6298,7 +6298,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/disputes/:purchaseId/dismiss",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6320,7 +6320,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/disputes/:purchaseId/refund",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6342,7 +6342,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/reconciliation/run-now",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6364,7 +6364,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/reviews/:id/clear-response",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6386,7 +6386,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/routing-queue/:requestId/confirm",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6408,7 +6408,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/routing-queue/:requestId/reassign",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6430,7 +6430,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/seed-categories",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6452,7 +6452,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/service-offering-types",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6474,7 +6474,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/service-templates",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6496,7 +6496,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/staff/:userId/markets",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6518,7 +6518,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/staff/:userId/role",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6540,7 +6540,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/system/email-key-diagnostic",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6562,7 +6562,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/system/test-email",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6584,7 +6584,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/ticker",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6606,7 +6606,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/trigger-digest",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6628,7 +6628,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/trip-pass/issue",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6650,7 +6650,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/users/:id/qa-password-reset",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6672,7 +6672,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/waitlist/market-opened",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -6694,7 +6694,7 @@
       "diagnostics": [],
       "key": "POST /api/admin/webhook-events/:stripeEventId/replay",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -7314,7 +7314,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7334,7 +7334,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/:id/accept-deliverable",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7354,7 +7354,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/:id/cancel",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7374,7 +7374,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/:id/components/:componentServiceId/cancel",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7393,8 +7393,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/confirm-completion",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-booking User A → User B ownership evidence (payments-mutation-auth.test.ts): anonymous, a stranger party to nothing, and the listing owner are each refused with the row proven unchanged, and the booking's own traveler passes the ownership gate."
     },
     {
       "method": "POST",
@@ -7414,7 +7414,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/:id/deliver-artifact",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7433,8 +7433,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/dispute",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-booking User A → User B ownership evidence (payments-mutation-auth.test.ts): anonymous, a stranger party to nothing, and the listing owner are each refused with the row proven unchanged, and the booking's own traveler passes the ownership gate."
     },
     {
       "method": "POST",
@@ -7453,8 +7453,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/pay-balance",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-booking User A → User B ownership evidence (payments-mutation-auth.test.ts): anonymous, a stranger party to nothing, and the listing owner are each refused with the row proven unchanged, and the booking's own traveler passes the ownership gate."
     },
     {
       "method": "POST",
@@ -7474,7 +7474,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/:id/request-revision",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7494,7 +7494,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/:id/resume-payment",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7533,8 +7533,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/confirm-payment",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-booking User A → User B ownership evidence (payments-mutation-auth.test.ts): anonymous, a stranger party to nothing, and the listing owner are each refused with the row proven unchanged, and the booking's own traveler passes the ownership gate."
     },
     {
       "method": "POST",
@@ -7554,7 +7554,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/estimate-cost",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7574,7 +7574,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/process-cart",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7593,8 +7593,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/refund",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-booking User A → User B ownership evidence (payments-mutation-auth.test.ts): anonymous, a stranger party to nothing, and the listing owner are each refused with the row proven unchanged, and the booking's own traveler passes the ownership gate."
     },
     {
       "method": "POST",
@@ -7614,7 +7614,7 @@
       "diagnostics": [],
       "key": "POST /api/bookings/webhooks/stripe",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unsigned-request endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7834,7 +7834,7 @@
       "diagnostics": [],
       "key": "POST /api/cart/migrate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -7914,7 +7914,7 @@
       "diagnostics": [],
       "key": "POST /api/checkout",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -8194,7 +8194,7 @@
       "diagnostics": [],
       "key": "POST /api/contracts/:id/communication",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -8213,8 +8213,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/contracts/:id/milestone",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -8233,8 +8233,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/contracts/:id/payment",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -8254,7 +8254,7 @@
       "diagnostics": [],
       "key": "POST /api/conversations",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -8274,7 +8274,7 @@
       "diagnostics": [],
       "key": "POST /api/conversations/:id/messages",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -8294,7 +8294,7 @@
       "diagnostics": [],
       "key": "POST /api/conversations/start",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -8373,8 +8373,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/coordination-states/:id/pay",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -8393,8 +8393,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/coordination-states/:id/pay/confirm",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -8413,8 +8413,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/coordination-states/:id/refund",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -8434,7 +8434,7 @@
       "diagnostics": [],
       "key": "POST /api/credits/purchase",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -8536,7 +8536,7 @@
       "diagnostics": [],
       "key": "POST /api/discovery/scan",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8558,7 +8558,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/ai-tasks",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8580,7 +8580,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/clients",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8602,7 +8602,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/clients/:id/push",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8624,7 +8624,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/clients/:id/trips",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8646,7 +8646,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/communications",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8668,7 +8668,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/events",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8690,7 +8690,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/executives",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8712,7 +8712,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/gifts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8734,7 +8734,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/travel",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8756,7 +8756,7 @@
       "diagnostics": [],
       "key": "POST /api/ea/venues",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -8895,8 +8895,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert-requests/payment-intent",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -9176,7 +9176,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/blog/posts/:id/sign",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9216,7 +9216,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/bookings/:id/component-failed",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9296,7 +9296,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/inbox/questions/:id/answer",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9316,7 +9316,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/knowledge-nuggets",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9336,7 +9336,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/knowledge-nuggets/:id/propose-gem",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9356,7 +9356,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/neighborhood-claims",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9376,7 +9376,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/neighborhood-claims/:id/submit",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9396,7 +9396,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/ready-made",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "POST",
@@ -9416,7 +9416,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/:id/build-review",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "POST",
@@ -9436,7 +9436,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/:id/submit",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "POST",
@@ -9456,7 +9456,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/:id/withdraw",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "POST",
@@ -9476,7 +9476,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/from-trip/:tripId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
     },
     {
       "method": "POST",
@@ -9516,7 +9516,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/selected-services",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9536,7 +9536,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/service-listings",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9556,7 +9556,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/service-listings/:id/submit",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9576,7 +9576,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/services/:id/duplicate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9596,7 +9596,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/services/from-template/:templateId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -9616,7 +9616,7 @@
       "diagnostics": [],
       "key": "POST /api/expert/specializations",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10056,7 +10056,7 @@
       "diagnostics": [],
       "key": "POST /api/identity/create-session",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10536,7 +10536,7 @@
       "diagnostics": [],
       "key": "POST /api/me/business-advisor",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10556,7 +10556,7 @@
       "diagnostics": [],
       "key": "POST /api/me/ea-invitations/:id/accept",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10576,7 +10576,7 @@
       "diagnostics": [],
       "key": "POST /api/me/ea-invitations/:id/decline",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10596,7 +10596,7 @@
       "diagnostics": [],
       "key": "POST /api/me/listings/booking-mode/decide",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10616,7 +10616,7 @@
       "diagnostics": [],
       "key": "POST /api/me/offering-requests",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10636,7 +10636,7 @@
       "diagnostics": [],
       "key": "POST /api/me/payment-methods/default",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10656,7 +10656,7 @@
       "diagnostics": [],
       "key": "POST /api/me/payment-methods/setup-intent",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10676,7 +10676,7 @@
       "diagnostics": [],
       "key": "POST /api/me/profile-photo",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10696,7 +10696,7 @@
       "diagnostics": [],
       "key": "POST /api/me/research-prefs",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10716,7 +10716,7 @@
       "diagnostics": [],
       "key": "POST /api/me/selection-profile/reset",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10736,7 +10736,7 @@
       "diagnostics": [],
       "key": "POST /api/me/services/:serviceId/slots",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10756,7 +10756,7 @@
       "diagnostics": [],
       "key": "POST /api/me/services/:serviceId/slots/range",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10776,7 +10776,7 @@
       "diagnostics": [],
       "key": "POST /api/me/waitlist-markets",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10816,7 +10816,7 @@
       "diagnostics": [],
       "key": "POST /api/messages",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10836,7 +10836,7 @@
       "diagnostics": [],
       "key": "POST /api/messages/block/:targetUserId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10856,7 +10856,7 @@
       "diagnostics": [],
       "key": "POST /api/messages/report/message/:messageId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10876,7 +10876,7 @@
       "diagnostics": [],
       "key": "POST /api/messages/report/user/:targetUserId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10896,7 +10896,7 @@
       "diagnostics": [],
       "key": "POST /api/messages/typing/:conversationId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10916,7 +10916,7 @@
       "diagnostics": [],
       "key": "POST /api/notifications/mark-all-read",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10956,7 +10956,7 @@
       "diagnostics": [],
       "key": "POST /api/optimization-payments",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -10995,8 +10995,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/optimization-payments/confirm",
-      "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "tested": true,
+      "reason": "Fresh mocked-Stripe confirmation ownership evidence (three tests)."
     },
     {
       "method": "POST",
@@ -11035,8 +11035,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/participants/:id/payment",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -11056,7 +11056,7 @@
       "diagnostics": [],
       "key": "POST /api/payouts/request",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11196,7 +11196,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/bookings/:id/component-failed",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11276,7 +11276,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/quotes/:quoteId/issue",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11296,7 +11296,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/quotes/:quoteId/withdraw",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11316,7 +11316,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/request-verification-review",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11356,7 +11356,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/archive",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11376,7 +11376,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/attestations",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11396,7 +11396,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/cover-photo",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11436,7 +11436,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/duplicate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11456,7 +11456,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/gallery-photo",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11476,7 +11476,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/submit",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11496,7 +11496,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/translations/:locale/approve",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11516,7 +11516,7 @@
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/translations/:locale/draft",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11656,7 +11656,7 @@
       "diagnostics": [],
       "key": "POST /api/ready-made/:id/purchase",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11695,8 +11695,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ready-made/purchases/:id/concern",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -11715,8 +11715,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ready-made/purchases/:id/request-revision",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "POST",
@@ -11796,7 +11796,7 @@
       "diagnostics": [],
       "key": "POST /api/reviews/:id/flag",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11856,7 +11856,7 @@
       "diagnostics": [],
       "key": "POST /api/saved-items",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -11876,7 +11876,7 @@
       "diagnostics": [],
       "key": "POST /api/saved-items/shares",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12136,7 +12136,7 @@
       "diagnostics": [],
       "key": "POST /api/spontaneous/preferences",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12156,7 +12156,7 @@
       "diagnostics": [],
       "key": "POST /api/stripe/connect/onboard",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12458,7 +12458,7 @@
       "diagnostics": [],
       "key": "POST /api/travelpulse/ai/refresh-all",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -12480,7 +12480,7 @@
       "diagnostics": [],
       "key": "POST /api/travelpulse/ai/refresh/:cityName/:country",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "POST",
@@ -12580,7 +12580,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:id/claim",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12680,7 +12680,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:id/suggestions",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12700,7 +12700,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/activate-transport",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12720,7 +12720,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/advisor/narration",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12740,7 +12740,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/advisors",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12760,7 +12760,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/alerts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12780,7 +12780,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/analytics/infer",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12800,7 +12800,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchor-suggestions",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12820,7 +12820,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchor/promote",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12840,7 +12840,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchors",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12860,7 +12860,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchors/:anchorId/impacts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12880,7 +12880,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/budget/calculate-split",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12900,7 +12900,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/calculate-energy",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12920,7 +12920,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/changes",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12940,7 +12940,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/contracts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12960,7 +12960,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/contracts/:contractId/documents",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -12980,7 +12980,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/day-boundaries",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13000,7 +13000,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/days/:day/retime",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13020,7 +13020,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/emergency-contacts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13040,7 +13040,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/emergency/initialize",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13060,7 +13060,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/expert-suggestions/accept-all",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13080,7 +13080,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/finalize",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13100,7 +13100,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/flight-lookup",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13120,7 +13120,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/generate-presets",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13140,7 +13140,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/handoff",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13160,7 +13160,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/handoff/quote",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13200,7 +13200,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/route",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13220,7 +13220,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/stay-booking/book",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13240,7 +13240,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/stay-booking/cancel",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13260,7 +13260,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/stay-booking/prebook",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13280,7 +13280,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary-items",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13300,7 +13300,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary-items/:itemId/fresh-facts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13320,7 +13320,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary/optimize-order",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13340,7 +13340,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary/reorder",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13360,7 +13360,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/legs/:legId/options",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13380,7 +13380,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13400,7 +13400,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/choose",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13420,7 +13420,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/close",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13440,7 +13440,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/options",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13460,7 +13460,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/reopen",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13480,7 +13480,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/suggest",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13500,7 +13500,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/participants",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13520,7 +13520,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/participants/bulk-invite",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13540,7 +13540,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/phone-delivery/calendar",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13560,7 +13560,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/phone-delivery/home-screen",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13580,7 +13580,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/place-facts/:factId/confirm",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13640,7 +13640,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/proposals/:id/discard",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13680,7 +13680,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/reopen",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13700,7 +13700,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/retime-fixes/:itemId/apply",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13760,7 +13760,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/slip-events",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13780,7 +13780,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/stay-pick/seen",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13800,7 +13800,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transactions",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13820,7 +13820,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transactions/split",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13840,7 +13840,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transport-legs/:legId/options",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13860,7 +13860,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transport-legs/generate",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13880,7 +13880,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/trip-pass/purchase",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13900,7 +13900,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/trip-pass/purchase/confirm",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13920,7 +13920,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/validate-schedule",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13960,7 +13960,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/versions/apply-days",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -13980,7 +13980,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/versions/days/:day/restore",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -14000,7 +14000,7 @@
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/where-to-stay",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -14440,7 +14440,7 @@
       "diagnostics": [],
       "key": "POST /api/wallet/add-credits",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -14500,7 +14500,7 @@
       "diagnostics": [],
       "key": "POST /api/webhooks/stripe",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unsigned-request endpoint evidence is absent."
     },
     {
       "method": "POST",
@@ -15082,7 +15082,7 @@
       "diagnostics": [],
       "key": "PUT /api/admin/city-knowledge/:cityKey",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PUT",
@@ -15104,7 +15104,7 @@
       "diagnostics": [],
       "key": "PUT /api/admin/neighborhoods/:id/lead",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PUT",
@@ -15126,7 +15126,7 @@
       "diagnostics": [],
       "key": "PUT /api/admin/place-coords/:placeId",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PUT",
@@ -15148,7 +15148,7 @@
       "diagnostics": [],
       "key": "PUT /api/admin/qa/checklist-progress",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PUT",
@@ -15170,7 +15170,7 @@
       "diagnostics": [],
       "key": "PUT /api/admin/testimonials/featured",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PUT",
@@ -15192,7 +15192,7 @@
       "diagnostics": [],
       "key": "PUT /api/admin/ticker/order",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
     },
     {
       "method": "PUT",
@@ -15252,7 +15252,7 @@
       "diagnostics": [],
       "key": "PUT /api/expert/neighborhood-claims/:id/capture",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15292,7 +15292,7 @@
       "diagnostics": [],
       "key": "PUT /api/me/available-now",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15312,7 +15312,7 @@
       "diagnostics": [],
       "key": "PUT /api/me/payout-setup",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15352,7 +15352,7 @@
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/availability-patterns",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15372,7 +15372,7 @@
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/blackouts",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15392,7 +15392,7 @@
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/date-ranges",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15412,7 +15412,7 @@
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/pickup-route-points",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15432,7 +15432,7 @@
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/route-points",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15451,8 +15451,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/surcharge-tiers",
-      "tested": false,
-      "reason": "Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints."
+      "tested": true,
+      "reason": "Fresh real-resource ownership evidence (payments-other-rails-mutation-auth.test.ts): anonymous is refused 401, a stranger party to nothing and every named wrong party for the rail are refused with the resource row proven unchanged, and the authorized party passes the gate."
     },
     {
       "method": "PUT",
@@ -15512,7 +15512,7 @@
       "diagnostics": [],
       "key": "PUT /api/trips/:tripId/destinations",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
@@ -15532,7 +15532,7 @@
       "diagnostics": [],
       "key": "PUT /api/trips/:tripId/itinerary-items/:itemId/lock",
       "tested": false,
-      "reason": "Not run: evidence manifest SHA-256 is stale."
+      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
     },
     {
       "method": "PUT",
