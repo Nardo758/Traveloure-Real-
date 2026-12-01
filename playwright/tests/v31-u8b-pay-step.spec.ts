@@ -287,9 +287,14 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   const gate = page.getByTestId("r3-optimize-dates-gate");
   await expect(gate).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
-  // a CHANGED window, picked on the calendar
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-10").click();
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-12").click();
+  // a CHANGED window, picked on the calendar. The gate's calendar opens on the CURRENT month, so the
+  // days are derived from today: hardcoded 2026-11-10/12 rotted the moment the month rolled over (it
+  // timed out on 2026-12-01 UTC, when November was no longer on the calendar).
+  const gateMonth = `${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, "0")}`;
+  const gateStart = `${gateMonth}-10`;
+  const gateEnd = `${gateMonth}-12`;
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${gateStart}`).click();
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${gateEnd}`).click();
   const saveDates = page.getByTestId("button-slip-dates-save");
   await expect(saveDates).toBeEnabled({ timeout: 10_000 });
   await saveDates.click({ timeout: 10_000 });
@@ -297,10 +302,10 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   await page.getByTestId("r3-pay-start").click();
   await expect.poll(() => comparisonBody, { timeout: 15_000 }).not.toBeNull();
   expect(gateRequests).toBe(1);
-  expect(patchBody?.startDate).toBe("2026-11-10");
-  expect(patchBody?.endDate).toBe("2026-11-12");
-  expect(comparisonBody.startDate).toBe("2026-11-10");
-  expect(comparisonBody.endDate).toBe("2026-11-12");
+  expect(patchBody?.startDate).toBe(gateStart);
+  expect(patchBody?.endDate).toBe(gateEnd);
+  expect(comparisonBody.startDate).toBe(gateStart);
+  expect(comparisonBody.endDate).toBe(gateEnd);
 });
 
 /**
