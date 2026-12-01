@@ -2120,20 +2120,26 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                           </p>
                         )}
                         {/* DRAFT (ledger `2026-12-01-for-providers-landing`): zero listings is the honest moment to
-                            tell a provider the page exists. City-agnostic and fee-free by construction — the strings
-                            live in `lib/for-providers-copy.ts`, where the unit test pins those rules. */}
-                        <div
-                          className="mx-auto mt-4 max-w-md border-t pt-4"
-                          style={{ borderColor: "var(--earn-border)" }}
-                          data-testid="services-provider-invite"
-                        >
-                          <p className="text-sm text-muted-foreground mb-2" data-testid="services-provider-invite-line">
-                            {SERVICES_PROVIDER_INVITE_LINE}
-                          </p>
-                          <Link href="/for-providers" className={PAGE_LINK} data-testid="services-for-providers-link">
-                            {SERVICES_PROVIDER_INVITE_CTA}
-                          </Link>
-                        </div>
+                            tell a provider the page exists — but ONLY on an empty catalog the traveler did not narrow
+                            themselves. A mistyped search or an active filter also renders "no services", and pitching a
+                            provider page there would answer a question they did not ask. The condition reuses the
+                            page's own `hasActiveFilters` derivation (never a second copy of it) plus the live search
+                            box. City-agnostic and fee-free by construction — the strings live in
+                            `lib/for-providers-copy.ts`, where the unit test pins those rules. */}
+                        {!hasActiveFilters && !searchQuery.trim() ? (
+                          <div
+                            className="mx-auto mt-4 max-w-md border-t pt-4"
+                            style={{ borderColor: "var(--earn-border)" }}
+                            data-testid="services-provider-invite"
+                          >
+                            <p className="text-sm text-muted-foreground mb-2" data-testid="services-provider-invite-line">
+                              {SERVICES_PROVIDER_INVITE_LINE}
+                            </p>
+                            <Link href="/for-providers" className={PAGE_LINK} data-testid="services-for-providers-link">
+                              {SERVICES_PROVIDER_INVITE_CTA}
+                            </Link>
+                          </div>
+                        ) : null}
                       </div>
                     )}
 

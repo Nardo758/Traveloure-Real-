@@ -135,3 +135,36 @@ test("F5: /services with zero listings invites providers, and the link opens the
     console.log(`[services-empty:${width}] invite=ok link=/for-providers overflow=${await noHorizontalOverflow(page) ? "none" : "YES"}`);
   }
 });
+
+test("F5b: an active search or filter hides the provider invitation (an empty result they narrowed is not an empty catalog)", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.route(/\/api\/discover\?/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ services: [], total: 0, suggestion: null }) }),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await gotoPainted(page, "/services");
+
+  // Baseline: the honest empty catalog is what earns the invitation.
+  await expect(page.getByTestId("services-no-results")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("services-provider-invite")).toBeVisible();
+
+  // A mistyped SEARCH still renders "no services found" — and must NOT pitch a provider page there.
+  await page.getByTestId("input-search").fill("zzzz no such service");
+  await expect(page.getByTestId("services-provider-invite")).toHaveCount(0);
+  await expect(page.getByTestId("services-no-results")).toBeVisible();
+  console.log("[services-empty:filters] search=zzzz → invite hidden");
+
+  // An ACTIVE FILTER (a location the traveler chose) is the same case, not a different one.
+  await page.getByTestId("input-search").fill("");
+  await page.getByTestId("input-location").fill("Kyoto");
+  await expect(page.getByTestId("services-provider-invite")).toHaveCount(0);
+  await expect(page.getByTestId("services-no-results")).toBeVisible();
+  console.log("[services-empty:filters] location=Kyoto → invite hidden");
+
+  // Clearing both brings the invitation back: the gate follows the traveler's own narrowing, not a sticky flag.
+  await page.getByTestId("input-location").fill("");
+  await expect(page.getByTestId("services-provider-invite")).toBeVisible({ timeout: 30_000 });
+  console.log("[services-empty:filters] cleared → invite back");
+});
