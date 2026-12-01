@@ -13,9 +13,7 @@ const OUT = process.env.P3_CAPTURE_DIR
   ? path.resolve(process.env.P3_CAPTURE_DIR)
   : path.resolve("playwright/p3-captures");
 const LONG_NAME = "KyotoHandicraftMuseumAndTeaCeremonyExperienceWithMasterArtisan";
-const LONG_SERVICE = "a05cbf17-2854-4f83-b4c8-69c25ecb8437";
 
-const pad = (n: number) => String(n).padStart(2, "0");
 const iso = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
@@ -31,9 +29,20 @@ async function expectNoHorizontalOverflow(page: Page, where: string) {
 
 for (const width of [1280, 390] as const) {
   test(`P3 listing header at ${width}`, async ({ page }) => {
+    test.setTimeout(120_000);
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    await page.goto(`${BASE}/services/${LONG_SERVICE}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
-    await expect(page.getByTestId("text-service-name")).toBeVisible({ timeout: 30_000 });
+    // CI's seeded ids differ from a local database: pick the LONGEST name the public listing read offers, so the
+    // capture is always a real listing and always exercises the header's wrapping rather than a fixed fixture id.
+    const res = await page.request.get(`${BASE}/api/services?limit=100`);
+    expect(res.status(), await res.text()).toBe(200);
+    const body = await res.json();
+    const rows: Array<{ id: string; serviceName?: string | null }> = Array.isArray(body) ? body : body.services ?? [];
+    const longest = rows
+      .filter((r) => r.id && r.serviceName)
+      .sort((a, b) => (b.serviceName?.length ?? 0) - (a.serviceName?.length ?? 0))[0];
+    expect(longest?.serviceName, "the public listing read offers a named service").toBeTruthy();
+    await page.goto(`${BASE}/services/${longest.id}`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    await expect(page.getByTestId("text-service-name")).toHaveText(longest.serviceName!);
     await expect(page.getByTestId("breadcrumb-service-name")).toBeVisible();
     await expectNoHorizontalOverflow(page, "the listing header");
     await shot(page, `listing-${width}`);
