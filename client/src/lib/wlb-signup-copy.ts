@@ -4,7 +4,7 @@
  * PR: everything here is HELD FOR LEON except the three APPROVED lines marked below. Keep rates come from
  * `GET /api/fee-policies/keep-rates` (admin config), never a typed number (§8); an unreadable rate omits its line.
  */
-import { platformTakePercent, type PublicKeepRates } from "./fee-keep-copy";
+import { BETA_KEEP_SENTENCE, platformTakePercent, type PublicKeepRates } from "./fee-keep-copy";
 import { EXPERT_APPLY_NOW } from "@shared/launch-signup";
 import { WAITLIST_EXPERT_FORM_PATH } from "@shared/launch-waitlist";
 
@@ -16,14 +16,18 @@ export const WLB_SIGNUP_COPY = {
   city: "City",
   website: "Website (optional)",
   languages: "Languages (optional)",
-  providerKeep: (pct: number) => `Providers keep ${pct}%. Paid through Stripe.`,
+  // 100% keeps use the approved beta sentence (Leon, Nov 30 2026) instead of "Providers keep 100%".
+  // "Paid through Stripe." stays on the provider line at 100% too: payouts run through Stripe
+  // Connect regardless of the rate, so the claim is as true at 0% as it was at 10%.
+  providerKeep: (pct: number) =>
+    pct === 100 ? `${BETA_KEEP_SENTENCE} Paid through Stripe.` : `Providers keep ${pct}%. Paid through Stripe.`,
   finishProfileLater: "Finish your provider profile when you're ready.",
   // Expert refusal: the message is the server's (HELD); the button is APPROVED (Leon, Oct 30, 2026).
   applyNow: "Apply Now",
   // Waitlist expert form (HELD FOR LEON), except the two APPROVED sentences.
   expertHeading: "Local experts — apply now",
   expertSublineLead: (city: string) => `Know ${city} like few people do? Help travelers plan trips and events around what you know.`,
-  expertKeep: (pct: number) => `You keep ${pct}% of what you earn.`, // APPROVED (Leon, Oct 30, 2026)
+  expertKeep: (pct: number) => (pct === 100 ? BETA_KEEP_SENTENCE : `You keep ${pct}% of what you earn.`), // APPROVED (Leon, Oct 30, 2026); 100% wording approved Nov 30, 2026
   expertName: "Your name",
   expertEmail: "Email",
   // Leon, Oct 30, 2026: Marketing's label for the existing market picker (no new column).

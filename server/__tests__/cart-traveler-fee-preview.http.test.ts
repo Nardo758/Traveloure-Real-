@@ -36,6 +36,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { sql } from "drizzle-orm";
 
 import { db, pool } from "../db";
@@ -299,4 +301,28 @@ test("V8 the cart read previews the charge's per-line Trip Pass basis (R148)", a
   }
   assert.equal(pv.waivedLineCount, 1);
   assert.equal(pv.byTrip[ids.trip].waivedLineCount, 1);
+});
+
+/**
+ * V9 — THE COPY'S NUMBERS ARE THIS BAND'S NUMBERS (REVIEW 1 + REVIEW 2, Nov 30 2026).
+ *
+ * The 0% wording states "Travelers pay a 7% service fee, capped at $25" in
+ * `client/src/lib/fee-keep-copy.ts`, in the Terms, and in the "Becoming a local expert" help
+ * article. None of those surfaces can read `fee_bands` today: the keep-rates payload carries
+ * platform takes only, and `terms.tsx` / `shared/help-articles.ts` fetch nothing — plumbing a rate
+ * into a consent page or a static article is a separate change with its own acceptance question.
+ * So the literals stay, and THIS pin is what keeps them honest: the words must equal the row the
+ * cart preview and the charge actually use. An admin edit to the band therefore fails here until
+ * the copy moves.
+ */
+test("V9 the 0% wording's 7% / $25 literals ARE the traveler_service_fee band", () => {
+  const pct = Math.round(rate * 100);
+  const capText = `$${cap}`;
+  const sentence = `Travelers pay a ${pct}% service fee, capped at ${capText}`;
+  const keepCopy = fs.readFileSync(path.join(process.cwd(), "client/src/lib/fee-keep-copy.ts"), "utf8");
+  const terms = fs.readFileSync(path.join(process.cwd(), "client/src/pages/terms.tsx"), "utf8");
+  const help = fs.readFileSync(path.join(process.cwd(), "shared/help-articles.ts"), "utf8");
+  assert.ok(keepCopy.includes(sentence), `fee-keep-copy must state the band's own numbers: "${sentence}"`);
+  assert.ok(terms.includes(sentence), `the Terms must state the band's own numbers: "${sentence}"`);
+  assert.ok(help.includes(sentence), `the help article must state the band's own numbers: "${sentence}"`);
 });
