@@ -40,8 +40,79 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: path.join(OUT, `after-${name}.png`), fullPage: true });
 }
 
+/**
+ * The three empty states are SEEDED for this spec, not left to whatever the database happens to hold: one provider
+ * with no active services, one user with a null sign-up source and an empty waitlist. Every UI assertion below then
+ * runs unconditionally — a missing string fails the run instead of silently skipping the probe.
+ */
+const NO_ACTIVE_PROVIDER = {
+  id: "p2-provider-no-active",
+  userId: "p2-provider-user",
+  businessName: "P2 Placeholder Provider",
+  businessType: "Sole Proprietorship",
+  offeringTypeKey: null,
+  country: "Japan",
+  address: "Kyoto",
+  serviceOffers: [],
+  description: "",
+  hasInsurance: null,
+  hasLicense: null,
+  createdAt: "2026-11-01T00:00:00.000Z",
+  user: { id: "p2-provider-user", name: "P2 Provider", email: "p2-provider@example.test", profileImageUrl: null },
+  services: [],
+  totalBookings: 0,
+  totalRevenue: 0,
+  activeServices: 0,
+  stripeAccountId: null,
+  stripeAccountStatus: null,
+  canReceivePayments: false,
+  reminderCooldownEndsAt: null,
+};
+
+const NO_SOURCE_USER = {
+  id: "p2-user-no-source",
+  name: "P2 No Source",
+  email: "p2-user@example.test",
+  role: "user",
+  status: "active",
+  joined: "Dec 1, 2026",
+  signupSource: null,
+  isTest: false,
+  trips: 0,
+  spent: "$0",
+};
+
+const EMPTY_WAITLIST = {
+  marketSlug: null,
+  referrers: [],
+  travelers: { total: 0, consented: 0, byTripType: [], bySource: [] },
+  providers: { total: 0, consented: 0, byServiceType: [] },
+  qaExcluded: 0,
+  byMarket: [],
+};
+
+async function seedEmptyStates(page: Page): Promise<void> {
+  await page.route(/\/api\/admin\/platform-service-providers(?:\?.*)?$/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([NO_ACTIVE_PROVIDER]) }),
+  );
+  await page.route(/\/api\/admin\/users(?:\?.*)?$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ users: [NO_SOURCE_USER], total: 1, stats: { active: 1, suspended: 0, newToday: 0 }, page: 1, limit: 20 }),
+    }),
+  );
+  await page.route(/\/api\/admin\/waitlist(?:\?.*)?$/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(EMPTY_WAITLIST) }),
+  );
+  await page.route("**/api/admin/waitlist/entries*", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ rows: [] }) }),
+  );
+}
+
 test.describe("admin P2 pages", () => {
   test.beforeEach(async ({ page }) => {
+    await seedEmptyStates(page);
     await loginAs(page, "ci-admin@traveloure.test", "CITestAdmin!99");
   });
 
@@ -58,16 +129,14 @@ test.describe("admin P2 pages", () => {
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BASE_URL}/admin/providers`, { waitUntil: "networkidle" });
-    const noActive = page.getByText(/No active services for/);
-    if (await noActive.count()) await expect(noActive.first()).toBeVisible();
+    await expect(page.getByText(/No active services for/).first()).toBeVisible();
     await shot(page, "admin-providers-1280");
     await page.setViewportSize({ width: 390, height: 844 });
     await shot(page, "admin-providers-390");
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BASE_URL}/admin/users`, { waitUntil: "networkidle" });
-    const notRecorded = page.getByText("Not recorded");
-    if (await notRecorded.count()) await expect(notRecorded.first()).toBeVisible();
+    await expect(page.getByTestId(`text-signup-source-${NO_SOURCE_USER.id}`)).toHaveText("Not recorded");
     await maskEmails(page);
     await shot(page, "admin-users-1280");
     await page.setViewportSize({ width: 390, height: 844 });
@@ -76,8 +145,7 @@ test.describe("admin P2 pages", () => {
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BASE_URL}/admin/waitlist`, { waitUntil: "networkidle" });
-    const noneYet = page.getByText("None yet");
-    if (await noneYet.count()) await expect(noneYet.first()).toBeVisible();
+    await expect(page.getByText("None yet").first()).toBeVisible();
     await shot(page, "admin-waitlist-1280");
     await page.setViewportSize({ width: 390, height: 844 });
     await shot(page, "admin-waitlist-390");
