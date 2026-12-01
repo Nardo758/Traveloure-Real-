@@ -19,6 +19,14 @@
  * `if (await locator.count())` silently skipped the title. Here the fixtures are seeded in `beforeAll` against the
  * test database only, and every probe is asserted with `toHaveCount(1)` BEFORE the shutter — a locator that matches
  * nothing fails the run instead of writing a picture of nothing.
+ *
+ * PLAN-TITLE IS CAPTURED IN CANVAS MODE (REVIEW 4 item 1). The planner containers default to it
+ * (`slipTokensMode` — UI flip, ruled 2026-11-09), and `.slip-surface[data-slip-tokens="canvas"]` deliberately sets
+ * `--slip-font-display` to "Bricolage Grotesque", "Public Sans", system-ui, sans-serif, so the `h1` really is a
+ * geometric sans there — the `.slip-surface .slip-display` rule matches it and resolves the canvas token. The crop is
+ * therefore NOT evidence of the macron fallback: that evidence is `ready-made-title-<w>.png` (Fraunces, both macrons)
+ * and `listing-no-photo-structure.spec.ts` (computed stack, the loaded face's U+0101 range, the width differential).
+ * With `?tokens=default` the same `h1` renders `"Fraunces Macron", Fraunces, Georgia, serif`.
  */
 import { test, expect, type Cookie, type Page } from "@playwright/test";
 import fs from "node:fs";
@@ -121,7 +129,9 @@ for (const width of [1280, 390] as const) {
       await page.getByTestId("service-hero").screenshot({ path: path.join(OUT, `wafu-listing-${width}.png`) });
     }
 
-    // ---- the seeded plan: title asserted BEFORE the shutter (REVIEW 2 item 7)
+    // ---- the seeded plan: title asserted BEFORE the shutter (REVIEW 2 item 7). Captured in the planner's default
+    // CANVAS tokens, where the display face is Bricolage Grotesque on purpose — see the header for why this crop is
+    // not the macron evidence (the ready-made crop and the structure spec are).
     await gotoRoute(page, `/plans/${seeded.tripId}`);
     await dismissPrompts(page);
     const planTitle = page.getByTestId("slip-title");
