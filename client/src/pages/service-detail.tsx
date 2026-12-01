@@ -2552,12 +2552,6 @@ export default function ServiceDetailPage() {
                   )}
                 </div>
 
-                {/* Provider commission transparency (§8: no hardcoded rate literal). */}
-                <div className="mt-4 p-3 rounded-[10px] bg-[var(--earn-chip)]">
-                  <p className="text-[11px] text-[color:var(--earn-muted)] text-center">
-                    A platform service fee is deducted from each booking; the provider receives the remainder.
-                  </p>
-                </div>
                 </>)}
               </DetailCard>
             </div>
