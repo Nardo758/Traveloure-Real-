@@ -11529,6 +11529,22 @@ export const qaRunSnapshots = pgTable("qa_run_snapshots", {
   totalCount:   integer("total_count").notNull().default(0),
 });
 
+/**
+ * QA CHECKLIST PROGRESS (migration 454) — per-admin checklist state, replacing the browser copy.
+ */
+export const qaChecklistProgress = pgTable("qa_checklist_progress", {
+  adminUserId: varchar("admin_user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  statuses: jsonb("statuses").notNull().default({}),
+  notes: jsonb("notes").notNull().default({}),
+  tester: text("tester"),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type QaChecklistProgress = typeof qaChecklistProgress.$inferSelect;
+
 export const insertQaRunSnapshotSchema = createInsertSchema(qaRunSnapshots).omit({ id: true });
 export type InsertQaRunSnapshot = z.infer<typeof insertQaRunSnapshotSchema>;
 export type QaRunSnapshot = typeof qaRunSnapshots.$inferSelect;

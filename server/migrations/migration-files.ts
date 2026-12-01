@@ -2345,4 +2345,7 @@ export const MIGRATION_FILES = [
   // "known test item" adjudication without touching the append-only exception fact. Ledger
   // 2026-11-30-reconciliation-suppression.
   "453_reconciliation_exception_suppressions.sql",
+  // 454 — the QA checklist saved on the SERVER (additive only): per-admin statuses/notes jsonb,
+  // tester, started_at, updated_at. Ledger 2026-11-30-qa-checklist-server.
+  "454_qa_checklist_progress.sql",
 ] as const;
