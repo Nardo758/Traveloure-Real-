@@ -579,7 +579,7 @@ export function ServiceCard({
         className="h-full flex flex-col bg-[var(--earn-card)] border border-[color:var(--earn-border)] rounded-2xl overflow-hidden shadow-card hover:shadow-card-hover transition-shadow"
         data-testid={`card-service-${service.id}`}
       >
-        {/* No photo band (ledger `2026-12-01-listing-no-photo`): `/api/discover` sends no image field for a service, so
+        {/* No photo band (ledger `2026-11-30-listing-no-photo`): `/api/discover` sends no image field for a service, so
             there is no photo to draw and the 140px placeholder band was an empty frame. The type chip and the rating /
             "New" badge sit in a SLIM ROW above the title instead, and the title carries the link to the detail page. */}
         <div className="flex items-center justify-between gap-2 px-3.5 pt-3">

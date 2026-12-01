@@ -810,10 +810,12 @@ jobs:
           BASE_URL: http://localhost:5000
           CI: 'true'
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
-      - name: "listing-no-photo: the collapsed card and the full-width listing title at 1280 and 390"
+      - name: "listing-no-photo: the collapsed card, the full-width listing title, the seeded titles and the swept surfaces at 1280 and 390"
         id: listing_no_photo
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: npx playwright test listing-no-photo-captures listing-no-photo-structure --project=chromium
+        # REVIEW 2 items 7, 8, 11 and 13: the seeded plan/ready-made titles and the six swept surfaces are captured by
+        # specs too, so no capture on this lane comes from a local script and none of them can silently skip a locator.
+        run: npx playwright test listing-no-photo-captures listing-no-photo-structure listing-no-photo-swept-captures --project=chromium
         env:
           BASE_URL: http://localhost:5000
           CI: 'true'

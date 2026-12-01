@@ -389,7 +389,7 @@ export default function ReadyMadeDetailPage() {
               {planTypeDisplay(listing.planType, listing.planTypeCustom)}
             </p>
             <h1
-              className="text-[#193752] font-semibold text-[38px] lg:text-[58px] leading-[0.98] tracking-[-0.055em] max-w-[780px]"
+              className="text-[#193752] font-semibold text-[38px] lg:text-[58px] leading-[0.98] tracking-[-0.055em] max-w-[780px] pb-[0.1em]"
               style={{ fontFamily: TITLE_FONT }}
               data-testid="text-rm-title"
             >

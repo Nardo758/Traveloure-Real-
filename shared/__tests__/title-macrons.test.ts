@@ -1,5 +1,5 @@
 /**
- * Macrons in listing titles (ledger `2026-12-01-listing-no-photo`).
+ * Macrons in listing titles (ledger `2026-11-30-listing-no-photo`).
  *
  * Why this exists: "Wafū" drew as a detached macron in a capture. The bytes were already right — the seed and the row
  * store **U+016B** (precomposed ū), and a scan found no decomposed sequence anywhere — so the guard that was missing is
@@ -16,12 +16,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { MACRON_TITLES } from "../../playwright/fixtures/macron-titles";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
 
-/** The titles the app draws in the serif heading, as the seeds spell them. */
-const TITLES = ["Wafū", "Bridal Hair & Make-up (Wafū Style)", "Ōsaka", "Kyōto", "Tōkyō"];
+/** The titles the app draws in the serif heading, as the seeds spell them — plus the capture fixtures, so a
+ *  decomposed edit to the titles a screenshot depends on fails here at unit speed instead of in a PNG. */
+const TITLES = ["Wafū", "Bridal Hair & Make-up (Wafū Style)", "Ōsaka", "Kyōto", "Tōkyō", ...MACRON_TITLES];
 
 for (const title of TITLES) {
   test(`"${title}" is NFC and its macrons are single code points`, () => {

@@ -1,5 +1,4 @@
 import { CANCELLATION_TIER_LABELS } from "@shared/cancellation-schedule";
-import { FRAUNCES } from "@/components/company/company-page";
 import { announceTripAdd, runGuestAdd } from "@/lib/plan-add-runner";
 import { savedRefKey } from "@/lib/saved-refs";
 import { GUEST_PLAN_COPY } from "@shared/guest-plan-copy";
@@ -1433,7 +1432,7 @@ export default function ServiceDetailPage() {
           {/* Hero — two-panel: real cover image, or an honest abstract placeholder when none
               exists (§13 — never a stock/fabricated photo), beside the title/kicker/badges/meta
               note. Mirrors the ratified continuity mock's hero anatomy. */}
-          {/* No-photo listing (ledger `2026-12-01-listing-no-photo`): with no cover image the gradient panel was an empty
+          {/* No-photo listing (ledger `2026-11-30-listing-no-photo`): with no cover image the gradient panel was an empty
               half of the hero. Drop it whole and let the title block span the full width — the panel is the PHOTO's
               half, not a decoration. */}
           <section
@@ -1458,7 +1457,7 @@ export default function ServiceDetailPage() {
               )}
               <h1
                 className="text-[color:var(--earn-navy)] font-semibold text-[26px] lg:text-[38px] leading-[1.06] tracking-[-0.04em]"
-                style={{ fontFamily: FRAUNCES }}
+                style={{ fontFamily: TITLE_FONT }}
                 data-testid="text-service-name"
               >
                 {service.serviceName}

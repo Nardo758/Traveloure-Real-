@@ -6,7 +6,7 @@
  * spec a plan and a ready-made row whose titles really carry the macron vowels, owned by the same user the capture
  * session logs in as, so the plan page loads instead of rendering its "not found" state.
  *
- * Every title is authored as NFC with precomposed characters (U+014D ō, U+016B ū) — the same rule
+ * Every title is authored as NFC with precomposed characters (U+014C Ō, U+014D ō, U+016B ū) — the same rule
  * `shared/__tests__/title-macrons.test.ts` pins for app copy.
  */
 
@@ -19,9 +19,9 @@ export const MACRON_PLAN = {
   status: "draft",
 } as const;
 
-/** A ready-made title that exercises BOTH macrons (ō and ū) in one string. */
+/** A ready-made title that exercises BOTH macrons (Ō U+014C and ū U+016B) in one string. */
 export const MACRON_READY_MADE = {
-  title: "\u014char a Waf\u016b Day: Kyoto Bridal Textiles",
+  title: "\u014Chara Waf\u016b Day: Kyoto Bridal Textiles",
   market: "Kyoto",
 } as const;
 

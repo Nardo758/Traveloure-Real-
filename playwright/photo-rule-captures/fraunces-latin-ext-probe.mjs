@@ -1,5 +1,5 @@
 /**
- * Fraunces latin-ext probe (ledger `2026-12-01-listing-no-photo`).
+ * Fraunces latin-ext probe (ledger `2026-11-30-listing-no-photo`).
  *
  * Ruling: load Fraunces WITH the latin-ext subset first and re-capture the Wafū card. Only if the macron still comes from
  * a fallback glyph do we report and switch fonts. This proves which font file actually rendered the ū, from the
