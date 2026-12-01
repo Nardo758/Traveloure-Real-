@@ -96,7 +96,7 @@ import {
 } from "@/lib/plan-entry";
 
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
-const SERIF = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as SERIF } from "@/lib/title-font";
 
 /**
  * ENTRY-1: the footer button's label. Wording approved — Leon (Nov 6, 2026).

@@ -67,7 +67,7 @@ interface Notification {
   read?: boolean;
 }
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export default function Dashboard() {

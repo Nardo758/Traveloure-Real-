@@ -287,14 +287,33 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   const gate = page.getByTestId("r3-optimize-dates-gate");
   await expect(gate).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
-  // a CHANGED window, picked on the calendar. The gate's calendar opens on the CURRENT month, so the
-  // days are derived from today: hardcoded 2026-11-10/12 rotted the moment the month rolled over (it
-  // timed out on 2026-12-01 UTC, when November was no longer on the calendar).
-  const gateMonth = `${new Date().getUTCFullYear()}-${String(new Date().getUTCMonth() + 1).padStart(2, "0")}`;
-  const gateStart = `${gateMonth}-10`;
-  const gateEnd = `${gateMonth}-12`;
-  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${gateStart}`).click();
-  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${gateEnd}`).click();
+  // A CHANGED window, picked on the calendar. The days are READ OFF the month it drew, never hard-coded: this panel
+  // opens on an EMPTY window (`datesConfirmed=false` is what this test mocks, and an unconfirmed plan gets no
+  // prefill), so the calendar starts on the CURRENT month. Fixed ids (`…-2026-11-10`) passed only while the clock
+  // was in November 2026 and went red at the month boundary — the day cell simply was not drawn any more.
+  const dayCells = page.locator('[data-testid^="r3-optimize-dates-gate-calendar-day-"]');
+  await expect(dayCells.first()).toBeVisible({ timeout: 15_000 });
+  const openDays = await dayCells.evaluateAll((els) =>
+    els
+      .map((el) => ({
+        iso: (el.getAttribute("data-testid") ?? "").replace("r3-optimize-dates-gate-calendar-day-", ""),
+        disabled: (el.closest("button") as HTMLButtonElement | null)?.disabled ?? false,
+      }))
+      .filter((d) => !d.disabled)
+      .map((d) => d.iso),
+  );
+  // The grid also draws the previous/next month's spill-over days, so "the month it drew" is the one holding the
+  // most cells — never `openDays[0]`, which can be an outside day from the month before.
+  const byMonth = new Map<string, string[]>();
+  for (const iso of openDays) {
+    const key = iso.slice(0, 7);
+    byMonth.set(key, [...(byMonth.get(key) ?? []), iso]);
+  }
+  const [month, monthDays] = [...byMonth.entries()].sort((a, b) => b[1].length - a[1].length)[0] ?? ["", []];
+  expect(monthDays.length, `the drawn month (${month}) offers open days`).toBeGreaterThan(2);
+  const [startDay, endDay] = [monthDays[0], monthDays[2]];
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${startDay}`).click();
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${endDay}`).click();
   const saveDates = page.getByTestId("button-slip-dates-save");
   await expect(saveDates).toBeEnabled({ timeout: 10_000 });
   await saveDates.click({ timeout: 10_000 });
@@ -302,10 +321,10 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   await page.getByTestId("r3-pay-start").click();
   await expect.poll(() => comparisonBody, { timeout: 15_000 }).not.toBeNull();
   expect(gateRequests).toBe(1);
-  expect(patchBody?.startDate).toBe(gateStart);
-  expect(patchBody?.endDate).toBe(gateEnd);
-  expect(comparisonBody.startDate).toBe(gateStart);
-  expect(comparisonBody.endDate).toBe(gateEnd);
+  expect(patchBody?.startDate).toBe(startDay);
+  expect(patchBody?.endDate).toBe(endDay);
+  expect(comparisonBody.startDate).toBe(startDay);
+  expect(comparisonBody.endDate).toBe(endDay);
 });
 
 /**

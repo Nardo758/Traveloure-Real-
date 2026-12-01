@@ -105,7 +105,7 @@ import {
 // SPEC §1 type: Fraunces for editorial headings, Geist Mono for eyebrows/facts/labels.
 // Same two faces plan-modal.tsx declares (its SERIF/MONO) and the ~20 landing/feed components
 // declare as EARN_MONO — a per-file const is this codebase's existing convention for them.
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 /** Hairline card — the one rounded/bordered rhythm every panel on this page uses. */
