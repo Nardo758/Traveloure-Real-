@@ -163,6 +163,7 @@ export const CLIENT_ROUTES: readonly string[] = [
   "/explore",
   "/faq",
   "/features",
+  "/for-providers",
   "/global-calendar",
   "/help",
   "/help-me-decide",

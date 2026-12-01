@@ -58,6 +58,7 @@ const HowItWorks = lazy(() => import("@/pages/how-it-works"));
 const Pricing = lazy(() => import("@/pages/pricing"));
 const PlusOccasions = lazy(() => import("@/pages/plus-occasions"));
 const About = lazy(() => import("@/pages/about"));
+const ForProvidersPage = lazy(() => import("@/pages/for-providers"));
 const EarnPage = lazy(() => import("@/pages/earn"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 const SignupPage = lazy(() => import("@/pages/Signup").then((m) => ({ default: m.SignupPage })));
@@ -550,6 +551,11 @@ function Router() {
       </Route>
       <Route path="/about">
         <Layout><About /></Layout>
+      </Route>
+      {/* /for-providers — the provider OUTREACH page (ledger `2026-12-01-for-providers-landing`). It is not
+          /providers: that is `ProvidersDirectoryPage`, the directory of provider businesses, and it stays as is. */}
+      <Route path="/for-providers">
+        <Layout><ForProvidersPage /></Layout>
       </Route>
       <Route path="/earn">
         <EarnPage />

@@ -33,13 +33,14 @@ import { useLaunchMarket, useSignupMode } from "@/lib/signup-mode";
 import { earnKeepSentence, KEEP_RATES_ENDPOINT, type PublicKeepRates } from "@/lib/fee-keep-copy";
 import { ReadyMadeCalculator } from "@/components/earn/ReadyMadeCalculator";
 import { marketHasReadyMade, usableRate } from "@/lib/ready-made-calculator";
-import { useSearch, useLocation } from "wouter";
+import { useSearch, useLocation, Link } from "wouter";
 import { Layout } from "@/components/layout";
 import { PageLayout, SectionTitle, PAGE_ACTION, PAGE_LINK } from "@/components/company/company-page";
 import { useSignInModal } from "@/contexts/SignInModalContext";
 import { useAuth } from "@/hooks/use-auth";
 import { LOCAL_EXPERT_APPLY_PATH } from "@shared/supply-entry";
 import { EARN_ROUND2_COPY } from "@shared/earn-round2-copy";
+import { EARN_FOR_PROVIDERS_LABEL } from "@/lib/for-providers-copy";
 import { apiRequest } from "@/lib/queryClient";
 import { Star, ArrowRight, AlertCircle, PackageOpen, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -405,6 +406,15 @@ export default function EarnPage() {
               <SectionTitle testId="earn-catalog-title">
                 {activeRole.label} · all services
               </SectionTitle>
+              {/* The provider role's own door (ledger `2026-12-01-for-providers-landing`): /earn lists what a role
+                  CAN sell; /for-providers is where a provider sees the page those services live on. The two surfaces
+                  must never contradict each other, so the link is the only claim here — no fee words, no numbers.
+                  DRAFT label, listed in the PR body for Leon's stamp. */}
+              {activeKey === "service_provider" && (
+                <Link href="/for-providers" className={`${PAGE_LINK} text-sm`} data-testid="earn-for-providers">
+                  {EARN_FOR_PROVIDERS_LABEL}
+                </Link>
+              )}
               {activeKey === "local_expert" && (
                 <Button
                   type="button"
