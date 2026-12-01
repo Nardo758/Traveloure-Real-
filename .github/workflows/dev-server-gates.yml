@@ -836,6 +836,25 @@ jobs:
           path: playwright/seed-photo-collapse/
           retention-days: 14
           if-no-files-found: warn
+      - name: "optimize-one-tap: saved card, decline and no-saved-card at 1280 and 390"
+        id: optimize_one_tap
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        # Ledger `2026-11-30-optimize-one-tap`: the three states of the Optimize pay panel. The vaulted card and the
+        # decline are fixtures (a real card cannot exist against a stub Stripe key, and a decline cannot be provoked
+        # without one); the plan, the fee, the gate and the copy are real. Assertions run before every shutter.
+        run: npx playwright test optimize-one-tap-captures --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the optimize one-tap screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimize-one-tap-captures-${{ github.sha }}
+          path: playwright/optimize-one-tap-captures/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload the seed-sweep screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -935,7 +954,7 @@ jobs:
       - name: "v31-details-captures: the gem card's Details view, every photo and text state"
         id: v31_captures
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: npx playwright test v31-details-captures v31-service-details v31-u8b-pay-step --project=chromium
+        run: npx playwright test v31-details-captures v31-service-details v31-event-details v31-u8b-pay-step --project=chromium
         env:
           BASE_URL: http://localhost:5000
           CI: 'true'

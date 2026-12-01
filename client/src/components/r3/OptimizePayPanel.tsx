@@ -8,15 +8,19 @@
  *
  * MONEY PATH - layout only. No new payment behaviour: this file adds no fetch of its own.
  *
- * The board's saved-card cell ("Pay <fee> with <card>" / "Use a different payment method") is NOT built: today's
- * gate returns only clientSecret / paymentIntentId / feeCents, so there is no card brand or last4 to draw. It is omitted
- * rather than invented, and named in the PR body.
+ * The board's saved-card cell ("Pay <fee> with <card>" / "Use a different card") is built here (ledger
+ * `2026-11-30-optimize-one-tap`): the default vaulted card is read from FP-1's `/api/me/payment-methods` through the
+ * shared `useSavedPayment` hook, the press sends `useSavedCard: true` to the SAME gate, and a decline, a 3DS step or a
+ * vanished card all keep the panel usable. The amount still comes from the server's quote and the charge from
+ * `POST /api/optimization-payments` — this file makes no money decision.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
+import { savedMethodConfirmsOnClick, ON_SESSION_CLICK_NOTE, SAVED_APPLE_PAY_CLICK_NOTE } from "@shared/saved-payment-method";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StripeCheckout from "@/components/booking/StripeCheckout";
+import { formatCardLabel, useSavedPayment } from "@/hooks/use-saved-payment";
 import { optimizeCheckoutHeading } from "@/lib/checkout-headings";
 import { createComparison } from "@/lib/create-comparison";
 import {
@@ -25,6 +29,7 @@ import {
   requestOptimizationGate,
   type OptimizationPaymentSheet,
 } from "@/lib/optimization-gate";
+import { optimizePayCell, oneTapCtaLabel, SAVED_CARD_LABEL, USE_DIFFERENT_CARD } from "@/lib/optimize-one-tap";
 import { findingBadge, optimizeCtaLabel } from "@/components/plan/OptimizerLead";
 import { OPTIMIZE_PAY_LINE } from "@/lib/optimize-pay-copy";
 import type { OptimizationFeeQuote } from "@/lib/optimization-preview";
@@ -83,7 +88,24 @@ export function OptimizePayPanel({
   const [paySheet, setPaySheet] = useState<OptimizationPaymentSheet | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // FP-1/FP-2's one read of the vaulted cards. Only while the panel is open (the endpoint 401s guests, and a plan
+  // page does not need this on mount). `hasDefault` is a default the TRAVELER marked — never "the newest card".
+  const saved = useSavedPayment(open);
+  const cardConfirmsOnClick = saved.defaultCard ? savedMethodConfirmsOnClick(saved.defaultCard) : false;
+  const cell = optimizePayCell({
+    priced: state === "paid",
+    hasSavedCard: saved.hasDefault,
+    confirmsOnClick: cardConfirmsOnClick,
+  });
+  const cardLabel = formatCardLabel(saved.defaultCard);
+  const oneTapLabel = cell === "one_tap" ? oneTapCtaLabel(fee) : null;
+
+  // ONE press = ONE gate request. A ref, not just the `busy` state: a ref flips synchronously, so a second press
+  // dispatched before React re-renders the disabled button is refused too. The server's deterministic idempotency
+  // key is the second layer (a replay cannot double-charge).
+  const inFlight = useRef(false);
   const setWorking = (next: boolean) => {
+    inFlight.current = next;
     setBusy(next);
     onBusyChange?.(next);
   };
@@ -121,23 +143,40 @@ export function OptimizePayPanel({
     setWorking(false);
   }
 
-  /** ONE press = ONE gate request. The guard is state, not a timer, so a second press cannot slip through. */
-  async function start() {
-    if (busy) return;
+  /**
+   * ONE press = ONE gate request (the `busy` guard is state, not a timer, so a second tap cannot slip through; the
+   * server's deterministic idempotency key backs it up). `useSavedCard` is the ONLY difference between the one-tap
+   * press and the sheet press: the amount, the gate and the confirm call are identical.
+   */
+  async function requestPay(useSavedCard: boolean) {
+    if (inFlight.current) return;
     setWorking(true);
     setError(null);
     try {
       const outcome = await requestOptimizationGate({
         tripId: trip.id,
         destination: trip.destination || undefined,
+        ...(useSavedCard ? { useSavedCard: true } : {}),
       });
       if (outcome.kind === "payment_sheet") {
-        // the charge is still in flight: BOTH controls stay off until it lands or is cancelled
+        // the charge is still in flight (fresh card, or the bank's 3DS step): BOTH controls stay off until it lands
         setPaySheet(outcome.payment);
         return;
       }
       if (outcome.kind === "paid") {
         await onSheetSuccess(outcome.paymentIntentId);
+        return;
+      }
+      if (outcome.kind === "card_declined") {
+        // The card on file failed. Say so here and leave the press usable — never "add a payment method".
+        setError(outcome.message);
+        setWorking(false);
+        return;
+      }
+      // No usable saved method after all (it was removed in another tab): fall back to the sheet path, once.
+      if (outcome.kind === "no_saved_card" && useSavedCard) {
+        setWorking(false);
+        await requestPay(false);
         return;
       }
       if (outcome.kind === "free_rerun" || outcome.kind === "covered_by_pass") {
@@ -167,6 +206,9 @@ export function OptimizePayPanel({
       setWorking(false);
     }
   }
+
+  const start = () => requestPay(false);
+  const paySaved = () => requestPay(true);
 
   const shown = (findings ?? []).slice(0, 3);
   const amountLabel = optimizeCtaLabel(fee).replace(/^Optimize\s*\u00b7\s*/, "");
@@ -251,10 +293,15 @@ export function OptimizePayPanel({
                   {versionsLine}
                 </p>
               ) : null}
+              {oneTapLabel ? (
+                <p className="mt-2 text-[12px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-saved-card">
+                  {SAVED_CARD_LABEL} <span className="font-semibold" style={{ color: BOARD_INK }}>{cardLabel}</span>
+                </p>
+              ) : null}
               {state !== "disabled" ? (
                 <button
                   type="button"
-                  onClick={start}
+                  onClick={oneTapLabel ? paySaved : start}
                   disabled={busy || state === "price_pending" || state === "fee_error"}
                   className="mt-3 h-11 w-full rounded-lg text-[13px] font-semibold text-white disabled:opacity-60"
                   style={{ backgroundColor: BOARD_CTA }}
@@ -266,6 +313,8 @@ export function OptimizePayPanel({
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       {state === "paid" ? optimizeCtaLabel(fee) : state === "price_pending" ? PAY_PANEL_CONTINUE : PAY_PANEL_GENERATE}
                     </span>
+                  ) : oneTapLabel ? (
+                    oneTapLabel
                   ) : state === "paid" ? (
                     optimizeCtaLabel(fee)
                   ) : state === "price_pending" || state === "fee_error" ? (
@@ -275,17 +324,36 @@ export function OptimizePayPanel({
                   )}
                 </button>
               ) : null}
+              {oneTapLabel ? (
+                <button
+                  type="button"
+                  onClick={start}
+                  disabled={busy}
+                  className="mt-2 h-8 w-full rounded-md text-[12px] underline underline-offset-2 disabled:opacity-60"
+                  style={{ color: BOARD_SLATE }}
+                  data-testid="r3-pay-use-different"
+                >
+                  {USE_DIFFERENT_CARD}
+                </button>
+              ) : null}
               <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-note">
-                {state === "paid"
-                  ? OPTIMIZE_PAY_LINE
-                  : state === "covered"
-                    ? PAY_PANEL_COVERED
+                {oneTapLabel
+                  ? ON_SESSION_CLICK_NOTE
+                  : state === "paid"
+                    ? OPTIMIZE_PAY_LINE
+                    : state === "covered"
+                      ? PAY_PANEL_COVERED
                       : state === "price_pending"
                         ? PAY_PANEL_PRICE_PENDING
                         : state === "fee_error"
                           ? PAY_PANEL_ERROR
                           : PAY_PANEL_OFF}
               </p>
+              {!oneTapLabel && state === "paid" && saved.hasDefault && !cardConfirmsOnClick ? (
+                <p className="mt-1 text-center text-[11px]" style={{ color: BOARD_SLATE }} data-testid="r3-pay-saved-apple-pay">
+                  {SAVED_APPLE_PAY_CLICK_NOTE}
+                </p>
+              ) : null}
               {error ? (
                 <p className="mt-2 text-center text-[11px]" style={{ color: BOARD_INK }} data-testid="r3-pay-error">
                   {error}
@@ -317,7 +385,12 @@ export function OptimizePayPanel({
               }}
               bookingIds={[]}
               onSuccess={onSheetSuccess}
-              onError={(err) => setError(err)}
+              onError={(err) => {
+                // A decline (or a failed confirm) inside the sheet says so, and the panel's press is left USABLE —
+                // a stuck spinner after a decline is the broken state this cell exists to avoid.
+                setError(err);
+                setWorking(false);
+              }}
               onCancel={cancelSheet}
             />
           ) : null}

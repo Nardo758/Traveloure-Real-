@@ -56,6 +56,7 @@ export function DetailsView({
   author,
   reviewedAt,
   curator,
+  organizer,
   pinnedKeys,
   menuKeysOverride,
   fullPage = false,
@@ -80,6 +81,11 @@ export function DetailsView({
   reviewedAt?: string | Date | null;
   /** A resolved curator, drawn as "Curated by {name}" with the card's own test id; absent means no line at all. */
   curator?: { id: string; name: string } | null;
+  /**
+   * V31 2b: an event's organizer, drawn with the event page's own line ("Dates and venue from {name}"); absent means
+   * no line at all. A link is drawn only when the server supplied one.
+   */
+  organizer?: { name: string; url?: string | null } | null;
   /** The surface's own pinned pair at 390 (a priced listing pins Add + Check availability, an unpriced one Add + Ask). */
   pinnedKeys?: DetailsActionKey[];
   /** Actions this surface always parks under "..." (Save, Share and Official site on the service sheet). */
@@ -259,6 +265,18 @@ export function DetailsView({
               Curated by {curator.name}
             </p>
           ) : null}
+          {organizer ? (
+            <p className="text-[12px] text-[var(--earn-muted,#6B7280)]" data-testid="details-organizer">
+              Dates and venue from{" "}
+              {organizer.url ? (
+                <a href={organizer.url} target="_blank" rel="nofollow noopener noreferrer" className="font-semibold underline underline-offset-2">
+                  {organizer.name}
+                </a>
+              ) : (
+                <span className="font-semibold">{organizer.name}</span>
+              )}
+            </p>
+          ) : null}
           {teaserParas.map((para, i) => (
             <p key={`t${i}`} className="text-[14px] leading-relaxed" data-testid="details-teaser">
               {para}
@@ -278,7 +296,9 @@ export function DetailsView({
                     <span className="text-[var(--earn-muted,#6B7280)]">{f.label}: </span>
                     {f.value}
                   </p>
-                  <p className="text-[11px] text-[var(--earn-muted,#6B7280)]">{f.source}</p>
+                  {f.source ? (
+                    <p className="text-[11px] text-[var(--earn-muted,#6B7280)]">{f.source}</p>
+                  ) : null}
                 </li>
               ))}
             </ul>

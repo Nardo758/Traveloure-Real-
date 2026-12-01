@@ -31,6 +31,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { DaysMapPanel } from "@/components/plan/DaysMapPanel";
 import { r3Columns, r3IdeaCount, r3MapCounts, r3Stops } from "@/lib/r3-surface";
 import { daysMapCountLine } from "@/lib/days-map";
+import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
+import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -102,6 +104,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const lodging = stops.find((s) => /lodging|hotel|stay/i.test(String(s?.type ?? ""))) ??
     stops.find((s) => /lodging|hotel|stay/i.test(String(s?.kind ?? "")));
   const dayCount = Math.max(0, ((data as any)?.days ?? []).length);
+  // U12 (V34): "no dates yet" is the confirmed-date predicate, never the placeholder window on the row. A plan with
+  // no dates draws Day 1..N, no WHEN chip, no Today/NEXT, no Optimize, and Book/Finalize off with one line each.
+  const datesConfirmed = trip?.datesConfirmed === true;
+  const noDates = !datesConfirmed;
+  const readyMade = !!data.readyMadeSource;
+  // V34 draws the ready-made plan's Optimize card away until dates are saved. Scoped to that clone deliberately: an
+  // ordinary undated plan keeps the card's own dates gate (U8b's money-path flow), which asks before it charges.
+  const hideOptimize = noDates && readyMade;
 
   const facts: NextQuestionFacts = {
     datesConfirmed: trip?.datesConfirmed === true,
@@ -147,6 +157,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     }
   };
   const [skipped, setSkipped] = useState<NextQuestionKey[]>([]);
+  // U12: the Add dates sheet. "Skip for now" stores nothing, so the plan asks again on every visit (V34).
+  const [datesOpen, setDatesOpen] = useState(false);
 
   // R3 U9: role and the one "asked for" source. Quotes are read once per page, owners only, never in waitlist mode.
   const role = (data as any)?.tripRole as string | null | undefined;
@@ -271,12 +283,13 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const eyebrow = (eyebrowLabel === "Your plan" ? `${eyebrowLabel} \u00b7 ${tripWord}` : eyebrowLabel).toUpperCase();
 
   const stayingArea = String(lodging?.neighbourhood ?? lodging?.area ?? lodging?.city ?? "");
-  const when = whenLine(trip?.startDate, trip?.endDate);
+  const when = datesConfirmed ? whenLine(trip?.startDate, trip?.endDate) : "";
   const where = String(trip?.destination ?? "");
   // Board V25: on the trip's dates the calendar's day is the live day - it is labelled Today and opened first.
   // Board V25 ruling: "Today" is the PLAN CITY's today (Asia/Tokyo for Kyoto), not the device's clock.
   const planZone = timeZoneForDestination(trip?.destination);
-  const todayDay = planTodayDay(trip?.startDate ?? null, columns.length, planZone);
+  // Board V34: a plan with no dates has no "today" - its placeholder window is not a trip.
+  const todayDay = datesConfirmed ? planTodayDay(trip?.startDate ?? null, columns.length, planZone) : null;
 
   useEffect(() => {
     if (!openedLiveDay.current && todayDay != null && openDay === 1) {
@@ -312,6 +325,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 {eyebrow}
               </p>
               <h1 className="mt-1 text-[34px] font-bold leading-[1.1] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
+              {noDates ? (
+                <p className="mt-0.5 text-[13px] text-muted-foreground" data-testid="r3-nodates-subline">
+                  {r3NoDatesSubline({ readyMade, dayCount })}
+                </p>
+              ) : null}
             </div>
             <div className="flex items-center gap-2">
               {pill("Days and map", true, "r3-view-days-map")}
@@ -332,6 +350,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
             </div>
             <h1 className="text-[26px] font-bold leading-[1.15] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
+            {noDates ? (
+              <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="r3-nodates-subline">
+                {r3NoDatesSubline({ readyMade, dayCount })}
+              </p>
+            ) : null}
           </>
         )}
       </header>
@@ -352,7 +375,34 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {pace ? <Chip label="Pace" value={pace} testId="r3-chip-pace" /> : null}
         </div>
         <div className="my-3 border-t border-border" />
-        {copy ? (
+        {noDates ? (
+          skipped.includes("dates") ? null : (
+            <div className="flex flex-wrap items-center justify-between gap-2" data-testid="r3-question" data-question="dates">
+              <p className="text-[13px] text-foreground">
+                <span className="font-semibold">Next:</span> {R3_NO_DATES_SENTENCE}
+              </p>
+              <div className="ml-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  className="h-11 rounded-lg border px-3 text-[13px] font-semibold"
+                  style={boardOutline}
+                  data-testid="r3-question-action"
+                  onClick={() => setDatesOpen(true)}
+                >
+                  {R3_NO_DATES_ACTION}
+                </button>
+                <button
+                  type="button"
+                  className="h-11 px-2 text-[13px] font-medium text-muted-foreground"
+                  data-testid="r3-question-skip"
+                  onClick={() => setSkipped((s) => [...s, "dates"])}
+                >
+                  {R3_NO_DATES_SKIP}
+                </button>
+              </div>
+            </div>
+          )
+        ) : copy ? (
           <div className="flex flex-wrap items-center justify-between gap-2" data-testid="r3-question">
             <p className="text-[13px] text-foreground">
               <span className="font-semibold">Next:</span> {copy.sentence.replace(/^Next:\s*/, "")}
@@ -383,7 +433,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           data={data}
           openDay={openDay}
           onMoveRequested={handleMove}
-          hasDates={!!trip?.startDate && !!trip?.endDate}
+          hasDates={datesConfirmed}
           role={role}
           quotes={quotes}
           hiddenIds={hiddenIds}
@@ -402,6 +452,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           onDetails={openSheet}
           onRemove={requestRemoval}
           onMoveRequested={handleMove}
+          noDates={noDates}
         />
       ) : null}
           {desktop || phoneTab === "map" ? (
@@ -429,7 +480,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   data-testid="r3-map-chip-day"
                   data-day={c.day}
                 >
-                  {c.label.split(" ")[0]}
+                  {/^Day \d+$/.test(c.label) ? c.label : c.label.split(" ")[0]}
                 </button>
               ))}
               <button type="button" className="ml-auto flex min-h-11 items-center rounded-full border px-3 py-1 text-[12px] font-medium text-foreground" style={{ borderColor: BOARD.line }} data-testid="r3-map-browse">
@@ -469,7 +520,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           </button>
         </div>
       ) : null}
-      {(desktop || (phoneTab === "days" && openDay >= 1)) ? (
+      {/* V34: the ready-made plan's Optimize card is hidden until dates are saved (its own dates gate stays for
+          ordinary undated plans - see `hideOptimize`). */}
+      {!hideOptimize && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <OptimizeCard
                 trip={{
                   id: tripId,
@@ -487,17 +540,25 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       ) : null}
 
       <footer
-        className={desktop ? "mt-6 flex items-center justify-between rounded-xl border border-border bg-card p-4" : "mt-6 flex flex-nowrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3"}
+        className={desktop ? "mt-6 flex items-center justify-between rounded-xl border border-border bg-card p-4" : "mt-6 flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-3"}
         data-testid="r3-footer"
       >
-        <span className={desktop ? "text-[13px] text-muted-foreground" : "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-muted-foreground"} data-testid="r3-footer-counts">
-          {`${dayCount} days \u00b7 ${stops.length} stops \u00b7 ${ideas} ideas`}
-        </span>
+        <div className="min-w-0">
+          <span className={desktop ? "block text-[13px] text-muted-foreground" : "block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-muted-foreground"} data-testid="r3-footer-counts">
+            {`${dayCount} ${dayCount === 1 ? "day" : "days"} \u00b7 ${stops.length} ${stops.length === 1 ? "stop" : "stops"} \u00b7 ${ideas} ${ideas === 1 ? "idea" : "ideas"}`}
+          </span>
+          {noDates ? (
+            <span className="mt-0.5 block text-[11px] text-muted-foreground" data-testid="r3-finalize-blocked">
+              Add dates to finalize.
+            </span>
+          ) : null}
+        </div>
         <button
           type="button"
-          className="shrink-0 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
+          className="shrink-0 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
           style={{ backgroundColor: BOARD.ink, height: 44 }}
           data-testid="r3-finalize"
+          disabled={noDates}
         >
           Finalize plan
         </button>
@@ -540,6 +601,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             requestAnimationFrame(refocus);
           }}
           onLockedChange={() => queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] })}
+        />
+      ) : null}
+      {datesOpen ? (
+        <AddDatesSheet
+          tripId={tripId}
+          startDate={trip?.startDate ?? null}
+          endDate={trip?.endDate ?? null}
+          dayCount={dayCount}
+          onClose={() => setDatesOpen(false)}
         />
       ) : null}
 
