@@ -75,11 +75,33 @@ test("C2: no string carries a digit — no fee number, no percentage, no price",
   assert.deepEqual(withDigits, [], "a fee number or percentage appeared in the copy");
 });
 
+/**
+ * A city name as a WHOLE WORD, unicode-correct. `\b` is ASCII-only: it treats `á` as a non-word character, so
+ * `\bBogotá\b` matches inside `Bogotános` (the boundary sits between `á` and `n`… inverted) and would MISS the city at
+ * a string end. A letter lookaround is the honest test: no letter before, no letter after.
+ */
+function cityPattern(cityName: string): RegExp {
+  return new RegExp(`(?<!\\p{L})${cityName}(?!\\p{L})`, "iu");
+}
+
 test("C3: no city from the ratified markets list is named", () => {
   const named = ALL_STRINGS.flatMap((s) =>
-    OPERATING_MARKETS.filter((m) => new RegExp(`\\b${m.cityName}\\b`, "i").test(s)).map((m) => `${m.cityName}: ${s.slice(0, 60)}`),
+    OPERATING_MARKETS.filter((m) => cityPattern(m.cityName).test(s)).map((m) => `${m.cityName}: ${s.slice(0, 60)}`),
   );
   assert.deepEqual(named, [], "the page must stay city-agnostic");
+});
+
+test("C3b: the city predicate catches non-ASCII endings and refuses longer words", () => {
+  const bogota = cityPattern("Bogotá");
+  // flagged: mid-sentence, before punctuation, at end-of-string
+  assert.equal(bogota.test("Plan a trip to Bogotá next spring"), true, "mid-sentence");
+  assert.equal(bogota.test("We met in Bogotá."), true, "before punctuation");
+  assert.equal(bogota.test("The market is Bogotá"), true, "at end-of-string");
+  // not flagged: the same letters inside a longer word, in either direction
+  assert.equal(bogota.test("Bogotános is not a city"), false, "a longer word that starts with the city");
+  assert.equal(bogota.test("Bogotáite"), false, "a longer word that extends the city");
+  assert.equal(cityPattern("Kyoto").test("Kyotoite"), false, "Kyoto inside Kyotoite is not the city");
+  console.log("[for-providers-copy] city predicate: Bogotá flagged, Bogotános/Kyotoite refused");
 });
 
 test("C4: none of the banned words appear", () => {

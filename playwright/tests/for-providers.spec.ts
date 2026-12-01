@@ -89,6 +89,9 @@ test("F2b: the tool cards stack to one column at 390", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await gotoPainted(page, "/for-providers");
   const columns = await page.getByTestId("for-providers-tools").evaluate((el) => getComputedStyle(el).gridTemplateColumns);
+  // `display: block` reports `none`, and "none".split(" ") is ONE token — which would let this test pass with no grid at
+  // all. Refuse that first, then count the columns.
+  expect(columns, "the tool strip is a real CSS grid, not a block").not.toBe("none");
   expect(columns.split(" ").length, `one column at 390 (got ${columns})`).toBe(1);
 });
 
