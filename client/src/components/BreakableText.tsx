@@ -7,7 +7,7 @@ import { Fragment } from "react";
 
 export function BreakableText({ text, chunk = 14 }: { text: string; chunk?: number }) {
   if (text.length <= 20 || /\s/.test(text)) return <>{text}</>;
-  const parts = text.match(new RegExp(`.{1,${chunk}}`, "g")) ?? [text];
+  const parts = text.match(new RegExp(`.{1,${chunk}}`, "gu")) ?? [text];
   return (
     <>
       {parts.map((part, i) => (

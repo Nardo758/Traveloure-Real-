@@ -658,6 +658,14 @@ export default function AdminExperts() {
                         })()}
                       </div>
                       <div className="flex gap-2">
+                        <span
+                          className="inline-flex"
+                          title={
+                            app.cityKnowledge?.approvalAllowed === false
+                              ? app.cityKnowledge.approvalMessage ?? undefined
+                              : undefined
+                          }
+                        >
                         <Button
                           size="sm"
                           onClick={() => {
@@ -678,15 +686,11 @@ export default function AdminExperts() {
                             updateStatusMutation.mutate({ id: app.id, status: "approved", rejectionMessage: overrideNote });
                           }}
                           disabled={updateStatusMutation.isPending || app.cityKnowledge?.approvalAllowed === false}
-                          title={
-                            app.cityKnowledge?.approvalAllowed === false
-                              ? app.cityKnowledge.approvalMessage ?? "City knowledge approval is required"
-                              : undefined
-                          }
                           data-testid={`button-approve-${app.id}`}
                         >
                           <CheckCircle className="w-4 h-4 mr-1" /> Approve
                         </Button>
+                        </span>
                         <Button
                           variant="outline"
                           size="sm"
