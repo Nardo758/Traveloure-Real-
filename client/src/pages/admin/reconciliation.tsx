@@ -61,6 +61,10 @@ interface JobHealthRow {
 /** A persisted drift fact (reconciliation-detection lane). Append-only — a drift that persists
  *  across passes is ONE row stamped with the run that first saw it. */
 interface DriftException {
+  suppression_id?: string | null;
+  suppression_reason?: string | null;
+  suppression_note?: string | null;
+  suppressed_at?: string | null;
   id: string;
   run_id: string;
   detected_at: string;
@@ -163,6 +167,29 @@ export default function AdminReconciliation() {
     note: string;
   }>({
     queryKey: ["/api/admin/disputes"],
+  });
+
+  // Migration 453: an operator's "known test item" adjudication. The exception fact is append-only;
+  // these two mutations only add/remove the separate suppression row.
+  const [hideSuppressed, setHideSuppressed] = useState(false);
+  const [markingId, setMarkingId] = useState<string | null>(null);
+  const [knownNote, setKnownNote] = useState("");
+  const suppressMutation = useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string }) =>
+      apiRequest("POST", `/api/admin/reconciliation/exceptions/${id}/suppression`, { reason: "known_test", note }),
+    onSuccess: () => {
+      setMarkingId(null);
+      setKnownNote("");
+      void queryClient.invalidateQueries({ queryKey: ["/api/admin/reconciliation/exceptions"] });
+    },
+    onError: (err: any) =>
+      toast({ variant: "destructive", title: "Couldn't mark it as a known test item", description: err?.message }),
+  });
+  const unsuppressMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/admin/reconciliation/exceptions/${id}/suppression`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/admin/reconciliation/exceptions"] }),
+    onError: (err: any) =>
+      toast({ variant: "destructive", title: "Couldn't undo the suppression", description: err?.message }),
   });
 
   // PERSISTED drift exceptions + the last recorded run (reconciliation-detection lane).
@@ -921,6 +948,16 @@ export default function AdminReconciliation() {
                 No recorded drift between Stripe and the database.
               </div>
             ) : (
+            <>
+            <label className="mb-3 flex items-center gap-2 text-xs text-gray-700" data-testid="label-hide-suppressed">
+              <input
+                type="checkbox"
+                checked={hideSuppressed}
+                onChange={(ev) => setHideSuppressed(ev.target.checked)}
+                data-testid="checkbox-hide-suppressed"
+              />
+              Hide suppressed (known test) rows
+            </label>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -932,10 +969,11 @@ export default function AdminReconciliation() {
                       <th className="text-left py-2 px-3 text-xs font-semibold text-amber-900">Expected</th>
                       <th className="text-left py-2 px-3 text-xs font-semibold text-amber-900">At Stripe</th>
                       <th className="text-left py-2 px-3 text-xs font-semibold text-amber-900">Stripe</th>
+                <th className="text-left py-2 px-3 text-xs font-semibold text-amber-900">Known test</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {driftData?.exceptions.map((e) => (
+                    {driftData?.exceptions.filter((e) => !hideSuppressed || !e.suppression_id).map((e) => (
                       <tr
                         key={e.id}
                         className={`border-b border-amber-100 ${e.severity === "critical" ? "hover:bg-red-50" : "hover:bg-amber-50"}`}
@@ -948,6 +986,11 @@ export default function AdminReconciliation() {
                         </td>
                         <td className="py-2 px-3">
                           <Badge variant="outline" className="text-xs">{e.rail}</Badge>
+                          {e.suppression_id ? (
+                            <Badge className="ml-1 bg-slate-200 text-slate-800 text-[10px]" data-testid={`badge-known-test-${e.id}`}>
+                              Known test
+                            </Badge>
+                          ) : null}
                         </td>
                         <td className="py-2 px-3">
                           <p className={`text-xs font-medium ${e.severity === "critical" ? "text-red-700" : "text-amber-700"}`}>
@@ -987,6 +1030,62 @@ export default function AdminReconciliation() {
                             </a>
                           ) : "—"}
                         </td>
+                        <td className="py-2 px-3">
+                          {e.suppression_id ? (
+                            <div className="flex flex-col gap-1">
+                              <button
+                                type="button"
+                                className="text-xs text-blue-700 underline"
+                                onClick={() => unsuppressMutation.mutate(e.id)}
+                                data-testid={`button-undo-known-${e.id}`}
+                              >
+                                Undo
+                              </button>
+                              {e.suppression_note ? (
+                                <span className="text-[10px] text-gray-600" data-testid={`text-known-note-${e.id}`}>
+                                  {e.suppression_note}
+                                </span>
+                              ) : null}
+                              {e.suppressed_at ? (
+                                <span className="text-[10px] text-gray-400" data-testid={`text-known-date-${e.id}`}>
+                                  {new Date(e.suppressed_at).toLocaleDateString()}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : markingId === e.id ? (
+                            <div className="flex flex-col gap-1">
+                              <input
+                                className="h-7 rounded border px-2 text-xs"
+                                placeholder="Why is this a known test item?"
+                                value={knownNote}
+                                onChange={(ev) => setKnownNote(ev.target.value)}
+                                data-testid={`input-known-note-${e.id}`}
+                              />
+                              <div className="flex gap-2">
+                                <button
+                                  type="button"
+                                  className="text-xs font-medium text-blue-700 underline"
+                                  onClick={() => suppressMutation.mutate({ id: e.id, note: knownNote })}
+                                  data-testid={`button-save-known-${e.id}`}
+                                >
+                                  Save
+                                </button>
+                                <button type="button" className="text-xs text-gray-600 underline" onClick={() => setMarkingId(null)}>
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              className="text-xs text-blue-700 underline"
+                              onClick={() => { setKnownNote(""); setMarkingId(e.id); }}
+                              data-testid={`button-mark-known-${e.id}`}
+                            >
+                              Mark as known test item
+                            </button>
+                          )}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -996,6 +1095,7 @@ export default function AdminReconciliation() {
                   before refunding, cancelling or re-creating anything.
                 </p>
               </div>
+            </>
             )}
           </CardContent>
         </Card>

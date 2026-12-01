@@ -106,9 +106,10 @@
 import { randomUUID } from "node:crypto";
 import Stripe from "stripe";
 import { getStripeSecretKey } from "../utils/stripe-key";
-import { gte, sql } from "drizzle-orm";
+import { gte, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
-import { bookings, adminNotifications } from "@shared/schema";
+import { filterUnsuppressedByKeys, reconciliationDigest } from "../services/reconciliation-suppression";
+import { bookings, adminNotifications, reconciliationExceptionSuppressions } from "@shared/schema";
 import type { ReconciliationExceptionKind } from "@shared/schema";
 import type { ReconciliationRail } from "@shared/reconciliation-kinds";
 import { LATE_SUCCESS_REFUND_KEY, promotePaidCheckout } from "../services/checkout-claim.service";
@@ -1897,22 +1898,24 @@ async function persistExceptions(runId: string, exceptions: ReconciliationExcept
   return inserted;
 }
 
-async function notifyDigest(exceptions: ReconciliationException[], newCount: number): Promise<void> {
+export async function notifyDigest(exceptions: ReconciliationException[], newCount: number): Promise<void> {
+  // Migration 453: an operator's "known test item" adjudication keeps its row out of the digest. The
+  // exception fact itself is untouched (append-only), and REAL drift (no suppression row) still alerts.
+  const keys = exceptions.map((e) => e.dedupeKey);
+  const suppressed = keys.length
+    ? await db
+        .select({ dedupeKey: reconciliationExceptionSuppressions.dedupeKey })
+        .from(reconciliationExceptionSuppressions)
+        .where(inArray(reconciliationExceptionSuppressions.dedupeKey, keys))
+    : [];
+  const kept = filterUnsuppressedByKeys(exceptions as any, suppressed.map((r) => r.dedupeKey));
+  const digest = reconciliationDigest(kept, newCount);
+  // Nothing unsuppressed is left: no notification at all, rather than a zero-exception one.
+  if (!digest) return;
   await db.insert(adminNotifications).values({
     type: "reconciliation_mismatch",
-    message:
-      `${exceptions.length} payment/booking drift exception(s) detected (${newCount} newly recorded) — ` +
-      `see GET /api/admin/reconciliation/exceptions`,
-    reason: JSON.stringify(
-      exceptions.map((e) => ({
-        type: e.kind,
-        rail: e.rail,
-        bookingId: e.bookingId ?? undefined,
-        paymentIntentId: e.paymentIntentId ?? undefined,
-        chargeId: e.chargeId ?? undefined,
-        amount: e.actualAmount ?? undefined,
-      })),
-    ),
+    message: digest.message,
+    reason: digest.reason,
   } as any);
 }
 

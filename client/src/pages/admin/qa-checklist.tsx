@@ -27,7 +27,7 @@ import {
   Moon,
   RefreshCw,
 } from "lucide-react";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -308,16 +308,47 @@ interface StoredState {
   startedAt: string;
 }
 
-function loadState(): StoredState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch {}
-  return { statuses: {}, notes: {}, tester: "", startedAt: new Date().toISOString() };
+const EMPTY_STATE: StoredState = { statuses: {}, notes: {}, tester: "", startedAt: "" };
+
+/**
+ * Server-backed progress (migration 454). The browser copy is imported ONCE, only when the server has
+ * no row for this admin, and then removed so a reset cannot be undone by a stale localStorage value.
+ */
+async function fetchProgress(): Promise<StoredState | null> {
+  const res = await fetch("/api/admin/qa/checklist-progress", { credentials: "include" });
+  if (!res.ok) return null;
+  const body = await res.json().catch(() => null);
+  const row = body?.progress;
+  if (!row) return null;
+  return {
+    statuses: (row.statuses ?? {}) as Record<string, ItemStatus>,
+    notes: (row.notes ?? {}) as Record<string, string>,
+    tester: row.tester ?? "",
+    startedAt: row.started_at ?? row.startedAt ?? "",
+  };
 }
 
-function saveState(state: StoredState) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+async function putProgress(state: StoredState): Promise<void> {
+  await fetch("/api/admin/qa/checklist-progress", {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      statuses: state.statuses,
+      notes: state.notes,
+      tester: state.tester,
+      startedAt: state.startedAt || null,
+    }),
+  });
+}
+
+function readLegacyState(): StoredState | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as StoredState) : null;
+  } catch {
+    return null;
+  }
 }
 
 async function callApi(endpoint: string): Promise<{ data: any; status: number }> {
@@ -328,7 +359,9 @@ async function callApi(endpoint: string): Promise<{ data: any; status: number }>
 }
 
 export default function AdminQAChecklist() {
-  const [state, setState] = useState<StoredState>(loadState);
+  const [state, setState] = useState<StoredState>(EMPTY_STATE);
+  const [progressLoaded, setProgressLoaded] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
   const [verifying, setVerifying] = useState<Record<string, boolean>>({});
@@ -344,6 +377,7 @@ export default function AdminQAChecklist() {
       passCount: number;
       failCount: number;
       totalCount: number;
+      failingCheckIds?: string[];
     } | null;
   }>({
     queryKey: ["/api/admin/qa/last-run"],
@@ -360,7 +394,34 @@ export default function AdminQAChecklist() {
   const { statuses, notes, tester } = state;
   const lastRun = lastRunData?.lastRun ?? null;
 
-  useEffect(() => { saveState(state); }, [state]);
+  // Load from the SERVER once; if it has nothing, import the legacy browser copy exactly once.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const server = await fetchProgress();
+      if (cancelled) return;
+      if (server) {
+        setState(server);
+      } else {
+        const legacy = readLegacyState();
+        if (legacy) {
+          setState(legacy);
+          await putProgress(legacy);
+          try { localStorage.removeItem(STORAGE_KEY); } catch {}
+        }
+      }
+      setProgressLoaded(true);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Debounced save on change (never before the first load, which would overwrite the server row).
+  useEffect(() => {
+    if (!progressLoaded) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { void putProgress(state); }, 600);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  }, [state, progressLoaded]);
 
   const allItems = BLOCKS.flatMap((b) => b.items);
   const total      = allItems.length;
@@ -461,6 +522,8 @@ export default function AdminQAChecklist() {
 
   function resetAll() {
     if (!confirm("Reset all checklist progress? This cannot be undone.")) return;
+    // The server copy is the source of truth now: delete it, then clear the page.
+    void fetch("/api/admin/qa/checklist-progress", { method: "DELETE", credentials: "include" });
     setState({ statuses: {}, notes: {}, tester: state.tester, startedAt: new Date().toISOString() });
     setLastVerifiedAt(null);
   }
@@ -611,6 +674,11 @@ export default function AdminQAChecklist() {
                   </span>
                   <span className="text-[11px] text-[#AEAEA6]" data-testid="text-last-run-time">
                     last run {new Date(lastRun.ranAt).toLocaleString()} ({lastRun.triggeredBy})
+                {lastRun.failingCheckIds?.length ? (
+                  <span className="block mt-1 text-[11px] font-medium" data-testid="text-failing-check-ids">
+                    Failing checks: {lastRun.failingCheckIds.join(", ")}
+                  </span>
+                ) : null}
                   </span>
                 </div>
               ) : (

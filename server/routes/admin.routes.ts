@@ -236,6 +236,7 @@ import {
   getRoleChangeAuditLogs,
   getAuditLogsForResource,
 } from "../services/admin-query.service";
+import { suppressExceptionForAdmin, undoSuppressionForAdmin } from "../services/reconciliation-suppression";
 import {
   recordAdminDecisionAudit,
   featuredDecisionStatus,
@@ -2386,14 +2387,17 @@ router.get("/api/admin/reconciliation/exceptions", isAuthenticated, async (req, 
     const since = typeof req.query.since === "string" && req.query.since ? new Date(req.query.since) : null;
 
     const result = await db.execute(sql`
-      SELECT id, run_id, detected_at, rail, kind, severity, booking_id, payment_intent_id,
-             charge_id, expected_amount, actual_amount, currency, details
-      FROM reconciliation_exceptions
+      SELECT e.id, e.dedupe_key, e.run_id, e.detected_at, e.rail, e.kind, e.severity, e.booking_id,
+             e.payment_intent_id, e.charge_id, e.expected_amount, e.actual_amount, e.currency, e.details,
+             s.id AS suppression_id, s.reason AS suppression_reason, s.note AS suppression_note,
+             s.created_at AS suppressed_at, (s.id IS NOT NULL) AS suppressed
+      FROM reconciliation_exceptions e
+      LEFT JOIN reconciliation_exception_suppressions s ON s.dedupe_key = e.dedupe_key
       WHERE TRUE
-        ${kind ? sql`AND kind = ${kind}` : sql``}
-        ${rail ? sql`AND rail = ${rail}` : sql``}
-        ${since && !isNaN(since.getTime()) ? sql`AND detected_at >= ${since.toISOString()}` : sql``}
-      ORDER BY detected_at DESC
+        ${kind ? sql`AND e.kind = ${kind}` : sql``}
+        ${rail ? sql`AND e.rail = ${rail}` : sql``}
+        ${since && !isNaN(since.getTime()) ? sql`AND e.detected_at >= ${since.toISOString()}` : sql``}
+      ORDER BY e.detected_at DESC
       LIMIT ${limit}
     `);
 
@@ -2428,6 +2432,77 @@ router.get("/api/admin/reconciliation/exceptions", isAuthenticated, async (req, 
     res.status(500).json({ message: "Failed to fetch reconciliation exceptions", error: err.message });
   }
 });
+
+/**
+ * POST /api/admin/reconciliation/exceptions/:id/suppression
+ *
+ * An operator's "known test item" adjudication (migration 453). It records a SEPARATE row keyed on the
+ * exception's dedupe_key - the key the scan's exception objects carry - and the fact itself is never
+ * updated or deleted (append-only). A second press answers the existing adjudication.
+ */
+router.post("/api/admin/reconciliation/exceptions/:id/suppression", isAuthenticated, async (req, res) => {
+  const user = await getFullAdminUser(getUserId(req)!);
+  if (!user || !isAdminRole(user.role)) {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  const exceptionId = String(req.params.id ?? "");
+  const reason = typeof req.body?.reason === "string" && req.body.reason.trim() ? req.body.reason.trim() : "known_test";
+  const note = typeof req.body?.note === "string" && req.body.note.trim() ? req.body.note.trim() : null;
+  try {
+    const outcome = await suppressExceptionForAdmin({
+      exceptionId,
+      actorUserId: getUserId(req)!,
+      reason,
+      note,
+    });
+    if (!outcome.ok) return res.status(outcome.status).json({ message: outcome.message });
+    const auditWarning = await recordAdminAudit({
+      actorId: getUserId(req)!,
+      actorRole: user.role,
+      action: "reconciliation.exception_suppress",
+      resourceType: "reconciliation_exception",
+      resourceId: exceptionId,
+      metadata: { reason, note },
+      ipAddress: req.ip ?? null,
+      userAgent: req.get("user-agent") ?? null,
+    });
+    res.json({ suppression: outcome.suppression, auditWarning });
+  } catch (err: any) {
+    console.error("Reconciliation suppress error:", err);
+    res.status(500).json({ message: "Failed to suppress the exception", error: err.message });
+  }
+});
+
+/**
+ * DELETE /api/admin/reconciliation/exceptions/:id/suppression - UNDO. Deletes the suppression row
+ * ONLY; the append-only fact stays and the next pass alerts for it again.
+ */
+router.delete("/api/admin/reconciliation/exceptions/:id/suppression", isAuthenticated, async (req, res) => {
+  const user = await getFullAdminUser(getUserId(req)!);
+  if (!user || !isAdminRole(user.role)) {
+    return res.status(403).json({ message: "Admin access required" });
+  }
+  const exceptionId = String(req.params.id ?? "");
+  try {
+    const outcome = await undoSuppressionForAdmin({ exceptionId });
+    if (!outcome.ok) return res.status(outcome.status).json({ message: outcome.message });
+    const auditWarning = await recordAdminAudit({
+      actorId: getUserId(req)!,
+      actorRole: user.role,
+      action: "reconciliation.exception_unsuppress",
+      resourceType: "reconciliation_exception",
+      resourceId: exceptionId,
+      metadata: {},
+      ipAddress: req.ip ?? null,
+      userAgent: req.get("user-agent") ?? null,
+    });
+    res.json({ undone: true, auditWarning });
+  } catch (err: any) {
+    console.error("Reconciliation unsuppress error:", err);
+    res.status(500).json({ message: "Failed to undo the suppression", error: err.message });
+  }
+});
+
 
 /**
  * GET /api/admin/reconciliation/runs
@@ -10424,11 +10499,65 @@ router.get("/api/admin/qa/last-run", isAuthenticated, async (req, res) => {
         passCount: r.passCount,
         failCount: r.failCount,
         totalCount: r.totalCount,
+        failingCheckIds: failingCheckIds(r.results),
       },
     });
   } catch (err: any) {
     console.error("QA last-run error:", err);
     res.status(500).json({ message: "Failed to fetch last run" });
+  }
+});
+
+// GET /api/admin/qa/checklist-progress — the signed-in admin's own checklist row (null when none).
+router.get("/api/admin/qa/checklist-progress", isAuthenticated, async (req, res) => {
+  try {
+    const adminUserId = getUserId(req)!;
+    const adminUser = await storage.getUser(adminUserId);
+    if (!adminUser || !isAdminRole(adminUser.role)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const progress = await readQaProgress(adminUserId);
+    res.json({ progress });
+  } catch (err: any) {
+    console.error("QA checklist progress read error:", err);
+    res.status(500).json({ message: "Failed to fetch checklist progress" });
+  }
+});
+
+// PUT /api/admin/qa/checklist-progress — upsert the signed-in admin's checklist row.
+router.put("/api/admin/qa/checklist-progress", isAuthenticated, async (req, res) => {
+  try {
+    const adminUserId = getUserId(req)!;
+    const adminUser = await storage.getUser(adminUserId);
+    if (!adminUser || !isAdminRole(adminUser.role)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const progress = await saveQaProgress(adminUserId, {
+      statuses: req.body?.statuses,
+      notes: req.body?.notes,
+      tester: req.body?.tester ?? null,
+      startedAt: req.body?.startedAt ?? null,
+    });
+    res.json({ progress });
+  } catch (err: any) {
+    console.error("QA checklist progress save error:", err);
+    res.status(500).json({ message: "Failed to save checklist progress" });
+  }
+});
+
+// DELETE /api/admin/qa/checklist-progress — reset (clears the server copy after the UI confirms).
+router.delete("/api/admin/qa/checklist-progress", isAuthenticated, async (req, res) => {
+  try {
+    const adminUserId = getUserId(req)!;
+    const adminUser = await storage.getUser(adminUserId);
+    if (!adminUser || !isAdminRole(adminUser.role)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    await clearQaProgress(adminUserId);
+    res.json({ cleared: true });
+  } catch (err: any) {
+    console.error("QA checklist progress clear error:", err);
+    res.status(500).json({ message: "Failed to reset checklist progress" });
   }
 });
 
@@ -10861,3 +10990,4 @@ router.delete("/api/admin/guest-plans/:tripId", requireAdminLocal, async (req: a
 });
 
 export default router;
+import { clearQaProgress, failingCheckIds, readQaProgress, saveQaProgress } from "../services/qa-checklist-progress";
