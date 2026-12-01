@@ -83,7 +83,8 @@ test("F4 every footer page renders its H1 through PageTitle — no raw or sans H
   const layout = read("client/src/components/company/company-page.tsx");
   assert.match(layout, /PAGE_H1_CLASS = "text-\[34px\] font-semibold leading-tight sm:text-\[42px\]"/, "page H1 is 42 (34 on phones)");
   assert.match(layout, /PAGE_H2_CLASS = "text-\[26px\]/, "section H2 is 26");
-  assert.match(layout, /FRAUNCES = "'Fraunces'/, "headings are the serif");
+  assert.match(layout, /FRAUNCES = TITLE_FONT/, "headings use the one title stack");
+  assert.match(read("client/src/lib/title-font.ts"), /"'Fraunces Macron', 'Fraunces'/, "the title stack keeps Fraunces with the macron overlay");
 });
 
 test("F5 every footer route mounts the shared chrome, and none uses the console shell", () => {

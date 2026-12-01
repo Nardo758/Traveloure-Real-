@@ -62,7 +62,7 @@ import { buildBillboardGemPlanningSource } from "@/lib/billboard-gem-planning";
 import LANDING_PHOTO_ATTRIBUTION from "../../../public/images/landing/ATTRIBUTION.json";
 import { useExpertAvailability } from "@/lib/expert-availability";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 type LandingHeroData = LandingHeroPayload;

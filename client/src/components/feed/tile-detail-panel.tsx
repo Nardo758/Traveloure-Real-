@@ -23,7 +23,7 @@ import {
 import { useTileDetail } from "@/lib/use-tile-detail";
 import type { TileDetailPanel as TileDetailPanelData } from "@shared/tile-detail-panel";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export type TileDetailStatus = "loading" | "error" | "ready";
