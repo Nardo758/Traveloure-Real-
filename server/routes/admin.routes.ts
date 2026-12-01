@@ -10432,6 +10432,59 @@ router.get("/api/admin/qa/last-run", isAuthenticated, async (req, res) => {
   }
 });
 
+// GET /api/admin/qa/checklist-progress — the signed-in admin's own checklist row (null when none).
+router.get("/api/admin/qa/checklist-progress", isAuthenticated, async (req, res) => {
+  try {
+    const adminUserId = getUserId(req)!;
+    const adminUser = await storage.getUser(adminUserId);
+    if (!adminUser || !isAdminRole(adminUser.role)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const progress = await readQaProgress(adminUserId);
+    res.json({ progress });
+  } catch (err: any) {
+    console.error("QA checklist progress read error:", err);
+    res.status(500).json({ message: "Failed to fetch checklist progress" });
+  }
+});
+
+// PUT /api/admin/qa/checklist-progress — upsert the signed-in admin's checklist row.
+router.put("/api/admin/qa/checklist-progress", isAuthenticated, async (req, res) => {
+  try {
+    const adminUserId = getUserId(req)!;
+    const adminUser = await storage.getUser(adminUserId);
+    if (!adminUser || !isAdminRole(adminUser.role)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const progress = await saveQaProgress(adminUserId, {
+      statuses: req.body?.statuses,
+      notes: req.body?.notes,
+      tester: req.body?.tester ?? null,
+      startedAt: req.body?.startedAt ?? null,
+    });
+    res.json({ progress });
+  } catch (err: any) {
+    console.error("QA checklist progress save error:", err);
+    res.status(500).json({ message: "Failed to save checklist progress" });
+  }
+});
+
+// DELETE /api/admin/qa/checklist-progress — reset (clears the server copy after the UI confirms).
+router.delete("/api/admin/qa/checklist-progress", isAuthenticated, async (req, res) => {
+  try {
+    const adminUserId = getUserId(req)!;
+    const adminUser = await storage.getUser(adminUserId);
+    if (!adminUser || !isAdminRole(adminUser.role)) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    await clearQaProgress(adminUserId);
+    res.json({ cleared: true });
+  } catch (err: any) {
+    console.error("QA checklist progress clear error:", err);
+    res.status(500).json({ message: "Failed to reset checklist progress" });
+  }
+});
+
 // POST /api/admin/qa/run-nightly
 // Triggers the nightly QA job on-demand (same as the scheduled 02:00 UTC run).
 router.post("/api/admin/qa/run-nightly", isAuthenticated, async (req, res) => {
@@ -10861,3 +10914,4 @@ router.delete("/api/admin/guest-plans/:tripId", requireAdminLocal, async (req: a
 });
 
 export default router;
+import { clearQaProgress, failingCheckIds, readQaProgress, saveQaProgress } from "../services/qa-checklist-progress";

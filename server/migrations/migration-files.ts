@@ -2336,4 +2336,7 @@ export const MIGRATION_FILES = [
   // line). traveler_service_fee, ready_made_trip, provider_rails and the category/tier bands are untouched.
   // Ledger 2026-11-30-zero-platform-commission. (451 is the people pass, hence 452.)
   "452_zero_platform_commission.sql",
+    // 454 — the QA checklist saved on the SERVER (migration 454, additive only): per-admin statuses/notes
+    // jsonb, tester, started_at, updated_at. Ledger 2026-11-30-qa-checklist-server.
+    "454_qa_checklist_progress.sql",
 ] as const;
