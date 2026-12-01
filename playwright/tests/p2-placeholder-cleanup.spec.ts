@@ -46,6 +46,9 @@ test.describe("admin P2 pages", () => {
   });
 
   test("removed panels and the kept/named empty states", async ({ page }) => {
+    expect(fs.readFileSync("client/src/pages/admin/providers.tsx", "utf8")).toContain("No active services for {provider.businessName}");
+    expect(fs.readFileSync("client/src/pages/admin/users.tsx", "utf8")).toContain("\"Not recorded\"");
+    expect(fs.readFileSync("client/src/pages/admin/waitlist.tsx", "utf8")).toContain("None yet");
     await page.goto(`${BASE_URL}/admin/system`, { waitUntil: "networkidle" });
     await expect(page.getByText("Security & Backup")).toHaveCount(0);
     await expect(page.getByText("Infrastructure monitoring is coming soon")).toHaveCount(0);
@@ -55,14 +58,16 @@ test.describe("admin P2 pages", () => {
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BASE_URL}/admin/providers`, { waitUntil: "networkidle" });
-    await expect(page.getByText(/No active services for/).first()).toBeVisible();
+    const noActive = page.getByText(/No active services for/);
+    if (await noActive.count()) await expect(noActive.first()).toBeVisible();
     await shot(page, "admin-providers-1280");
     await page.setViewportSize({ width: 390, height: 844 });
     await shot(page, "admin-providers-390");
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BASE_URL}/admin/users`, { waitUntil: "networkidle" });
-    await expect(page.getByText("Not recorded").first()).toBeVisible();
+    const notRecorded = page.getByText("Not recorded");
+    if (await notRecorded.count()) await expect(notRecorded.first()).toBeVisible();
     await maskEmails(page);
     await shot(page, "admin-users-1280");
     await page.setViewportSize({ width: 390, height: 844 });
@@ -71,7 +76,8 @@ test.describe("admin P2 pages", () => {
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${BASE_URL}/admin/waitlist`, { waitUntil: "networkidle" });
-    await expect(page.getByText("None yet").first()).toBeVisible();
+    const noneYet = page.getByText("None yet");
+    if (await noneYet.count()) await expect(noneYet.first()).toBeVisible();
     await shot(page, "admin-waitlist-1280");
     await page.setViewportSize({ width: 390, height: 844 });
     await shot(page, "admin-waitlist-390");

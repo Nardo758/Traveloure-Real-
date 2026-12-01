@@ -288,8 +288,8 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   await expect(gate).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
   // a CHANGED window, picked on the calendar
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-10").click();
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-12").click();
+  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2027-04-01").click();
+  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2027-04-03").click();
   const saveDates = page.getByTestId("button-slip-dates-save");
   await expect(saveDates).toBeEnabled({ timeout: 10_000 });
   await saveDates.click({ timeout: 10_000 });
@@ -297,10 +297,10 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   await page.getByTestId("r3-pay-start").click();
   await expect.poll(() => comparisonBody, { timeout: 15_000 }).not.toBeNull();
   expect(gateRequests).toBe(1);
-  expect(patchBody?.startDate).toBe("2026-11-10");
-  expect(patchBody?.endDate).toBe("2026-11-12");
-  expect(comparisonBody.startDate).toBe("2026-11-10");
-  expect(comparisonBody.endDate).toBe("2026-11-12");
+  expect(patchBody?.startDate).toBe("2027-04-01");
+  expect(patchBody?.endDate).toBe("2027-04-03");
+  expect(comparisonBody.startDate).toBe("2027-04-01");
+  expect(comparisonBody.endDate).toBe("2027-04-03");
 });
 
 /**
