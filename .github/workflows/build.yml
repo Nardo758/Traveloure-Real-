@@ -484,6 +484,7 @@ jobs:
         name: Viator v2 pickup mapping (offered / not offered / absent)
         run: npx tsx --test server/__tests__/viator-pickup.test.ts
 
+
       # ── R2-1 static compression ──────────────────────────────────────────────
       # The probe showed ~1.2 MB of JS/CSS per page load with no Content-Encoding. The test drives
       # the real handlers against a temp dist dir and decodes the bytes with zlib, so a regression
@@ -1995,6 +1996,14 @@ jobs:
       # slug / key, `venue` and `custom_other` byte-unchanged, a second run a byte-for-byte no-op,
       # and a drifted slug repaired BY NAME in place. Also runs both taxonomy guards as real
       # processes with 289 registered.
+      # Migration 453: the digest is called for real and the admin write paths run against the DB —
+      # suppressed is skipped, real drift alerts, Undo restores.
+      - if: ${{ !cancelled() }}
+        name: Reconciliation suppression (migration 453, real path)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/reconciliation-suppression.db.test.ts
+        env:
+          STRIPE_SECRET_KEY: sk_test_ci_stub_no_real_calls
+
       - if: ${{ !cancelled() }}
         name: Migration 289 category_key repair
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/category-key-repair.db.test.ts

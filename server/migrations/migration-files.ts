@@ -2341,4 +2341,8 @@ export const MIGRATION_FILES = [
   // line). traveler_service_fee, ready_made_trip, provider_rails and the category/tier bands are untouched.
   // Ledger 2026-11-30-zero-platform-commission. (451 is the people pass, hence 452.)
   "452_zero_platform_commission.sql",
+  // 453 — Stripe reconciliation drift-alert suppression: ONE additive table recording an operator's
+  // "known test item" adjudication without touching the append-only exception fact. Ledger
+  // 2026-11-30-reconciliation-suppression.
+  "453_reconciliation_exception_suppressions.sql",
 ] as const;

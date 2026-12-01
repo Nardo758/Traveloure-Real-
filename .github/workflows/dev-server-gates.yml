@@ -954,7 +954,7 @@ jobs:
       - name: "v31-details-captures: the gem card's Details view, every photo and text state"
         id: v31_captures
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
-        run: npx playwright test v31-details-captures v31-service-details v31-event-details v31-u8b-pay-step --project=chromium
+        run: npx playwright test v31-details-captures v31-service-details v31-event-details v31-u8b-pay-step admin-453-suppression --project=chromium
         env:
           BASE_URL: http://localhost:5000
           CI: 'true'
@@ -970,7 +970,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: v31-captures-${{ github.sha }}
-          path: playwright/v31-captures/
+          path: |
+            playwright/v31-captures/
+            playwright/admin-captures/
           retention-days: 14
           if-no-files-found: warn
       - name: Upload the v31-captures Playwright JSON report (the spec-arming gate reads playwright-json*)

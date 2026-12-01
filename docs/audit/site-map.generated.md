@@ -13,7 +13,7 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 | routes total | **263** |
 | without a Revision 3 board | **247** |
 | old surface only (R3 off for this route) | **258** |
-| never captured by a spec | **98** |
+| never captured by a spec | **97** |
 | off the photo rule | **14** |
 | approved photo exception (cited, not off-rule) | **1** |
 
@@ -73,7 +73,7 @@ By role: signed-out 33 · traveler 84 · expert 42 · provider 42 · admin 62.
 | `/admin/platform-providers` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/providers` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 6 | y | admin console shell |
 | `/admin/qa-checklist` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 6 | n | admin console shell |
-| `/admin/reconciliation` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
+| `/admin/reconciliation` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | y | admin console shell |
 | `/admin/revenue` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | y | admin console shell |
 | `/admin/review-moderation` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/routing-queue` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | y | admin console shell |
