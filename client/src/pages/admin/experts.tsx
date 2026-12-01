@@ -658,6 +658,14 @@ export default function AdminExperts() {
                         })()}
                       </div>
                       <div className="flex gap-2">
+                        <span
+                          className="inline-flex"
+                          title={
+                            app.cityKnowledge?.approvalAllowed === false
+                              ? app.cityKnowledge.approvalMessage ?? undefined
+                              : undefined
+                          }
+                        >
                         <Button
                           size="sm"
                           onClick={() => {
@@ -682,6 +690,7 @@ export default function AdminExperts() {
                         >
                           <CheckCircle className="w-4 h-4 mr-1" /> Approve
                         </Button>
+                        </span>
                         <Button
                           variant="outline"
                           size="sm"

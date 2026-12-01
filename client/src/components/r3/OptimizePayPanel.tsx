@@ -244,7 +244,7 @@ export function OptimizePayPanel({
           }}
         >
           <div
-            className="w-full rounded-t-2xl border p-4 md:max-w-[520px] md:rounded-2xl"
+            className="max-h-[100dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:max-h-[90dvh] md:max-w-[520px] md:rounded-2xl"
             style={{ backgroundColor: BOARD_FILL, borderColor: BOARD_LINE }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -371,7 +371,7 @@ export function OptimizePayPanel({
           if (!next) cancelSheet();
         }}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="sr-only">{optimizeCheckoutHeading(trip.title || trip.destination)}</DialogTitle>
           </DialogHeader>
