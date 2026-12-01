@@ -14,6 +14,8 @@ import { db, pool } from "../db";
 import { registerAndSignIn, type SignedInActor } from "./fixtures/register-and-sign-in";
 import { COMMON_PASSWORD_ERROR, isCommonPassword } from "@shared/common-passwords";
 import { configuredSocialAuthProviders } from "@shared/auth-providers";
+import { APPLE_SOCIAL_ENV_NAMES } from "@shared/auth-providers";
+import { APPLE_ENV_NAMES } from "../replit_integrations/auth/apple-env";
 import { EMAIL_VERIFICATION_HOLD_ENFORCED } from "@shared/email-verification-gate";
 import { decideVerifiedEmailAction } from "../services/verified-email-action-gate";
 import { issuePasswordResetToken } from "../services/password-reset-tokens.service";
@@ -299,4 +301,7 @@ test("DX-4 P3: GET /api/auth/providers names only configured providers and leaks
     if (value && value.length >= 8) assert.equal(text.includes(value), false, `${name} must not cross the wire`);
   }
   console.log(`[dx4-providers]        providers=[${body.providers.join(",")}] cache-control=${res.headers.get("cache-control")}`);
+
+  // Parity pin: the shared list and the server's own Apple gate can never drift apart.
+  assert.deepEqual([...APPLE_SOCIAL_ENV_NAMES], [...APPLE_ENV_NAMES], "shared apple env names === server apple env names");
 });

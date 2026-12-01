@@ -373,19 +373,59 @@ test("DX-4 password inputs are replaced everywhere", async () => {
   );
 });
 
-test("DX-4 P3 sign-in: no social button when no provider is configured, toggle labelled both ways", async ({ page }) => {
-  test.setTimeout(60_000);
+/** Open the sign-in modal with the providers answer stubbed, and wait for that answer to settle. */
+async function openSignInWithProviders(page: import("@playwright/test").Page, providers: string[]) {
+  await page.route("**/api/auth/providers", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "cache-control": "no-store" },
+      body: JSON.stringify({ providers }),
+    }),
+  );
+  // The hook fetches as the modal mounts; register the wait BEFORE the navigation either way.
+  const answer = page.waitForResponse((res) => new URL(res.url()).pathname === "/api/auth/providers");
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 30_000 });
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(400);
   const navButton = page.locator('[data-testid="button-sign-in"]');
   await expect(navButton).toBeVisible({ timeout: 15_000 });
   await navButton.click();
   const modal = page.locator('[data-testid="modal-sign-in"]');
   await expect(modal).toBeVisible({ timeout: 10_000 });
+  await answer;
+  // Let the dialog's enter animation finish: a mid-fade capture is not evidence. Bounded, because
+  // a page can carry an infinite animation somewhere in the modal's subtree.
+  await modal.evaluate(async (el) => {
+    const running = el.getAnimations({ subtree: true }).filter((a) => a.playState === "running");
+    await Promise.race([
+      Promise.all(running.map((a) => a.finished.catch(() => undefined))),
+      new Promise((resolve) => setTimeout(resolve, 800)),
+    ]);
+  });
+  return modal;
+}
 
-  // This environment configures no social provider, so the button must not be drawn at all — the
-  // old behaviour pointed it at a route that answers raw JSON 404.
+test("DX-4 P3 sign-in: a configured provider draws the button AND the divider", async ({ page }) => {
+  test.setTimeout(60_000);
+  await openSignInWithProviders(page, ["replit"]);
+  // Falsifiable the other way: with an explicit answer of replit, the gated UI must be present.
+  await expect(page.locator('[data-testid="signin-social-divider"]')).toBeVisible();
+  await expect(page.locator('[data-testid="button-social-login"]')).toBeVisible();
+  await maskEmails(page);
+  await page.screenshot({ path: path.join(CAPTURES, "dx4-signin-configured-1280.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(300);
+  await maskEmails(page);
+  await page.screenshot({ path: path.join(CAPTURES, "dx4-signin-configured-390.png") });
+  console.log(`[dx4-social-shown]    providers=["replit"] divider=1 button=1`);
+});
+
+test("DX-4 P3 sign-in: no provider means no button and no divider, toggle labelled both ways", async ({ page }) => {
+  test.setTimeout(60_000);
+  await openSignInWithProviders(page, []);
+  // The answer has settled as []: neither the divider nor the button may be drawn.
+  await expect(page.locator('[data-testid="signin-social-divider"]')).toHaveCount(0);
   await expect(page.locator('[data-testid="button-social-login"]')).toHaveCount(0);
 
   const password = page.locator('[data-testid="input-password"]');
@@ -398,10 +438,10 @@ test("DX-4 P3 sign-in: no social button when no provider is configured, toggle l
   expect(await password.getAttribute("type")).toBe("text");
   await expect(toggle).toHaveAttribute("aria-label", "Hide password");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(300);
   await maskEmails(page);
   await page.screenshot({ path: path.join(CAPTURES, "dx4-signin-toggle-390.png") });
   const h390 = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(h390).toBe(false);
-  console.log(`[dx4-social-hidden]   providers_configured=0 social_buttons=0 toggle="Show password"->"Hide password" hscroll_390=${h390}`);
+  console.log(`[dx4-social-hidden]   providers=[] divider=0 button=0 toggle="Show password"->"Hide password" hscroll_390=${h390}`);
 });

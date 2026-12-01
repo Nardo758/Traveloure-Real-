@@ -391,7 +391,7 @@ export function SignInModal({
 
             {socialProviders.includes("replit") && (
               <>
-                <div className="relative">
+                <div className="relative" data-testid="signin-social-divider">
                   <div className="absolute inset-0 flex items-center">
                     <span className="w-full border-t" />
                   </div>
