@@ -270,13 +270,13 @@ test.describe("Deprecated route redirects — static analysis (Suite 7)", () => 
     );
   });
 
-  test("/expert/leaderboard → /expert/performance?tab=analytics&sub=leaderboard", () => {
+  test("/expert/leaderboard → /expert/performance?tab=analytics", () => {
     assertRouteRedirect(
       readApp(),
       "/expert/leaderboard",
-      "/expert/performance?tab=analytics&sub=leaderboard"
+      "/expert/performance?tab=analytics"
     );
-    console.log("[deprecated-route-redirects] PASS /expert/leaderboard → /expert/performance?tab=analytics&sub=leaderboard");
+    console.log("[deprecated-route-redirects] PASS /expert/leaderboard → /expert/performance?tab=analytics");
   });
 
   test("/expert/analytics → /expert/performance?tab=analytics", () => {

@@ -363,7 +363,7 @@ export default function AdminUsers() {
                         </Badge>
                       </td>
                       <td className="py-3 px-2 text-gray-600">{user.joined}</td>
-                      <td className="py-3 px-2 text-gray-600" data-testid={`text-signup-source-${user.id}`}>{user.signupSource ?? "—"}</td>
+                      <td className="py-3 px-2 text-gray-600" data-testid={`text-signup-source-${user.id}`}>{user.signupSource ?? "Not recorded"}</td>
                       <td className="py-3 px-2 text-gray-600">{user.trips}</td>
                       <td className="py-3 px-2 text-gray-600">{user.spent}</td>
                       <td className="py-3 px-2">
@@ -517,7 +517,7 @@ export default function AdminUsers() {
                 </div>
                 <div>
                   <p className="text-gray-500">Sign-up source</p>
-                  <p className="text-gray-900">{viewUser.signupSource ?? "—"}</p>
+                  <p className="text-gray-900">{viewUser.signupSource ?? "Not recorded"}</p>
                 </div>
                 <div>
                   <p className="text-gray-500">Trips</p>

@@ -543,7 +543,7 @@ export default function AdminProviders() {
                             )}
                             {provider.activeServices === 0 && (
                               <Badge className="bg-amber-100 text-amber-700 border-amber-200 text-xs gap-1">
-                                <AlertCircle className="w-3 h-3" /> No active services
+                                <AlertCircle className="w-3 h-3" /> No active services for {provider.businessName}
                               </Badge>
                             )}
                             <StripeStatusBadge provider={provider} />
