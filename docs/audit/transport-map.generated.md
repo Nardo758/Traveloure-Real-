@@ -31,7 +31,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 
 | route / component | fields read | file:line |
 |---|---|---|
-| service-detail.tsx (public listing) | transportProvision | client/src/pages/service-detail.tsx:1307 |
+| service-detail.tsx (public listing) | transportProvision | client/src/pages/service-detail.tsx:1306 |
 | city-feed-card.tsx (service tile) | meetingPoint, pickupAvailable | client/src/components/city-feed-card.tsx:870 |
 | plan/LegRow.tsx (plan leg row) | pickupPoint, pickupTime | client/src/components/plan/LegRow.tsx:55 |
 | itinerary/TransportLeg.tsx | transport mode, duration, cost | client/src/components/itinerary/TransportLeg.tsx:30 |
