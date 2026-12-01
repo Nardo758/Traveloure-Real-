@@ -1,15 +1,18 @@
 -- 451_momentum_city_tile_people.sql
 -- Momentum rail photos, the people pass (ledger `2026-11-30-momentum-451-people-pass`).
--- All 21 travel_pulse_cities rows move to a DAYLIGHT landmark photo with candid people in frame:
+-- All 21 travel_pulse_cities rows move to a landmark photo taken in daylight, with people in frame:
 -- the rail's tiles are the one place a traveler sees a city before choosing it, and an empty
 -- landscape (or a dusk/drone shot) reads as a stock plate, not a place someone is standing in.
 -- DATA ONLY, IDEMPOTENT. Each statement sets image_url + thumbnail_url and NOTHING else; no
 -- INSERT, no other column, no credit column (the credit lives in shared/city-photos.ts, keyed by
 -- city slug). Keyed by city_name; a name that matches no row updates nothing and raises nothing.
--- Every image was looked at at full size and at tile size before it went in: daylight, a
--- recognisable landmark, real people in the frame (not the subject), no text/logos, and every URL
--- is images.unsplash.com so `isAllowedMomentumPhoto` accepts it. Expected rowcount per statement:
--- 1 where the city exists, else 0.
+-- Every image was looked at at full size and at tile size before it went in: a recognisable
+-- landmark, people present in the frame, no text/logos, and every URL is images.unsplash.com so
+-- `isAllowedMomentumPhoto` accepts it. Light is daylight; a few frames are late-afternoon or
+-- overcast rather than high sun. On three tiles (Porto, Bogota, Dubai) the people read small at
+-- tile scale: in frame and visible at full size, but not large at 320x160 — listed as such rather
+-- than replaced with an emptier plate. Expected rowcount per statement: 1 where the city exists,
+-- else 0.
 
 -- Bali — Eyestetix Studio — people on beach shore during daytime — https://unsplash.com/photos/people-on-beach-shore-during-daytime-CRqFC5HohC8
 UPDATE travel_pulse_cities SET image_url = 'https://images.unsplash.com/photo-1624935851312-845758a99160?auto=format&fit=crop&w=1280&q=80', thumbnail_url = 'https://images.unsplash.com/photo-1624935851312-845758a99160?auto=format&fit=crop&w=640&q=80'
