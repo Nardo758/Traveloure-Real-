@@ -33,6 +33,10 @@ export const APPLE_SOCIAL_ENV_NAMES = [
 ] as const;
 
 export interface SocialAuthEnv {
+  // An index signature so `process.env` (ProcessEnv, itself `string | undefined`) satisfies the
+  // type directly: every named key below is optional, and a weak-type check would otherwise refuse
+  // a value with no overlapping declared property.
+  [name: string]: string | undefined;
   REPL_ID?: string | undefined;
   META_APP_ID?: string | undefined;
   META_APP_SECRET?: string | undefined;
