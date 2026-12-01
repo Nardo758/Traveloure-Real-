@@ -88,7 +88,11 @@ async function buildAll() {
       "__GIT_SHA__": JSON.stringify(getGitSha()),
       "__BUILT_AT__": JSON.stringify(getBuiltAt()),
     },
-    minify: true,
+    // Readable stack traces in production: a minified bundle puts the whole server on one
+    // 200KB line, so Node's crash dump is truncated into uselessness. The map lets
+    // `node --enable-source-maps` print the original file/line instead.
+    minify: false,
+    sourcemap: true,
     external: externals,
     logLevel: "info",
   });

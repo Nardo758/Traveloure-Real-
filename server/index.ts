@@ -1,6 +1,8 @@
 // Load .env first (dev machines; gitignored). dotenv never overrides vars already
 // set in the environment, so production shells and deploy platforms are unaffected.
 import "dotenv/config";
+// FIRST, before validate-env or any module that can refuse to start.
+import "./boot-diagnostics";
 import { healthEgress } from "./services/runtime-flags";
 import "./validate-env";
 import { deploymentEnvLine } from "./utils/deploy-env";

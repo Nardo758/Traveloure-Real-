@@ -23,7 +23,7 @@
     "build": "tsx script/build.ts && node scripts/write-build-info.cjs",
     "preflight:publish": "node scripts/publish-preflight.cjs",
     "build:prod": "node scripts/publish-preflight.cjs --strict && npm run build",
-    "start": "NODE_ENV=production node dist/index.cjs",
+    "start": "NODE_ENV=production node --enable-source-maps dist/index.cjs",
     "check": "tsc",
     "generate:mutation-auth": "tsx scripts/generate-mutation-auth-manifest.ts",
     "check:mutation-auth": "tsx scripts/generate-mutation-auth-manifest.ts --check",

@@ -149,6 +149,10 @@ jobs:
 
       - name: Production build (syntax/bundle gate — does NOT run tsc)
         run: npm run build
+      # Startup diagnostics: a refused boot must print a concise [boot-fatal] block, not one ~200KB
+      # minified line that Node truncates. Boots the built bundle in a refusing deployment shape.
+      - name: Startup crash diagnostics (concise [boot-fatal], no oversized line)
+        run: npx tsx --test server/__tests__/startup-crash-diagnostics.test.ts
       # R322 (step 7a, R-bh): the Workstation's retired surfaces stay gone — the source (definitions,
       # mounts, the deleted Leaflet file) and the built bundle (testids only they drew).
       - name: Workstation retired surfaces (R322) — self-test, source, bundle
