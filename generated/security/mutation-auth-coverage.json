@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/generate-mutation-auth-coverage.ts",
   "manifest": "generated/security/mutation-auth-manifest.json",
-  "manifestSha256": "8cebd9f259725f5aa597489d0eb9949a66a4c5efce08592cf740b79fb725d9c7",
+  "manifestSha256": "88c580bf881d14aed2368663f550d07257317cd01117d0888c68ca2d6ca38666",
   "evidence": {
     "path": "generated/security/mutation-auth-evidence.json",
     "state": "fresh",
-    "timestamp": "2026-12-01T01:08:36.081Z"
+    "timestamp": "2026-12-01T17:11:58.240Z"
   },
   "totals": {
     "tested": 16,
-    "total": 755,
-    "remaining": 739,
+    "total": 757,
+    "remaining": 741,
     "categories": {
       "payments": {
         "tested": 16,
@@ -19,7 +19,7 @@
       },
       "admin": {
         "tested": 0,
-        "total": 211
+        "total": 213
       },
       "user-data": {
         "tested": 0,
@@ -60,7 +60,7 @@
       "path": "/api/admin/categories/:id",
       "effectivePath": "/api/admin/categories/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 4395,
+      "line": 4470,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -82,7 +82,7 @@
       "path": "/api/admin/content-placement-rules/:id",
       "effectivePath": "/api/admin/content-placement-rules/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 9624,
+      "line": 9699,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -104,7 +104,7 @@
       "path": "/api/admin/event-packages/:id",
       "effectivePath": "/api/admin/event-packages/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 9889,
+      "line": 9964,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -126,7 +126,7 @@
       "path": "/api/admin/expert-offering-types/:key",
       "effectivePath": "/api/admin/expert-offering-types/:key",
       "source": "server/routes/admin.routes.ts",
-      "line": 8955,
+      "line": 9030,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -148,7 +148,7 @@
       "path": "/api/admin/guest-plans/:tripId",
       "effectivePath": "/api/admin/guest-plans/:tripId",
       "source": "server/routes/admin.routes.ts",
-      "line": 10893,
+      "line": 10969,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -170,7 +170,7 @@
       "path": "/api/admin/neighborhoods/:id/coverage-targets/:categoryKey",
       "effectivePath": "/api/admin/neighborhoods/:id/coverage-targets/:categoryKey",
       "source": "server/routes/admin.routes.ts",
-      "line": 10061,
+      "line": 10136,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -192,7 +192,7 @@
       "path": "/api/admin/notifications/:id",
       "effectivePath": "/api/admin/notifications/:id",
       "source": "server/routes.ts",
-      "line": 14059,
+      "line": 14065,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -214,7 +214,7 @@
       "path": "/api/admin/qa/checklist-progress",
       "effectivePath": "/api/admin/qa/checklist-progress",
       "source": "server/routes/admin.routes.ts",
-      "line": 10473,
+      "line": 10549,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -232,11 +232,33 @@
     },
     {
       "method": "DELETE",
+      "rawPath": "/api/admin/reconciliation/exceptions/:id/suppression",
+      "path": "/api/admin/reconciliation/exceptions/:id/suppression",
+      "effectivePath": "/api/admin/reconciliation/exceptions/:id/suppression",
+      "source": "server/routes/admin.routes.ts",
+      "line": 2480,
+      "risk": "admin",
+      "expectedAuth": "required",
+      "expectedRoles": [
+        "admin"
+      ],
+      "expectedOwnership": "unknown",
+      "expectedBoundary": "admin-role",
+      "ownershipApplies": false,
+      "fixtureStatus": "unknown",
+      "testStatus": "unknown",
+      "diagnostics": [],
+      "key": "DELETE /api/admin/reconciliation/exceptions/:id/suppression",
+      "tested": false,
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+    },
+    {
+      "method": "DELETE",
       "rawPath": "/api/admin/service-offering-types/:key",
       "path": "/api/admin/service-offering-types/:key",
       "effectivePath": "/api/admin/service-offering-types/:key",
       "source": "server/routes/admin.routes.ts",
-      "line": 8903,
+      "line": 8978,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -258,7 +280,7 @@
       "path": "/api/admin/service-templates/:id",
       "effectivePath": "/api/admin/service-templates/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 4102,
+      "line": 4177,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -280,7 +302,7 @@
       "path": "/api/admin/services/:id",
       "effectivePath": "/api/admin/services/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 5415,
+      "line": 5490,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -302,7 +324,7 @@
       "path": "/api/admin/slow-queries",
       "effectivePath": "/api/admin/slow-queries",
       "source": "server/routes.ts",
-      "line": 12871,
+      "line": 12877,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -324,7 +346,7 @@
       "path": "/api/admin/subcategories/:id",
       "effectivePath": "/api/admin/subcategories/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 4451,
+      "line": 4526,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -346,7 +368,7 @@
       "path": "/api/admin/users/:id",
       "effectivePath": "/api/admin/users/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 6901,
+      "line": 6976,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -490,7 +512,7 @@
       "path": "/api/contracts/:id",
       "effectivePath": "/api/contracts/:id",
       "source": "server/routes.ts",
-      "line": 13174,
+      "line": 13180,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -1608,7 +1630,7 @@
       "path": "/api/admin/affiliate/reconciliation/:earningId",
       "effectivePath": "/api/admin/affiliate/reconciliation/:earningId",
       "source": "server/routes/admin.routes.ts",
-      "line": 4944,
+      "line": 5019,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1652,7 +1674,7 @@
       "path": "/api/admin/bookings/auto-cancel/config",
       "effectivePath": "/api/admin/bookings/auto-cancel/config",
       "source": "server/routes/admin.routes.ts",
-      "line": 2485,
+      "line": 2560,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1696,7 +1718,7 @@
       "path": "/api/admin/categories/:id",
       "effectivePath": "/api/admin/categories/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 4282,
+      "line": 4357,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1740,7 +1762,7 @@
       "path": "/api/admin/contact-submissions/:id",
       "effectivePath": "/api/admin/contact-submissions/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 3206,
+      "line": 3281,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1762,7 +1784,7 @@
       "path": "/api/admin/content-placement-rules/:id",
       "effectivePath": "/api/admin/content-placement-rules/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 9612,
+      "line": 9687,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1806,7 +1828,7 @@
       "path": "/api/admin/event-packages/:id",
       "effectivePath": "/api/admin/event-packages/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 9862,
+      "line": 9937,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1872,7 +1894,7 @@
       "path": "/api/admin/expert-applications/:id/rejection-reason",
       "effectivePath": "/api/admin/expert-applications/:id/rejection-reason",
       "source": "server/routes/admin.routes.ts",
-      "line": 3566,
+      "line": 3641,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1894,7 +1916,7 @@
       "path": "/api/admin/expert-applications/:id/status",
       "effectivePath": "/api/admin/expert-applications/:id/status",
       "source": "server/routes/admin.routes.ts",
-      "line": 3355,
+      "line": 3430,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1916,7 +1938,7 @@
       "path": "/api/admin/expert-offering-types/:key",
       "effectivePath": "/api/admin/expert-offering-types/:key",
       "source": "server/routes/admin.routes.ts",
-      "line": 8933,
+      "line": 9008,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1938,7 +1960,7 @@
       "path": "/api/admin/expert-templates/:id/roles",
       "effectivePath": "/api/admin/expert-templates/:id/roles",
       "source": "server/routes/admin.routes.ts",
-      "line": 4157,
+      "line": 4232,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1960,7 +1982,7 @@
       "path": "/api/admin/fee-bands/:bandKey",
       "effectivePath": "/api/admin/fee-bands/:bandKey",
       "source": "server/routes/admin.routes.ts",
-      "line": 8587,
+      "line": 8662,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -1982,7 +2004,7 @@
       "path": "/api/admin/invoices/:invoiceNumber/status",
       "effectivePath": "/api/admin/invoices/:invoiceNumber/status",
       "source": "server/routes/admin.routes.ts",
-      "line": 5560,
+      "line": 5635,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2004,7 +2026,7 @@
       "path": "/api/admin/lead-routing-logs/:id/override",
       "effectivePath": "/api/admin/lead-routing-logs/:id/override",
       "source": "server/routes/admin.routes.ts",
-      "line": 9199,
+      "line": 9274,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2026,7 +2048,7 @@
       "path": "/api/admin/message-reports/:id",
       "effectivePath": "/api/admin/message-reports/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 8365,
+      "line": 8440,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2048,7 +2070,7 @@
       "path": "/api/admin/neighborhoods/:id/adjacency",
       "effectivePath": "/api/admin/neighborhoods/:id/adjacency",
       "source": "server/routes/admin.routes.ts",
-      "line": 10190,
+      "line": 10265,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2070,7 +2092,7 @@
       "path": "/api/admin/notifications/:id/read",
       "effectivePath": "/api/admin/notifications/:id/read",
       "source": "server/routes.ts",
-      "line": 14025,
+      "line": 14031,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2092,7 +2114,7 @@
       "path": "/api/admin/notifications/read-all",
       "effectivePath": "/api/admin/notifications/read-all",
       "source": "server/routes.ts",
-      "line": 14085,
+      "line": 14091,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2114,7 +2136,7 @@
       "path": "/api/admin/partner-items/:table/:id",
       "effectivePath": "/api/admin/partner-items/:table/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 1669,
+      "line": 1670,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2136,7 +2158,7 @@
       "path": "/api/admin/payouts/:id",
       "effectivePath": "/api/admin/payouts/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 6450,
+      "line": 6525,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2158,7 +2180,7 @@
       "path": "/api/admin/platform-settings/:settingKey",
       "effectivePath": "/api/admin/platform-settings/:settingKey",
       "source": "server/routes/admin.routes.ts",
-      "line": 8986,
+      "line": 9061,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2180,7 +2202,7 @@
       "path": "/api/admin/provider-applications/:id/rejection-reason",
       "effectivePath": "/api/admin/provider-applications/:id/rejection-reason",
       "source": "server/routes/admin.routes.ts",
-      "line": 3989,
+      "line": 4064,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2202,7 +2224,7 @@
       "path": "/api/admin/provider-applications/:id/status",
       "effectivePath": "/api/admin/provider-applications/:id/status",
       "source": "server/routes/admin.routes.ts",
-      "line": 3843,
+      "line": 3918,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2224,7 +2246,7 @@
       "path": "/api/admin/ready-made/:id/badge",
       "effectivePath": "/api/admin/ready-made/:id/badge",
       "source": "server/routes/admin.routes.ts",
-      "line": 1711,
+      "line": 1712,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2246,7 +2268,7 @@
       "path": "/api/admin/reviews/:id/status",
       "effectivePath": "/api/admin/reviews/:id/status",
       "source": "server/routes/admin.routes.ts",
-      "line": 8447,
+      "line": 8522,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2268,7 +2290,7 @@
       "path": "/api/admin/service-offering-types/:key",
       "effectivePath": "/api/admin/service-offering-types/:key",
       "source": "server/routes/admin.routes.ts",
-      "line": 8880,
+      "line": 8955,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2312,7 +2334,7 @@
       "path": "/api/admin/service-templates/:id",
       "effectivePath": "/api/admin/service-templates/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 4080,
+      "line": 4155,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2334,7 +2356,7 @@
       "path": "/api/admin/services/:id/affinity-tags",
       "effectivePath": "/api/admin/services/:id/affinity-tags",
       "source": "server/routes/admin.routes.ts",
-      "line": 5378,
+      "line": 5453,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2356,7 +2378,7 @@
       "path": "/api/admin/services/:id/featured",
       "effectivePath": "/api/admin/services/:id/featured",
       "source": "server/routes/admin.routes.ts",
-      "line": 5351,
+      "line": 5426,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2378,7 +2400,7 @@
       "path": "/api/admin/services/:id/status",
       "effectivePath": "/api/admin/services/:id/status",
       "source": "server/routes/admin.routes.ts",
-      "line": 5325,
+      "line": 5400,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2400,7 +2422,7 @@
       "path": "/api/admin/subcategories/:id",
       "effectivePath": "/api/admin/subcategories/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 4429,
+      "line": 4504,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2444,7 +2466,7 @@
       "path": "/api/admin/users/:id/commission-override",
       "effectivePath": "/api/admin/users/:id/commission-override",
       "source": "server/routes/admin.routes.ts",
-      "line": 3665,
+      "line": 3740,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2466,7 +2488,7 @@
       "path": "/api/admin/users/:id/suspend",
       "effectivePath": "/api/admin/users/:id/suspend",
       "source": "server/routes/admin.routes.ts",
-      "line": 10313,
+      "line": 10388,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2488,7 +2510,7 @@
       "path": "/api/admin/users/:id/test-flag",
       "effectivePath": "/api/admin/users/:id/test-flag",
       "source": "server/routes/admin.routes.ts",
-      "line": 3710,
+      "line": 3785,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2510,7 +2532,7 @@
       "path": "/api/admin/users/:id/unsuspend",
       "effectivePath": "/api/admin/users/:id/unsuspend",
       "source": "server/routes/admin.routes.ts",
-      "line": 10532,
+      "line": 10608,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2532,7 +2554,7 @@
       "path": "/api/admin/users/:id/verification",
       "effectivePath": "/api/admin/users/:id/verification",
       "source": "server/routes/admin.routes.ts",
-      "line": 3602,
+      "line": 3677,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2594,7 +2616,7 @@
       "path": "/api/contracts/:id",
       "effectivePath": "/api/contracts/:id",
       "source": "server/routes.ts",
-      "line": 13105,
+      "line": 13111,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -4172,7 +4194,7 @@
       "path": "/api/admin/affiliate/partners/:id/approve",
       "effectivePath": "/api/admin/affiliate/partners/:id/approve",
       "source": "server/routes/admin.routes.ts",
-      "line": 10576,
+      "line": 10652,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4216,7 +4238,7 @@
       "path": "/api/admin/affiliate/partners/:id/reject",
       "effectivePath": "/api/admin/affiliate/partners/:id/reject",
       "source": "server/routes/admin.routes.ts",
-      "line": 10587,
+      "line": 10663,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4260,7 +4282,7 @@
       "path": "/api/admin/affiliate/reconciliation",
       "effectivePath": "/api/admin/affiliate/reconciliation",
       "source": "server/routes/admin.routes.ts",
-      "line": 4910,
+      "line": 4985,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4480,7 +4502,7 @@
       "path": "/api/admin/bookings/:bookingId/exception-refund",
       "effectivePath": "/api/admin/bookings/:bookingId/exception-refund",
       "source": "server/routes/admin.routes.ts",
-      "line": 892,
+      "line": 893,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4502,7 +4524,7 @@
       "path": "/api/admin/bookings/:bookingId/lost-chargeback/reconcile",
       "effectivePath": "/api/admin/bookings/:bookingId/lost-chargeback/reconcile",
       "source": "server/routes/admin.routes.ts",
-      "line": 958,
+      "line": 959,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4524,7 +4546,7 @@
       "path": "/api/admin/bookings/:bookingId/out-of-band-refund/clear",
       "effectivePath": "/api/admin/bookings/:bookingId/out-of-band-refund/clear",
       "source": "server/routes/admin.routes.ts",
-      "line": 810,
+      "line": 811,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4546,7 +4568,7 @@
       "path": "/api/admin/bookings/:kind(service|legacy|liteapi)/:id/resolve",
       "effectivePath": "/api/admin/bookings/:kind(service|legacy|liteapi)/:id/resolve",
       "source": "server/routes/admin.routes.ts",
-      "line": 1054,
+      "line": 1055,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4568,7 +4590,7 @@
       "path": "/api/admin/bookings/auto-cancel/run",
       "effectivePath": "/api/admin/bookings/auto-cancel/run",
       "source": "server/routes/admin.routes.ts",
-      "line": 2521,
+      "line": 2596,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4722,7 +4744,7 @@
       "path": "/api/admin/catalog/ingest",
       "effectivePath": "/api/admin/catalog/ingest",
       "source": "server/routes/admin.routes.ts",
-      "line": 2973,
+      "line": 3048,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4744,7 +4766,7 @@
       "path": "/api/admin/categories",
       "effectivePath": "/api/admin/categories",
       "source": "server/routes/admin.routes.ts",
-      "line": 4230,
+      "line": 4305,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4766,7 +4788,7 @@
       "path": "/api/admin/categories/:categoryId/subcategories",
       "effectivePath": "/api/admin/categories/:categoryId/subcategories",
       "source": "server/routes/admin.routes.ts",
-      "line": 4406,
+      "line": 4481,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4832,7 +4854,7 @@
       "path": "/api/admin/content-placement-rules",
       "effectivePath": "/api/admin/content-placement-rules",
       "source": "server/routes/admin.routes.ts",
-      "line": 9601,
+      "line": 9676,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4854,7 +4876,7 @@
       "path": "/api/admin/content-placement-rules/auto-index",
       "effectivePath": "/api/admin/content-placement-rules/auto-index",
       "source": "server/routes/admin.routes.ts",
-      "line": 9637,
+      "line": 9712,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -4986,7 +5008,7 @@
       "path": "/api/admin/content/:trackingNumber/moderate",
       "effectivePath": "/api/admin/content/:trackingNumber/moderate",
       "source": "server/routes/admin.routes.ts",
-      "line": 5122,
+      "line": 5197,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5008,7 +5030,7 @@
       "path": "/api/admin/content/flags/:flagId/resolve",
       "effectivePath": "/api/admin/content/flags/:flagId/resolve",
       "source": "server/routes/admin.routes.ts",
-      "line": 5175,
+      "line": 5250,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5030,7 +5052,7 @@
       "path": "/api/admin/content/register",
       "effectivePath": "/api/admin/content/register",
       "source": "server/routes/admin.routes.ts",
-      "line": 5067,
+      "line": 5142,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5052,7 +5074,7 @@
       "path": "/api/admin/coordination-states/:id/assign-coordinator",
       "effectivePath": "/api/admin/coordination-states/:id/assign-coordinator",
       "source": "server/routes/admin.routes.ts",
-      "line": 1375,
+      "line": 1376,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5074,7 +5096,7 @@
       "path": "/api/admin/coordination-states/:id/review-ledger-gap",
       "effectivePath": "/api/admin/coordination-states/:id/review-ledger-gap",
       "source": "server/routes/admin.routes.ts",
-      "line": 1466,
+      "line": 1467,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5162,7 +5184,7 @@
       "path": "/api/admin/destination-events/:id/approve",
       "effectivePath": "/api/admin/destination-events/:id/approve",
       "source": "server/routes/admin.routes.ts",
-      "line": 4816,
+      "line": 4891,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5184,7 +5206,7 @@
       "path": "/api/admin/destination-events/:id/reject",
       "effectivePath": "/api/admin/destination-events/:id/reject",
       "source": "server/routes/admin.routes.ts",
-      "line": 4842,
+      "line": 4917,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5206,7 +5228,7 @@
       "path": "/api/admin/digest/send-now",
       "effectivePath": "/api/admin/digest/send-now",
       "source": "server/routes/admin.routes.ts",
-      "line": 10285,
+      "line": 10360,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5228,7 +5250,7 @@
       "path": "/api/admin/disputes/:bookingId/refund-rejected-artifact",
       "effectivePath": "/api/admin/disputes/:bookingId/refund-rejected-artifact",
       "source": "server/routes/admin.routes.ts",
-      "line": 2192,
+      "line": 2193,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5250,7 +5272,7 @@
       "path": "/api/admin/disputes/:bookingId/reject",
       "effectivePath": "/api/admin/disputes/:bookingId/reject",
       "source": "server/routes/admin.routes.ts",
-      "line": 2005,
+      "line": 2006,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5272,7 +5294,7 @@
       "path": "/api/admin/disputes/:bookingId/uphold",
       "effectivePath": "/api/admin/disputes/:bookingId/uphold",
       "source": "server/routes/admin.routes.ts",
-      "line": 2083,
+      "line": 2084,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5294,7 +5316,7 @@
       "path": "/api/admin/dmo/analyze-gaps",
       "effectivePath": "/api/admin/dmo/analyze-gaps",
       "source": "server/routes/admin.routes.ts",
-      "line": 2619,
+      "line": 2694,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5316,7 +5338,7 @@
       "path": "/api/admin/dmo/ingest-gaps",
       "effectivePath": "/api/admin/dmo/ingest-gaps",
       "source": "server/routes/admin.routes.ts",
-      "line": 2635,
+      "line": 2710,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5338,7 +5360,7 @@
       "path": "/api/admin/dmo/ingest-kyoto",
       "effectivePath": "/api/admin/dmo/ingest-kyoto",
       "source": "server/routes/admin.routes.ts",
-      "line": 2578,
+      "line": 2653,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5360,7 +5382,7 @@
       "path": "/api/admin/dmo/ingest-youtube",
       "effectivePath": "/api/admin/dmo/ingest-youtube",
       "source": "server/routes/admin.routes.ts",
-      "line": 2669,
+      "line": 2744,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5382,7 +5404,7 @@
       "path": "/api/admin/dmo/intake/:id/approve",
       "effectivePath": "/api/admin/dmo/intake/:id/approve",
       "source": "server/routes/admin.routes.ts",
-      "line": 2910,
+      "line": 2985,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5404,7 +5426,7 @@
       "path": "/api/admin/dmo/intake/:id/reject",
       "effectivePath": "/api/admin/dmo/intake/:id/reject",
       "source": "server/routes/admin.routes.ts",
-      "line": 3000,
+      "line": 3075,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5426,7 +5448,7 @@
       "path": "/api/admin/dmo/publish-batch",
       "effectivePath": "/api/admin/dmo/publish-batch",
       "source": "server/routes/admin.routes.ts",
-      "line": 3084,
+      "line": 3159,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5448,7 +5470,7 @@
       "path": "/api/admin/dmo/publish/:id",
       "effectivePath": "/api/admin/dmo/publish/:id",
       "source": "server/routes/admin.routes.ts",
-      "line": 3039,
+      "line": 3114,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5470,7 +5492,7 @@
       "path": "/api/admin/dmo/resolve",
       "effectivePath": "/api/admin/dmo/resolve",
       "source": "server/routes/admin.routes.ts",
-      "line": 3138,
+      "line": 3213,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5492,7 +5514,7 @@
       "path": "/api/admin/dmo/sync-registry",
       "effectivePath": "/api/admin/dmo/sync-registry",
       "source": "server/routes/admin.routes.ts",
-      "line": 2955,
+      "line": 3030,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5514,7 +5536,7 @@
       "path": "/api/admin/email-outbox/:id/retry",
       "effectivePath": "/api/admin/email-outbox/:id/retry",
       "source": "server/routes/admin.routes.ts",
-      "line": 10706,
+      "line": 10782,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5536,7 +5558,7 @@
       "path": "/api/admin/event-packages",
       "effectivePath": "/api/admin/event-packages",
       "source": "server/routes/admin.routes.ts",
-      "line": 9840,
+      "line": 9915,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5646,7 +5668,7 @@
       "path": "/api/admin/expert-applications/:id/rescore",
       "effectivePath": "/api/admin/expert-applications/:id/rescore",
       "source": "server/routes/admin.routes.ts",
-      "line": 3524,
+      "line": 3599,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5668,7 +5690,7 @@
       "path": "/api/admin/expert-offering-types",
       "effectivePath": "/api/admin/expert-offering-types",
       "source": "server/routes/admin.routes.ts",
-      "line": 8923,
+      "line": 8998,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5690,7 +5712,7 @@
       "path": "/api/admin/experts/:userId/remind-stripe",
       "effectivePath": "/api/admin/experts/:userId/remind-stripe",
       "source": "server/routes/admin.routes.ts",
-      "line": 3833,
+      "line": 3908,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5712,7 +5734,7 @@
       "path": "/api/admin/gem-candidates/:id/approve",
       "effectivePath": "/api/admin/gem-candidates/:id/approve",
       "source": "server/routes/admin.routes.ts",
-      "line": 9505,
+      "line": 9580,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5734,7 +5756,7 @@
       "path": "/api/admin/gem-candidates/:id/reject",
       "effectivePath": "/api/admin/gem-candidates/:id/reject",
       "source": "server/routes/admin.routes.ts",
-      "line": 9548,
+      "line": 9623,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5756,7 +5778,7 @@
       "path": "/api/admin/gems/:id/verify",
       "effectivePath": "/api/admin/gems/:id/verify",
       "source": "server/routes/admin.routes.ts",
-      "line": 9485,
+      "line": 9560,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5778,7 +5800,7 @@
       "path": "/api/admin/gems/backfill-photos",
       "effectivePath": "/api/admin/gems/backfill-photos",
       "source": "server/routes/admin.routes.ts",
-      "line": 431,
+      "line": 432,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5822,7 +5844,7 @@
       "path": "/api/admin/invoices",
       "effectivePath": "/api/admin/invoices",
       "source": "server/routes/admin.routes.ts",
-      "line": 5496,
+      "line": 5571,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5844,7 +5866,7 @@
       "path": "/api/admin/leads/:expertRequestId/assign",
       "effectivePath": "/api/admin/leads/:expertRequestId/assign",
       "source": "server/routes/admin.routes.ts",
-      "line": 9279,
+      "line": 9354,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -5866,7 +5888,7 @@
       "path": "/api/admin/leads/:expertRequestId/confirm",
       "effectivePath": "/api/admin/leads/:expertRequestId/confirm",
       "source": "server/routes/admin.routes.ts",
-      "line": 9382,
+      "line": 9457,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6020,7 +6042,7 @@
       "path": "/api/admin/neighborhoods/:id/coverage-targets",
       "effectivePath": "/api/admin/neighborhoods/:id/coverage-targets",
       "source": "server/routes/admin.routes.ts",
-      "line": 10012,
+      "line": 10087,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6042,7 +6064,7 @@
       "path": "/api/admin/neighborhoods/backfill",
       "effectivePath": "/api/admin/neighborhoods/backfill",
       "source": "server/routes/admin.routes.ts",
-      "line": 9973,
+      "line": 10048,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6064,7 +6086,7 @@
       "path": "/api/admin/optimization-fees",
       "effectivePath": "/api/admin/optimization-fees",
       "source": "server/routes/admin.routes.ts",
-      "line": 9777,
+      "line": 9852,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6086,7 +6108,7 @@
       "path": "/api/admin/payouts",
       "effectivePath": "/api/admin/payouts",
       "source": "server/routes/admin.routes.ts",
-      "line": 6344,
+      "line": 6419,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6108,7 +6130,7 @@
       "path": "/api/admin/payouts/:id/mark-paid",
       "effectivePath": "/api/admin/payouts/:id/mark-paid",
       "source": "server/routes/admin.routes.ts",
-      "line": 6689,
+      "line": 6764,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6152,7 +6174,7 @@
       "path": "/api/admin/provider-services/:id/approve",
       "effectivePath": "/api/admin/provider-services/:id/approve",
       "source": "server/routes/admin.routes.ts",
-      "line": 4613,
+      "line": 4688,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6174,7 +6196,7 @@
       "path": "/api/admin/provider-services/:id/reject",
       "effectivePath": "/api/admin/provider-services/:id/reject",
       "source": "server/routes/admin.routes.ts",
-      "line": 4719,
+      "line": 4794,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6196,7 +6218,7 @@
       "path": "/api/admin/providers/:userId/remind-stripe",
       "effectivePath": "/api/admin/providers/:userId/remind-stripe",
       "source": "server/routes/admin.routes.ts",
-      "line": 3837,
+      "line": 3912,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6218,7 +6240,7 @@
       "path": "/api/admin/qa/run-nightly",
       "effectivePath": "/api/admin/qa/run-nightly",
       "source": "server/routes/admin.routes.ts",
-      "line": 10490,
+      "line": 10566,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6240,7 +6262,7 @@
       "path": "/api/admin/ready-made/:id/approve",
       "effectivePath": "/api/admin/ready-made/:id/approve",
       "source": "server/routes/admin.routes.ts",
-      "line": 1526,
+      "line": 1527,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6262,7 +6284,7 @@
       "path": "/api/admin/ready-made/:id/reject",
       "effectivePath": "/api/admin/ready-made/:id/reject",
       "source": "server/routes/admin.routes.ts",
-      "line": 1743,
+      "line": 1744,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6284,7 +6306,7 @@
       "path": "/api/admin/ready-made/disputes/:purchaseId/dismiss",
       "effectivePath": "/api/admin/ready-made/disputes/:purchaseId/dismiss",
       "source": "server/routes/admin.routes.ts",
-      "line": 1948,
+      "line": 1949,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6306,7 +6328,7 @@
       "path": "/api/admin/ready-made/disputes/:purchaseId/refund",
       "effectivePath": "/api/admin/ready-made/disputes/:purchaseId/refund",
       "source": "server/routes/admin.routes.ts",
-      "line": 1843,
+      "line": 1844,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6324,11 +6346,33 @@
     },
     {
       "method": "POST",
+      "rawPath": "/api/admin/reconciliation/exceptions/:id/suppression",
+      "path": "/api/admin/reconciliation/exceptions/:id/suppression",
+      "effectivePath": "/api/admin/reconciliation/exceptions/:id/suppression",
+      "source": "server/routes/admin.routes.ts",
+      "line": 2443,
+      "risk": "admin",
+      "expectedAuth": "required",
+      "expectedRoles": [
+        "admin"
+      ],
+      "expectedOwnership": "unknown",
+      "expectedBoundary": "admin-role",
+      "ownershipApplies": false,
+      "fixtureStatus": "unknown",
+      "testStatus": "unknown",
+      "diagnostics": [],
+      "key": "POST /api/admin/reconciliation/exceptions/:id/suppression",
+      "tested": false,
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+    },
+    {
+      "method": "POST",
       "rawPath": "/api/admin/reconciliation/run-now",
       "path": "/api/admin/reconciliation/run-now",
       "effectivePath": "/api/admin/reconciliation/run-now",
       "source": "server/routes/admin.routes.ts",
-      "line": 2329,
+      "line": 2330,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6350,7 +6394,7 @@
       "path": "/api/admin/reviews/:id/clear-response",
       "effectivePath": "/api/admin/reviews/:id/clear-response",
       "source": "server/routes/admin.routes.ts",
-      "line": 8468,
+      "line": 8543,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6372,7 +6416,7 @@
       "path": "/api/admin/routing-queue/:requestId/confirm",
       "effectivePath": "/api/admin/routing-queue/:requestId/confirm",
       "source": "server/routes/admin.routes.ts",
-      "line": 9394,
+      "line": 9469,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6394,7 +6438,7 @@
       "path": "/api/admin/routing-queue/:requestId/reassign",
       "effectivePath": "/api/admin/routing-queue/:requestId/reassign",
       "source": "server/routes/admin.routes.ts",
-      "line": 9406,
+      "line": 9481,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6416,7 +6460,7 @@
       "path": "/api/admin/seed-categories",
       "effectivePath": "/api/admin/seed-categories",
       "source": "server/routes/admin.routes.ts",
-      "line": 4462,
+      "line": 4537,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6438,7 +6482,7 @@
       "path": "/api/admin/service-offering-types",
       "effectivePath": "/api/admin/service-offering-types",
       "source": "server/routes/admin.routes.ts",
-      "line": 8870,
+      "line": 8945,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6460,7 +6504,7 @@
       "path": "/api/admin/service-templates",
       "effectivePath": "/api/admin/service-templates",
       "source": "server/routes/admin.routes.ts",
-      "line": 4035,
+      "line": 4110,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6526,7 +6570,7 @@
       "path": "/api/admin/system/email-key-diagnostic",
       "effectivePath": "/api/admin/system/email-key-diagnostic",
       "source": "server/routes/admin.routes.ts",
-      "line": 7602,
+      "line": 7677,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6548,7 +6592,7 @@
       "path": "/api/admin/system/test-email",
       "effectivePath": "/api/admin/system/test-email",
       "source": "server/routes/admin.routes.ts",
-      "line": 7610,
+      "line": 7685,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6592,7 +6636,7 @@
       "path": "/api/admin/trigger-digest",
       "effectivePath": "/api/admin/trigger-digest",
       "source": "server/routes/admin.routes.ts",
-      "line": 10273,
+      "line": 10348,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6614,7 +6658,7 @@
       "path": "/api/admin/trip-pass/issue",
       "effectivePath": "/api/admin/trip-pass/issue",
       "source": "server/routes/admin.routes.ts",
-      "line": 10833,
+      "line": 10909,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6636,7 +6680,7 @@
       "path": "/api/admin/users/:id/qa-password-reset",
       "effectivePath": "/api/admin/users/:id/qa-password-reset",
       "source": "server/routes/admin.routes.ts",
-      "line": 389,
+      "line": 390,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6680,7 +6724,7 @@
       "path": "/api/admin/webhook-events/:stripeEventId/replay",
       "effectivePath": "/api/admin/webhook-events/:stripeEventId/replay",
       "source": "server/routes/admin.routes.ts",
-      "line": 1135,
+      "line": 1136,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -8182,7 +8226,7 @@
       "path": "/api/contracts/:id/communication",
       "effectivePath": "/api/contracts/:id/communication",
       "source": "server/routes.ts",
-      "line": 13157,
+      "line": 13163,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -8202,7 +8246,7 @@
       "path": "/api/contracts/:id/milestone",
       "effectivePath": "/api/contracts/:id/milestone",
       "source": "server/routes.ts",
-      "line": 13140,
+      "line": 13146,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -8222,7 +8266,7 @@
       "path": "/api/contracts/:id/payment",
       "effectivePath": "/api/contracts/:id/payment",
       "source": "server/routes.ts",
-      "line": 13122,
+      "line": 13128,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -8382,7 +8426,7 @@
       "path": "/api/coordination-states/:id/pay/confirm",
       "effectivePath": "/api/coordination-states/:id/pay/confirm",
       "source": "server/routes.ts",
-      "line": 11771,
+      "line": 11777,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -8402,7 +8446,7 @@
       "path": "/api/coordination-states/:id/refund",
       "effectivePath": "/api/coordination-states/:id/refund",
       "source": "server/routes.ts",
-      "line": 11847,
+      "line": 11853,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9064,7 +9108,7 @@
       "path": "/api/expert/ai-tasks/:taskId/approve",
       "effectivePath": "/api/expert/ai-tasks/:taskId/approve",
       "source": "server/routes.ts",
-      "line": 12611,
+      "line": 12617,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9084,7 +9128,7 @@
       "path": "/api/expert/ai-tasks/:taskId/regenerate",
       "effectivePath": "/api/expert/ai-tasks/:taskId/regenerate",
       "source": "server/routes.ts",
-      "line": 12674,
+      "line": 12680,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9104,7 +9148,7 @@
       "path": "/api/expert/ai-tasks/:taskId/reject",
       "effectivePath": "/api/expert/ai-tasks/:taskId/reject",
       "source": "server/routes.ts",
-      "line": 12644,
+      "line": 12650,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9124,7 +9168,7 @@
       "path": "/api/expert/ai-tasks/delegate",
       "effectivePath": "/api/expert/ai-tasks/delegate",
       "source": "server/routes.ts",
-      "line": 12515,
+      "line": 12521,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10964,7 +11008,7 @@
       "path": "/api/optimization-payments/cancel",
       "effectivePath": "/api/optimization-payments/cancel",
       "source": "server/routes/optimization.routes.ts",
-      "line": 558,
+      "line": 567,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10984,7 +11028,7 @@
       "path": "/api/optimization-payments/confirm",
       "effectivePath": "/api/optimization-payments/confirm",
       "source": "server/routes/optimization.routes.ts",
-      "line": 579,
+      "line": 588,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -11584,7 +11628,7 @@
       "path": "/api/quick-start-itinerary",
       "effectivePath": "/api/quick-start-itinerary",
       "source": "server/routes.ts",
-      "line": 12327,
+      "line": 12333,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12688,7 +12732,7 @@
       "path": "/api/trips/:tripId/activate-transport",
       "effectivePath": "/api/trips/:tripId/activate-transport",
       "source": "server/routes.ts",
-      "line": 13862,
+      "line": 13868,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12748,7 +12792,7 @@
       "path": "/api/trips/:tripId/alerts",
       "effectivePath": "/api/trips/:tripId/alerts",
       "source": "server/routes.ts",
-      "line": 14004,
+      "line": 14010,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12868,7 +12912,7 @@
       "path": "/api/trips/:tripId/budget/calculate-split",
       "effectivePath": "/api/trips/:tripId/budget/calculate-split",
       "source": "server/routes.ts",
-      "line": 13296,
+      "line": 13302,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12928,7 +12972,7 @@
       "path": "/api/trips/:tripId/contracts",
       "effectivePath": "/api/trips/:tripId/contracts",
       "source": "server/routes.ts",
-      "line": 13088,
+      "line": 13094,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13008,7 +13052,7 @@
       "path": "/api/trips/:tripId/emergency-contacts",
       "effectivePath": "/api/trips/:tripId/emergency-contacts",
       "source": "server/routes.ts",
-      "line": 13939,
+      "line": 13945,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13028,7 +13072,7 @@
       "path": "/api/trips/:tripId/emergency/initialize",
       "effectivePath": "/api/trips/:tripId/emergency/initialize",
       "source": "server/routes.ts",
-      "line": 13956,
+      "line": 13962,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13268,7 +13312,7 @@
       "path": "/api/trips/:tripId/itinerary-items",
       "effectivePath": "/api/trips/:tripId/itinerary-items",
       "source": "server/routes.ts",
-      "line": 13393,
+      "line": 13399,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13308,7 +13352,7 @@
       "path": "/api/trips/:tripId/itinerary/optimize-order",
       "effectivePath": "/api/trips/:tripId/itinerary/optimize-order",
       "source": "server/routes.ts",
-      "line": 13811,
+      "line": 13817,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13328,7 +13372,7 @@
       "path": "/api/trips/:tripId/itinerary/reorder",
       "effectivePath": "/api/trips/:tripId/itinerary/reorder",
       "source": "server/routes.ts",
-      "line": 13752,
+      "line": 13758,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13488,7 +13532,7 @@
       "path": "/api/trips/:tripId/participants",
       "effectivePath": "/api/trips/:tripId/participants",
       "source": "server/routes.ts",
-      "line": 12957,
+      "line": 12963,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13508,7 +13552,7 @@
       "path": "/api/trips/:tripId/participants/bulk-invite",
       "effectivePath": "/api/trips/:tripId/participants/bulk-invite",
       "source": "server/routes.ts",
-      "line": 12993,
+      "line": 12999,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13788,7 +13832,7 @@
       "path": "/api/trips/:tripId/transactions",
       "effectivePath": "/api/trips/:tripId/transactions",
       "source": "server/routes.ts",
-      "line": 13253,
+      "line": 13259,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13808,7 +13852,7 @@
       "path": "/api/trips/:tripId/transactions/split",
       "effectivePath": "/api/trips/:tripId/transactions/split",
       "source": "server/routes.ts",
-      "line": 13270,
+      "line": 13276,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -15090,7 +15134,7 @@
       "path": "/api/admin/neighborhoods/:id/lead",
       "effectivePath": "/api/admin/neighborhoods/:id/lead",
       "source": "server/routes/admin.routes.ts",
-      "line": 10086,
+      "line": 10161,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -15134,7 +15178,7 @@
       "path": "/api/admin/qa/checklist-progress",
       "effectivePath": "/api/admin/qa/checklist-progress",
       "source": "server/routes/admin.routes.ts",
-      "line": 10452,
+      "line": 10528,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -15156,7 +15200,7 @@
       "path": "/api/admin/testimonials/featured",
       "effectivePath": "/api/admin/testimonials/featured",
       "source": "server/routes/admin.routes.ts",
-      "line": 8519,
+      "line": 8594,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [

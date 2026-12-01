@@ -4,13 +4,13 @@ Generated deterministically from `generated/security/mutation-auth-manifest.json
 
 ## Coverage summary
 
-- **Tested: 16/755**; remaining: **739**.
-- Admin: **0/211**; payments: **16/31**; user-data: **0/254**; other: **0/259**.
+- **Tested: 16/757**; remaining: **741**.
+- Admin: **0/213**; payments: **16/31**; user-data: **0/254**; other: **0/259**.
 
 ## Methodology and live evidence
 
 - Every unique `METHOD effectivePath` in the manifest receives exactly one tested/untested disposition; duplicate registrations are normalized to one reachable endpoint.
-- Evidence state: **fresh**; manifest SHA-256: `8cebd9f259725f5aa597489d0eb9949a66a4c5efce08592cf740b79fb725d9c7`; run timestamp: 2026-12-01T01:08:36.081Z.
+- Evidence state: **fresh**; manifest SHA-256: `88c580bf881d14aed2368663f550d07257317cd01117d0888c68ca2d6ca38666`; run timestamp: 2026-12-01T17:11:58.240Z.
 - `admin`: **failed**, 0 exact endpoint keys, context `admin`.
 - `highrisk-unauthenticated`: **failed**, 0 exact endpoint keys, context `unauthenticated`.
 - `expert-provider-wrong-role`: **failed**, 0 exact endpoint keys, context `wrong-role`.
@@ -32,27 +32,28 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | Endpoint | Risk | Boundary | Source | Exact reason |
 | --- | --- | --- | --- | --- |
 | DELETE /api/admin/affiliate/partners/:id | admin | admin-role | server/routes/content.routes.ts:8982 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/categories/:id | admin | admin-role | server/routes/admin.routes.ts:4395 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/content-placement-rules/:id | admin | admin-role | server/routes/admin.routes.ts:9624 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/event-packages/:id | admin | admin-role | server/routes/admin.routes.ts:9889 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/expert-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:8955 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/guest-plans/:tripId | admin | admin-role | server/routes/admin.routes.ts:10893 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/neighborhoods/:id/coverage-targets/:categoryKey | admin | admin-role | server/routes/admin.routes.ts:10061 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/notifications/:id | admin | admin-role | server/routes.ts:14059 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/qa/checklist-progress | admin | admin-role | server/routes/admin.routes.ts:10473 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/service-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:8903 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/service-templates/:id | admin | admin-role | server/routes/admin.routes.ts:4102 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/services/:id | admin | admin-role | server/routes/admin.routes.ts:5415 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/slow-queries | admin | admin-role | server/routes.ts:12871 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/subcategories/:id | admin | admin-role | server/routes/admin.routes.ts:4451 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| DELETE /api/admin/users/:id | admin | admin-role | server/routes/admin.routes.ts:6901 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/categories/:id | admin | admin-role | server/routes/admin.routes.ts:4470 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/content-placement-rules/:id | admin | admin-role | server/routes/admin.routes.ts:9699 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/event-packages/:id | admin | admin-role | server/routes/admin.routes.ts:9964 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/expert-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:9030 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/guest-plans/:tripId | admin | admin-role | server/routes/admin.routes.ts:10969 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/neighborhoods/:id/coverage-targets/:categoryKey | admin | admin-role | server/routes/admin.routes.ts:10136 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/notifications/:id | admin | admin-role | server/routes.ts:14065 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/qa/checklist-progress | admin | admin-role | server/routes/admin.routes.ts:10549 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/reconciliation/exceptions/:id/suppression | admin | admin-role | server/routes/admin.routes.ts:2480 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/service-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:8978 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/service-templates/:id | admin | admin-role | server/routes/admin.routes.ts:4177 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/services/:id | admin | admin-role | server/routes/admin.routes.ts:5490 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/slow-queries | admin | admin-role | server/routes.ts:12877 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/subcategories/:id | admin | admin-role | server/routes/admin.routes.ts:4526 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| DELETE /api/admin/users/:id | admin | admin-role | server/routes/admin.routes.ts:6976 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | DELETE /api/admin/waitlist/:id | admin | admin-role | server/routes/launch-waitlist.routes.ts:257 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | DELETE /api/anchors/:id | other | resource-owner | server/routes/trips.routes.ts:1742 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/auth/account | user-data | session-self | server/replit_integrations/auth/routes.ts:220 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | DELETE /api/blog/posts/:slug/reactions/:kind | other | session-self | server/routes/blog.routes.ts:237 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/cart | user-data | session-self | server/routes.ts:10134 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | DELETE /api/cart/:id | user-data | session-self | server/routes.ts:10116 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| DELETE /api/contracts/:id | user-data | session-self | server/routes.ts:13174 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| DELETE /api/contracts/:id | user-data | session-self | server/routes.ts:13180 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | DELETE /api/conversations/:id | user-data | session-self | server/replit_integrations/chat/routes.ts:108 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | DELETE /api/coordination-bookings/:id | other | session-self | server/routes.ts:11488 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/coordination-states/:id | other | session-self | server/routes.ts:11386 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -107,52 +108,52 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | DELETE /api/user-experience-items/:id | other | resource-owner | server/routes/content.routes.ts:2243 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/user-experiences/:id | other | session-self | server/routes/content.routes.ts:2157 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/admin/affiliate/partners/:id | admin | admin-role | server/routes/content.routes.ts:8958 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/affiliate/reconciliation/:earningId | admin | admin-role | server/routes/admin.routes.ts:4944 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/affiliate/reconciliation/:earningId | admin | admin-role | server/routes/admin.routes.ts:5019 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/blog/posts/:id | admin | admin-role | server/routes/blog.routes.ts:169 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/bookings/auto-cancel/config | admin | admin-role | server/routes/admin.routes.ts:2485 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/bookings/auto-cancel/config | admin | admin-role | server/routes/admin.routes.ts:2560 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/bot-accounts/:id/scopes | admin | admin-role | server/routes/bot-admin.routes.ts:92 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/categories/:id | admin | admin-role | server/routes/admin.routes.ts:4282 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/categories/:id | admin | admin-role | server/routes/admin.routes.ts:4357 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/concierge-task-kinds/:id | admin | admin-role | server/routes/concierge-task-kinds.routes.ts:68 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/contact-submissions/:id | admin | admin-role | server/routes/admin.routes.ts:3206 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/content-placement-rules/:id | admin | admin-role | server/routes/admin.routes.ts:9612 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/contact-submissions/:id | admin | admin-role | server/routes/admin.routes.ts:3281 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/content-placement-rules/:id | admin | admin-role | server/routes/admin.routes.ts:9687 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/content-sources/:id | admin | admin-role | server/routes/content-sources.routes.ts:88 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/event-packages/:id | admin | admin-role | server/routes/admin.routes.ts:9862 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/event-packages/:id | admin | admin-role | server/routes/admin.routes.ts:9937 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/evidence-thresholds/:key | admin | admin-role | server/routes/neighborhood-claims.routes.ts:311 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/experience-themes/:id | admin | admin-role | server/routes/experience-themes.routes.ts:69 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/expert-applications/:id/rejection-reason | admin | admin-role | server/routes/admin.routes.ts:3566 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/expert-applications/:id/status | admin | admin-role | server/routes/admin.routes.ts:3355 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/expert-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:8933 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/expert-templates/:id/roles | admin | admin-role | server/routes/admin.routes.ts:4157 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/fee-bands/:bandKey | admin | admin-role | server/routes/admin.routes.ts:8587 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/invoices/:invoiceNumber/status | admin | admin-role | server/routes/admin.routes.ts:5560 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/lead-routing-logs/:id/override | admin | admin-role | server/routes/admin.routes.ts:9199 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/message-reports/:id | admin | admin-role | server/routes/admin.routes.ts:8365 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/neighborhoods/:id/adjacency | admin | admin-role | server/routes/admin.routes.ts:10190 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/notifications/:id/read | admin | admin-role | server/routes.ts:14025 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/notifications/read-all | admin | admin-role | server/routes.ts:14085 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/partner-items/:table/:id | admin | admin-role | server/routes/admin.routes.ts:1669 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/payouts/:id | admin | admin-role | server/routes/admin.routes.ts:6450 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/platform-settings/:settingKey | admin | admin-role | server/routes/admin.routes.ts:8986 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/provider-applications/:id/rejection-reason | admin | admin-role | server/routes/admin.routes.ts:3989 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/provider-applications/:id/status | admin | admin-role | server/routes/admin.routes.ts:3843 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/ready-made/:id/badge | admin | admin-role | server/routes/admin.routes.ts:1711 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/reviews/:id/status | admin | admin-role | server/routes/admin.routes.ts:8447 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/service-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:8880 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/expert-applications/:id/rejection-reason | admin | admin-role | server/routes/admin.routes.ts:3641 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/expert-applications/:id/status | admin | admin-role | server/routes/admin.routes.ts:3430 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/expert-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:9008 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/expert-templates/:id/roles | admin | admin-role | server/routes/admin.routes.ts:4232 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/fee-bands/:bandKey | admin | admin-role | server/routes/admin.routes.ts:8662 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/invoices/:invoiceNumber/status | admin | admin-role | server/routes/admin.routes.ts:5635 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/lead-routing-logs/:id/override | admin | admin-role | server/routes/admin.routes.ts:9274 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/message-reports/:id | admin | admin-role | server/routes/admin.routes.ts:8440 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/neighborhoods/:id/adjacency | admin | admin-role | server/routes/admin.routes.ts:10265 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/notifications/:id/read | admin | admin-role | server/routes.ts:14031 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/notifications/read-all | admin | admin-role | server/routes.ts:14091 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/partner-items/:table/:id | admin | admin-role | server/routes/admin.routes.ts:1670 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/payouts/:id | admin | admin-role | server/routes/admin.routes.ts:6525 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/platform-settings/:settingKey | admin | admin-role | server/routes/admin.routes.ts:9061 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/provider-applications/:id/rejection-reason | admin | admin-role | server/routes/admin.routes.ts:4064 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/provider-applications/:id/status | admin | admin-role | server/routes/admin.routes.ts:3918 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/ready-made/:id/badge | admin | admin-role | server/routes/admin.routes.ts:1712 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/reviews/:id/status | admin | admin-role | server/routes/admin.routes.ts:8522 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/service-offering-types/:key | admin | admin-role | server/routes/admin.routes.ts:8955 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/service-requests/:id | admin | admin-role | server/routes/service-requests.routes.ts:116 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/service-templates/:id | admin | admin-role | server/routes/admin.routes.ts:4080 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/services/:id/affinity-tags | admin | admin-role | server/routes/admin.routes.ts:5378 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/services/:id/featured | admin | admin-role | server/routes/admin.routes.ts:5351 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/services/:id/status | admin | admin-role | server/routes/admin.routes.ts:5325 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/subcategories/:id | admin | admin-role | server/routes/admin.routes.ts:4429 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/service-templates/:id | admin | admin-role | server/routes/admin.routes.ts:4155 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/services/:id/affinity-tags | admin | admin-role | server/routes/admin.routes.ts:5453 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/services/:id/featured | admin | admin-role | server/routes/admin.routes.ts:5426 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/services/:id/status | admin | admin-role | server/routes/admin.routes.ts:5400 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/subcategories/:id | admin | admin-role | server/routes/admin.routes.ts:4504 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/ticker/:id | admin | admin-role | server/routes/ticker.routes.ts:162 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/users/:id/commission-override | admin | admin-role | server/routes/admin.routes.ts:3665 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/users/:id/suspend | admin | admin-role | server/routes/admin.routes.ts:10313 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/users/:id/test-flag | admin | admin-role | server/routes/admin.routes.ts:3710 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/users/:id/unsuspend | admin | admin-role | server/routes/admin.routes.ts:10532 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PATCH /api/admin/users/:id/verification | admin | admin-role | server/routes/admin.routes.ts:3602 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/users/:id/commission-override | admin | admin-role | server/routes/admin.routes.ts:3740 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/users/:id/suspend | admin | admin-role | server/routes/admin.routes.ts:10388 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/users/:id/test-flag | admin | admin-role | server/routes/admin.routes.ts:3785 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/users/:id/unsuspend | admin | admin-role | server/routes/admin.routes.ts:10608 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PATCH /api/admin/users/:id/verification | admin | admin-role | server/routes/admin.routes.ts:3677 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/affiliate-booking-requests/:id | other | resource-owner | server/routes/content.routes.ts:8227 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/cart/:id | user-data | session-self | server/routes.ts:10044 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| PATCH /api/contracts/:id | user-data | session-self | server/routes.ts:13105 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| PATCH /api/contracts/:id | user-data | session-self | server/routes.ts:13111 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PATCH /api/conversations/:id | user-data | session-self | server/replit_integrations/chat/routes.ts:90 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PATCH /api/coordination-bookings/:id | other | session-self | server/routes.ts:11446 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/coordination-states/:id | other | session-self | server/routes.ts:11281 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -230,11 +231,11 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | PATCH /api/user-experience-items/:id | other | resource-owner | server/routes/content.routes.ts:2220 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/user-experiences/:id | other | resource-owner | server/routes/content.routes.ts:2108 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/admin/affiliate/partners | admin | admin-role | server/routes/content.routes.ts:8894 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/affiliate/partners/:id/approve | admin | admin-role | server/routes/admin.routes.ts:10576 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/affiliate/partners/:id/approve | admin | admin-role | server/routes/admin.routes.ts:10652 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/affiliate/partners/:id/page-extract | admin | admin-role | server/routes/content.routes.ts:9000 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/affiliate/partners/:id/reject | admin | admin-role | server/routes/admin.routes.ts:10587 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/affiliate/partners/:id/reject | admin | admin-role | server/routes/admin.routes.ts:10663 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/affiliate/partners/:id/scrape | admin | admin-role | server/routes/content.routes.ts:9019 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/affiliate/reconciliation | admin | admin-role | server/routes/admin.routes.ts:4910 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/affiliate/reconciliation | admin | admin-role | server/routes/admin.routes.ts:4985 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/blog/drafts | admin | admin-role | server/routes/blog.routes.ts:124 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/blog/event-guides | admin | admin-role | server/routes/blog.routes.ts:141 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/blog/posts | admin | admin-role | server/routes/blog.routes.ts:109 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
@@ -244,107 +245,108 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/admin/blog/race-weekends | admin | admin-role | server/routes/blog.routes.ts:163 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/blog/series-follows | admin | admin-role | server/routes/blog.routes.ts:151 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/blog/travelpulse-weekly | admin | admin-role | server/routes/blog.routes.ts:133 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/bookings/:bookingId/exception-refund | admin | admin-role | server/routes/admin.routes.ts:892 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/bookings/:bookingId/lost-chargeback/reconcile | admin | admin-role | server/routes/admin.routes.ts:958 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/bookings/:bookingId/out-of-band-refund/clear | admin | admin-role | server/routes/admin.routes.ts:810 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/bookings/:kind(service|legacy|liteapi)/:id/resolve | admin | admin-role | server/routes/admin.routes.ts:1054 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/bookings/auto-cancel/run | admin | admin-role | server/routes/admin.routes.ts:2521 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/bookings/:bookingId/exception-refund | admin | admin-role | server/routes/admin.routes.ts:893 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/bookings/:bookingId/lost-chargeback/reconcile | admin | admin-role | server/routes/admin.routes.ts:959 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/bookings/:bookingId/out-of-band-refund/clear | admin | admin-role | server/routes/admin.routes.ts:811 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/bookings/:kind(service|legacy|liteapi)/:id/resolve | admin | admin-role | server/routes/admin.routes.ts:1055 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/bookings/auto-cancel/run | admin | admin-role | server/routes/admin.routes.ts:2596 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/bot-accounts | admin | admin-role | server/routes/bot-admin.routes.ts:62 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/bot-accounts/:id/revoke | admin | admin-role | server/routes/bot-admin.routes.ts:77 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/bot-proposals/:id/approve | admin | admin-role | server/routes/bot-admin.routes.ts:132 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/bot-proposals/:id/assign | admin | admin-role | server/routes/bot-admin.routes.ts:171 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/bot-proposals/:id/reject | admin | admin-role | server/routes/bot-admin.routes.ts:152 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/bot-proposals/refresh-facts/:id/approve | admin | admin-role | server/routes/bot-admin.routes.ts:217 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/catalog/ingest | admin | admin-role | server/routes/admin.routes.ts:2973 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/categories | admin | admin-role | server/routes/admin.routes.ts:4230 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/categories/:categoryId/subcategories | admin | admin-role | server/routes/admin.routes.ts:4406 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/catalog/ingest | admin | admin-role | server/routes/admin.routes.ts:3048 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/categories | admin | admin-role | server/routes/admin.routes.ts:4305 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/categories/:categoryId/subcategories | admin | admin-role | server/routes/admin.routes.ts:4481 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/city-knowledge/:cityKey/sign-off | admin | admin-role | server/routes/city-knowledge.routes.ts:98 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/concierge-task-kinds | admin | admin-role | server/routes/concierge-task-kinds.routes.ts:57 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/content-placement-rules | admin | admin-role | server/routes/admin.routes.ts:9601 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/content-placement-rules/auto-index | admin | admin-role | server/routes/admin.routes.ts:9637 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/content-placement-rules | admin | admin-role | server/routes/admin.routes.ts:9676 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/content-placement-rules/auto-index | admin | admin-role | server/routes/admin.routes.ts:9712 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/content-sources | admin | admin-role | server/routes/content-sources.routes.ts:78 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/content-sources/:id/activate | admin | admin-role | server/routes/content-sources.routes.ts:96 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/content-sources/:id/deactivate | admin | admin-role | server/routes/content-sources.routes.ts:104 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/content-sources/:id/public-ok | admin | admin-role | server/routes/content-sources.routes.ts:112 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/content-sources/:id/signoff | admin | admin-role | server/routes/content-sources.routes.ts:120 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/content/:trackingNumber/moderate | admin | admin-role | server/routes/admin.routes.ts:5122 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/content/flags/:flagId/resolve | admin | admin-role | server/routes/admin.routes.ts:5175 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/content/register | admin | admin-role | server/routes/admin.routes.ts:5067 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/coordination-states/:id/assign-coordinator | admin | admin-role | server/routes/admin.routes.ts:1375 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/coordination-states/:id/review-ledger-gap | admin | admin-role | server/routes/admin.routes.ts:1466 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/content/:trackingNumber/moderate | admin | admin-role | server/routes/admin.routes.ts:5197 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/content/flags/:flagId/resolve | admin | admin-role | server/routes/admin.routes.ts:5250 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/content/register | admin | admin-role | server/routes/admin.routes.ts:5142 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/coordination-states/:id/assign-coordinator | admin | admin-role | server/routes/admin.routes.ts:1376 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/coordination-states/:id/review-ledger-gap | admin | admin-role | server/routes/admin.routes.ts:1467 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/demand/onepager/:market/approve | admin | admin-role | server/routes/demand.routes.ts:855 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/demand/onepager/:market/generate | admin | admin-role | server/routes/demand.routes.ts:839 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/demand/onepager/:market/withdraw | admin | admin-role | server/routes/demand.routes.ts:871 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/destination-events/:id/approve | admin | admin-role | server/routes/admin.routes.ts:4816 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/destination-events/:id/reject | admin | admin-role | server/routes/admin.routes.ts:4842 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/digest/send-now | admin | admin-role | server/routes/admin.routes.ts:10285 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/disputes/:bookingId/refund-rejected-artifact | admin | admin-role | server/routes/admin.routes.ts:2192 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/disputes/:bookingId/reject | admin | admin-role | server/routes/admin.routes.ts:2005 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/disputes/:bookingId/uphold | admin | admin-role | server/routes/admin.routes.ts:2083 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/analyze-gaps | admin | admin-role | server/routes/admin.routes.ts:2619 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/ingest-gaps | admin | admin-role | server/routes/admin.routes.ts:2635 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/ingest-kyoto | admin | admin-role | server/routes/admin.routes.ts:2578 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/ingest-youtube | admin | admin-role | server/routes/admin.routes.ts:2669 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/intake/:id/approve | admin | admin-role | server/routes/admin.routes.ts:2910 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/intake/:id/reject | admin | admin-role | server/routes/admin.routes.ts:3000 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/publish-batch | admin | admin-role | server/routes/admin.routes.ts:3084 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/publish/:id | admin | admin-role | server/routes/admin.routes.ts:3039 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/resolve | admin | admin-role | server/routes/admin.routes.ts:3138 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/dmo/sync-registry | admin | admin-role | server/routes/admin.routes.ts:2955 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/email-outbox/:id/retry | admin | admin-role | server/routes/admin.routes.ts:10706 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/event-packages | admin | admin-role | server/routes/admin.routes.ts:9840 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/destination-events/:id/approve | admin | admin-role | server/routes/admin.routes.ts:4891 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/destination-events/:id/reject | admin | admin-role | server/routes/admin.routes.ts:4917 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/digest/send-now | admin | admin-role | server/routes/admin.routes.ts:10360 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/disputes/:bookingId/refund-rejected-artifact | admin | admin-role | server/routes/admin.routes.ts:2193 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/disputes/:bookingId/reject | admin | admin-role | server/routes/admin.routes.ts:2006 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/disputes/:bookingId/uphold | admin | admin-role | server/routes/admin.routes.ts:2084 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/analyze-gaps | admin | admin-role | server/routes/admin.routes.ts:2694 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/ingest-gaps | admin | admin-role | server/routes/admin.routes.ts:2710 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/ingest-kyoto | admin | admin-role | server/routes/admin.routes.ts:2653 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/ingest-youtube | admin | admin-role | server/routes/admin.routes.ts:2744 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/intake/:id/approve | admin | admin-role | server/routes/admin.routes.ts:2985 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/intake/:id/reject | admin | admin-role | server/routes/admin.routes.ts:3075 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/publish-batch | admin | admin-role | server/routes/admin.routes.ts:3159 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/publish/:id | admin | admin-role | server/routes/admin.routes.ts:3114 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/resolve | admin | admin-role | server/routes/admin.routes.ts:3213 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/dmo/sync-registry | admin | admin-role | server/routes/admin.routes.ts:3030 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/email-outbox/:id/retry | admin | admin-role | server/routes/admin.routes.ts:10782 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/event-packages | admin | admin-role | server/routes/admin.routes.ts:9915 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/experience-theme-suggestions/:id/accept | admin | admin-role | server/routes/experience-themes.routes.ts:79 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/experience-theme-suggestions/:id/dismiss | admin | admin-role | server/routes/experience-themes.routes.ts:87 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/experience-themes | admin | admin-role | server/routes/experience-themes.routes.ts:56 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/expert-applications/:id/city-knowledge/retake | admin | admin-role | server/routes/city-knowledge.routes.ts:134 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/expert-applications/:id/rescore | admin | admin-role | server/routes/admin.routes.ts:3524 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/expert-offering-types | admin | admin-role | server/routes/admin.routes.ts:8923 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/experts/:userId/remind-stripe | admin | admin-role | server/routes/admin.routes.ts:3833 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/gem-candidates/:id/approve | admin | admin-role | server/routes/admin.routes.ts:9505 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/gem-candidates/:id/reject | admin | admin-role | server/routes/admin.routes.ts:9548 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/gems/:id/verify | admin | admin-role | server/routes/admin.routes.ts:9485 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/gems/backfill-photos | admin | admin-role | server/routes/admin.routes.ts:431 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/expert-applications/:id/rescore | admin | admin-role | server/routes/admin.routes.ts:3599 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/expert-offering-types | admin | admin-role | server/routes/admin.routes.ts:8998 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/experts/:userId/remind-stripe | admin | admin-role | server/routes/admin.routes.ts:3908 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/gem-candidates/:id/approve | admin | admin-role | server/routes/admin.routes.ts:9580 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/gem-candidates/:id/reject | admin | admin-role | server/routes/admin.routes.ts:9623 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/gems/:id/verify | admin | admin-role | server/routes/admin.routes.ts:9560 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/gems/backfill-photos | admin | admin-role | server/routes/admin.routes.ts:432 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/handoffs/:id/assign | admin | admin-role | server/routes/handoff.routes.ts:469 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/invoices | admin | admin-role | server/routes/admin.routes.ts:5496 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/leads/:expertRequestId/assign | admin | admin-role | server/routes/admin.routes.ts:9279 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/leads/:expertRequestId/confirm | admin | admin-role | server/routes/admin.routes.ts:9382 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/invoices | admin | admin-role | server/routes/admin.routes.ts:5571 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/leads/:expertRequestId/assign | admin | admin-role | server/routes/admin.routes.ts:9354 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/leads/:expertRequestId/confirm | admin | admin-role | server/routes/admin.routes.ts:9457 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/markets | admin | admin-role | server/routes/admin-markets.routes.ts:187 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/markets/:slug/refresh-geography | admin | admin-role | server/routes/admin-markets.routes.ts:284 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/neighborhood-claims/:id/ratify | admin | admin-role | server/routes/neighborhood-claims.routes.ts:237 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/neighborhood-claims/:id/rescore | admin | admin-role | server/routes/neighborhood-claims.routes.ts:288 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/neighborhood-claims/:id/return | admin | admin-role | server/routes/neighborhood-claims.routes.ts:263 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/neighborhood-claims/manual-entry | admin | admin-role | server/routes/neighborhood-claims.routes.ts:161 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/neighborhoods/:id/coverage-targets | admin | admin-role | server/routes/admin.routes.ts:10012 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/neighborhoods/backfill | admin | admin-role | server/routes/admin.routes.ts:9973 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/optimization-fees | admin | admin-role | server/routes/admin.routes.ts:9777 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/payouts | admin | admin-role | server/routes/admin.routes.ts:6344 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/payouts/:id/mark-paid | admin | admin-role | server/routes/admin.routes.ts:6689 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/neighborhoods/:id/coverage-targets | admin | admin-role | server/routes/admin.routes.ts:10087 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/neighborhoods/backfill | admin | admin-role | server/routes/admin.routes.ts:10048 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/optimization-fees | admin | admin-role | server/routes/admin.routes.ts:9852 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/payouts | admin | admin-role | server/routes/admin.routes.ts:6419 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/payouts/:id/mark-paid | admin | admin-role | server/routes/admin.routes.ts:6764 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/place-photo-blocks | admin | admin-role | server/routes/place-photo-blocks.routes.ts:25 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/provider-services/:id/approve | admin | admin-role | server/routes/admin.routes.ts:4613 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/provider-services/:id/reject | admin | admin-role | server/routes/admin.routes.ts:4719 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/providers/:userId/remind-stripe | admin | admin-role | server/routes/admin.routes.ts:3837 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/qa/run-nightly | admin | admin-role | server/routes/admin.routes.ts:10490 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/ready-made/:id/approve | admin | admin-role | server/routes/admin.routes.ts:1526 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/ready-made/:id/reject | admin | admin-role | server/routes/admin.routes.ts:1743 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/ready-made/disputes/:purchaseId/dismiss | admin | admin-role | server/routes/admin.routes.ts:1948 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/ready-made/disputes/:purchaseId/refund | admin | admin-role | server/routes/admin.routes.ts:1843 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/reconciliation/run-now | admin | admin-role | server/routes/admin.routes.ts:2329 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/reviews/:id/clear-response | admin | admin-role | server/routes/admin.routes.ts:8468 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/routing-queue/:requestId/confirm | admin | admin-role | server/routes/admin.routes.ts:9394 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/routing-queue/:requestId/reassign | admin | admin-role | server/routes/admin.routes.ts:9406 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/seed-categories | admin | admin-role | server/routes/admin.routes.ts:4462 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/service-offering-types | admin | admin-role | server/routes/admin.routes.ts:8870 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/service-templates | admin | admin-role | server/routes/admin.routes.ts:4035 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/provider-services/:id/approve | admin | admin-role | server/routes/admin.routes.ts:4688 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/provider-services/:id/reject | admin | admin-role | server/routes/admin.routes.ts:4794 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/providers/:userId/remind-stripe | admin | admin-role | server/routes/admin.routes.ts:3912 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/qa/run-nightly | admin | admin-role | server/routes/admin.routes.ts:10566 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/ready-made/:id/approve | admin | admin-role | server/routes/admin.routes.ts:1527 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/ready-made/:id/reject | admin | admin-role | server/routes/admin.routes.ts:1744 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/ready-made/disputes/:purchaseId/dismiss | admin | admin-role | server/routes/admin.routes.ts:1949 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/ready-made/disputes/:purchaseId/refund | admin | admin-role | server/routes/admin.routes.ts:1844 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/reconciliation/exceptions/:id/suppression | admin | admin-role | server/routes/admin.routes.ts:2443 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/reconciliation/run-now | admin | admin-role | server/routes/admin.routes.ts:2330 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/reviews/:id/clear-response | admin | admin-role | server/routes/admin.routes.ts:8543 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/routing-queue/:requestId/confirm | admin | admin-role | server/routes/admin.routes.ts:9469 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/routing-queue/:requestId/reassign | admin | admin-role | server/routes/admin.routes.ts:9481 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/seed-categories | admin | admin-role | server/routes/admin.routes.ts:4537 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/service-offering-types | admin | admin-role | server/routes/admin.routes.ts:8945 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/service-templates | admin | admin-role | server/routes/admin.routes.ts:4110 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/staff/:userId/markets | admin | admin-role | server/routes/staff-admin.routes.ts:102 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/staff/:userId/role | admin | admin-role | server/routes/staff-admin.routes.ts:75 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/system/email-key-diagnostic | admin | admin-role | server/routes/admin.routes.ts:7602 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/system/test-email | admin | admin-role | server/routes/admin.routes.ts:7610 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/system/email-key-diagnostic | admin | admin-role | server/routes/admin.routes.ts:7677 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/system/test-email | admin | admin-role | server/routes/admin.routes.ts:7685 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/ticker | admin | admin-role | server/routes/ticker.routes.ts:131 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/trigger-digest | admin | admin-role | server/routes/admin.routes.ts:10273 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/trip-pass/issue | admin | admin-role | server/routes/admin.routes.ts:10833 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/users/:id/qa-password-reset | admin | admin-role | server/routes/admin.routes.ts:389 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/trigger-digest | admin | admin-role | server/routes/admin.routes.ts:10348 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/trip-pass/issue | admin | admin-role | server/routes/admin.routes.ts:10909 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/users/:id/qa-password-reset | admin | admin-role | server/routes/admin.routes.ts:390 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/waitlist/market-opened | admin | admin-role | server/routes/launch-waitlist.routes.ts:278 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/webhook-events/:stripeEventId/replay | admin | admin-role | server/routes/admin.routes.ts:1135 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/webhook-events/:stripeEventId/replay | admin | admin-role | server/routes/admin.routes.ts:1136 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/affiliate-booking-requests | other | resource-owner | server/routes/content.routes.ts:7790 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/affiliate-booking-requests/:id/claim | other | session-self | server/routes/content.routes.ts:8169 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/affiliate-booking-requests/:id/verify | other | session-self | server/routes/content.routes.ts:8522 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -414,7 +416,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/content/:trackingNumber/flag | other | session-self | server/routes/content.routes.ts:9533 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/content/affiliate-redirect | other | session-self | server/routes/content.routes.ts:9369 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/content/checkout | other | session-self | server/routes/content.routes.ts:9354 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/contracts/:id/communication | user-data | session-self | server/routes.ts:13157 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/contracts/:id/communication | user-data | session-self | server/routes.ts:13163 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/conversations | user-data | session-self | server/replit_integrations/chat/routes.ts:53 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/conversations/:id/messages | user-data | session-self | server/replit_integrations/chat/routes.ts:121 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/conversations/start | user-data | session-self | server/routes/conversations.routes.ts:68 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -451,10 +453,10 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/expert-workspace/library/:id/extract-places | other | session-self | server/routes/expert-workspace.routes.ts:380 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/expert-workspace/scrape-jobs | other | public-or-system | server/routes/expert-workspace.routes.ts:981 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/expert/:expertId/tip | payments | resource-owner | server/routes.ts:6342 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
-| POST /api/expert/ai-tasks/:taskId/approve | user-data | session-self | server/routes.ts:12611 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/expert/ai-tasks/:taskId/regenerate | user-data | session-self | server/routes.ts:12674 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/expert/ai-tasks/:taskId/reject | user-data | session-self | server/routes.ts:12644 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/expert/ai-tasks/delegate | user-data | session-self | server/routes.ts:12515 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/:taskId/approve | user-data | session-self | server/routes.ts:12617 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/:taskId/regenerate | user-data | session-self | server/routes.ts:12680 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/:taskId/reject | user-data | session-self | server/routes.ts:12650 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/delegate | user-data | session-self | server/routes.ts:12521 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/expert/assignments/:assignmentId/accept | user-data | session-self | server/routes/booking-actions.ts:1357 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/expert/blog/posts/:id/sign | user-data | session-self | server/routes/blog.routes.ts:199 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/expert/bookings/:id/complete | user-data | session-self | server/routes.ts:8229 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
@@ -546,7 +548,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/notifications/mark-all-read | user-data | session-self | server/routes/content.routes.ts:3467 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/occasions | other | session-self | server/routes/occasions.routes.ts:85 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/optimization-payments | payments | resource-owner | server/routes/optimization.routes.ts:334 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/optimization-payments/cancel | other | session-self | server/routes/optimization.routes.ts:558 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/optimization-payments/cancel | other | session-self | server/routes/optimization.routes.ts:567 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/optimization-preview | other | session-self | server/routes/optimization.routes.ts:79 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/payouts/request | payments | session-self | server/routes/payments.routes.ts:3238 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/plans/:id/feedback | other | session-self | server/routes/feedback.routes.ts:54 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -575,7 +577,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/push/subscriptions | other | session-self | server/routes/push.routes.ts:79 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/push/test | other | session-self | server/routes/push.routes.ts:122 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/qa-sessions/:bookingId/start | other | session-self | server/routes/live-help.routes.ts:96 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/quick-start-itinerary | other | session-self | server/routes.ts:12327 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/quick-start-itinerary | other | session-self | server/routes.ts:12333 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/quotes/:quoteId/accept | other | session-self | server/routes/service-quotes.routes.ts:121 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/quotes/:quoteId/decline | other | session-self | server/routes/service-quotes.routes.ts:133 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/ready-made/:id/purchase | payments | session-self | server/routes/ready-made.routes.ts:1381 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -628,24 +630,24 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/trips/:id/plan-review | user-data | resource-owner | server/routes/booking-actions.ts:1533 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | POST /api/trips/:id/share | user-data | resource-owner | server/routes/booking-actions.ts:589 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | POST /api/trips/:id/suggestions | user-data | session-self | server/routes/booking-actions.ts:1096 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/trips/:tripId/activate-transport | user-data | session-self | server/routes.ts:13862 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/activate-transport | user-data | session-self | server/routes.ts:13868 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/advisor/narration | user-data | session-self | server/routes/advisor.routes.ts:478 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/advisors | user-data | resource-owner | server/routes/booking-actions.ts:816 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/trips/:tripId/alerts | user-data | session-self | server/routes.ts:14004 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/alerts | user-data | session-self | server/routes.ts:14010 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/analytics/infer | user-data | resource-owner | server/routes/trips.routes.ts:3054 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/anchor-suggestions | user-data | session-self | server/routes/trips.routes.ts:1878 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/anchor/promote | user-data | session-self | server/routes/plan-option-sets.routes.ts:266 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/anchors | user-data | session-self | server/routes/trips.routes.ts:1626 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/anchors/:anchorId/impacts | user-data | session-self | server/routes/trips.routes.ts:1857 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/trips/:tripId/budget/calculate-split | user-data | session-self | server/routes.ts:13296 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/budget/calculate-split | user-data | session-self | server/routes.ts:13302 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/calculate-energy | user-data | session-self | server/routes/booking-actions.ts:2184 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/changes | user-data | session-self | server/routes/plancard.routes.ts:1099 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/trips/:tripId/contracts | user-data | session-self | server/routes.ts:13088 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/contracts | user-data | session-self | server/routes.ts:13094 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/contracts/:contractId/documents | user-data | session-self | server/routes/trips.routes.ts:1058 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/day-boundaries | user-data | session-self | server/routes/trips.routes.ts:1781 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/days/:day/retime | user-data | session-self | server/routes/versions.routes.ts:174 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/trips/:tripId/emergency-contacts | user-data | session-self | server/routes.ts:13939 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/trips/:tripId/emergency/initialize | user-data | session-self | server/routes.ts:13956 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/emergency-contacts | user-data | session-self | server/routes.ts:13945 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/emergency/initialize | user-data | session-self | server/routes.ts:13962 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/expert-suggestions/accept-all | user-data | session-self | server/routes/handoff.routes.ts:355 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/finalize | user-data | resource-owner | server/routes/routing.routes.ts:473 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/flight-lookup | user-data | session-self | server/routes/trips.routes.ts:1671 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -657,10 +659,10 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/trips/:tripId/items/:itemId/stay-booking/book | user-data | session-self | server/routes/plan-option-sets.routes.ts:432 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/items/:itemId/stay-booking/cancel | user-data | session-self | server/routes/plan-option-sets.routes.ts:442 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/items/:itemId/stay-booking/prebook | user-data | session-self | server/routes/plan-option-sets.routes.ts:422 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/trips/:tripId/itinerary-items | user-data | resource-owner | server/routes.ts:13393 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/itinerary-items | user-data | resource-owner | server/routes.ts:13399 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/itinerary-items/:itemId/fresh-facts | user-data | session-self | server/routes/content-facts.routes.ts:27 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/trips/:tripId/itinerary/optimize-order | user-data | resource-owner | server/routes.ts:13811 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/trips/:tripId/itinerary/reorder | user-data | resource-owner | server/routes.ts:13752 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/itinerary/optimize-order | user-data | resource-owner | server/routes.ts:13817 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/itinerary/reorder | user-data | resource-owner | server/routes.ts:13758 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/legs/:legId/options | user-data | session-self | server/routes/transport-legs.routes.ts:390 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/option-sets | user-data | session-self | server/routes/plan-option-sets.routes.ts:185 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/option-sets/:setId/choose | user-data | session-self | server/routes/plan-option-sets.routes.ts:222 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -668,8 +670,8 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/trips/:tripId/option-sets/:setId/options | user-data | session-self | server/routes/plan-option-sets.routes.ts:196 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/option-sets/:setId/reopen | user-data | session-self | server/routes/plan-option-sets.routes.ts:246 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/option-sets/suggest | user-data | session-self | server/routes/plan-option-sets.routes.ts:256 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/trips/:tripId/participants | user-data | resource-owner | server/routes.ts:12957 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/trips/:tripId/participants/bulk-invite | user-data | session-self | server/routes.ts:12993 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/trips/:tripId/participants | user-data | resource-owner | server/routes.ts:12963 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/participants/bulk-invite | user-data | session-self | server/routes.ts:12999 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/phone-delivery/calendar | user-data | session-self | server/routes/phone-delivery.routes.ts:49 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/phone-delivery/home-screen | user-data | session-self | server/routes/phone-delivery.routes.ts:68 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/place-facts/:factId/confirm | user-data | session-self | server/routes/content-facts.routes.ts:61 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -683,8 +685,8 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/trips/:tripId/rides | user-data | resource-owner | server/routes/trips.routes.ts:3113 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | POST /api/trips/:tripId/slip-events | user-data | session-self | server/routes/plan-option-sets.routes.ts:277 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/stay-pick/seen | user-data | session-self | server/routes/plan-option-sets.routes.ts:456 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/trips/:tripId/transactions | user-data | session-self | server/routes.ts:13253 | Not run: fresh resource-owner endpoint evidence is absent. |
-| POST /api/trips/:tripId/transactions/split | user-data | session-self | server/routes.ts:13270 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/transactions | user-data | session-self | server/routes.ts:13259 | Not run: fresh resource-owner endpoint evidence is absent. |
+| POST /api/trips/:tripId/transactions/split | user-data | session-self | server/routes.ts:13276 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/transport-legs/:legId/options | user-data | session-self | server/routes/transport-legs.routes.ts:384 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/transport-legs/generate | user-data | resource-owner | server/routes/transport-legs.routes.ts:121 | Not run: fresh resource-owner endpoint evidence is absent. |
 | POST /api/trips/:tripId/trip-pass/purchase | user-data | session-self | server/routes/trip-pass.routes.ts:77 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -748,10 +750,10 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /internal/jobs/waitlist-retention | other | public-or-system | server/routes/internal.routes.ts:487 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /internal/run-occasion-drafts | other | public-or-system | server/routes/internal.routes.ts:261 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | PUT /api/admin/city-knowledge/:cityKey | admin | admin-role | server/routes/city-knowledge.routes.ts:116 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PUT /api/admin/neighborhoods/:id/lead | admin | admin-role | server/routes/admin.routes.ts:10086 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PUT /api/admin/neighborhoods/:id/lead | admin | admin-role | server/routes/admin.routes.ts:10161 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PUT /api/admin/place-coords/:placeId | admin | admin-role | server/routes/admin-place-coords.routes.ts:30 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PUT /api/admin/qa/checklist-progress | admin | admin-role | server/routes/admin.routes.ts:10452 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PUT /api/admin/testimonials/featured | admin | admin-role | server/routes/admin.routes.ts:8519 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PUT /api/admin/qa/checklist-progress | admin | admin-role | server/routes/admin.routes.ts:10528 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PUT /api/admin/testimonials/featured | admin | admin-role | server/routes/admin.routes.ts:8594 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PUT /api/admin/ticker/order | admin | admin-role | server/routes/ticker.routes.ts:147 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PUT /api/anchors/:id | other | resource-owner | server/routes/trips.routes.ts:1715 | Other-category endpoint is intentionally outside the strict tested set. |
 | PUT /api/destination-calendar/events/:id | other | session-self | server/routes/content.routes.ts:2452 | Other-category endpoint is intentionally outside the strict tested set. |
