@@ -4,7 +4,7 @@
  * The "before" of this pair is in the previous lane's artifact (`seed-sweep-captures-…`, run 46443787750): the 140px
  * placeholder band on every card, and the gradient panel filling half the listing hero. This spec captures the "after".
  *
- * Ten images, at 1280 and 390:
+ * Eight images per width, at 1280 and 390:
  *   services-grid-<w>.png      the grid, framed so the first card is whole
  *   service-card-<w>.png       that card alone — slim chip + "New" row, no band
  *   wafu-card-<w>.png          the "Wafū" card, the one whose macron drew detached
@@ -12,7 +12,7 @@
  *   wafu-listing-<w>.png       the Wafū listing's title block, at full size
  *   plan-title-<w>.png         a seeded plan titled "Kyōto …", owned by this session's user
  *   ready-made-page-<w>.png    the full ready-made page
- *   ready-made-title-<w>.png   its title, "Ōhar a Wafū Day" — both macrons in one line
+ *   ready-made-title-<w>.png   its title, "Ōhara Wafū Day" — both macrons in one line
  *
  * REVIEW 2 items 7 and 9: the two captures once offered as `plan-page-<w>.png` were an ERROR page ("Couldn't load this
  * plan") because no plan was seeded for the session's user, and they were produced by a local script whose
