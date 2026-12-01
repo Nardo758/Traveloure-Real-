@@ -13,6 +13,9 @@ import { sql } from "drizzle-orm";
 import { db, pool } from "../db";
 import { registerAndSignIn, type SignedInActor } from "./fixtures/register-and-sign-in";
 import { COMMON_PASSWORD_ERROR, isCommonPassword } from "@shared/common-passwords";
+import { configuredSocialAuthProviders } from "@shared/auth-providers";
+import { APPLE_SOCIAL_ENV_NAMES } from "@shared/auth-providers";
+import { APPLE_ENV_NAMES } from "../replit_integrations/auth/apple-env";
 import { EMAIL_VERIFICATION_HOLD_ENFORCED } from "@shared/email-verification-gate";
 import { decideVerifiedEmailAction } from "../services/verified-email-action-gate";
 import { issuePasswordResetToken } from "../services/password-reset-tokens.service";
@@ -283,4 +286,22 @@ test("DX-4 common passwords and the per-action hold", async (t) => {
   const days = expires ? Math.round((Date.parse(expires) - Date.now()) / 86_400_000) : 0;
   assert.equal(days, 7);
   console.log(`[dx4-session]          cookie_max_age_days=${days}`);
+});
+
+test("DX-4 P3: GET /api/auth/providers names only configured providers and leaks no env", async () => {
+  const res = await fetch(`${BASE_URL}/api/auth/providers`);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  const body = await res.json();
+  assert.ok(Array.isArray(body.providers), "providers is an array");
+  assert.deepEqual(body.providers, configuredSocialAuthProviders(process.env));
+  const text = JSON.stringify(body);
+  for (const name of ["SESSION_SECRET", "META_APP_SECRET", "APPLE_PRIVATE_KEY"]) {
+    const value = process.env[name];
+    if (value && value.length >= 8) assert.equal(text.includes(value), false, `${name} must not cross the wire`);
+  }
+  console.log(`[dx4-providers]        providers=[${body.providers.join(",")}] cache-control=${res.headers.get("cache-control")}`);
+
+  // Parity pin: the shared list and the server's own Apple gate can never drift apart.
+  assert.deepEqual([...APPLE_SOCIAL_ENV_NAMES], [...APPLE_ENV_NAMES], "shared apple env names === server apple env names");
 });

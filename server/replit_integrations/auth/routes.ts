@@ -8,6 +8,7 @@ import { users } from "@shared/models/auth";
 import { localExpertForms, serviceProviderForms, expertRequests, trips } from "@shared/schema";
 import { sanitizeText } from "../../utils/text-sanitizer";
 import { readEmailVerificationGate } from "../../services/email-verification.service";
+import { configuredSocialAuthProviders } from "@shared/auth-providers";
 
 // The recorded version is the one the Terms page displays — one constant both read.
 import { CURRENT_TERMS_VERSION, CURRENT_PRIVACY_VERSION } from "@shared/legal-versions";
@@ -52,6 +53,15 @@ const updateProfileSchema = z.object({
 
 // Register auth-specific routes
 export function registerAuthRoutes(app: Express): void {
+  // DX-4 P3: the social providers a page may draw. Read-only, presence-only (ids, never env values),
+  // and public — the sign-in modal must know what exists before anyone is signed in. An empty array
+  // is the answer that hides every social button, which is what an unconfigured deployment should do
+  // instead of pointing at a route that was never registered.
+  app.get("/api/auth/providers", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ providers: configuredSocialAuthProviders(process.env) });
+  });
+
   // Session verification endpoint
   app.get("/api/auth/session", async (req: any, res) => {
     if (!req.isAuthenticated || !req.isAuthenticated()) {

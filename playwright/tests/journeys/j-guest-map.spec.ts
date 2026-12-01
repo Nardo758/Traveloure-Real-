@@ -199,6 +199,16 @@ test("8d — social sign-in from the guest map asks to come back to this page", 
   await page.route("**/api/login*", async (route) => {
     await route.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>stopped</title>" });
   });
+  // DX-4 P3: a deployment with no provider configured hides this button, so this leg would have no
+  // button to click. Name the provider explicitly to keep exercising the returnTo round trip.
+  await page.route("**/api/auth/providers", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "cache-control": "no-store" },
+      body: JSON.stringify({ providers: ["replit"] }),
+    }),
+  );
 
   await page.goto("/experiences");
   await testid(page, "city-card-kyoto").click({ timeout: 20_000 });
