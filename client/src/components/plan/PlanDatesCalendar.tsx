@@ -21,7 +21,7 @@
  * 375px budget: seven 36px day cells + the calendar's 12px padding each side = 276px, inside the
  * 343px a phone gives after its 16px gutters. One month is shown at every width.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -70,6 +70,15 @@ export interface PlanDatesCalendarProps {
   /** Extra controls after Save / Skip (the panel's existing "Not now"). */
   trailing?: ReactNode;
   testId?: string;
+  /**
+   * U12 (V34 panel 3): a caller that draws the board's own "When are you going?" heading passes null here, so the
+   * sheet holds ONE title. Omitted = the existing title, so every current caller is unchanged.
+   */
+  title?: string | null;
+  /** U12: the board puts "Skip for now" before "Save dates"; every other caller keeps Save first. */
+  skipFirst?: boolean;
+  /** U12: the R3 sheet's Save keeps the board's own CTA colour; omitted = the app's primary. */
+  saveStyle?: CSSProperties;
 }
 
 export function PlanDatesCalendar({
@@ -82,6 +91,9 @@ export function PlanDatesCalendar({
   onSkip,
   trailing,
   testId = "plan-dates-calendar",
+  title = PLAN_DATES_CALENDAR_TITLE,
+  skipFirst = false,
+  saveStyle,
 }: PlanDatesCalendarProps) {
   const validity = validateRange(value.start, value.end);
   const summary = rangeSummary(value);
@@ -109,9 +121,11 @@ export function PlanDatesCalendar({
 
   return (
     <div className="space-y-2" data-testid={testId}>
-      <p className="text-sm font-semibold" data-testid={`${testId}-title`}>
-        {PLAN_DATES_CALENDAR_TITLE}
-      </p>
+      {title ? (
+        <p className="text-sm font-semibold" data-testid={`${testId}-title`}>
+          {title}
+        </p>
+      ) : null}
       <p className="text-sm" data-testid={`${testId}-summary`} style={{ color: summary ? undefined : "var(--earn-muted, #7A7A72)" }}>
         {summary ?? PLAN_DATES_EMPTY_LABEL}
       </p>
@@ -152,10 +166,16 @@ export function PlanDatesCalendar({
       ) : null}
       {onSave || onSkip || trailing ? (
         <div className="flex flex-wrap gap-2">
+          {skipFirst && onSkip ? (
+            <Button type="button" size="sm" variant="ghost" onClick={onSkip} data-testid={`${testId}-skip`}>
+              {PLAN_DATES_SKIP_LABEL}
+            </Button>
+          ) : null}
           {onSave ? (
             <Button
               type="button"
               size="sm"
+              style={saveStyle}
               disabled={validity !== "ok" || saving}
               onClick={() => {
                 if (validity === "ok" && value.start && value.end) onSave({ startDate: value.start, endDate: value.end });
@@ -165,7 +185,7 @@ export function PlanDatesCalendar({
               {saving ? SAVING_LABEL : SAVE_LABEL}
             </Button>
           ) : null}
-          {onSkip ? (
+          {!skipFirst && onSkip ? (
             <Button type="button" size="sm" variant="ghost" onClick={onSkip} data-testid={`${testId}-skip`}>
               {PLAN_DATES_SKIP_LABEL}
             </Button>
