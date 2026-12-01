@@ -12,6 +12,7 @@
  */
 import { PLAN_START_HREF, planStartClick, whatsOnEvents } from "@/lib/plan-entry";
 import { Link } from "wouter";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CITY_EVENTS_STRIP_MAX,
@@ -30,6 +31,8 @@ import { EVENT_OCCASION_SLUG } from "@/lib/plan-entry";
 import { isShowSeries } from "@shared/event-page";
 import { EventRow } from "@/components/events/EventRow";
 import { EventAddButton } from "@/components/events/EventAddButton";
+import { EventDetails } from "@/components/details/EventDetails";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { SectionHeader, OpenSection } from "./section-header";
 import { useMarqueeMarket } from "@/lib/signup-mode";
 
@@ -120,12 +123,14 @@ function EventCard({
   door: CityEventDoor;
   onPlanAround: (s: PlanningSource) => void;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const photo = cityEventPhoto(event.imagePath);
   // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
   const shown = photo ? { src: photo.src, credit: photo.credit } : null;
   // SH-1 item 4: an event outside the market city names its venue city and no neighbourhood.
   const place = venueCityLabel(event) ?? `${event.city}${event.neighbourhood ? ` · ${event.neighbourhood}` : ""}`;
   return (
+    <>
     <EventRow
       id={event.id}
       testIdPrefix="city-event"
@@ -156,9 +161,26 @@ function EventCard({
           testIdPrefix="city-event-add"
           className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border border-border px-2 text-[13px] font-semibold"
         />
+        {/* V31 2b: the card's Details opens the shared DetailsView here, never a navigation away. */}
+        <button
+          type="button"
+          onClick={() => setDetailsOpen(true)}
+          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border border-border px-2 text-[13px] font-semibold"
+          data-testid={`city-event-details-${event.id}`}
+        >
+          {PLAN_ACTIONS_COPY.details}
+        </button>
         </div>
       }
     />
+    {detailsOpen ? (
+      <EventDetails
+        event={event}
+        onClose={() => setDetailsOpen(false)}
+        onPlanAround={() => onPlanAround(planAroundSource(event, door))}
+      />
+    ) : null}
+    </>
   );
 }
 
