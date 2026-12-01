@@ -105,7 +105,7 @@ interface LocationViewPayload {
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 // ─── Earn-grammar header tokens (per-page pattern) ─────────────────────────────
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.

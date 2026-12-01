@@ -12,6 +12,8 @@ import { GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns, r3Ideas } from "@/lib/r3-surface";
+import { r3StopIsBookable } from "@/lib/r3-no-dates";
+import { bookLabel } from "@/lib/plan-actions";
 import { StopMenu, type StopMenuEntry } from "@/components/r3/StopMenu";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { stopStateFor, stopStateTagLabel, type StopState, type QuoteForState } from "@/lib/r3-stop-state";
@@ -39,6 +41,7 @@ export function DaysBoard({
   onDetails,
   onRemove,
   onMoveRequested,
+  noDates = false,
 }: {
   data: SlipData;
   role?: string | null;
@@ -47,6 +50,8 @@ export function DaysBoard({
   onDetails?: (stop: any, dayLabel: string, trigger?: HTMLElement | null) => void;
   onRemove?: (stop: any, dayLabel: string) => void;
   onMoveRequested?: (stop: any) => void;
+  /** U12 (V34): with no dates a bookable stop draws Book OFF, with the one line that says why. */
+  noDates?: boolean;
 }) {
   const columns = r3Columns(data);
   const ideas = r3Ideas(data);
@@ -90,7 +95,7 @@ export function DaysBoard({
         >
           <header className="flex items-baseline justify-between gap-1">
             <p className="text-[12px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-day-label">{col.label}</p>
-            <span className="text-[11px] text-muted-foreground" data-testid="r3-day-count">{`${col.stops.length} stops`}</span>
+            <span className="text-[11px] text-muted-foreground" data-testid="r3-day-count">{`${col.stops.length} ${col.stops.length === 1 ? "stop" : "stops"}`}</span>
           </header>
           <div className="mt-2 space-y-2">
             {col.stops.filter((s: any) => !hiddenIds?.has(String(s?.id ?? ""))).map((stop: any, i: number) => {
@@ -111,6 +116,23 @@ export function DaysBoard({
                           </span>
                         ) : null}
                       </div>
+                      {noDates && r3StopIsBookable(stop) ? (
+                        <div className="mt-1.5">
+                          <button
+                            type="button"
+                            disabled
+                            className="min-h-9 rounded-lg border px-2.5 py-1 text-[11px] font-medium opacity-60"
+                            style={{ borderColor: BOARD_LINE, color: BOARD_TEXT }}
+                            data-testid="r3-stop-book"
+                            data-book-blocked="dates"
+                          >
+                            {bookLabel("instant")}
+                          </button>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="r3-stop-book-reason">
+                            Add dates to book.
+                          </p>
+                        </div>
+                      ) : null}
                     </div>
                     <StopMenu
                       role={role}

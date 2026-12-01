@@ -17,8 +17,9 @@ import { TraveloureLogo } from "@/components/ui/traveloure-logo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { outlineDayLine, type ReadyMadePreview } from "@shared/ready-made-preview";
 import { BadgeCheck, CalendarDays, LockKeyhole, MapPin } from "lucide-react";
+import { TITLE_FONT } from "@/lib/title-font";
 
-const FRAUNCES = { fontFamily: "Fraunces, serif" } as const;
+const FRAUNCES = { fontFamily: TITLE_FONT } as const;
 
 export function ReadyMadePreviewView({ preview }: { preview: ReadyMadePreview }) {
   const day = preview.sampleDay;

@@ -254,7 +254,7 @@ export interface PlanModalProps {
 }
 
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
-const SERIF = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as SERIF } from "@/lib/title-font";
 
 /**
  * A party stepper's value: `""` = the traveler has not stated one, and stepping below 1 returns

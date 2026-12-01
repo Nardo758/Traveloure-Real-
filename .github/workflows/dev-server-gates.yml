@@ -810,6 +810,24 @@ jobs:
           BASE_URL: http://localhost:5000
           CI: 'true'
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: "listing-no-photo: the collapsed card, the full-width listing title, the seeded titles and the swept surfaces at 1280 and 390"
+        id: listing_no_photo
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        # REVIEW 2 items 7, 8, 11 and 13: the seeded plan/ready-made titles and the six swept surfaces are captured by
+        # specs too, so no capture on this lane comes from a local script and none of them can silently skip a locator.
+        run: npx playwright test listing-no-photo-captures listing-no-photo-structure listing-no-photo-swept-captures --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the listing no-photo screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-photo-collapse-${{ github.sha }}
+          path: playwright/seed-photo-collapse/
+          retention-days: 14
+          if-no-files-found: warn
       - name: Upload the seed-sweep screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

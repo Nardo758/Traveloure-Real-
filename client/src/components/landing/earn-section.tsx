@@ -12,7 +12,7 @@ import { Link } from "wouter";
 import { Briefcase, Waypoints, Lamp } from "lucide-react";
 import { SectionHeader, OpenSection } from "./section-header";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 const ROLES = [

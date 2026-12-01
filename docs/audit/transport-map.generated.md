@@ -31,7 +31,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 
 | route / component | fields read | file:line |
 |---|---|---|
-| service-detail.tsx (public listing) | transportProvision | client/src/pages/service-detail.tsx:1305 |
+| service-detail.tsx (public listing) | transportProvision | client/src/pages/service-detail.tsx:1306 |
 | city-feed-card.tsx (service tile) | meetingPoint, pickupAvailable | client/src/components/city-feed-card.tsx:870 |
 | plan/LegRow.tsx (plan leg row) | pickupPoint, pickupTime | client/src/components/plan/LegRow.tsx:55 |
 | itinerary/TransportLeg.tsx | transport mode, duration, cost | client/src/components/itinerary/TransportLeg.tsx:30 |
@@ -49,7 +49,7 @@ A surface with `none` shows a bookable item but draws no transport fact.
 | pages/deals.tsx (deal card — NO transport fact) | none | client/src/pages/deals.tsx:98 |
 | travelpulse/CityCard.tsx (city tile — NO transport fact) | none | client/src/components/travelpulse/CityCard.tsx:92 |
 | landing/events-strip.tsx (event card — NO transport fact) | none | client/src/components/landing/events-strip.tsx:117 |
-| pages/ready-made-detail.tsx (bookable detail — NO transport fact) | none | client/src/pages/ready-made-detail.tsx:218 |
+| pages/ready-made-detail.tsx (bookable detail — NO transport fact) | none | client/src/pages/ready-made-detail.tsx:219 |
 | plan/PlanEntry.tsx (bookable event picker — NO transport fact) | none | client/src/components/plan/PlanEntry.tsx:263 |
 
 ## Table 3 — authoring
