@@ -10424,6 +10424,7 @@ router.get("/api/admin/qa/last-run", isAuthenticated, async (req, res) => {
         passCount: r.passCount,
         failCount: r.failCount,
         totalCount: r.totalCount,
+        failingCheckIds: failingCheckIds(r.results),
       },
     });
   } catch (err: any) {

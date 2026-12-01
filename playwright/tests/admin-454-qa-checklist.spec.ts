@@ -36,27 +36,19 @@ test("admin 454: saved progress and failing check ids", async ({ page }) => {
       ],
     );
 
-    await page.route("**/api/admin/qa/last-run", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          lastRun: {
-            id: randomUUID(),
-            ranAt: new Date().toISOString(),
-            triggeredBy: "spec",
-            passCount: 3,
-            failCount: 2,
-            totalCount: 5,
-            failingCheckIds: ["A2", "B3"],
-          },
-        }),
-      }),
+    // A REAL snapshot: the endpoint reads qa_run_snapshots.results and computes failingCheckIds itself.
+    await db.query(`DELETE FROM qa_run_snapshots WHERE triggered_by = 'spec'`);
+    const snapshot = await db.query(
+      `INSERT INTO qa_run_snapshots (ran_at, triggered_by, results, pass_count, fail_count, partial_count, total_count)
+       VALUES (now() + interval '1 day', 'spec', $1::jsonb, 3, 2, 0, 5) RETURNING id`,
+      [JSON.stringify({ A1: { pass: true, detail: "" }, A2: { pass: false, detail: "spec fail" }, B3: { pass: false, detail: "spec fail" } })],
     );
+    const snapshotId = snapshot.rows[0].id;
     await page.setViewportSize({ width: 1280, height: 900 });
     await loginAs(page, adminAccount.email, adminAccount.password);
     await page.goto(`${BASE}/admin/qa-checklist`);
-    await expect(page.locator("body")).toContainText("Failing checks: A2, B3", { timeout: 30_000 });
+    await expect(page.getByTestId("text-failing-check-ids")).toContainText("A2", { timeout: 30_000 });
+    await expect(page.getByTestId("text-failing-check-ids")).toContainText("B3");
     await expect
       .poll(async () => page.locator("input").evaluateAll((els, name) => els.some((e) => (e as HTMLInputElement).value === name), testerName))
       .toBe(true);
@@ -67,6 +59,7 @@ test("admin 454: saved progress and failing check ids", async ({ page }) => {
     await page.screenshot({ path: path.join(OUT, "qa-checklist-progress-390.png") });
   } finally {
     await db.query(`DELETE FROM qa_checklist_progress WHERE tester = $1`, [testerName]);
+    await db.query(`DELETE FROM qa_run_snapshots WHERE triggered_by = 'spec'`).catch(() => {});
     await db.end();
   }
 });
