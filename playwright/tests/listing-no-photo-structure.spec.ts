@@ -48,6 +48,12 @@ for (const width of [1280, 390] as const) {
     const title = card.locator("h4").first();
     const stack = await title.evaluate((el) => getComputedStyle(el).fontFamily);
     expect(stack.startsWith('"Fraunces Macron"'), `title stack starts with the macron face: ${stack}`).toBe(true);
+    // The face loads on demand and only when a macron glyph is asked for; force that request before reading its status,
+    // so "unloaded" means the asset is broken, not that the first card happened to have no macron in view.
+    await page.evaluate(async () => {
+      await document.fonts.load('400 16px "Fraunces Macron"', "\u0101");
+      await document.fonts.ready;
+    });
     const faces = await page.evaluate(() => {
       const f = [...document.fonts].find((x) => x.family.replace(/"/g, "") === "Fraunces Macron");
       return f ? { range: f.unicodeRange, status: f.status } : null;

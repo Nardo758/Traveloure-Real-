@@ -86,9 +86,11 @@ for (const width of [1280, 390] as const) {
     await page.screenshot({ path: path.join(OUT, `events-${width}.png`), fullPage: false });
 
     // ---- event detail, reached from the events page (never a guessed id)
-    const eventHref = await page.locator('a[href^="/events/"]').first().getAttribute("href");
-    expect(eventHref, "the events page links to an event detail page").toBeTruthy();
-    await gotoRoute(page, eventHref!);
+    // V31 2b: a row's Details opens the shared sheet, so the page's own address is carried by that control, not by
+    // an anchor. Read the source id off the row and open its page exactly as before.
+    const eventSourceId = await page.locator('[data-testid^="events-details-"]').first().getAttribute("data-source-id");
+    expect(eventSourceId, "the events page names the event's own address").toBeTruthy();
+    await gotoRoute(page, `/events/${encodeURIComponent(eventSourceId!)}`);
     const eventTitle = page.getByTestId("event-detail-title");
     await expect(eventTitle).toHaveCount(1, { timeout: 45_000 });
     await expectMacronStack(eventTitle, "event detail");

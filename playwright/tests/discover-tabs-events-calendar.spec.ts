@@ -160,11 +160,17 @@ test.describe('/events — the year ahead (2026-10-06-events-calendar)', () => {
     await expect(page.getByTestId('events-where-scope-kyoto')).toContainText('Japan');
   });
 
-  test('P7 from a row, Event details opens the event page', async ({ page }) => {
+  test('P7 from a row, Details opens the shared view; the event page keeps its own address', async ({ page }) => {
     await mockEventPage(page);
     await openEvents(page);
     await page.getByTestId('events-details-underway').click();
-    await expect(page).toHaveURL(/\/events\/fixture-underway$/);
+    // V31 part 2b: the row opens the shared DetailsView over the calendar; it never navigates away.
+    await expect(page.getByTestId('details-view')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId('details-title')).toHaveText('Fixture underway');
+    await expect(page).toHaveURL(/\/events$/);
+    await page.getByTestId('details-close').click();
+    // The event's own page is still reachable by its address, unchanged.
+    await page.goto(`${BASE_URL}/events/fixture-underway`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await expect(page.getByTestId('event-detail-title')).toHaveText('Fixture underway');
     await expect(page.getByTestId('event-detail-place')).toHaveText('Kyocera Dome Osaka, Osaka · Outside the city, planned from Kyoto');
     await expect(page.getByTestId('event-detail-countdown')).toHaveText(/On now/i);
