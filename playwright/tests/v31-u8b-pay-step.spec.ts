@@ -287,9 +287,17 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   const gate = page.getByTestId("r3-optimize-dates-gate");
   await expect(gate).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
-  // a CHANGED window, picked on the calendar
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2027-04-01").click();
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2027-04-03").click();
+  // a CHANGED window, picked on the calendar. The gate opens on the current month (datesConfirmed is
+  // false), so page two months ahead and use two real days there; never a hard-coded past date.
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const now = new Date();
+  const startDay = iso(new Date(now.getFullYear(), now.getMonth() + 2, 10));
+  const endDay = iso(new Date(now.getFullYear(), now.getMonth() + 2, 12));
+  const nextMonth = page.getByRole("button", { name: /next month/i }).last();
+  await nextMonth.click();
+  await nextMonth.click();
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${startDay}`).click();
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${endDay}`).click();
   const saveDates = page.getByTestId("button-slip-dates-save");
   await expect(saveDates).toBeEnabled({ timeout: 10_000 });
   await saveDates.click({ timeout: 10_000 });
@@ -297,10 +305,10 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   await page.getByTestId("r3-pay-start").click();
   await expect.poll(() => comparisonBody, { timeout: 15_000 }).not.toBeNull();
   expect(gateRequests).toBe(1);
-  expect(patchBody?.startDate).toBe("2027-04-01");
-  expect(patchBody?.endDate).toBe("2027-04-03");
-  expect(comparisonBody.startDate).toBe("2027-04-01");
-  expect(comparisonBody.endDate).toBe("2027-04-03");
+  expect(patchBody?.startDate).toBe(startDay);
+  expect(patchBody?.endDate).toBe(endDay);
+  expect(comparisonBody.startDate).toBe(startDay);
+  expect(comparisonBody.endDate).toBe(endDay);
 });
 
 /**
