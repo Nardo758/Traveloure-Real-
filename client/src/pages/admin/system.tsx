@@ -13,7 +13,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Settings,
   Server,
-  Shield,
   Mail,
   CreditCard,
   Bot,
