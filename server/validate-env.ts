@@ -44,9 +44,8 @@ import { deploymentEnvProblems } from "./utils/deploy-env";
 {
   const problems = deploymentEnvProblems();
   if (problems.length > 0) {
-    const message = `[validate-env] Refusing to start this deployment: ${problems.join("; ")}. See docs/RELEASE.md.`;
-    console.error(message);
-    throw new Error(message);
+    console.error(`[validate-env] Refusing to start this deployment: ${problems.join("; ")}. See docs/RELEASE.md.`);
+    throw new Error(`[validate-env] Refusing to start this deployment: ${problems.join("; ")}. See docs/RELEASE.md.`);
   }
 }
 import { getStripeSecretKey, getStripeWebhookSecret } from "./utils/stripe-key";
