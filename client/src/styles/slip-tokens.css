@@ -13,7 +13,7 @@
  */
 .slip-surface {
   /* Type — Fraunces display, Inter body (both loaded by index.css's font import). */
-  --slip-font-display: "Fraunces", Georgia, serif;
+  --slip-font-display: "Fraunces Macron", "Fraunces", Georgia, serif;
   --slip-font-body: "Inter", system-ui, sans-serif;
   /* The board's third face. Unused by the default look; declared so canvas mode has a fallback. */
   --slip-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;

@@ -23,6 +23,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ProviderLayout } from "@/components/provider/provider-layout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TITLE_FONT } from "@/lib/title-font";
 
 // ── response shape (mirrors server RollupReadResult + markets/summary) ───────────────────────────
 type DemandKind = "requested" | "missed";
@@ -97,7 +98,7 @@ export default function ProviderMarketResearch() {
   return (
     <ProviderLayout title="Market Research">
       <div style={{ maxWidth: 860, margin: "0 auto", padding: "8px 0 48px" }} data-testid="market-research-page">
-        <h1 style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: 22, color: NAVY, marginBottom: 4 }}>
+        <h1 style={{ fontFamily: TITLE_FONT, fontSize: 22, color: NAVY, marginBottom: 4 }}>
           Market Research
         </h1>
         <p style={{ fontSize: 13, color: MUTED, marginBottom: 20, lineHeight: 1.5 }}>
@@ -263,7 +264,7 @@ function Hero({ market, summary, historySince }: { market: string; summary: Mark
       <CardContent className="p-5" style={{ background: "linear-gradient(180deg, var(--earn-gold-wash) 0%, transparent 70%)" }}>
         {hasSlip ? (
           <>
-            <div style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: 30, fontWeight: 700, color: NAVY }}>
+            <div style={{ fontFamily: TITLE_FONT, fontSize: 30, fontWeight: 700, color: NAVY }}>
               {usd.format(b!.slipAmount!)}
               {b!.slipLowN && <EarlySignalTag />}
             </div>
@@ -274,7 +275,7 @@ function Hero({ market, summary, historySince }: { market: string; summary: Mark
           </>
         ) : hasStay ? (
           <>
-            <div style={{ fontFamily: "Fraunces, Georgia, serif", fontSize: 30, fontWeight: 700, color: NAVY }}>
+            <div style={{ fontFamily: TITLE_FONT, fontSize: 30, fontWeight: 700, color: NAVY }}>
               {b!.stayTrips} trips · {b!.stayNights} nights
               {b!.stayLowN && <EarlySignalTag />}
             </div>

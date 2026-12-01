@@ -1115,7 +1115,7 @@ function Router() {
         <Redirect to="/expert/performance?tab=analytics&sub=revenue-optimization" />
       </Route>
       <Route path="/expert/leaderboard">
-        <Redirect to="/expert/performance?tab=analytics&sub=leaderboard" />
+        <Redirect to="/expert/performance?tab=analytics" />
       </Route>
       <Route path="/expert/analytics">
         <Redirect to="/expert/performance?tab=analytics" />

@@ -31,7 +31,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useSignupMode } from "@/lib/signup-mode";
 import { PLAN_START_HREF } from "@/lib/plan-entry";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 type Loaded = { kind: "page"; page: EventPagePayload } | { kind: "missing" };

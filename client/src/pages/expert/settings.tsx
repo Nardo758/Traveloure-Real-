@@ -23,7 +23,6 @@ import {
   Globe,
   Zap,
   Edit,
-  Eye,
   Save,
   ShieldCheck,
   CheckCircle2,
@@ -267,7 +266,6 @@ const SETTINGS_TABS = [
   "templates",
   "preferences",
   "security",
-  "leaderboard",
 ] as const;
 
 export default function ExpertSettings() {
@@ -297,7 +295,6 @@ export default function ExpertSettings() {
     notifications?: Record<string, { email?: boolean; push?: boolean }>;
     language?: string;
     timezone?: string;
-    showOnLeaderboard?: boolean;
     emailBookingAlerts?: boolean;
   }>({ queryKey: ["/api/me/preferences"] });
   const [emailBookingAlerts, setEmailBookingAlerts] = useState(true);
@@ -307,7 +304,6 @@ export default function ExpertSettings() {
     settingsHydrated.current = true;
     if (savedSettings.language) setLanguage(savedSettings.language);
     if (savedSettings.timezone) setTimezone(savedSettings.timezone);
-    if (savedSettings.showOnLeaderboard !== undefined) setEnableLeaderboard(savedSettings.showOnLeaderboard);
     if (savedSettings.emailBookingAlerts !== undefined) setEmailBookingAlerts(savedSettings.emailBookingAlerts);
     if (savedSettings.notifications) {
       setNotifications((prev) =>
@@ -324,7 +320,6 @@ export default function ExpertSettings() {
       const body = {
         language,
         timezone,
-        showOnLeaderboard: enableLeaderboard,
         emailBookingAlerts,
         notifications: Object.fromEntries(
           notifications.map((n) => [n.key, { email: n.email, push: n.push }]),
@@ -339,7 +334,6 @@ export default function ExpertSettings() {
     },
     onError: () => toast({ title: "Couldn't save preferences", variant: "destructive" }),
   });
-  const [enableLeaderboard, setEnableLeaderboard] = useState(true);
   const [twoFaEnabled, setTwoFaEnabled] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -389,9 +383,6 @@ export default function ExpertSettings() {
             </TabsTrigger>
             <TabsTrigger value="security" className="flex items-center gap-2">
               <Lock className="w-4 h-4" /> Security
-            </TabsTrigger>
-            <TabsTrigger value="leaderboard" className="flex items-center gap-2">
-              <Eye className="w-4 h-4" /> Leaderboard
             </TabsTrigger>
           </TabsList>
 
@@ -661,54 +652,6 @@ export default function ExpertSettings() {
             </div>
           </TabsContent>
 
-          {/* Leaderboard Tab */}
-          <TabsContent value="leaderboard" className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Leaderboard Visibility</CardTitle>
-                <CardDescription>Control whether you appear on the expert leaderboard</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg border border-blue-200">
-                  <div className="flex-1">
-                    <p className="font-semibold text-console-darkest">Show on Leaderboard</p>
-                    <p className="text-sm text-console-mid mt-1">
-                      When enabled, your profile and stats will be visible on the expert leaderboard
-                    </p>
-                  </div>
-                  <Switch
-                    checked={enableLeaderboard}
-                    onCheckedChange={setEnableLeaderboard}
-                    data-testid="toggle-leaderboard"
-                  />
-                </div>
-
-                {enableLeaderboard && (
-                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-                    <p className="text-sm text-green-700">
-                      ✓ Leaderboard visibility is enabled.
-                    </p>
-                  </div>
-                )}
-
-                {/* Audit B-5: this Save had no handler and no store — now persists via the same
-                    /api/me/preferences mutation as the other tabs. */}
-                <Button
-                  className="w-full bg-primary hover:bg-primary/90"
-                  data-testid="button-save-leaderboard"
-                  disabled={savePreferencesMutation.isPending}
-                  onClick={() => savePreferencesMutation.mutate()}
-                >
-                  {savePreferencesMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Save className="w-4 h-4 mr-2" />
-                  )}
-                  Save Preference
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
       </div>
     </ExpertLayout>

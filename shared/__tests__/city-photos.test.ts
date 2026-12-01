@@ -64,3 +64,27 @@ test("M5 migration 449 is UTF-8, names Bogotá with C3 A1, and has no mojibake",
   const line = bytes.toString("utf8").split("\n")[83];
   assert.equal(line, "  WHERE city_name = 'Bogotá';");
 });
+
+test("M6 migration 451 is UTF-8, no BOM, updates all 21 cities, and matches CITY_PHOTOS", () => {
+  const bytes = readFileSync("server/migrations/451_momentum_city_tile_people.sql");
+  assert.notEqual(bytes[0], 0xef, "no BOM");
+  assert.equal(bytes.includes(Buffer.from("Bogotá", "utf8")), true, "Bogotá is C3 A1");
+  assert.equal(bytes.includes(Buffer.from("Ã", "utf8")), false, "no mojibake");
+  const text = bytes.toString("utf8");
+  const blocks = text.split(/UPDATE travel_pulse_cities/).slice(1);
+  const byCity = new Map<string, string>();
+  for (const b of blocks) {
+    const m = /WHERE city_name = '([^']+)';/.exec(b);
+    if (m) byCity.set(m[1], b);
+  }
+  assert.equal(byCity.size, CITY_NAMES.length, "one statement per rail city");
+  for (const cityName of CITY_NAMES) {
+    const block = byCity.get(cityName);
+    assert.ok(block, `${cityName}: migration statement`);
+    const photo = cityPhotoFor(cityName);
+    assert.ok(photo, `${cityName}: shared photo`);
+    const base = photo!.url.split("?")[0];
+    assert.ok(block!.includes(base), `${cityName}: migration carries the shared image URL`);
+    assert.ok(block!.includes(photo!.thumbnailUrl.split("?")[0]), `${cityName}: thumbnail`);
+  }
+});

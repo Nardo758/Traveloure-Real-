@@ -2329,6 +2329,11 @@ export const MIGRATION_FILES = [
   // service_provider_forms.photo1 (photo1 lives on the form, not on `vendors`).
   // DATA ONLY, idempotent, exact-match (host uploads untouched). Ledger 2026-11-30-listing-stock-photo-sweep.
   "450_listing_stock_photos_null.sql",
+  // 451 — the momentum rail's people pass: all 21 travel_pulse_cities rows get a daylight landmark photo
+  // with candid people in frame (image_url + thumbnail_url only), idempotent, keyed by city_name. Every URL
+  // is images.unsplash.com so isAllowedMomentumPhoto accepts it; the credit stays in shared/city-photos.ts.
+  // Ledger 2026-11-30-momentum-451-people-pass.
+  "451_momentum_city_tile_people.sql",
   // 452 — Leon, Nov 30 2026: providers and experts pay 0% platform commission for now (the 7% traveler
   // fee, capped at $25, is the only fee). DATA ONLY: beta_flat, expert_beta_2026 and expert_standard go to
   // default_rate 0 / min_rate 0 with their descriptions rewritten, and per-expert overrides that charged a
@@ -2336,7 +2341,11 @@ export const MIGRATION_FILES = [
   // line). traveler_service_fee, ready_made_trip, provider_rails and the category/tier bands are untouched.
   // Ledger 2026-11-30-zero-platform-commission. (451 is the people pass, hence 452.)
   "452_zero_platform_commission.sql",
-    // 454 — the QA checklist saved on the SERVER (migration 454, additive only): per-admin statuses/notes
-    // jsonb, tester, started_at, updated_at. Ledger 2026-11-30-qa-checklist-server.
-    "454_qa_checklist_progress.sql",
+  // 453 — Stripe reconciliation drift-alert suppression: ONE additive table recording an operator's
+  // "known test item" adjudication without touching the append-only exception fact. Ledger
+  // 2026-11-30-reconciliation-suppression.
+  "453_reconciliation_exception_suppressions.sql",
+  // 454 — the QA checklist saved on the SERVER (additive only): per-admin statuses/notes jsonb,
+  // tester, started_at, updated_at. Ledger 2026-11-30-qa-checklist-server.
+  "454_qa_checklist_progress.sql",
 ] as const;

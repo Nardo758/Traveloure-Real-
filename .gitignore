@@ -54,4 +54,5 @@ playwright/d1-captures/
 
 playwright/v31-captures/
 
+# Local capture output (CI publishes these as artifacts; the tree holds none)
 playwright/admin-captures/

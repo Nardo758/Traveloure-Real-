@@ -454,7 +454,8 @@ test("generated user-facing inventory contains one row per unique endpoint and s
   // 743 (GATE-1B, ledger `2026-11-04-gate1b-guest-plan`): the four /api/guest-plans writes and the retention job.
   // 744 (Lane 7, ledger `2026-11-05-lane7-guest-slip`): DELETE /api/admin/guest-plans/:tripId.
   // 751 (cut-list #1 slice C): the guest item DELETE and PATCH.
-  // 753 (ledger `2026-11-11-open-signup-market-waitlist`): POST and DELETE /api/me/waitlist-markets.
+  // 755 (ledger `2026-11-30-reconciliation-suppression`): POST and DELETE
+  // /api/admin/reconciliation/exceptions/:id/suppression added 2; earlier 753 (ledger `2026-11-11-open-signup-market-waitlist`): POST and DELETE /api/me/waitlist-markets.
   // 754 -> 753 (ledger `2026-11-28-photo-rule-a-b-d`): POST /api/travelpulse/media/track-download retired.
   assert.equal(endpointRows.length, 755);
   // 709 / 701 (ledger `2026-10-18-fd4-share-projection`): the shadowed quick-start twin is deleted; unique paths stay 701.

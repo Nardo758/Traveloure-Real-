@@ -9380,6 +9380,33 @@ export type ReconciliationRun = typeof reconciliationRuns.$inferSelect;
 export type ReconciliationException = typeof reconciliationExceptions.$inferSelect;
 
 /**
+ * RECONCILIATION EXCEPTION SUPPRESSIONS (migration 453) — an operator's adjudication of a drift fact
+ * as a known test item. The fact itself stays append-only; this row only keeps it out of the digest
+ * until it is undone. ONE row per exception (unique index).
+ */
+export const reconciliationExceptionSuppressions = pgTable(
+  "reconciliation_exception_suppressions",
+  {
+    id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    exceptionId: varchar("exception_id")
+      .notNull()
+      .references(() => reconciliationExceptions.id, { onDelete: "cascade" }),
+    dedupeKey: text("dedupe_key").notNull(),
+    reason: text("reason").notNull().default("known_test"),
+    note: text("note"),
+    /** The admin who adjudicated it; SET NULL keeps the audit row when the account is removed. */
+    actorUserId: varchar("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    dedupeIdx: uniqueIndex("recon_exc_supp_dedupe_idx").on(table.dedupeKey),
+    exceptionIdx: uniqueIndex("recon_exc_supp_exception_idx").on(table.exceptionId),
+  }),
+);
+
+export type ReconciliationExceptionSuppression = typeof reconciliationExceptionSuppressions.$inferSelect;
+
+/**
  * FEE LEDGER (migration 179, fee-ledger lane) — the append-only fee EVENT log.
  *
  * Audit C1: fee capture was a scalar column in a two-sided fee model. `payments.routes.ts:307` adds

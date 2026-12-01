@@ -27,7 +27,7 @@ import { START_PLAN_LABEL } from "@/lib/plan-vocabulary";
 import { MARKET_STATUS_COPY } from "@shared/ticker";
 import { waitlistMarketPath } from "@/lib/waitlist-markets";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 interface MomentPhoto {

@@ -13,7 +13,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { DateBlock } from "./DateBlock";
 
-const FRAUNCES = "'Fraunces', Georgia, serif";
+import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 export interface EventRowLine {

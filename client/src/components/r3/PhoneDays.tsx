@@ -12,6 +12,8 @@ import { ArrowLeft, GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { BOARD_CELL, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns } from "@/lib/r3-surface";
+import { r3StopIsBookable } from "@/lib/r3-no-dates";
+import { bookLabel } from "@/lib/plan-actions";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { StopMenu } from "@/components/r3/StopMenu";
 import { weekdayOf } from "@/components/r3/DaysBoard";
@@ -165,18 +167,35 @@ export function PhoneDayBody({
                   ) : null}
                 </div>
               </div>
-              <StopMenu
-                role={role}
-                variant="phone"
-                stopId={String(stop?.id ?? "")}
-                onSelect={(entry, trigger) => {
-                  if (entry === "details") onDetails?.(stop, weekdayOf(columns.find((c) => c.day === openDay) ?? {}), trigger);
-                  else if (entry === "move") setSheetFor(stop);
-                  else if (entry === "remove") onRemove?.(stop, `Day ${openDay}`);
-                }}
-              />
-            </div>
-          </article>
+                <StopMenu
+                  role={role}
+                  variant="phone"
+                  stopId={String(stop?.id ?? "")}
+                  onSelect={(entry, trigger) => {
+                    if (entry === "details") onDetails?.(stop, weekdayOf(columns.find((c) => c.day === openDay) ?? {}), trigger);
+                    else if (entry === "move") setSheetFor(stop);
+                    else if (entry === "remove") onRemove?.(stop, `Day ${openDay}`);
+                  }}
+                />
+              </div>
+              {!hasDates && r3StopIsBookable(stop) ? (
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    disabled
+                    className="min-h-9 rounded-lg border px-2.5 py-1 text-[12px] font-medium opacity-60"
+                    style={{ borderColor: BOARD_LINE, color: BOARD_TEXT }}
+                    data-testid="r3-phone-stop-book"
+                    data-book-blocked="dates"
+                  >
+                    {bookLabel("instant")}
+                  </button>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="r3-phone-stop-book-reason">
+                    Add dates to book.
+                  </p>
+                </div>
+              ) : null}
+            </article>
         );
       })}
       {sheetFor ? (
