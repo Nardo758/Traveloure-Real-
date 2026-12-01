@@ -287,9 +287,18 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   const gate = page.getByTestId("r3-optimize-dates-gate");
   await expect(gate).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
-  // a CHANGED window, picked on the calendar
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-10").click();
-  await page.getByTestId("r3-optimize-dates-gate-calendar-day-2026-11-12").click();
+  // a CHANGED window, picked on the calendar. Dynamic days (two and four from today) so the test survives a month
+  // rollover: the calendar opens on the CURRENT month and a hard-coded November day is not rendered in December.
+  const pick = (offset: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const startDay = pick(2);
+  const endDay = pick(4);
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${startDay}`).click();
+  await page.getByTestId(`r3-optimize-dates-gate-calendar-day-${endDay}`).click();
   const saveDates = page.getByTestId("button-slip-dates-save");
   await expect(saveDates).toBeEnabled({ timeout: 10_000 });
   await saveDates.click({ timeout: 10_000 });
@@ -297,10 +306,10 @@ test("U8b: the dates gate's saved window reaches createComparison", async ({ pag
   await page.getByTestId("r3-pay-start").click();
   await expect.poll(() => comparisonBody, { timeout: 15_000 }).not.toBeNull();
   expect(gateRequests).toBe(1);
-  expect(patchBody?.startDate).toBe("2026-11-10");
-  expect(patchBody?.endDate).toBe("2026-11-12");
-  expect(comparisonBody.startDate).toBe("2026-11-10");
-  expect(comparisonBody.endDate).toBe("2026-11-12");
+  expect(patchBody?.startDate).toBe(startDay);
+  expect(patchBody?.endDate).toBe(endDay);
+  expect(comparisonBody.startDate).toBe(startDay);
+  expect(comparisonBody.endDate).toBe(endDay);
 });
 
 /**
