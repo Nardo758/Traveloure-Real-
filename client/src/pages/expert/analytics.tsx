@@ -434,7 +434,6 @@ export default function ExpertAnalytics({ embedded = false }: { embedded?: boole
                 <TabsTrigger value="lifetime" data-testid="tab-lifetime">Client Value</TabsTrigger>
                 <TabsTrigger value="performance" data-testid="tab-performance">Performance</TabsTrigger>
                 <TabsTrigger value="revenue-optimization" data-testid="tab-revenue-optimization">Revenue Optimization</TabsTrigger>
-                <TabsTrigger value="leaderboard" data-testid="tab-leaderboard">Leaderboard</TabsTrigger>
               </TabsList>
 
               <TabsContent value="opportunities">
@@ -1078,29 +1077,6 @@ export default function ExpertAnalytics({ embedded = false }: { embedded?: boole
                 )}
               </TabsContent>
 
-              {/* Leaderboard tab — formerly /expert/leaderboard */}
-              <TabsContent value="leaderboard">
-                <div className="max-w-2xl mx-auto">
-                  <Card className="border">
-                    <CardContent className="p-12 text-center">
-                      <div className="flex justify-center mb-4">
-                        <div className="w-16 h-16 rounded-full bg-amber-100 flex items-center justify-center">
-                          <Award className="w-8 h-8 text-amber-600" />
-                        </div>
-                      </div>
-                      <h2 className="text-2xl font-bold text-foreground mb-2">
-                        Leaderboard Coming Soon
-                      </h2>
-                      <p className="text-muted-foreground text-sm mb-4 max-w-md mx-auto">
-                        Expert rankings based on ratings, response time, and client satisfaction will appear here once we have enough data.
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Keep delivering exceptional experiences to earn your place on the leaderboard!
-                      </p>
-                    </CardContent>
-                  </Card>
-                </div>
-              </TabsContent>
             </Tabs>
           </>
         )}
