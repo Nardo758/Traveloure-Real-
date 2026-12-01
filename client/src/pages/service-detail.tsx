@@ -1424,7 +1424,7 @@ export default function ServiceDetailPage() {
               </>
             )}
             <span aria-hidden="true">/</span>
-            <strong className="text-[color:var(--earn-navy)] font-semibold" data-testid="breadcrumb-service-name">
+            <strong className="min-w-0 max-w-full break-words [overflow-wrap:anywhere] text-[color:var(--earn-navy)] font-semibold" data-testid="breadcrumb-service-name">
               {service.serviceName}
             </strong>
           </nav>
@@ -1456,7 +1456,7 @@ export default function ServiceDetailPage() {
                 </span>
               )}
               <h1
-                className="text-[color:var(--earn-navy)] font-semibold text-[26px] lg:text-[38px] leading-[1.06] tracking-[-0.04em]"
+                className="break-words [overflow-wrap:anywhere] text-[color:var(--earn-navy)] font-semibold text-[26px] lg:text-[38px] leading-[1.06] tracking-[-0.04em]"
                 style={{ fontFamily: TITLE_FONT }}
                 data-testid="text-service-name"
               >

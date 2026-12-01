@@ -108,7 +108,7 @@ export function MapFallbackList({ tripId, activities }: { tripId: string; activi
       {activities.length ? (
         <ol className="space-y-1 text-sm">
           {activities.map((a, i) => (
-            <li key={a.id} data-testid={`map-fallback-list-item-${a.id}`}>
+            <li key={a.id} className="break-words [overflow-wrap:anywhere]" data-testid={`map-fallback-list-item-${a.id}`}>
               {i + 1}. {a.name}
               {a.time ? <span className="text-muted-foreground"> · {a.time}</span> : null}
             </li>

@@ -836,6 +836,24 @@ jobs:
           path: playwright/seed-photo-collapse/
           retention-days: 14
           if-no-files-found: warn
+      - name: "p3-mobile-polish: the listing header, a long stop name and the Optimize pay sheet at 1280 and 390"
+        id: p3_polish
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        # P3 polish batch: the header/breadcrumb, the plan's day cards and map fallback list, and the pay sheet. Every
+        # capture asserts its own text and that the surface has no horizontal overflow before the shutter.
+        run: npx playwright test p3-mobile-polish --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the P3 polish screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: p3-captures-${{ github.sha }}
+          path: playwright/p3-captures/
+          retention-days: 14
+          if-no-files-found: warn
       - name: "optimize-one-tap: saved card, decline and no-saved-card at 1280 and 390"
         id: optimize_one_tap
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}

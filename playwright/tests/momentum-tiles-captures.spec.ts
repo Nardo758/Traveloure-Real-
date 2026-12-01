@@ -6,6 +6,7 @@
  * only waited for Bali could photograph a rail of broken frames.
  */
 import { test, expect } from "@playwright/test";
+import { CITY_PHOTOS } from "@shared/city-photos";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -22,6 +23,8 @@ const CITY_SLUGS = [
 
 for (const width of [1280, 390] as const) {
   test(`momentum rail at ${width}`, async ({ page }) => {
+    // The capture set must be the WHOLE photo set: a 22nd city cannot land without being asserted here.
+    expect(new Set(CITY_SLUGS)).toEqual(new Set(Object.keys(CITY_PHOTOS)));
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await page.goto(`${BASE}/capture/momentum-tiles`, { waitUntil: "networkidle", timeout: 90_000 });
 
