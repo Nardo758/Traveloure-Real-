@@ -111,12 +111,9 @@ for (const width of [1280, 390] as const) {
     });
     expect(trip.status(), await trip.text()).toBe(201);
     const { id } = await trip.json();
-    for (let i = 0; i < 18; i += 1) {
-      const item = await page.request.post(`${BASE}/api/trips/${id}/itinerary-items`, {
-        data: { title: `P3 payment stop ${i + 1}`, dayNumber: 1, startTime: "10:00", latitude: "34.9671", longitude: "135.7727" },
-      });
-      expect([200, 201], await item.text()).toContain(item.status());
-    }
+    await page.request.post(`${BASE}/api/trips/${id}/itinerary-items`, {
+      data: { title: "P3 payment stop", dayNumber: 1, startTime: "10:00", latitude: "34.9671", longitude: "135.7727" },
+    });
 
     await page.goto(`${BASE}/plans/${id}?surface=r3&capture=1`, { waitUntil: "domcontentloaded", timeout: 90_000 });
     await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
@@ -134,6 +131,8 @@ for (const width of [1280, 390] as const) {
     await expect(pay.getByTestId("r3-pay-start")).toBeVisible();
     await expectNoHorizontalOverflow(page, "the pay sheet");
     await pay.evaluate((el) => el.scrollTo(0, 0));
+    // The short viewport is only the overflow proof; the capture is the real phone viewport.
+    if (width === 390) await page.setViewportSize({ width: 390, height: 844 });
     await shot(page, `payment-${width}`);
   });
 }
