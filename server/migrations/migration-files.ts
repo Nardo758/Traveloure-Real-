@@ -2348,4 +2348,8 @@ export const MIGRATION_FILES = [
   // 454 — the QA checklist saved on the SERVER (additive only): per-admin statuses/notes jsonb,
   // tester, started_at, updated_at. Ledger 2026-11-30-qa-checklist-server.
   "454_qa_checklist_progress.sql",
+  // 455 — DATA ONLY: pause every seeded fixture listing (the six seeder families) so a
+  // production /services cannot serve demo supply; approval_status is untouched and the
+  // UPDATE is idempotent. Ledger 2026-12-01-hide-seeded-fixture-listings.
+  "455_hide_seeded_fixture_listings.sql",
 ] as const;
