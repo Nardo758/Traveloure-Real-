@@ -2121,12 +2121,14 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                         )}
                         {/* DRAFT (ledger `2026-12-01-for-providers-landing`): zero listings is the honest moment to
                             tell a provider the page exists — but ONLY on an empty catalog the traveler did not narrow
-                            themselves. A mistyped search or an active filter also renders "no services", and pitching a
-                            provider page there would answer a question they did not ask. The condition reuses the
-                            page's own `hasActiveFilters` derivation (never a second copy of it) plus the live search
-                            box. City-agnostic and fee-free by construction — the strings live in
-                            `lib/for-providers-copy.ts`, where the unit test pins those rules. */}
-                        {!hasActiveFilters && !searchQuery.trim() ? (
+                            themselves. A mistyped search, an active filter, or a chosen SERVICE TYPE also renders "no
+                            services", and pitching a provider page there would answer a question they did not ask.
+                            The condition reuses the page's own `hasActiveFilters` derivation (never a second copy of
+                            it), the live search box, and `serviceType` — kept at this call site, NOT folded into
+                            `hasActiveFilters`, because that predicate also drives Clear-filters. City-agnostic and
+                            fee-free by construction — the strings live in `lib/for-providers-copy.ts`, where the unit
+                            test pins those rules. */}
+                        {!hasActiveFilters && !searchQuery.trim() && !serviceType ? (
                           <div
                             className="mx-auto mt-4 max-w-md border-t pt-4"
                             style={{ borderColor: "var(--earn-border)" }}

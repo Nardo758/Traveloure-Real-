@@ -167,4 +167,15 @@ test("F5b: an active search or filter hides the provider invitation (an empty re
   await page.getByTestId("input-location").fill("");
   await expect(page.getByTestId("services-provider-invite")).toBeVisible({ timeout: 30_000 });
   console.log("[services-empty:filters] cleared → invite back");
+
+  // A chosen SERVICE TYPE is the same case as a filter (and is gated at the call site, never folded into
+  // `hasActiveFilters` — that predicate also drives Clear-filters, which must not change).
+  await page.getByTestId("service-type-filter-concierge").click();
+  await expect(page.getByTestId("services-provider-invite")).toHaveCount(0);
+  await expect(page.getByTestId("services-no-results")).toBeVisible();
+  console.log("[services-empty:filters] serviceType=concierge → invite hidden");
+
+  await page.getByTestId("service-type-filter-all").click();
+  await expect(page.getByTestId("services-provider-invite")).toBeVisible({ timeout: 30_000 });
+  console.log("[services-empty:filters] serviceType=all → invite back");
 });
