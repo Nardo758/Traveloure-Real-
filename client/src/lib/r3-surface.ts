@@ -59,11 +59,11 @@ export function r3SurfaceParam(search: string): string | null {
 }
 
 /**
- * The rule (Leon, Dec 2 2026). The `flag` argument is ignored: the runtime switch no longer gates the surface.
+ * The rule (Leon, Dec 2 2026).
  *   · a defaulting path: no `surface` ⇒ R3; `surface=r3` ⇒ R3; `surface=legacy` ⇒ old chrome; anything else ⇒ old chrome.
  *   · every other route: only `?surface=r3` is R3, and with no path the answer is false.
  */
-export function r3SurfaceOn(search: string, _flag?: boolean, path?: string): boolean {
+export function r3SurfaceOn(search: string, path?: string): boolean {
   const surface = r3SurfaceParam(search);
   if (surface === "legacy") return false;
   if (surface !== null && surface !== "r3") return false;
@@ -71,11 +71,10 @@ export function r3SurfaceOn(search: string, _flag?: boolean, path?: string): boo
   return surface === "r3";
 }
 
-/** What the console shell mounts. `pending` is neither the R3 bar nor the legacy sidebar. */
-export type R3ShellChrome = "pending" | "r3" | "legacy";
+/** What the console shell mounts. The answer is synchronous, so there is no pending chrome. */
+export type R3ShellChrome = "r3" | "legacy";
 
-export function r3ShellChrome(state: boolean | null): R3ShellChrome {
-  if (state === null) return "pending";
+export function r3ShellChrome(state: boolean): R3ShellChrome {
   return state ? "r3" : "legacy";
 }
 
@@ -83,13 +82,13 @@ export function r3ShellChrome(state: boolean | null): R3ShellChrome {
  * The surface for this page, decided from the URL alone. It is never pending: the page does not wait on a flag
  * read, so the R3 bar cannot flash in ahead of an answer that then says no.
  */
-export function useR3SurfaceState(search: string, path?: string): boolean | null {
-  return r3SurfaceOn(search, true, path);
+export function useR3SurfaceState(search: string, path?: string): boolean {
+  return r3SurfaceOn(search, path);
 }
 
 /** The boolean form. Same answer as `useR3SurfaceState` — the decision is synchronous. */
 export function useR3SurfaceOn(search: string, path?: string): boolean {
-  return r3SurfaceOn(search, true, path);
+  return r3SurfaceOn(search, path);
 }
 
 /**
@@ -201,17 +200,14 @@ export function r3MapCounts(data: any): { located: number; total: number } {
 
 /**
  * Plan entry links stay as written. A bare `/plans/:id` is already the R3 surface, so nothing appends
- * `?surface=r3` and nothing reads a runtime flag. The optional arguments remain so older callers compile.
+ * `?surface=r3` and nothing reads a runtime flag.
  */
-export function r3EntryUrl(href: string, _flag?: boolean): string {
+export function r3EntryUrl(href: string): string {
   return href;
 }
 
 /** The entry href, unchanged. No flag read. */
-export async function r3EntryHref(
-  href: string,
-  _read?: () => Promise<boolean>,
-): Promise<string> {
+export async function r3EntryHref(href: string): Promise<string> {
   return href;
 }
 

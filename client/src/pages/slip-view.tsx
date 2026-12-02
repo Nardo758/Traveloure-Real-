@@ -56,16 +56,6 @@ export default function SlipViewPage() {
   // The remembered view is read before the plan opens, so it never flashes the other planner (a failed read ⇒ Days).
   const viewReady = !!urlView || !prefsQ.isLoading;
 
-  // PENDING (bare plan page): keep this page's own Loader and never flash the old SlipView while the flag read is in
-  // flight — the destination is decided, only the answer is missing.
-  if (r3State === null) {
-    return (
-      <div className="min-h-[50vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
   // R3 FIRST: before the loading guard, the rate-limit return and the load-error return, so the surface is
   // reachable even while the old page would still be spinning.
   if (r3State && data) {

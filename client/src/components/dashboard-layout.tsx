@@ -104,10 +104,6 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
     "--sidebar-width-icon": "56px",
   };
 
-  if (chrome === "pending") {
-    return <div className="console-scope min-h-screen w-full" data-testid="r3-shell-pending" style={{ background: "var(--console-ground)" }} />;
-  }
-
   return (
     <SidebarProvider style={style as React.CSSProperties} open={open} onOpenChange={onOpenChange}>
       {/* console-scope (LD 45 ruling 7): the traveler console reads the ONE site grammar —

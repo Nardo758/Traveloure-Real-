@@ -18,7 +18,7 @@ export function R3PaymentMethodsPage() {
   const search = useSearch();
   // Bare `/settings/payment-methods` is this page. `?surface=legacy` goes to Profile.
   const surface = useR3SurfaceState(search, "/settings/payment-methods");
-  const show = surface === true;
+  const show = surface;
   const { available, methods, defaultPaymentMethodId, isLoading, refresh } = useSavedPayment(show);
   const { setDefault, remove, pendingId, removing } = usePaymentMethodActions();
   const { data: plans } = useQuery<Array<{ id: string; title?: string | null; startDate?: string | null; endDate?: string | null }>>({
@@ -48,7 +48,6 @@ export function R3PaymentMethodsPage() {
     return () => window.clearTimeout(timer);
   }, [singleNoDefault, rechecks, refresh]);
 
-  if (surface === null) return <div className="min-h-screen" data-testid="r3-payment-methods" data-state="loading" />;
   if (!show) return <Redirect to="/profile" replace />;
 
   const state = isLoading ? "loading" : !available ? "unavailable" : methods.length === 0 ? "empty" : "list";

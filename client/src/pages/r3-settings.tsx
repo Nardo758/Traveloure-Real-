@@ -24,16 +24,13 @@ export function R3SettingsPage() {
   const { user } = useAuth();
   const { data: plans } = useQuery<Array<{ id: string; title?: string | null; startDate?: string | null; endDate?: string | null }>>({
     queryKey: ["/api/trips"],
-    enabled: surface === true,
+    enabled: surface,
   });
 
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [rowDisabled, setRowDisabled] = useState(false);
 
-  if (surface === null) {
-    return <div className="min-h-screen" data-testid="r3-settings-page" data-state="wait:flag" />;
-  }
-  if (surface === false) return <Redirect to="/profile" replace />;
+  if (!surface) return <Redirect to="/profile" replace />;
 
   const send = async () => {
     setConfirm("sending");

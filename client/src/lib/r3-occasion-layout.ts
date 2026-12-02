@@ -24,8 +24,8 @@ export type R3ViewId = "days-map" | "days" | "map" | "calendar";
 export type R3FooterPart = "days" | "stops" | "ideas";
 
 export interface R3OccasionLayout {
-  /** The group this entry is for. Fallback callers still receive the trip entry. */
-  group: "trips";
+  /** The picker group this entry is for. Fallback callers still receive the trip entry. */
+  group: OccasionPickerGroup;
   columns: R3ColumnModel;
   chips: readonly R3ChipKey[];
   /** First unanswered key is the strip's Next prompt. Copy is looked up, never stored here. */

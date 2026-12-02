@@ -8,15 +8,14 @@ import assert from "node:assert/strict";
 import { spreadPins, spreadPinsPx } from "../map-pin-spread";
 import { isPlanPagePath, isR3AccountShellPath, isStayItem, r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3ShellChrome, r3Stops, r3SurfaceOn, sidebarStartsCollapsed, sidebarStorageKey } from "../r3-surface";
 
-/** The plan-page rule with the flag ON. */
-const ON = (search: string) => r3SurfaceOn(search, true, "/plans/trip-1");
+/** The plan-page rule. */
+const ON = (search: string) => r3SurfaceOn(search, "/plans/trip-1");
 
-test("a bare plan page is the R3 surface, with or without a flag argument", () => {
+test("a bare plan page is the R3 surface", () => {
   assert.equal(ON(""), true);
   assert.equal(ON("?view=days"), true, "an unrelated query does not opt out");
-  assert.equal(r3SurfaceOn("surface=r3", true, "/plans/trip-1"), true, "a bare search string works too");
-  assert.equal(r3SurfaceOn("", false, "/plans/trip-1"), true, "the flag argument is not a gate");
-  assert.equal(r3SurfaceOn("?surface=r3", false, "/plans/trip-1"), true);
+  assert.equal(r3SurfaceOn("surface=r3", "/plans/trip-1"), true, "a bare search string works too");
+  assert.equal(r3SurfaceOn("?surface=r3", "/plans/trip-1"), true);
 });
 
 test("?surface=legacy is the only opt-out, and other values keep the old slip", () => {
@@ -28,33 +27,31 @@ test("?surface=legacy is the only opt-out, and other values keep the old slip", 
 test("the account shell is the R3 bar, and ?surface=legacy is the only opt-out", () => {
   for (const path of ["/bookings", "/my-bookings", "/inbox", "/profile", "/settings", "/settings/payment-methods", "/plans/past", "/settings/"]) {
     assert.equal(isR3AccountShellPath(path), true, path);
-    assert.equal(r3SurfaceOn("", true, path), true, `${path} is R3`);
-    assert.equal(r3SurfaceOn("", false, path), true, `${path} does not read a flag`);
-    assert.equal(r3SurfaceOn("?surface=r3", true, path), true, path);
-    assert.equal(r3SurfaceOn("?surface=legacy", true, path), false, `${path} legacy opt-out`);
-    assert.equal(r3SurfaceOn("?surface=other", true, path), false, path);
+    assert.equal(r3SurfaceOn("", path), true, `${path} is R3`);
+    assert.equal(r3SurfaceOn("?surface=r3", path), true, path);
+    assert.equal(r3SurfaceOn("?surface=legacy", path), false, `${path} legacy opt-out`);
+    assert.equal(r3SurfaceOn("?surface=other", path), false, path);
   }
 });
 
 test("routes outside the plan page and the account shell still require ?surface=r3", () => {
-  assert.equal(r3SurfaceOn("", true), false, "no path is never a defaulting page");
-  assert.equal(r3SurfaceOn("", true, "/"), false, "home is a routing decision, not the shell rule");
-  assert.equal(r3SurfaceOn("", true, "/my-trips"), false, "/my-trips redirects; it does not grow a bar");
-  assert.equal(r3SurfaceOn("", true, "/dashboard"), false);
-  assert.equal(r3SurfaceOn("?surface=legacy", true, "/my-trips"), false);
-  assert.equal(r3SurfaceOn("?surface=r3", true, "/my-trips"), true, "the old parameter rule is unchanged off the shell");
-  assert.equal(r3SurfaceOn("", true, "/plans/new"), false);
-  assert.equal(r3SurfaceOn("", true, "/plans/trip-1/guests"), false, "sub-routes are not plan pages");
+  assert.equal(r3SurfaceOn(""), false, "no path is never a defaulting page");
+  assert.equal(r3SurfaceOn("", "/"), false, "home is a routing decision, not the shell rule");
+  assert.equal(r3SurfaceOn("", "/my-trips"), false, "/my-trips redirects; it does not grow a bar");
+  assert.equal(r3SurfaceOn("", "/dashboard"), false);
+  assert.equal(r3SurfaceOn("?surface=legacy", "/my-trips"), false);
+  assert.equal(r3SurfaceOn("?surface=r3", "/my-trips"), true, "the old parameter rule is unchanged off the shell");
+  assert.equal(r3SurfaceOn("", "/plans/new"), false);
+  assert.equal(r3SurfaceOn("", "/plans/trip-1/guests"), false, "sub-routes are not plan pages");
   assert.equal(isR3AccountShellPath("/plans/past"), true);
   assert.equal(isPlanPagePath("/plans/past"), false, "past stays off the plan-page predicate");
 });
 
-test("a pending value is still neither bar, and a resolved false is the legacy shell", () => {
-  assert.equal(r3ShellChrome(null), "pending");
+test("the shell is the R3 bar or the legacy sidebar, never a pending chrome", () => {
   assert.equal(r3ShellChrome(true), "r3");
   assert.equal(r3ShellChrome(false), "legacy");
-  assert.equal(r3SurfaceOn("", false), false, "a pathless call is not a plan page");
-  assert.equal(r3SurfaceOn("?surface=r3", false), true, "an explicit r3 parameter renders R3 without a flag");
+  assert.equal(r3SurfaceOn(""), false, "a pathless call is not a plan page");
+  assert.equal(r3SurfaceOn("?surface=r3"), true, "an explicit r3 parameter renders R3");
 });
 
 test("only exactly one /plans/ segment is a plan page", () => {
