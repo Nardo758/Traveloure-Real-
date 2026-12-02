@@ -29,6 +29,9 @@ describe("Q2 context line", () => {
   it("no city is omitted, never 'Unknown'", () => {
     assert.equal(questionContext({ dayNumber: 1, itemTitle: "Nishiki Market", city: null }), "Day 1 · Nishiki Market");
   });
+  it("an idea with no day is not labelled Day null", () => {
+    assert.equal(questionContext({ dayNumber: null, itemTitle: "Nishiki Market", city: "Kyoto" }), "Nishiki Market · Kyoto");
+  });
 });
 
 describe("Q3 tab label", () => {

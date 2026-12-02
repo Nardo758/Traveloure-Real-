@@ -56,7 +56,7 @@ import { rideServiceIdsAmong } from "./ride-listings";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { contentOriginFor } from "@shared/content-origin";
 import { plancardPartyCount } from "@shared/plan-vocabulary";
-import { planDatesAreConfirmed, planDayNumbers } from "@shared/plan-dates";
+import { partitionPlanItems, planDatesAreConfirmed } from "@shared/plan-dates";
 import { itemBookingLabelStatus, itemBookingStatusEntry } from "@shared/booking-visibility";
 import { deriveCostFlags, deriveCostSource } from "./cost-source";
 import { outOfBandFullyRefundedBookingIds } from "./out-of-band-refund.service";
@@ -944,8 +944,9 @@ export async function assembleTripPlan(
   const inviteAnchorRsvpBy = await resolveInviteAnchorRsvpBy(tripId);
 
   // QA round 3 major 8 (Leon, Nov 11, 2026): a plan with CONFIRMED dates draws every day of its window, empty days
-  // included; an unconfirmed plan draws the days its items occupy, as before. ONE rule (`planDayNumbers`).
-  const dayNumbers = planDayNumbers(items.map((i) => i.dayNumber), {
+  // included; an unconfirmed plan draws the days its items occupy, as before. A null day is an Idea
+  // (`partitionPlanItems`) and is never one of those days.
+  const partitioned = partitionPlanItems(items, {
     startDate: trip.startDate,
     endDate: trip.endDate,
     datesConfirmed: planDatesAreConfirmed((trip as any).datesConfirmedAt),
@@ -1110,8 +1111,7 @@ export async function assembleTripPlan(
     };
   };
 
-  let days: TripPlanDay[] = dayNumbers.map((dayNum) => {
-    const dayItems = items.filter((i) => i.dayNumber === dayNum);
+  let days: TripPlanDay[] = partitioned.days.map(({ dayNumber: dayNum, items: dayItems }) => {
     // P0-b item 3: the day's legs are the plan's own trip-scoped legs (already ordered by legOrder);
     // version legs are never mixed in.
     const dayLegs = [...tripLegs.filter((l: any) => l.dayNumber === dayNum)];
@@ -1362,9 +1362,8 @@ export async function assembleTripPlan(
   const legs: TripPlanLeg[] = [];
   for (const day of days) legs.push(...day.transports);
 
-  // day_number NULL is an Idea. planDayNumbers already leaves those rows off every day;
-  // they are returned here so the R3 board does not have to guess a day for them.
-  const ideas = items.filter((item) => item.dayNumber == null).map((item) => buildActivity(item));
+  // The same partition the days were built from. A null day is an Idea, never copied onto a day.
+  const ideas = partitioned.ideas.map((item) => buildActivity(item));
 
   return {
     redactionLevel: "full",

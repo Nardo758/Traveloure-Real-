@@ -65,7 +65,7 @@ export interface InboxQuestionRow {
   tripId: string;
   itemId: string;
   itemTitle: string;
-  dayNumber: number;
+  dayNumber: number | null;
   question: string | null;
   askedAt: Date;
   marketKey: string | null;
@@ -78,7 +78,7 @@ export interface InboxQuestionView {
   id: string;
   question: string | null;
   itemTitle: string;
-  dayNumber: number;
+  dayNumber: number | null;
   city: string | null;
   askedAt: string;
   fromYourReadyMadeTrip: boolean;

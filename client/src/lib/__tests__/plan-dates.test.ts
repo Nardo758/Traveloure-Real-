@@ -37,6 +37,7 @@ import {
   PLAN_DATES_SET_CTA,
   planDatesAreConfirmed,
   planDatesLabel,
+  partitionPlanItems,
   planInstantIsClaimable,
   storedAddDayNumber,
 } from "@shared/plan-dates";
@@ -109,6 +110,18 @@ test("P7 · the chip, the note and the CTA are stated once", () => {
   assert.equal(label.chip, PLAN_DATES_PLACEHOLDER_CHIP);
   assert.equal(label.note, PLAN_DATES_PLACEHOLDER_NOTE);
   assert.equal(label.cta, PLAN_DATES_SET_CTA);
+});
+
+test("the plancard split keeps a null day out of every day column", () => {
+  const items = [
+    { id: "day", title: "Fushimi Inari", dayNumber: 1 as number | null },
+    { id: "idea", title: "Nishiki Market", dayNumber: null },
+  ];
+  const plan = partitionPlanItems(items, { startDate: "2026-12-03", endDate: "2026-12-03", datesConfirmed: false });
+  assert.deepEqual(plan.days.map((d) => d.dayNumber), [1]);
+  assert.deepEqual(plan.days[0].items.map((item) => item.id), ["day"]);
+  assert.deepEqual(plan.ideas.map((item) => ({ id: item.id, dayNumber: item.dayNumber })), [{ id: "idea", dayNumber: null }]);
+  assert.equal(plan.days.some((d) => d.items.some((item) => item.dayNumber == null)), false);
 });
 
 test("an add stores the event day, else the chosen day, else null", () => {

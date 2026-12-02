@@ -186,6 +186,25 @@ export function planDayNumbers(
 }
 
 /**
+ * The plancard producer's day/idea split (`assembleTripPlan` builds each day's activities from
+ * `days[].items` and `ideas` from the rest). A null day is an Idea and is never placed on a day.
+ * Pure. `planDayNumbers` is the day list, so a confirmed window still draws its empty days.
+ */
+export function partitionPlanItems<T extends { dayNumber?: number | null }>(
+  items: readonly T[],
+  plan: { startDate: unknown; endDate: unknown; datesConfirmed: boolean },
+): { days: Array<{ dayNumber: number; items: T[] }>; ideas: T[] } {
+  const dayNumbers = planDayNumbers(items.map((item) => item.dayNumber), plan);
+  return {
+    days: dayNumbers.map((dayNumber) => ({
+      dayNumber,
+      items: items.filter((item) => item.dayNumber === dayNumber),
+    })),
+    ideas: items.filter((item) => item.dayNumber == null),
+  };
+}
+
+/**
  * THE DAY COUNT ALONE — "5 days" for Nov 11–15 (smoke test 4, B5, ledger
  * `2026-10-02-smoke4-draft-fixes`). The slip header printed the range and a separator with an empty
  * slot after it; it now prints this. Same calendar-date rule as `planSpanLabel` (§18 rule 1), and

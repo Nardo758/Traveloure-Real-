@@ -46,6 +46,25 @@ describe("Lane 7 guest slip (PLAN-1 Phase 3)", () => {
     assert.equal(guestSlipData(view(true)).trip?.datesConfirmed, true);
   });
 
+  it("a null day is an idea and never a day column", () => {
+    const d = guestSlipData({
+      plan: {
+        id: "t1", title: "Kyoto", destination: "Kyoto, Japan",
+        startDate: "2026-12-03", endDate: "2026-12-03", datesConfirmed: false,
+        adults: null, kids: null, numberOfTravelers: null, eventType: null, updatedAt: null,
+      },
+      items: [
+        { id: "day", title: "Fushimi Inari", description: null, itemType: "activity", dayNumber: 1, locationName: null, latitude: null, longitude: null },
+        { id: "idea", title: "Nishiki Market", description: null, itemType: "activity", dayNumber: null, locationName: null, latitude: null, longitude: null },
+      ],
+      retentionDays: null,
+    } as GuestPlanView) as any;
+    assert.deepEqual(d.days.map((day: any) => day.dayNum), [1]);
+    assert.deepEqual(d.days.flatMap((day: any) => day.activities.map((a: any) => a.id)), ["day"]);
+    assert.deepEqual(d.ideas.map((a: any) => ({ id: a.id, dayNumber: a.dayNumber })), [{ id: "idea", dayNumber: null }]);
+    assert.equal(d.days.some((day: any) => day.activities.some((a: any) => a.id === "idea")), false);
+  });
+
   it("G2 the guest page mounts SlipView in guest mode; GuestPlanSlip is deleted", () => {
     const page = read("client/src/pages/guest-plan-map.tsx");
     assert.match(page, /<SlipView\s[\s\S]*?data=\{guestSlipData\(view\)\}[\s\S]*?guest=\{\{/);
