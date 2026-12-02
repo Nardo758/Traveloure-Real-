@@ -94,6 +94,7 @@ import { SERVICES_BROWSE_CATEGORY_PARAM, SERVICES_BROWSE_THEME_PARAM } from "@/l
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
 import { ServiceTypeFilter } from "@/components/service-type-filter";
 import { SERVICE_TYPE_FILTER_PARAM, emptyConciergeLine, readFailureMessage, serviceTypeFromUrl } from "@/lib/service-type-filter";
+import { SERVICES_PROVIDER_INVITE_CTA, SERVICES_PROVIDER_INVITE_LINE } from "@/lib/for-providers-copy";
 import { parseDiscoverThemeParam } from "@shared/experience-themes";
 // L11 (ledger `2026-09-07-discover-in-shell`): the plan chip + "For your plan" role chips. Both
 // derivations already exist and are CALLED here, never re-implemented (§18 rule 1) —
@@ -2118,6 +2119,29 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                             Try adjusting your search or filters
                           </p>
                         )}
+                        {/* DRAFT (ledger `2026-12-01-for-providers-landing`): zero listings is the honest moment to
+                            tell a provider the page exists — but ONLY on an empty catalog the traveler did not narrow
+                            themselves. A mistyped search, an active filter, or a chosen SERVICE TYPE also renders "no
+                            services", and pitching a provider page there would answer a question they did not ask.
+                            The condition reuses the page's own `hasActiveFilters` derivation (never a second copy of
+                            it), the live search box, and `serviceType` — kept at this call site, NOT folded into
+                            `hasActiveFilters`, because that predicate also drives Clear-filters. City-agnostic and
+                            fee-free by construction — the strings live in `lib/for-providers-copy.ts`, where the unit
+                            test pins those rules. */}
+                        {!hasActiveFilters && !searchQuery.trim() && !serviceType ? (
+                          <div
+                            className="mx-auto mt-4 max-w-md border-t pt-4"
+                            style={{ borderColor: "var(--earn-border)" }}
+                            data-testid="services-provider-invite"
+                          >
+                            <p className="text-sm text-muted-foreground mb-2" data-testid="services-provider-invite-line">
+                              {SERVICES_PROVIDER_INVITE_LINE}
+                            </p>
+                            <Link href="/for-providers" className={PAGE_LINK} data-testid="services-for-providers-link">
+                              {SERVICES_PROVIDER_INVITE_CTA}
+                            </Link>
+                          </div>
+                        ) : null}
                       </div>
                     )}
 

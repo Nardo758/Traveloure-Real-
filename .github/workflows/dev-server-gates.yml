@@ -1033,6 +1033,25 @@ jobs:
           path: reports/r3-surface/json/
           retention-days: 14
           if-no-files-found: warn
+      - name: "for-providers: the outreach page, /providers untouched, /earn's door and /services' empty state"
+        id: for_providers
+        # Ledger `2026-12-01-for-providers-landing`: the landing page's approved copy, both CTAs, both widths with no
+        # horizontal overflow, the directory page it must never replace, the /earn link that keeps the two surfaces in
+        # step, and the /services empty state (its listings read is stubbed with an honest empty result).
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: npx playwright test for-providers --project=chromium
+        env:
+          BASE_URL: http://localhost:5000
+          CI: 'true'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      - name: Upload the for-providers screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: for-providers-captures-${{ github.sha }}
+          path: playwright/for-providers-captures/
+          retention-days: 14
+          if-no-files-found: warn
       - name: "Earn-grammar captures (Lane 2, screenshots — never fails the job)"
         id: earn_captures
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}

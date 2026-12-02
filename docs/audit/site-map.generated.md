@@ -10,14 +10,14 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 
 | | |
 |---|---:|
-| routes total | **263** |
-| without a Revision 3 board | **247** |
-| old surface only (R3 off for this route) | **258** |
+| routes total | **264** |
+| without a Revision 3 board | **248** |
+| old surface only (R3 off for this route) | **259** |
 | never captured by a spec | **96** |
 | off the photo rule | **14** |
 | approved photo exception (cited, not off-rule) | **1** |
 
-By role: signed-out 33 · traveler 84 · expert 42 · provider 42 · admin 62.
+By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 
 ## Routes
 
@@ -185,6 +185,7 @@ By role: signed-out 33 · traveler 84 · expert 42 · provider 42 · admin 62.
 | `/explore` | traveler | old only | none | none | 0 | y | redirect |
 | `/faq` | signed-out | old only | none | none | 0 | n | redirect |
 | `/features` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
+| `/for-providers` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/global-calendar` | traveler | old only | none | none | 0 | n | redirect |
 | `/help` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/help-me-decide` | traveler | old only | none | none | 0 | y | redirect |
