@@ -20,6 +20,7 @@
  * the guest map; the record is replayed through the same start after sign-in.
  */
 import { announceTripAdd } from "@/lib/plan-add-runner";
+import { r3EntryHref } from "@/lib/r3-surface";
 import { trackEvent } from "@/lib/ga4";
 import {
   createContext,
@@ -383,7 +384,13 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
     const tripId = plan.tripId as string;
     if (branch === "ai") {
       // Slip-first (round 5 hotfix): the slip, Days unless the traveler saved Map; the draft starts there.
-      setLocation(`/plans/${tripId}?${DRAFT_AI_QUERY}=${DRAFT_AI_VALUE}`);
+      void r3EntryHref(`/plans/${tripId}?${DRAFT_AI_QUERY}=${DRAFT_AI_VALUE}`).then((href) => {
+        if (href === `/plans/${tripId}?${DRAFT_AI_QUERY}=${DRAFT_AI_VALUE}`) {
+          setLocation(`/plans/${tripId}?${DRAFT_AI_QUERY}=${DRAFT_AI_VALUE}`);
+          return;
+        }
+        setLocation(href);
+      });
       return;
     }
     if (branch === "local") {
@@ -402,7 +409,13 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
     // Slip-first (round 5 hotfix): every create lands on the slip with no view in the URL — Days, unless the traveler's
     // saved view is Map. `view` is kept for the callers' shape and no longer moves the landing.
     void view;
-    setLocation(`/plans/${tripId}`);
+    void r3EntryHref(`/plans/${tripId}`).then((href) => {
+      if (href === `/plans/${tripId}`) {
+        setLocation(`/plans/${tripId}`);
+        return;
+      }
+      setLocation(href);
+    });
   };
 
   const open = useCallback((src?: PlanningSource) => {
@@ -543,7 +556,13 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
     clearPendingGemRecovery();
     setPendingGemRecovery(null);
     setModalOpen(false);
-    setLocation(`/plans/${tripId}`);
+    void r3EntryHref(`/plans/${tripId}`).then((href) => {
+      if (href === `/plans/${tripId}`) {
+        setLocation(`/plans/${tripId}`);
+        return;
+      }
+      setLocation(href);
+    });
   }, [setLocation]);
 
   /**

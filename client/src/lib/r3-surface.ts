@@ -162,6 +162,57 @@ export function r3MapCounts(data: any): { located: number; total: number } {
 }
 
 /** "Tue 8 \u2013 Thu 10 Dec" from a plan's own dates; "" when it has none (the bar then says "No dates yet"). */
+/**
+ * R3 ENTRY ROUTING (Row 20). When the runtime flag is on, a traveler's plan entry links land on the R3
+ * surface; when it is off, every URL stays byte-identical to what it was before R3 existed.
+ *
+ * Narrow on purpose: only a PLAN page (`/plans/...`) gains the parameter. Other routes keep their URL,
+ * and an existing `surface` value is never overwritten.
+ */
+export function r3EntryUrl(href: string, flag: boolean): string {
+  if (flag !== true) return href;
+  let url: URL;
+  try {
+    url = new URL(href, "http://r3.local");
+  } catch {
+    return href;
+  }
+  if (!url.pathname.startsWith("/plans/")) return href;
+  if (url.searchParams.get("surface") === "r3") return href;
+  url.searchParams.set("surface", "r3");
+  return /^https?:/.test(href) ? url.toString() : `${url.pathname}${url.search}${url.hash}`;
+}
+
+/**
+ * The entry href after the ONE cached, fail-closed flag read. `read` is injectable so both states are
+ * testable without a browser or a network.
+ */
+export async function r3EntryHref(
+  href: string,
+  read: () => Promise<boolean> = readR3SurfaceFlag,
+): Promise<string> {
+  try {
+    return r3EntryUrl(href, await read());
+  } catch {
+    return href;
+  }
+}
+
+/** A plan link that upgrades to `?surface=r3` once the cached flag read answers (plain until then). */
+export function useR3EntryHref(href: string): string {
+  const [resolved, setResolved] = useState(href);
+  useEffect(() => {
+    let live = true;
+    void r3EntryHref(href).then((next) => {
+      if (live) setResolved(next);
+    });
+    return () => {
+      live = false;
+    };
+  }, [href]);
+  return resolved;
+}
+
 export function r3WhenLine(start?: string | null, end?: string | null): string {
   const W = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

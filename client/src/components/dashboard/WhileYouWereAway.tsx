@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { r3EntryHref } from "@/lib/r3-surface";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Sparkles } from "lucide-react";
@@ -149,6 +150,19 @@ export function WhileYouWereAway({ userId, notifications, activePlans }: WhileYo
   // undefined = not yet determined this mount; null = determined, no prior marker (first visit).
   const [prevMarker, setPrevMarker] = useState<string | null | undefined>(undefined);
   const hasInit = useRef(false);
+
+  // Row 20: the plan links upgrade to `?surface=r3` only when the runtime flag is on. One cached read,
+  // one map; with the flag off every entry stays the plain `/plans/:id`.
+  const [r3Hrefs, setR3Hrefs] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    const ids = Array.from(new Set((activePlans ?? []).map((p) => p.id).filter(Boolean))) as string[];
+    void Promise.all(ids.map(async (id) => [id, await r3EntryHref(`/plans/${id}`)] as const)).then((pairs) => {
+      if (!live) return;
+      setR3Hrefs(Object.fromEntries(pairs));
+    });
+    return () => { live = false; };
+  }, [activePlans]);
 
   useEffect(() => {
     if (hasInit.current) return;
@@ -302,7 +316,7 @@ export function WhileYouWereAway({ userId, notifications, activePlans }: WhileYo
                   <span className="mt-1.5 w-1 h-1 rounded-full flex-shrink-0" style={{ background: "var(--earn-muted)" }} />
                   <span>{line.text}</span>
                 </span>
-                <Link href={`/plans/${line.tripId}`} className="text-[11px] font-medium hover:underline shrink-0" style={{ color: "var(--earn-teal-ink)" }}>
+                <Link href={r3Hrefs[line.tripId] ?? `/plans/${line.tripId}`} className="text-[11px] font-medium hover:underline shrink-0" style={{ color: "var(--earn-teal-ink)" }}>
                   View
                 </Link>
               </li>

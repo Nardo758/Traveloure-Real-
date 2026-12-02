@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useR3EntryHref } from "@/lib/r3-surface";
 import { Link } from "wouter";
 import { ChevronRight } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
@@ -34,6 +35,10 @@ export function PlanSlipStrip({ tripId }: { tripId: string }) {
     staleTime: 30000,
   });
 
+  // Row 20: the runtime flag decides whether the slip opens on R3 (plain href when it is off).
+  // Declared with the other hooks, above every conditional return, so hook order never changes.
+  const r3Entry = useR3EntryHref(`/plans/${tripId}`);
+
   if (!data) return null;
 
   // L3 (ledger `2026-09-07-my-plans-rows`): the count derivation is the ONE shared pure function
@@ -68,7 +73,7 @@ export function PlanSlipStrip({ tripId }: { tripId: string }) {
         </span>
       )}
       <Link
-        href={`/plans/${tripId}`}
+        href={r3Entry}
         className="ml-auto flex items-center gap-0.5 font-medium hover:underline flex-shrink-0"
         style={{ color: "#E85D55" }}
         data-testid="plan-slip-strip-open"

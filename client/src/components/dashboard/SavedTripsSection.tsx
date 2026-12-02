@@ -1,4 +1,5 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { r3EntryHref } from "@/lib/r3-surface";
 import { useLocation } from "wouter";
 import { Bookmark, ArrowRight, Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,13 @@ export function SavedTripsSection() {
       // RC-7: the ONE spelling of "a plan was born" (ledger `2026-09-25-rc7-new-plan-visible`).
       void refreshPlanLists(queryClient);
       toast({ title: "Trip created!", description: "Your plan is ready — let's build it out." });
-      navigate(`/plans/${data.tripId}`);
+      void r3EntryHref(`/plans/${data.tripId}`).then((href) => {
+        if (href === `/plans/${data.tripId}`) {
+          navigate(`/plans/${data.tripId}`);
+          return;
+        }
+        navigate(href);
+      });
     },
     onError: () => {
       toast({ title: "Something went wrong", description: "Could not create the trip. Please try again.", variant: "destructive" });
