@@ -393,7 +393,13 @@ export default function EnhancedPlanningModal({
         }
         onClose();
         // Step 8b-2 (D4): a draft finished on branch `ai` lands on the plan's map view.
-        void r3EntryHref(`/plans/${data.tripId}${planLandingQuery("ai")}`).then(setLocation);
+        void r3EntryHref(`/plans/${data.tripId}${planLandingQuery("ai")}`).then((href) => {
+          if (href === `/plans/${data.tripId}${planLandingQuery("ai")}`) {
+            setLocation(`/plans/${data.tripId}${planLandingQuery("ai")}`);
+            return;
+          }
+          setLocation(href);
+        });
       } else {
         throw new Error('No plan was returned from the server');
       }
