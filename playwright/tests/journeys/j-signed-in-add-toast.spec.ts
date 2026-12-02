@@ -65,7 +65,7 @@ test("R4-3 — a signed-in add from the map raises the same toast", async ({ pag
   const name = `R4-3 map ${uid()}`;
   const listingId = await fixtureListing(traveler.id, name);
   const tripId = await createTrip(page.request, "R4-3 map add");
-  await page.goto(`/plans/${tripId}?view=map`);
+  await page.goto(`/plans/${tripId}?view=map&surface=legacy`);
   await testid(page, "map-browse-tab-activities").click({ timeout: 20_000 });
   await testid(page, "map-browse-search").fill(name);
   await testid(page, `map-browse-row-listing-${listingId}`).click({ timeout: 20_000 });

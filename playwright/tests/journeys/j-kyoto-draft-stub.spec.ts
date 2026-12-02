@@ -112,7 +112,7 @@ test("stub — a new plan's draft lands in that plan and leaves the first plan u
 test("stub — Draft it with AI on an empty slip writes origin='ai' items", async ({ page }) => {
   await signedInTraveler(page, "s4");
   const tripId = await createTrip(page.request, "Kyoto trip", KYOTO);
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
 
   const [feesBefore] = await rows<{ c: number }>(
@@ -222,7 +222,7 @@ test("stub — a plan started to be built with AI drafts into itself and starts 
 
 test("stub — a Travel plan with no stay drafts at once, then recommends where to stay", async ({ page }) => {
   const tripId = await planWithOccasion(page, "s4-ask", "travel");
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
   const status = await actAndAwait(
     page,
@@ -262,7 +262,7 @@ test("stub — a Travel plan with no stay drafts at once, then recommends where 
 
 test("stub — with the draft's stops on the map, Where to stay ranks Kyoto's neighbourhoods", async ({ page }) => {
   const tripId = await planWithOccasion(page, "s4-rank", "travel");
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
   const status = await actAndAwait(
     page,
@@ -314,7 +314,7 @@ test("stub — an open hotel set stays open and the draft adds no accommodation"
   );
   expect(optionsBefore.length).toBe(3);
 
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
   const status = await actAndAwait(
     page,
@@ -406,7 +406,7 @@ test("slice B — the Trip Strip's Add dates → a same-day range saves, and the
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   await page.goto("/");
   await expect(testid(page, "trip-strip-plan-dates").first()).toContainText(`${MON[day.getMonth()]} ${day.getDate()}`, { timeout: 20_000 });
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await expect(page.locator('[data-dates-confirmed]').first()).toHaveAttribute("data-dates-confirmed", "true", { timeout: 20_000 });
   await expect(testid(page, "slip-dates-set-cta"), "confirmed dates: no Set your dates chip").toHaveCount(0);
 });

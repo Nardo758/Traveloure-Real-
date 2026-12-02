@@ -45,7 +45,7 @@ test("B3 — a seed account on the plan's advisor rows is never named on /plans/
   );
 
   for (const view of ["", "?view=map"]) {
-    await page.goto(`/plans/${tripId}${view}`);
+    await page.goto(`/plans/${tripId}${view ? `${view}&surface=legacy` : "?surface=legacy"}`);
     await expect(page.getByTestId("slip-header")).toBeVisible({ timeout: 20_000 });
     await page.waitForLoadState("networkidle");
     await expect(page.locator("body"), `the plan page${view} must not name the seed account`).not.toContainText(surname);
