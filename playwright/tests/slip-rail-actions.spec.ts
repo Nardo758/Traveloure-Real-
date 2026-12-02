@@ -70,7 +70,7 @@ async function addItem(page: Page, tripId: string): Promise<void> {
 }
 
 async function openSlip(page: Page, tripId: string): Promise<void> {
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   // Main-rail (sanctioned placement edit; ledger `2026-10-08-slip-main-rail`): the rail is gone — the
   // owner's slip is ready when its bottom bar (Ask AI · Finalize) has rendered.
   // UI brief 1 (Leon): the fixed bar is gone; the slip is ready when the owner's one action row has rendered.
@@ -472,7 +472,7 @@ test("A10: Finalize writes a version and opens the chooser; then View as Trip ca
   // it says there are none rather than showing a spinner or a fabricated row.
   await expect(page.getByTestId(`collapsed-purchases-${tripId}`)).toBeVisible();
 
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   const reopenPost = page.waitForResponse(
     (r) => r.url().includes(`/api/trips/${tripId}/reopen`) && r.request().method() === "POST",
   );

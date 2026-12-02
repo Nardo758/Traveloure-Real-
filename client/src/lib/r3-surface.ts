@@ -5,18 +5,44 @@
  * `GET /api/public/r3-surface` with `{ on: boolean }`. Production has no `R3_SURFACE`, so the flag is false and
  * `?surface=r3` alone changes nothing.
  *
- * NO REQUEST WITHOUT THE PARAMETER (Leon, Nov 23 2026): a page whose URL does not ask for `?surface=r3` never fetches
- * the flag at all, so every other plan load behaves exactly as it did before R3 existed - same requests, same timing.
+ * PLAN PAGES DEFAULT TO R3 (Leon, Dec 1 2026 — supersedes the Nov 23 "no request without the parameter" rule for
+ * traveler plan pages only): with the runtime flag on, a bare `/plans/:tripId` renders the R3 surface; `?surface=legacy`
+ * is the one opt-out, and any other `surface` value stays on the old slip. Non-plan routes still require `?surface=r3`,
+ * so the console header on `/my-trips` and friends is never replaced just because the flag is on.
  */
 import { useEffect, useState } from "react";
 import { daysMapStops } from "@/lib/days-map";
 import { buildMapScene } from "@/lib/map-scene";
 
-/** The rule: the flag must be on AND the URL must ask for it. */
-export function r3SurfaceOn(search: string, flag: boolean): boolean {
+/**
+ * Is this a traveler PLAN page — exactly one segment after `/plans/`, excluding the list pages `past` and `new`
+ * and every sub-route (`/plans/:id/guests`, `compare`, `stay-booked`)?
+ */
+export function isPlanPagePath(path: string | null | undefined): boolean {
+  if (!path) return false;
+  const match = /^\/plans\/([^/]+)\/?$/.exec(path);
+  if (!match) return false;
+  const segment = match[1];
+  return segment !== "past" && segment !== "new";
+}
+
+/**
+ * The rule (Leon, Dec 1 2026):
+ *   · flag off ⇒ old slip, whatever the URL says (fail-closed).
+ *   · plan page + flag on: no `surface` ⇒ R3; `surface=r3` ⇒ R3; `surface=legacy` ⇒ old slip; anything else ⇒ old slip.
+ *   · every non-plan route keeps the old rule: only `?surface=r3` is R3, and with no path the answer is false.
+ */
+export function r3SurfaceOn(search: string, flag: boolean, path?: string): boolean {
   if (flag !== true) return false;
   const q = search.startsWith("?") ? search.slice(1) : search;
-  return new URLSearchParams(q).get("surface") === "r3";
+  const surface = new URLSearchParams(q).get("surface");
+  if (isPlanPagePath(path)) {
+    if (surface === null) return true;
+    if (surface === "r3") return true;
+    // `legacy` is the only explicit opt-out; any other value also stays on the old slip.
+    return false;
+  }
+  return surface === "r3";
 }
 
 let cached: Promise<boolean> | null = null;
@@ -33,25 +59,41 @@ export function readR3SurfaceFlag(): Promise<boolean> {
 }
 
 /**
- * The flag for this page; false until the one read answers. A URL that does not ask for `?surface=r3` makes NO request.
+ * The surface state for this page: `null` while the flag read is pending, then `true`/`false`.
+ *
+ * A bare plan page MUST ask the server (that is the new default), and so does any URL carrying `surface=r3`. Every
+ * other URL — including `surface=legacy` — answers false without a request, so the old pages keep their exact timing.
  */
-export function useR3SurfaceOn(search: string): boolean {
-  const asked = r3SurfaceOn(search, true); // does the URL ask for it? (flag assumed on, for the question only)
-  const [on, setOn] = useState(false);
+export function useR3SurfaceState(search: string, path?: string): boolean | null {
+  const q = search.startsWith("?") ? search.slice(1) : search;
+  const surface = new URLSearchParams(q).get("surface");
+  const planPage = isPlanPagePath(path);
+  // `surface=r3` needs the flag on every route; a plan page with no parameter needs it too (the new default).
+  const asks = surface === "r3" || (planPage && surface === null);
+  const [state, setState] = useState<boolean | null>(asks ? null : false);
   useEffect(() => {
-    if (!asked) {
-      setOn(false);
+    if (!asks) {
+      setState(false);
       return;
     }
     let live = true;
+    setState(null);
     readR3SurfaceFlag().then((flag) => {
-      if (live) setOn(flag);
+      if (live) setState(r3SurfaceOn(search, flag, path));
     });
     return () => {
       live = false;
     };
-  }, [asked]);
-  return asked && on;
+  }, [asks, search, path]);
+  return state;
+}
+
+/**
+ * The boolean form for callers that only need the answer: false until the one read answers. Bare plan pages now ask
+ * the server (see `useR3SurfaceState`); every other URL that does not ask for `?surface=r3` makes NO request.
+ */
+export function useR3SurfaceOn(search: string, path?: string): boolean {
+  return useR3SurfaceState(search, path) === true;
 }
 
 /**

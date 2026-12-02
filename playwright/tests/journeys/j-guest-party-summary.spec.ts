@@ -89,7 +89,7 @@ for (const width of [1280, 375]) {
     expect(patch.ok(), `occasion patch answered ${patch.status()}: ${patchBody}`).toBe(true);
     expect(patchBody, `the patch must carry the stored slug: ${patchBody}`).toContain("corporate");
 
-    await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
     await expect(page.locator("body")).toContainText("20 attendees", { timeout: 25_000 });
     await expect(page.locator("body")).not.toContainText("20 adults");
   });

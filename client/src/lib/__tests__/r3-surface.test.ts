@@ -1,28 +1,50 @@
 /**
- * R3 switch (Leon, Nov 22 2026): the flag is read at RUNTIME from the server, and the URL alone never switches a
- * surface on. These two rules are the whole contract.
+ * R3 switch (Leon, Dec 1 2026): the flag is read at RUNTIME from the server. A traveler plan page
+ * (`/plans/:tripId`) DEFAULTS to the R3 surface when the flag is on; `?surface=legacy` is the one opt-out,
+ * any other value stays on the old slip, and every non-plan route still needs `?surface=r3`.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spreadPins, spreadPinsPx } from "../map-pin-spread";
-import { isStayItem, r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3Stops, r3SurfaceOn, sidebarStartsCollapsed, sidebarStorageKey } from "../r3-surface";
+import { isPlanPagePath, isStayItem, r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3Stops, r3SurfaceOn, sidebarStartsCollapsed, sidebarStorageKey } from "../r3-surface";
 
-test("flag OFF ignores ?surface=r3 - the parameter alone changes nothing", () => {
+/** The plan-page rule with the flag ON. */
+const ON = (search: string) => r3SurfaceOn(search, true, "/plans/trip-1");
+
+test("flag ON: a bare plan page defaults to R3", () => {
+  assert.equal(ON(""), true);
+  assert.equal(ON("?view=days"), true, "an unrelated query does not opt out");
+  assert.equal(r3SurfaceOn("surface=r3", true, "/plans/trip-1"), true, "a bare search string works too");
+});
+
+test("flag ON: ?surface=legacy is the only opt-out, and other values keep the old slip", () => {
+  assert.equal(ON("?surface=legacy"), false);
+  assert.equal(ON("?surface=legacy&view=days"), false);
+  assert.equal(ON("?surface=other"), false);
+});
+
+test("flag ON: non-plan routes still require ?surface=r3, and a pathless call is false", () => {
+  assert.equal(r3SurfaceOn("", true), false, "no path is never a plan page (the console header stays)");
+  assert.equal(r3SurfaceOn("", true, "/my-trips"), false);
+  assert.equal(r3SurfaceOn("?surface=legacy", true, "/my-trips"), false);
+  assert.equal(r3SurfaceOn("?surface=r3", true, "/my-trips"), true, "the old parameter rule is unchanged off-plan");
+  assert.equal(r3SurfaceOn("", true, "/plans/past"), false, "the past list is not a plan page");
+  assert.equal(r3SurfaceOn("", true, "/plans/new"), false);
+  assert.equal(r3SurfaceOn("", true, "/plans/trip-1/guests"), false, "sub-routes are not plan pages");
+});
+
+test("flag OFF keeps the old slip everywhere, even with ?surface=r3", () => {
+  assert.equal(r3SurfaceOn("?surface=r3", false, "/plans/trip-1"), false);
+  assert.equal(r3SurfaceOn("", false, "/plans/trip-1"), false);
   assert.equal(r3SurfaceOn("?surface=r3", false), false);
-  assert.equal(r3SurfaceOn("surface=r3", false), false);
   assert.equal(r3SurfaceOn("", false), false);
 });
 
-test("flag ON plus ?surface=r3 is the only way in", () => {
-  assert.equal(r3SurfaceOn("?surface=r3", true), true);
-  assert.equal(r3SurfaceOn("surface=r3", true), true, "a bare search string works too");
-  assert.equal(r3SurfaceOn("?view=days&surface=r3", true), true);
-});
-
-test("flag ON without the parameter keeps the old page", () => {
-  assert.equal(r3SurfaceOn("", true), false);
-  assert.equal(r3SurfaceOn("?view=days", true), false);
-  assert.equal(r3SurfaceOn("?surface=other", true), false);
+test("only exactly one /plans/ segment is a plan page", () => {
+  for (const path of ["/plans/trip-1", "/plans/trip-1/"]) assert.equal(isPlanPagePath(path), true, path);
+  for (const path of ["", "/", "/plans", "/plans/past", "/plans/new", "/plans/a/guests", "/plans/a/compare/x", "/my-trips", "/trip/a"]) {
+    assert.equal(isPlanPagePath(path), false, path);
+  }
 });
 
 test("the stop list is data.days[].activities - a six-stop plan shows six stops", () => {

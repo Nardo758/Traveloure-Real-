@@ -250,7 +250,7 @@ test.describe("journey-handoff — traveler grants the Gion expert, expert edits
     // NOT the Trip Card (/trip/:id), which is the snapshot surface carrying the "Not final
     // yet" guard. The slip block's label line reads "Note from {expertName}" and the note
     // body is a sibling <p>, so the assertion is CONTAINS, not strict equality.
-    await page.goto(`${BASE_URL}/plans/${tripId}`);
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`);
     await page.waitForLoadState("networkidle");
     await checkpoint(page, "journey-handoff-slip-before-note");
     const noteBlock = page.getByTestId("slip-expert-note").filter({ hasText: noteText });

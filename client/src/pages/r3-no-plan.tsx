@@ -146,7 +146,8 @@ export function R3NoPlanSwitch({ children }: { children: ReactNode }) {
   // The door is "/" + start=1 + surface=r3.
   const asked = (livePath === "/" || livePath === "") && params.get("start") === "1" && params.get("surface") === "r3";
 
-  // Three states: null (the one read has not answered), true, false. `useR3SurfaceOn` only has two, so it is not used here.
+  // Three states: null (the one read has not answered), true, false. The door has its own `asked` rule (start=1 on "/"),
+    // so it keeps its local read rather than the plan-page hook (`useR3SurfaceState`).
   const [flag, setFlag] = useState<boolean | null>(null);
   useEffect(() => {
     if (!asked) return;

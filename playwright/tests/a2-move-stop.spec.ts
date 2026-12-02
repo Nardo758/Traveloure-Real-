@@ -65,7 +65,7 @@ async function threeDayPlan(page: Page): Promise<{ tripId: string; stopId: strin
 }
 
 async function openMoveSheet(page: Page, tripId: string, stopId: string) {
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("slip-action-row")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId(`item-menu-${stopId}`).click();
   await page.getByTestId(`item-menu-move-${stopId}`).click();
@@ -126,7 +126,7 @@ test("B2 at 1280 the same sheet opens from a column of the days board", async ({
 test("B3 at 1280 a stop dragged by its handle onto another day lands after the stop it was dropped on", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const { tripId, stopId } = await threeDayPlan(page);
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.locator('[data-day-layout="columns"]')).toBeVisible({ timeout: 30_000 });
 
   const handle = page.getByTestId(`stop-drag-handle-${stopId}`);
@@ -180,7 +180,7 @@ test.describe("hold-to-drag on a phone", () => {
   test("B4 at 390 a held stop goes onto another day's chip, then to a place among that day's stops", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const { tripId, stopId } = await threeDayPlan(page);
-    await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
     const strip = page.getByTestId("slip-day-strip");
     await expect(strip).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("slip-day-strip-hint")).toHaveText("Tap a day to see it. Hold a stop to drag it onto a day above.");
@@ -258,7 +258,7 @@ test.describe("hold-to-drag on a phone", () => {
 test("B5 at 1280 the owner's stop menu has Move, and no Move up / Move down", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const { tripId, stopId } = await threeDayPlan(page);
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("slip-action-row")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId(`item-menu-${stopId}`).click();
 
@@ -294,7 +294,7 @@ test("B6 a one-day plan has no days board and still reorders by drag", async ({ 
   }
   const [first, second] = ids;
 
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("slip-action-row")).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('[data-day-layout="columns"]'), "one day: no board").toHaveCount(0);
   const rows = page.locator("[data-drag-row]");
@@ -331,7 +331,7 @@ test("B6 a one-day plan has no days board and still reorders by drag", async ({ 
 test("B7 at 1280 a plan with stops opens on 'Days and map'; 'Days only' hides the map; a phone is not offered it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const { tripId } = await threeDayPlan(page);
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("slip-action-row")).toBeVisible({ timeout: 30_000 });
 
   // The default at desktop width: the map is beside the days, and the switch says so.
@@ -397,7 +397,7 @@ test("B7 at 1280 a plan with stops opens on 'Days and map'; 'Days only' hides th
 
   // A phone has no room for both: the switch does not offer it and no map is beside the days.
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("slip-action-row")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("button-slip-view-list")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("button-slip-view-days-map")).toHaveCount(0);

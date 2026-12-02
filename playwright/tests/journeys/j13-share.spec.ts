@@ -64,7 +64,7 @@ async function expectTripGenerateFailure(ctx: { post: (url: string, init: { data
 
 /** The slip's Draft it with AI door: the same failure, and the traveler-facing notice. */
 async function expectSlipDraftFailure(page: Page, tripId: string): Promise<void> {
-  await page.goto(`${BASE_URL}/plans/${tripId}`);
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`);
   await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
   const status = await actAndAwait(
     page,
