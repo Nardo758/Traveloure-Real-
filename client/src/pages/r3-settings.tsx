@@ -4,13 +4,13 @@
  * "Request deletion" files a request through the existing contact endpoint. It deletes nothing, never calls
  * `DELETE /api/auth/account`, never logs out and never navigates.
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, Redirect, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { BOARD_CELL, BOARD_DANGER, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
 import { R3TopBar } from "@/components/r3/TopBar";
 import { useAuth } from "@/hooks/use-auth";
-import { readR3SurfaceFlag } from "@/lib/r3-surface";
+import { useR3SurfaceState } from "@/lib/r3-surface";
 import { r3DeletionRequestBody } from "@/lib/r3-settings";
 import { apiRequest } from "@/lib/queryClient";
 
@@ -18,33 +18,22 @@ type ConfirmState = "ask" | "sending" | "sent" | "error";
 
 export function R3SettingsPage() {
   const search = useSearch();
-  const asked = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("surface") === "r3";
-  const [flag, setFlag] = useState<boolean | null>(asked ? null : false);
-  useEffect(() => {
-    if (!asked) return;
-    let alive = true;
-    readR3SurfaceFlag().then((on) => {
-      if (alive) setFlag(on);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [asked]);
+  // Bare `/settings` is the R3 page. `?surface=legacy` goes to Profile.
+  const surface = useR3SurfaceState(search, "/settings");
 
   const { user } = useAuth();
   const { data: plans } = useQuery<Array<{ id: string; title?: string | null; startDate?: string | null; endDate?: string | null }>>({
     queryKey: ["/api/trips"],
-    enabled: asked && flag === true,
+    enabled: surface === true,
   });
 
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [rowDisabled, setRowDisabled] = useState(false);
 
-  if (!asked) return <Redirect to="/profile" replace />;
-  if (flag === null) {
+  if (surface === null) {
     return <div className="min-h-screen" data-testid="r3-settings-page" data-state="wait:flag" />;
   }
-  if (flag === false) return <Redirect to="/profile" replace />;
+  if (surface === false) return <Redirect to="/profile" replace />;
 
   const send = async () => {
     setConfirm("sending");

@@ -283,15 +283,9 @@ test("R3 P0: the surface mounts with ?surface=r3 and is captured at 1280 and 390
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const tripId = await sixStopTrip(page);
 
-  // The switch is a RUNTIME read: the server answers one boolean from its own env. Assert the server half first, so a
-  // red run says which half is wrong (server not answering, or client not switching) instead of just "not found".
-  const flagRes = await page.request.get(`${BASE_URL}/api/public/r3-surface`);
-  expect(flagRes.status(), await flagRes.text()).toBe(200);
-  const flag = (await flagRes.json()) as { on?: boolean };
-  expect(flag.on, "the server must report R3_SURFACE=1 in this job").toBe(true);
-
+  // The surface is the page. A bare plan URL renders it with no R3_SURFACE env and no flag read.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3&capture=1`);
+  await page.goto(`${BASE_URL}/plans/${tripId}?capture=1`);
   // The R3 frame, not the old page: this is the assertion that makes the picture meaningful.
   await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
   // P1: the days slot holds the board - three day columns and six stop cards, so the capture is of a FILLED board.
@@ -767,6 +761,15 @@ test("U5: the no-plan landing - bar, cities, waitlist and the empty switcher", a
   await expect(edinburgh.getByTestId("r3-no-plan-opening")).toHaveCount(0);
   await expect(edinburgh).not.toContainText("Opening");
 
+  // The plan is home: a signed-in traveler with nothing live opens this page from `/` itself.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE_URL}/`);
+  await expect(page.getByTestId("r3-no-plan-page")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("r3-no-plan-title")).toContainText("Where are you going?");
+  await expect(page.getByTestId("r3-topbar")).toBeVisible();
+  await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}/?start=1&surface=r3&capture=1`);
   await expect(page.getByTestId("r3-no-plan-page")).toBeVisible({ timeout: 30_000 });
@@ -793,7 +796,7 @@ test("U5: guests keep today's home on the door URL", async ({ page }) => {
   await expect(page.getByRole("dialog"), "the pop-up opens here as today").toBeVisible({ timeout: 10_000 });
 });
 
-test("U5: a traveller WITH a plan keeps today's home on the door URL", async ({ page }) => {
+test("U5: a traveller WITH a live plan lands on that plan from /", async ({ page }) => {
   await registerAndSignIn(
     page.request,
     { email: `e2e-r3-hasplan-${uid()}@example.com`, password: "R3Surface123!", firstName: "Has", lastName: "Plan" },
@@ -801,33 +804,33 @@ test("U5: a traveller WITH a plan keeps today's home on the door URL", async ({ 
   );
   const created = await page.request.post(`${BASE_URL}/api/trips`, { data: { title: `U5 has a plan ${uid()}`, destination: "Kyoto, Japan" } });
   expect(created.ok(), "the fixture trip must be created").toBe(true);
+  const tripId = (await created.json()).id as string;
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE_URL}/?start=1&surface=r3&capture=1`);
-  await expect(
-    page.getByTestId("landing-root").or(page.getByTestId("r3-no-plan-page")).first(),
-  ).toBeVisible({ timeout: 30_000 });
-  await logGate(page, "(has a plan)");
-  // u5-popup: a traveller with a plan keeps today's pop-up on this URL.
-  await expect(page.getByRole("dialog"), "the pop-up opens here as today").toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("landing-root")).toBeVisible();
+  await page.goto(`${BASE_URL}/`);
+  await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+  expect(new URL(page.url()).pathname, "home opens the live plan").toBe(`/plans/${tripId}`);
+  await expect(page.getByTestId("r3-topbar")).toBeVisible();
+  await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
   await expect(page.getByTestId("r3-no-plan-page")).toHaveCount(0);
+  await expect(page.getByTestId("landing-root")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("U5: with the R3 flag off the pop-up opens as today and there is no gate", async ({ page }) => {
-  // The switch is off on the server for this load, so nothing of the landing may appear.
+test("U5: a signed-out visitor keeps today's home, and the page does not read a surface flag", async ({ page }) => {
+  let flagReads = 0;
   await page.route("**/api/public/r3-surface**", async (route) => {
+    flagReads += 1;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false }) });
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}/?start=1&surface=r3&capture=1`);
   await expect(page.getByTestId("landing-root").or(page.getByTestId("r3-no-plan-page")).first()).toBeVisible({ timeout: 30_000 });
-  // flag off: gate=0 (no marker at all), the home, and today's pop-up
-  expect(await page.getByTestId("r3-no-plan-gate").count(), "flag-off: gate=0").toBe(0);
   console.log(
-    `[u5-popup] flag-off: gate=${await page.getByTestId("r3-no-plan-gate").count()} page=${await page.getByTestId("r3-no-plan-page").count()} home=${await page.getByTestId("landing-root").count()}`,
+    `[u5-popup] signed-out: gate=${await page.getByTestId("r3-no-plan-gate").count()} page=${await page.getByTestId("r3-no-plan-page").count()} home=${await page.getByTestId("landing-root").count()} flagreads=${flagReads}`,
   );
   await expect(page.getByTestId("landing-root")).toBeVisible();
   await expect(page.getByTestId("r3-no-plan-page")).toHaveCount(0);
+  expect(flagReads, "the home does not ask the runtime flag").toBe(0);
   await expect(page.getByRole("dialog"), "the pop-up opens here as today").toBeVisible({ timeout: 10_000 });
 });
 
@@ -1021,25 +1024,30 @@ test("U7: Settings and the account-deletion request", async ({ page }) => {
   );
   const tripId = await sixStopTrip(page);
 
-  // [u7-noparam]: no surface in the URL -> /profile, and the flag is never read
+  // [u7-noparam]: flag on, no surface → the R3 settings page, top bar, no sidebar. Legacy still leaves it.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}/settings`);
-  await page.waitForURL("**/profile", { timeout: 30_000 });
+  await expect(page.getByTestId("r3-settings-page")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+  await expect(page.getByTestId("r3-topbar")).toBeVisible();
+  await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
   console.log(`[u7-noparam] from=/settings to=${new URL(page.url()).pathname} flagreads=${flagReads}`);
-  expect(new URL(page.url()).pathname).toBe("/profile");
-  expect(flagReads).toBe(0);
+  expect(new URL(page.url()).pathname).toBe("/settings");
+  expect(flagReads, "settings does not ask the runtime flag").toBe(0);
+  await page.goto(`${BASE_URL}/settings?surface=legacy`);
+  await page.waitForURL("**/profile", { timeout: 30_000 });
+  expect(new URL(page.url()).pathname, "legacy opt-out returns to profile").toBe("/profile");
 
-  // [u7-flag-off]
+  // The old flag-off case: mocking the flag off no longer sends Settings away.
   flagReads = 0;
   await page.route("**/api/public/r3-surface**", async (route) => {
     flagReads += 1;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false }) });
   });
   await page.goto(`${BASE_URL}/settings?surface=r3`);
-  await page.waitForURL("**/profile", { timeout: 30_000 });
-  console.log(`[u7-flag-off] from=/settings?surface=r3 to=${new URL(page.url()).pathname} page=${await page.getByTestId("r3-settings-page").count()}`);
-  expect(new URL(page.url()).pathname).toBe("/profile");
-  expect(await page.getByTestId("r3-settings-page").count()).toBe(0);
+  await expect(page.getByTestId("r3-settings-page")).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
+  console.log(`[u7-flag-ignored] from=/settings?surface=r3 to=${new URL(page.url()).pathname} flagreads=${flagReads}`);
+  expect(new URL(page.url()).pathname).toBe("/settings");
+  expect(flagReads).toBe(0);
 
   // back on, and signed in
   await page.unroute("**/api/public/r3-surface**");
@@ -1202,23 +1210,25 @@ test("U8a: Payment methods in Settings, and the first saved card becomes the def
 
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // [u8a-noparam]
+  // [u8a-noparam]: flag on, no surface → the payment-methods page in the R3 bar.
   await page.goto(`${BASE_URL}/settings/payment-methods`);
-  await page.waitForURL("**/profile", { timeout: 30_000 });
+  await expect(page.getByTestId("r3-payment-methods")).toHaveAttribute("data-state", "list", { timeout: 30_000 });
+  await expect(page.getByTestId("r3-topbar")).toBeVisible();
+  await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
   console.log(`[u8a-noparam] from=/settings/payment-methods to=${new URL(page.url()).pathname} flagreads=${flagReads}`);
-  expect(new URL(page.url()).pathname).toBe("/profile");
-  expect(flagReads).toBe(0);
+  expect(new URL(page.url()).pathname).toBe("/settings/payment-methods");
+  expect(flagReads, "payment methods does not ask the runtime flag").toBe(0);
 
-  // [u8a-flag-off]
+  // Mocking the flag off no longer redirects this page.
   await page.unroute("**/api/public/r3-surface**");
   await page.route("**/api/public/r3-surface**", async (route) => {
     flagReads += 1;
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ on: false }) });
   });
   await page.goto(`${BASE_URL}/settings/payment-methods?surface=r3`);
-  await page.waitForURL("**/profile", { timeout: 30_000 });
-  console.log(`[u8a-flag-off] from=/settings/payment-methods?surface=r3 to=${new URL(page.url()).pathname}`);
-  expect(new URL(page.url()).pathname).toBe("/profile");
+  await expect(page.getByTestId("r3-payment-methods")).toHaveAttribute("data-state", "list", { timeout: 30_000 });
+  console.log(`[u8a-flag-ignored] from=/settings/payment-methods?surface=r3 to=${new URL(page.url()).pathname} flagreads=${flagReads}`);
+  expect(new URL(page.url()).pathname).toBe("/settings/payment-methods");
 
   await page.unroute("**/api/public/r3-surface**");
   await page.route("**/api/public/r3-surface**", async (route) => {

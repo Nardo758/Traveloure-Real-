@@ -40,6 +40,8 @@ const R3SettingsPage = lazy(() => import("@/pages/r3-settings").then((m) => ({ d
 const R3PastPlansPage = lazy(() => import("@/pages/r3/PastPlans").then((m) => ({ default: m.PastPlansPage })));
 const R3PaymentMethodsPage = lazy(() => import("@/pages/r3-payment-methods").then((m) => ({ default: m.R3PaymentMethodsPage })));
 import { R3NoPlanSwitch } from "@/pages/r3-no-plan";
+import { r3MyTripsGoesHome, r3PastPlansRoute } from "@/lib/r3-home";
+import { r3SurfaceParam } from "@/lib/r3-surface";
 const LandingMockups = lazy(() => import("@/pages/landing-mockups"));
 // Capture-only page (ledger `2026-11-29-momentum-commons`): UNLINKED, noindex, and it renders in every build
 // because the app-routes gate requires every declared route to draw content.
@@ -526,6 +528,46 @@ function DiscoverRedirect() {
   return <Redirect to={`${base}${qs ? `?${qs}` : ""}`} />;
 }
 
+function MyBookingsRedirect() {
+  const search = useSearch();
+  const qs = search ? (search.startsWith("?") ? search : `?${search}`) : "";
+  return <Redirect to={`/bookings${qs}`} />;
+}
+
+/** `/my-trips` redirects home for a traveler. `?surface=legacy` keeps the list. */
+function R3MyTripsEntry() {
+  const search = useSearch();
+  const legacyOptOut = r3SurfaceParam(search) === "legacy";
+  const { user, isLoading } = useAuth();
+  const where = r3MyTripsGoesHome({
+    role: user?.role ?? null,
+    legacyOptOut,
+    authLoading: isLoading,
+  });
+  if (where === "pending") return <div className="min-h-screen" data-testid="r3-shell-pending" />;
+  if (where === "home") return <Redirect to="/" replace />;
+  return <ProtectedRoute component={MyTrips} />;
+}
+
+/** `/plans/past` is the R3 list. `?surface=legacy` goes to the plan list. */
+function R3PastPlansEntry() {
+  const search = useSearch();
+  const route = r3PastPlansRoute(search);
+  if (route === "redirect") {
+    const legacy = r3SurfaceParam(search) === "legacy";
+    return <Redirect to={legacy ? "/my-trips?surface=legacy" : "/my-trips"} replace />;
+  }
+  return (
+    <PageErrorBoundary fallbackHeading="Past Plans Not Found">
+      <PlanPageShell>
+        <Suspense fallback={<PageLoader />}>
+          <ProtectedRoute component={R3PastPlansPage} skipTermsCheck={false} />
+        </Suspense>
+      </PlanPageShell>
+    </PageErrorBoundary>
+  );
+}
+
 function Router() {
   // Automatically claim guest trips when the user signs in
   useClaimGuestTrips();
@@ -702,7 +744,7 @@ function Router() {
       {/* Alias — the page file/docs call this "my-bookings" and links have used both forms;
           /my-bookings previously client-404'd (dispatch P2-2). */}
       <Route path="/my-bookings">
-        <Redirect to="/bookings" />
+        <MyBookingsRedirect />
       </Route>
       {/* Ledger `2026-09-07-my-events-fold` (Locked Decision 45 (5)): the SIDEBAR entry is retired
           — a coordination engagement is a card on its plan's slip — but this route stays LIVE and
@@ -935,19 +977,7 @@ function Router() {
           `/plans/:tripId`, which would otherwise read "past" as a plan id. Same auth posture as the slip:
           the server's own read gates decide, the URL grants nothing. */}
       <Route path="/plans/past">
-        {() =>
-          new URLSearchParams(window.location.search).get("surface") === "r3" ? (
-            <PageErrorBoundary fallbackHeading="Past Plans Not Found">
-              <PlanPageShell>
-                <Suspense fallback={<PageLoader />}>
-                  <ProtectedRoute component={R3PastPlansPage} skipTermsCheck={false} />
-                </Suspense>
-              </PlanPageShell>
-            </PageErrorBoundary>
-          ) : (
-            <Redirect to="/my-trips" replace />
-          )
-        }
+        <R3PastPlansEntry />
       </Route>
       <Route path="/plans/new">
         <Layout><GuestPlanMapPage /></Layout>
@@ -971,32 +1001,20 @@ function Router() {
         {() => <ProtectedRoute component={Dashboard} />}
       </Route>
       <Route path="/my-trips">
-        {() => <ProtectedRoute component={MyTrips} />}
+        <R3MyTripsEntry />
       </Route>
       <Route path="/profile">
         {() => <DashboardLayout><ProtectedRoute component={Profile} /></DashboardLayout>}
       </Route>
       <Route path="/settings">
-        {() =>
-          new URLSearchParams(window.location.search).get("surface") === "r3" ? (
-            <Suspense fallback={<PageLoader />}>
-              <ProtectedRoute component={R3SettingsPage} skipTermsCheck={false} />
-            </Suspense>
-          ) : (
-            <Redirect to="/profile" replace />
-          )
-        }
+        <Suspense fallback={<PageLoader />}>
+          <ProtectedRoute component={R3SettingsPage} skipTermsCheck={false} />
+        </Suspense>
       </Route>
       <Route path="/settings/payment-methods">
-        {() =>
-          new URLSearchParams(window.location.search).get("surface") === "r3" ? (
-            <Suspense fallback={<PageLoader />}>
-              <ProtectedRoute component={R3PaymentMethodsPage} skipTermsCheck={false} />
-            </Suspense>
-          ) : (
-            <Redirect to="/profile" replace />
-          )
-        }
+        <Suspense fallback={<PageLoader />}>
+          <ProtectedRoute component={R3PaymentMethodsPage} skipTermsCheck={false} />
+        </Suspense>
       </Route>
       
       {/* FP-3: credits system retired (per-use fee funnel + one-click saved-card is the

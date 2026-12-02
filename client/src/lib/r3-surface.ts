@@ -1,16 +1,11 @@
 /**
  * R3 planning surface - the switch and the plan reads, as small pure pieces.
  *
- * RUNTIME, not build-time (Leon, Nov 22 2026): the server reads `R3_SURFACE=1` from its own env and answers
- * `GET /api/public/r3-surface` with `{ on: boolean }`. Production has no `R3_SURFACE`, so the flag is false and
- * `?surface=r3` alone changes nothing.
- *
- * PLAN PAGES DEFAULT TO R3 (Leon, Dec 1 2026 — supersedes the Nov 23 "no request without the parameter" rule for
- * traveler plan pages only): with the runtime flag on, a bare `/plans/:tripId` renders the R3 surface; `?surface=legacy`
- * is the one opt-out, and any other `surface` value stays on the old slip. Non-plan routes still require `?surface=r3`,
- * so the console header on `/my-trips` and friends is never replaced just because the flag is on.
+ * THE SURFACE IS THE PAGE (Leon, Dec 2 2026). A traveler plan page and the account shell render the R3 planning
+ * surface and the V24 top bar directly. Nothing reads `R3_SURFACE` or `GET /api/public/r3-surface` to decide that.
+ * `?surface=legacy` is the explicit opt-out back to the old Trip Slip and sidebar. Any other `surface` value stays
+ * on that old chrome too. `/` and `/my-trips` are a routing decision (`r3-home.ts`), not this chrome rule.
  */
-import { useEffect, useState } from "react";
 import { daysMapStops } from "@/lib/days-map";
 import { buildMapScene } from "@/lib/map-scene";
 
@@ -20,80 +15,81 @@ import { buildMapScene } from "@/lib/map-scene";
  */
 export function isPlanPagePath(path: string | null | undefined): boolean {
   if (!path) return false;
-  const match = /^\/plans\/([^/]+)\/?$/.exec(path);
+  const match = /^\/plans\/([^/]+)\/?$/.exec(path.split("?")[0].split("#")[0]);
   if (!match) return false;
   const segment = match[1];
   return segment !== "past" && segment !== "new";
 }
 
 /**
- * The rule (Leon, Dec 1 2026):
- *   · flag off ⇒ old slip, whatever the URL says (fail-closed).
- *   · plan page + flag on: no `surface` ⇒ R3; `surface=r3` ⇒ R3; `surface=legacy` ⇒ old slip; anything else ⇒ old slip.
- *   · every non-plan route keeps the old rule: only `?surface=r3` is R3, and with no path the answer is false.
+ * The account shell (Leon, Dec 2 2026): these traveler pages take the R3 top bar, with no sidebar.
+ * `/my-trips` is absent on purpose — that URL redirects home (`r3-home.ts`) rather than growing a bar.
  */
-export function r3SurfaceOn(search: string, flag: boolean, path?: string): boolean {
-  if (flag !== true) return false;
+export const R3_ACCOUNT_SHELL_PATHS = [
+  "/bookings",
+  "/my-bookings",
+  "/inbox",
+  "/profile",
+  "/settings",
+  "/settings/payment-methods",
+  "/plans/past",
+] as const;
+
+/** Pathname only, no query, no trailing slash (except `/`). */
+export function r3Pathname(path: string | null | undefined): string {
+  if (!path) return "";
+  const bare = path.split("?")[0].split("#")[0];
+  if (bare.length > 1 && bare.endsWith("/")) return bare.slice(0, -1);
+  return bare;
+}
+
+export function isR3AccountShellPath(path: string | null | undefined): boolean {
+  return (R3_ACCOUNT_SHELL_PATHS as readonly string[]).includes(r3Pathname(path));
+}
+
+/** A plan page or an account-shell page: the omitted `surface` parameter is the R3 surface. */
+export function r3DefaultsOn(path: string | null | undefined): boolean {
+  return isPlanPagePath(path) || isR3AccountShellPath(path);
+}
+
+/** The `surface` query value, or null when the parameter is absent. */
+export function r3SurfaceParam(search: string): string | null {
   const q = search.startsWith("?") ? search.slice(1) : search;
-  const surface = new URLSearchParams(q).get("surface");
-  if (isPlanPagePath(path)) {
-    if (surface === null) return true;
-    if (surface === "r3") return true;
-    // `legacy` is the only explicit opt-out; any other value also stays on the old slip.
-    return false;
-  }
+  return new URLSearchParams(q).get("surface");
+}
+
+/**
+ * The rule (Leon, Dec 2 2026). The `flag` argument is ignored: the runtime switch no longer gates the surface.
+ *   · a defaulting path: no `surface` ⇒ R3; `surface=r3` ⇒ R3; `surface=legacy` ⇒ old chrome; anything else ⇒ old chrome.
+ *   · every other route: only `?surface=r3` is R3, and with no path the answer is false.
+ */
+export function r3SurfaceOn(search: string, _flag?: boolean, path?: string): boolean {
+  const surface = r3SurfaceParam(search);
+  if (surface === "legacy") return false;
+  if (surface !== null && surface !== "r3") return false;
+  if (r3DefaultsOn(path)) return true;
   return surface === "r3";
 }
 
-let cached: Promise<boolean> | null = null;
+/** What the console shell mounts. `pending` is neither the R3 bar nor the legacy sidebar. */
+export type R3ShellChrome = "pending" | "r3" | "legacy";
 
-/** One read per page load; any failure is a NO (fail closed - never switch a surface on because a fetch broke). */
-export function readR3SurfaceFlag(): Promise<boolean> {
-  if (!cached) {
-    cached = fetch("/api/public/r3-surface", { credentials: "same-origin" })
-      .then((r) => (r.ok ? r.json() : { on: false }))
-      .then((j: any) => j?.on === true)
-      .catch(() => false);
-  }
-  return cached;
+export function r3ShellChrome(state: boolean | null): R3ShellChrome {
+  if (state === null) return "pending";
+  return state ? "r3" : "legacy";
 }
 
 /**
- * The surface state for this page: `null` while the flag read is pending, then `true`/`false`.
- *
- * A bare plan page MUST ask the server (that is the new default), and so does any URL carrying `surface=r3`. Every
- * other URL — including `surface=legacy` — answers false without a request, so the old pages keep their exact timing.
+ * The surface for this page, decided from the URL alone. It is never pending: the page does not wait on a flag
+ * read, so the R3 bar cannot flash in ahead of an answer that then says no.
  */
 export function useR3SurfaceState(search: string, path?: string): boolean | null {
-  const q = search.startsWith("?") ? search.slice(1) : search;
-  const surface = new URLSearchParams(q).get("surface");
-  const planPage = isPlanPagePath(path);
-  // `surface=r3` needs the flag on every route; a plan page with no parameter needs it too (the new default).
-  const asks = surface === "r3" || (planPage && surface === null);
-  const [state, setState] = useState<boolean | null>(asks ? null : false);
-  useEffect(() => {
-    if (!asks) {
-      setState(false);
-      return;
-    }
-    let live = true;
-    setState(null);
-    readR3SurfaceFlag().then((flag) => {
-      if (live) setState(r3SurfaceOn(search, flag, path));
-    });
-    return () => {
-      live = false;
-    };
-  }, [asks, search, path]);
-  return state;
+  return r3SurfaceOn(search, true, path);
 }
 
-/**
- * The boolean form for callers that only need the answer: false until the one read answers. Bare plan pages now ask
- * the server (see `useR3SurfaceState`); every other URL that does not ask for `?surface=r3` makes NO request.
- */
+/** The boolean form. Same answer as `useR3SurfaceState` — the decision is synchronous. */
 export function useR3SurfaceOn(search: string, path?: string): boolean {
-  return useR3SurfaceState(search, path) === true;
+  return r3SurfaceOn(search, true, path);
 }
 
 /**
@@ -203,56 +199,25 @@ export function r3MapCounts(data: any): { located: number; total: number } {
   return { located, total };
 }
 
-/** "Tue 8 \u2013 Thu 10 Dec" from a plan's own dates; "" when it has none (the bar then says "No dates yet"). */
 /**
- * R3 ENTRY ROUTING (Row 20). When the runtime flag is on, a traveler's plan entry links land on the R3
- * surface; when it is off, every URL stays byte-identical to what it was before R3 existed.
- *
- * Narrow on purpose: only a PLAN page (`/plans/...`) gains the parameter. Other routes keep their URL,
- * and an existing `surface` value is never overwritten.
+ * Plan entry links stay as written. A bare `/plans/:id` is already the R3 surface, so nothing appends
+ * `?surface=r3` and nothing reads a runtime flag. The optional arguments remain so older callers compile.
  */
-export function r3EntryUrl(href: string, flag: boolean): string {
-  if (flag !== true) return href;
-  let url: URL;
-  try {
-    url = new URL(href, "http://r3.local");
-  } catch {
-    return href;
-  }
-  if (!url.pathname.startsWith("/plans/")) return href;
-  if (url.searchParams.get("surface") === "r3") return href;
-  url.searchParams.set("surface", "r3");
-  return /^https?:/.test(href) ? url.toString() : `${url.pathname}${url.search}${url.hash}`;
+export function r3EntryUrl(href: string, _flag?: boolean): string {
+  return href;
 }
 
-/**
- * The entry href after the ONE cached, fail-closed flag read. `read` is injectable so both states are
- * testable without a browser or a network.
- */
+/** The entry href, unchanged. No flag read. */
 export async function r3EntryHref(
   href: string,
-  read: () => Promise<boolean> = readR3SurfaceFlag,
+  _read?: () => Promise<boolean>,
 ): Promise<string> {
-  try {
-    return r3EntryUrl(href, await read());
-  } catch {
-    return href;
-  }
+  return href;
 }
 
-/** A plan link that upgrades to `?surface=r3` once the cached flag read answers (plain until then). */
+/** A plan link, already on the default surface. */
 export function useR3EntryHref(href: string): string {
-  const [resolved, setResolved] = useState(href);
-  useEffect(() => {
-    let live = true;
-    void r3EntryHref(href).then((next) => {
-      if (live) setResolved(next);
-    });
-    return () => {
-      live = false;
-    };
-  }, [href]);
-  return resolved;
+  return href;
 }
 
 export function r3WhenLine(start?: string | null, end?: string | null): string {

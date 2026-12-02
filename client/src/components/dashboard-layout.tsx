@@ -8,7 +8,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { TraveloureLogo } from "@/components/ui/traveloure-logo";
 import { KyotoMarketNotice } from "@/components/KyotoMarketNotice";
 import { useAuth } from "@/hooks/use-auth";
-import { useR3SurfaceState, isPlanPagePath, sidebarStartsCollapsed, sidebarStorageKey } from "@/lib/r3-surface";
+import { useR3SurfaceState, isR3AccountShellPath, r3DefaultsOn, r3ShellChrome, sidebarStartsCollapsed, sidebarStorageKey } from "@/lib/r3-surface";
 import { R3TopBar } from "@/components/r3/TopBar";
 import { useQuery } from "@tanstack/react-query";
 
@@ -48,9 +48,10 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
   const [path] = useLocation();
   const search = useSearch();
   const r3State = useR3SurfaceState(search, path);
-  // A bare plan page defaults to R3; while the one flag read is pending it counts as R3 so the board never mounts
-  // inside the old console chrome (the page itself shows its Loader until the answer).
-  const r3Page = isPlanPagePath(path) ? r3State !== false : r3State === true;
+  // The answer is synchronous (no flag read), so a plan page and an account page mount the R3 bar on the
+  // first paint. `/dashboard` and the other consoles stay on the sidebar.
+  const chrome = r3DefaultsOn(path) ? r3ShellChrome(r3State) : "legacy";
+  const r3Page = chrome === "r3";
   const { user } = useAuth();
   // U4 (V24): on a plan page under ?surface=r3 the bar replaces the console header. The plans list is the app's own
   // /api/trips query - one read, only when the bar is shown.
@@ -58,10 +59,11 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
   // from (`?from=<planId>`), and hides the console sidebar exactly as a plan page does.
   const planMatch = /^\/plans\/([^/?]+)/.exec(path);
   const pastListPage = r3Page && path === "/plans/past";
-  const r3TripId = r3Page && planMatch && planMatch[1] !== "past" ? planMatch[1] : null;
+  const accountShell = r3Page && isR3AccountShellPath(path);
+  const r3TripId = r3Page && planMatch && planMatch[1] !== "past" && planMatch[1] !== "new" ? planMatch[1] : null;
   const fromTripId = pastListPage ? (new URLSearchParams(search).get("from") ?? "") : "";
   const barTripId = r3TripId ?? (/^[A-Za-z0-9_-]+$/.test(fromTripId) ? fromTripId : null);
-  const r3Shell = !!barTripId || pastListPage;
+  const r3Shell = !!barTripId || pastListPage || accountShell;
   const { data: plansList } = useQuery<Array<{ id: string; title?: string; startDate?: string | null; endDate?: string | null; destination?: string | null; timezone?: string | null; datesConfirmedAt?: string | null }>>({
     queryKey: ["/api/trips"],
     enabled: r3Shell,
@@ -101,6 +103,10 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
     "--sidebar-width": "220px",
     "--sidebar-width-icon": "56px",
   };
+
+  if (chrome === "pending") {
+    return <div className="console-scope min-h-screen w-full" data-testid="r3-shell-pending" style={{ background: "var(--console-ground)" }} />;
+  }
 
   return (
     <SidebarProvider style={style as React.CSSProperties} open={open} onOpenChange={onOpenChange}>

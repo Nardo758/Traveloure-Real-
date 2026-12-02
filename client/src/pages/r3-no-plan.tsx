@@ -1,14 +1,14 @@
 /**
  * R3 U5 - the no-plan landing (board V24 panel 4; V22's phone bar for the 390 shape).
  *
- * Signed-in travellers with NO plans, on `/?start=1` WITHOUT `&step=` (the pop-up's own URL carries `step` while it is
- * open), and only with the R3 switch on. Guests and travellers with plans keep today's home.
+ * Signed-in travellers with no live plan land here from `/`. Guests and other roles keep today's home.
+ * `?surface=legacy` keeps today's home too. The pop-up stays closed until Start a plan is tapped.
  *
  * Cities come from the admin market list (falling back to LAUNCH_MARKETS); a closed market appears only when that answer
  * names it. Strings are DRAFT for Leon.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { Link, Redirect } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { BOARD_BORDER, BOARD_CTA, BOARD_INK, BOARD_LINE, BOARD_TEXT, BOARD_FILL } from "@/components/r3/tokens";
 import { R3TopBar } from "@/components/r3/TopBar";
@@ -16,7 +16,8 @@ import { LAUNCH_MARKETS } from "@shared/launch-markets";
 import { launchCityName, marketStatus } from "@shared/ticker";
 import { useAuth } from "@/hooks/use-auth";
 import { useMarketStatusSettings } from "@/lib/signup-mode";
-import { readR3SurfaceFlag } from "@/lib/r3-surface";
+import { r3SurfaceParam } from "@/lib/r3-surface";
+import { r3HomeDecision, type R3HomePlan } from "@/lib/r3-home";
 import { usePlanningOptional } from "@/contexts/PlanningContext";
 import { planEntryHref } from "@/lib/plan-entry";
 import { waitlistMarketPath } from "@/lib/waitlist-markets";
@@ -132,65 +133,63 @@ export function R3NoPlanPage() {
 }
 
 /**
- * U5's gate. Decides only once auth AND the plans read have resolved; a read ERROR falls through to the home (never a
- * skeleton forever). With `&step=` present the pop-up is open, so this falls through too.
+ * The home gate. A signed-in traveler (`role === "user"`) lands on their live plan, or on the no-plan page when
+ * nothing live remains (U11: past plans do not count). Guests, other roles, and `?surface=legacy` keep today's
+ * home. A plans-read error falls through to that home as well. Nothing reads a runtime surface flag.
  */
 export function R3NoPlanSwitch({ children }: { children: ReactNode }) {
-  // The real URL, read synchronously. (The router's hooks answered without the query string in this position, which left
-  // `asked` false and made every case fall through to the home.)
+  // The real URL, read synchronously. (The router's hooks answered without the query string in this position.)
   const { search: liveSearch, pathname: livePath } = typeof window === "undefined"
     ? { search: "", pathname: "/" }
     : window.location;
-  const params = new URLSearchParams(liveSearch.startsWith("?") ? liveSearch.slice(1) : liveSearch);
+  const onHome = livePath === "/" || livePath === "";
+  const surface = r3SurfaceParam(liveSearch);
+  const legacyOptOut = onHome && surface !== null && surface !== "r3";
   const { user, isLoading: authLoading } = useAuth();
-  // The door is "/" + start=1 + surface=r3.
-  const asked = (livePath === "/" || livePath === "") && params.get("start") === "1" && params.get("surface") === "r3";
 
-  // Three states: null (the one read has not answered), true, false. The door has its own `asked` rule (start=1 on "/"),
-    // so it keeps its local read rather than the plan-page hook (`useR3SurfaceState`).
-  const [flag, setFlag] = useState<boolean | null>(null);
-  useEffect(() => {
-    if (!asked) return;
-    let alive = true;
-    readR3SurfaceFlag().then((on) => {
-      if (alive) setFlag(on);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [asked]);
-
-  // The plans read only runs for a signed-in traveller: a guest never triggers GET /api/trips (no 401 in the log).
-  const { data: plans, isLoading: plansLoading, isError: plansError } = useQuery<Array<{ id: string }>>({
+  const traveler = !!user && user.role === "user";
+  // The plans read only runs for a signed-in traveler: a guest never triggers GET /api/trips (no 401 in the log).
+  const { data: plans, isLoading: plansLoading, isError: plansError } = useQuery<R3HomePlan[]>({
     queryKey: ["/api/trips"],
-    enabled: asked && flag === true && !authLoading && !!user,
+    enabled: onHome && !legacyOptOut && !authLoading && traveler,
+  });
+
+  const decision = r3HomeDecision({
+    onHome,
+    legacyOptOut,
+    authLoading,
+    signedIn: !!user,
+    role: user?.role ?? null,
+    plans,
+    plansLoading,
+    plansError,
   });
 
   const show =
-    flag === null ? "wait:flag"
-    : flag === false ? "home:flag-off"
-    : authLoading ? "wait:auth"
-    : !user ? "home:guest"
-    : plansLoading ? "wait:plans"
-    : plansError ? "home:plans-error"
-    : Array.isArray(plans) && plans.length > 0 ? "home:has-plans"
-    : "landing";
+    decision.kind === "plan" ? "plan"
+    : decision.kind === "no-plan" ? "landing"
+    : decision.kind === "pending" ? `wait:${decision.reason}`
+    : decision.reason === "guest" ? "home:guest"
+    : decision.reason === "plans-error" ? "home:plans-error"
+    : decision.reason === "other-role" ? "home:other-role"
+    : decision.reason === "legacy-opt-out" ? "home:legacy"
+    : "home";
 
-  // One marker for rows 2-9, so every [u5-gate] line says why.
   const marker = <span hidden data-testid="r3-no-plan-gate" data-decision={show} data-show={show} />;
 
   const planning = usePlanningOptional();
-  // The landing asks for the hold while it is deciding and while it is showing. A guest, a has-plans traveller and a
-  // flag-off load never set it, so their pop-up opens exactly as today.
-  const holding = asked && (show.startsWith("wait:") || show === "landing");
+  // Hold the auto-open while the home is still deciding and while the no-plan page is up. A guest and another
+  // role never set it, so their pop-up opens exactly as today.
+  const holding = decision.kind === "pending" || decision.kind === "no-plan";
   useEffect(() => {
     if (!planning) return;
     planning.setHoldAutoOpen(holding);
   }, [planning, holding]);
 
-  if (!asked) return <>{children}</>;
-  if (show === "home:flag-off") return <>{children}</>; // flag off: no gate marker, today's page
-  if (show === "landing") {
+  if (decision.kind === "legacy" && (decision.reason === "off-home" || decision.reason === "legacy-opt-out")) {
+    return <>{children}</>;
+  }
+  if (decision.kind === "no-plan") {
     return (
       <>
         {marker}
@@ -198,11 +197,14 @@ export function R3NoPlanSwitch({ children }: { children: ReactNode }) {
       </>
     );
   }
-  if (show.startsWith("wait:")) {
+  if (decision.kind === "plan") {
+    return <Redirect to={`/plans/${decision.tripId}`} replace />;
+  }
+  if (decision.kind === "pending") {
     return (
       <>
         {marker}
-        <div className="min-h-[40vh]" data-testid="r3-no-plan-skeleton" />
+        <div className="min-h-screen" data-testid="r3-shell-pending" />
       </>
     );
   }
