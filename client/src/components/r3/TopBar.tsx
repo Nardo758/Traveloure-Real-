@@ -14,6 +14,7 @@ import { r3PastPlans } from "@/lib/r3-past";
 import { r3WhenLine } from "@/lib/r3-surface";
 import { planDatesAreConfirmed } from "@shared/plan-dates";
 import { useAuth } from "@/hooks/use-auth";
+import { usePlanningOptional } from "@/contexts/PlanningContext";
 
 export interface BarPlan {
   id: string;
@@ -28,6 +29,7 @@ export interface BarPlan {
 export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans: BarPlan[]; tripId: string | null }) {
   const [openPanel, setOpenPanel] = useState<"plans" | "updates" | "account" | null>(null);
   const { user, logout } = useAuth();
+  const planning = usePlanningOptional();
   const initials = ((user?.firstName?.[0] || "") + (user?.lastName?.[0] || "")).toUpperCase() || "U";
   const when = plan && planDatesAreConfirmed(plan.datesConfirmedAt) ? r3WhenLine(plan.startDate, plan.endDate) : "";
   // U11 (V33 panel 7): ONE "Past plans" row replaces V24's row per past plan. Past is the plan city's day after the
@@ -105,6 +107,13 @@ export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans:
                 </ul>
                 <Link
                   href={PLAN_START_HREF}
+                  onClick={(e) => {
+                    if (!planning) return;
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                    e.preventDefault();
+                    setOpenPanel(null);
+                    planning.open({ newPlan: true });
+                  }}
                   className="mt-2 block rounded-lg px-3 py-2 text-center text-[13px] font-medium"
                   style={{ backgroundColor: BOARD_FILL, color: BOARD_TEXT }}
                   data-testid="r3-plan-start"

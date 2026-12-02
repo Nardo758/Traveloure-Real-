@@ -3,7 +3,8 @@
  *
  * A signed-in traveler (`role === "user"`) who opens `/` lands on the live plan they are on, else the soonest
  * upcoming live plan, else an undated live plan. A plan U11 calls past is never that destination: an account
- * whose plans are all past, and an account with no plans, get the no-plan page. `/my-trips` redirects to `/`
+ * whose plans are all past, and an account with no plans, see the empty R3 board. Opening that board
+ * writes no plan. `/my-trips` redirects to `/`
  * for that same traveler unless the URL says `?surface=legacy`. No runtime flag is consulted.
  *
  * This is not `pickActivePlan`. That rule is "the un-finalized plan you were just editing". Home is "the trip
@@ -89,6 +90,11 @@ export function r3HomeDecision(input: R3HomeInput): R3HomeDecision {
   const tripId = r3HomePlanId(input.plans, input.now ?? new Date());
   if (tripId) return { kind: "plan", tripId };
   return { kind: "no-plan" };
+}
+
+/** An open city is the action that mints a plan. A closed city is a waitlist, and writes nothing. */
+export function r3EmptyCityChoice(isOpen: boolean): "mint" | "waitlist" {
+  return isOpen ? "mint" : "waitlist";
 }
 
 /**

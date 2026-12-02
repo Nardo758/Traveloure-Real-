@@ -708,16 +708,26 @@ test("U5: the no-plan landing - bar, cities, waitlist and the empty switcher", a
   ).toBeVisible({ timeout: 30_000 });
   await logGate(page);
   await expect(page.getByTestId("r3-no-plan-page")).toBeVisible();
-  // u5-popup: the landing is showing, so the pop-up must NOT have opened, and surface=r3 must survive the load.
-  await expect(page.getByRole("dialog"), "the landing does not open the pop-up").toHaveCount(0);
+  // The empty board is the plan frame with nothing on it. Opening it writes no trip.
+  await expect(page.getByTestId("r3-surface")).toBeVisible();
+  await expect(page.getByTestId("r3-title")).toHaveText("Your plan");
+  await expect(page.getByTestId("r3-question")).toContainText("Where are you going");
+  await expect(page.getByTestId("r3-ideas-column")).toBeVisible();
+  await expect(page.getByTestId("r3-map-empty")).toHaveText("Nothing added yet");
+  await expect(page.getByTestId("r3-footer-counts")).toHaveText("0 stops · 0 ideas");
+  await expect(page.getByTestId("r3-finalize")).toBeDisabled();
+  await expect(page.getByTestId("r3-optimize-card")).toHaveCount(0);
+  await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
+  // u5-popup: the board is showing, so the pop-up must NOT have opened, and surface=r3 must survive the load.
+  await expect(page.getByRole("dialog"), "the board does not open the pop-up").toHaveCount(0);
   expect(new URL(page.url()).searchParams.get("surface"), "surface=r3 survives the landing load").toBe("r3");
-  await expect(page.getByTestId("r3-no-plan-title")).toContainText("Where are you going?");
   await expect(page.getByTestId("r3-no-plan-open-line")).toContainText("Now open in");
   await maskEmails(page);
   await page.screenshot({ path: path.join(OUT_DIR, "u5-no-plan-1280.png"), fullPage: true });
 
-  // A tap on "Start a plan" opens the pop-up (the landing only suppresses the automatic open).
-  await page.getByTestId("r3-no-plan-start").click();
+  // A tap on "Start a plan" opens the pop-up (the board only suppresses the automatic open).
+  await page.getByTestId("r3-plan-switcher-button").click();
+  await page.getByTestId("r3-plan-start").click();
   await expect(page.getByRole("dialog"), "a tap on Start a plan opens the pop-up").toBeVisible({ timeout: 10_000 });
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog"), "the pop-up closes").toHaveCount(0, { timeout: 10_000 });
@@ -729,7 +739,7 @@ test("U5: the no-plan landing - bar, cities, waitlist and the empty switcher", a
   expect(await page.getByTestId("r3-no-plan-gate").first().getAttribute("data-show"), "(after close): show=landing").toBe("landing");
   // A reload of the restored door URL shows the landing again, with no dialog.
   await page.reload();
-  await expect(page.getByTestId("r3-no-plan-page")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await logGate(page, "(after reload)");
 
@@ -761,21 +771,62 @@ test("U5: the no-plan landing - bar, cities, waitlist and the empty switcher", a
   await expect(edinburgh.getByTestId("r3-no-plan-opening")).toHaveCount(0);
   await expect(edinburgh).not.toContainText("Opening");
 
-  // The plan is home: a signed-in traveler with nothing live opens this page from `/` itself.
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE_URL}/`);
-  await expect(page.getByTestId("r3-no-plan-page")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("r3-no-plan-title")).toContainText("Where are you going?");
-  await expect(page.getByTestId("r3-topbar")).toBeVisible();
-  await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}/?start=1&surface=r3&capture=1`);
   await expect(page.getByTestId("r3-no-plan-page")).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await maskEmails(page);
   await page.screenshot({ path: path.join(OUT_DIR, "u5-no-plan-390.png"), fullPage: true });
+
+  // The plan is home: a signed-in traveler with nothing live opens the empty board from `/` itself.
+  // Opening it writes no trip. An open city is what mints one.
+  const creates: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && /\/api\/trips\/?$/.test(new URL(r.url()).pathname)) creates.push(r.url());
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE_URL}/`);
+  await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("r3-title")).toHaveText("Your plan");
+  await expect(page.getByTestId("r3-topbar")).toBeVisible();
+  await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(creates, "opening / writes no plan").toHaveLength(0);
+  await page.getByTestId("r3-no-plan-city").filter({ hasText: "Kyoto" }).click();
+  await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}/, { timeout: 15_000 });
+  expect(creates, "an open city mints one plan").toHaveLength(1);
+});
+
+test("U5: + Add in Ideas from the empty shell asks for a city, then saves the item", async ({ page }) => {
+  await page.route("**/api/public/live-markets**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ launch: "kyoto", live: ["kyoto"], beta: ["edinburgh"], dates: { porto: "2027-03-01" } }),
+    });
+  });
+  await registerAndSignIn(
+    page.request,
+    { email: `e2e-r3-idea-${uid()}@example.com`, password: "R3Surface123!", firstName: "Idea", lastName: "Add" },
+    BASE_URL,
+  );
+  const creates: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && /\/api\/trips\/?$/.test(new URL(r.url()).pathname)) creates.push(r.url());
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE_URL}/`);
+  await expect(page.getByTestId("r3-no-plan-page")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("r3-ideas-add")).toBeEnabled();
+  await page.getByTestId("r3-ideas-add").click();
+  await expect(page.getByTestId("r3-idea-name")).toBeVisible();
+  await expect(page.getByTestId("r3-no-plan-cities")).toHaveAttribute("data-idea-prompt", "city");
+  expect(creates, "+ Add before a city writes no plan").toHaveLength(0);
+  await page.getByTestId("r3-idea-name").fill("Nishiki Market");
+  await page.getByTestId("r3-no-plan-city").filter({ hasText: "Kyoto" }).click();
+  await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}/, { timeout: 15_000 });
+  expect(creates, "the city mints one plan").toHaveLength(1);
+  await expect(page.getByTestId("r3-stop-name").filter({ hasText: "Nishiki Market" })).toBeVisible({ timeout: 15_000 });
 });
 
 test("U5: guests keep today's home on the door URL", async ({ page }) => {

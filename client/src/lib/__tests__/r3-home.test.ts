@@ -5,7 +5,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { r3HomeDecision, r3HomePlanId, r3MyTripsGoesHome, r3PastPlansRoute, type R3HomePlan } from "../r3-home";
+import { r3EmptyCityChoice, r3HomeDecision, r3HomePlanId, r3MyTripsGoesHome, r3PastPlansRoute, type R3HomePlan } from "../r3-home";
 
 const plan = (over: Partial<R3HomePlan> = {}): R3HomePlan => ({
   id: "trip-1",
@@ -84,6 +84,11 @@ test("/my-trips redirects home for a traveler, and ?surface=legacy keeps the lis
   assert.equal(r3MyTripsGoesHome({ role: "user", legacyOptOut: false, authLoading: true }), "pending");
   assert.equal(r3MyTripsGoesHome({ role: "travel_expert", legacyOptOut: false, authLoading: false }), "list");
   assert.equal(r3MyTripsGoesHome({ role: null, legacyOptOut: false, authLoading: false }), "list");
+});
+
+test("an open city mints a plan and a closed city does not", () => {
+  assert.equal(r3EmptyCityChoice(true), "mint");
+  assert.equal(r3EmptyCityChoice(false), "waitlist");
 });
 
 test("/plans/past is the R3 list; ?surface=legacy redirects", () => {

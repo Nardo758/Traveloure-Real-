@@ -445,7 +445,10 @@ test.describe("Single planning entry — authed", () => {
     const noPlan = page.getByTestId("r3-no-plan-page");
     const entry = page.getByTestId("plan-entry").first();
     await expect(noPlan.or(entry)).toBeVisible({ timeout: 15_000 });
-    if (await noPlan.count()) await page.getByTestId("r3-no-plan-start").click();
+    if (await noPlan.count()) {
+      await page.getByTestId("r3-plan-switcher-button").click();
+      await page.getByTestId("r3-plan-start").click();
+    }
     await expect(entry).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("plan-entry-step-around")).toBeVisible();
     expect(new URL(page.url()).pathname).not.toBe("/ai-assistant");
