@@ -35,6 +35,7 @@
  */
 
 import { planSpanLabel } from "@shared/plan-dates";
+import { r3EntryHref } from "@/lib/r3-surface";
 import React, { useState, useEffect, useMemo } from 'react';
 import { X, Calendar, Users, MapPin, Sparkles, ChevronDown, ChevronRight, Settings, Heart, Utensils, Accessibility, DollarSign, Target, AlertCircle, Gem, LogIn } from 'lucide-react';
 import { useLocation } from 'wouter';
@@ -392,7 +393,7 @@ export default function EnhancedPlanningModal({
         }
         onClose();
         // Step 8b-2 (D4): a draft finished on branch `ai` lands on the plan's map view.
-        setLocation(`/plans/${data.tripId}${planLandingQuery("ai")}`);
+        void r3EntryHref(`/plans/${data.tripId}${planLandingQuery("ai")}`).then(setLocation);
       } else {
         throw new Error('No plan was returned from the server');
       }

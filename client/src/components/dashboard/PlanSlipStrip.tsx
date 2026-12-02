@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useR3EntryHref } from "@/lib/r3-surface";
 import { Link } from "wouter";
 import { ChevronRight } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
@@ -44,6 +45,8 @@ export function PlanSlipStrip({ tripId }: { tripId: string }) {
 
   if (segments.length === 0 && !trackingNumber) return null;
 
+  // Row 20: the runtime flag decides whether the slip opens on R3; off ⇒ the same plain href.
+  const r3Entry = useR3EntryHref(`/plans/${tripId}`);
   return (
     <div
       className="flex items-center gap-2 px-3 py-1.5 rounded-t-2xl border border-b-0 text-[11px] flex-wrap"
@@ -68,7 +71,7 @@ export function PlanSlipStrip({ tripId }: { tripId: string }) {
         </span>
       )}
       <Link
-        href={`/plans/${tripId}`}
+        href={r3Entry}
         className="ml-auto flex items-center gap-0.5 font-medium hover:underline flex-shrink-0"
         style={{ color: "#E85D55" }}
         data-testid="plan-slip-strip-open"
