@@ -44,7 +44,7 @@ test("FU-8D-4 — a dialog over the member map receives the click everywhere on 
   }
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(`${BASE_URL}/plans/${tripId}?view=map`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?view=map&surface=legacy`, { waitUntil: "domcontentloaded" });
   const list = testid(page, `map-fallback-list-${tripId}`);
   await expect(list).toBeVisible({ timeout: 30_000 });
   // PLAN-2 W7 (Wording approved — Leon, Nov 6, 2026): the list fallback's line.

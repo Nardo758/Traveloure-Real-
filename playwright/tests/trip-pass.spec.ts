@@ -57,7 +57,7 @@ test("T1: slip shows the offer card with the server-derived price", async ({ pag
   const pricing = await (await page.request.get(`${BASE_URL}/api/pricing`)).json();
   const expected = `$${Math.round(pricing.tripPass.priceCents / 100)}`;
 
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   const card = page.getByTestId("trip-pass-card-offer");
   await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("trip-pass-price")).toHaveText(expected);

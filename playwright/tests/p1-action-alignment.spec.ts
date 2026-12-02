@@ -94,7 +94,7 @@ test("P1 slip cart words and stop-menu ask", async ({ page }) => {
   test.setTimeout(90_000);
   await signIn(page);
   const { tripId, itemId } = await createTripAndItem(page);
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await page.locator(`[data-testid="item-menu-${itemId}"]`).click();
   const ask = page.locator(`[data-testid="item-menu-ask-local-${itemId}"]`);
   await expect(ask).toHaveText("Ask an expert");
@@ -118,7 +118,7 @@ test("P1 slip cart words and stop-menu ask", async ({ page }) => {
   console.log(`[p1-slip-ask]      menu_entry="Ask an expert"`);
 
   await routeToCart(page, tripId, itemId);
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.locator('[data-testid="slip-count-ready_for_checkout"]')).toHaveText("1 in cart", { timeout: 30_000 });
   const actions = fs.readFileSync(path.resolve("client/src/components/plancard/ActivitiesSection.tsx"), "utf8");
   expect(actions).toContain('label="Add to cart"');

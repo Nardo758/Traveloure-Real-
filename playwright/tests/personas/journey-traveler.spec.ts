@@ -571,7 +571,7 @@ test.describe("journey-traveler — Trip Pass traveler", () => {
         [crypto.randomUUID(), actor.id, coveredTripId],
       );
     }
-    await page.goto(`${BASE_URL}/plans/${coveredTripId}`);
+    await page.goto(`${BASE_URL}/plans/${coveredTripId}?surface=legacy`);
     await page.waitForLoadState("networkidle");
     await checkpoint(page, "journey-traveler-trip-pass-covered-slip");
     const activeCard = page.getByTestId("trip-pass-card-active");

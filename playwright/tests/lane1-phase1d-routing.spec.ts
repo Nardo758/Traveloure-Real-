@@ -283,7 +283,7 @@ test.describe("Lane 1 Phase 1d — Trip Card routing UI (browser)", () => {
     const tripId = await createTrip(page.request);
     const itemId = await createItem(page.request, tripId, "Nijo Castle");
 
-    await page.goto(`${BASE_URL}/plans/${tripId}`);
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`);
     await page.waitForSelector(`[data-testid="slip-item-${itemId}"]`, { timeout: 30_000 });
     await expect(page.locator('[data-testid^="button-route-"]')).toHaveCount(0);
     await expect(page.locator('[data-testid^="badge-routing-"]')).toHaveCount(0);

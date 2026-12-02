@@ -132,7 +132,7 @@ for (const width of [1280, 390] as const) {
     // ---- the seeded plan: title asserted BEFORE the shutter (REVIEW 2 item 7). Captured in the planner's default
     // CANVAS tokens, where the display face is Bricolage Grotesque on purpose — see the header for why this crop is
     // not the macron evidence (the ready-made crop and the structure spec are).
-    await gotoRoute(page, `/plans/${seeded.tripId}`);
+    await gotoRoute(page, `/plans/${seeded.tripId}?surface=legacy`);
     await dismissPrompts(page);
     const planTitle = page.getByTestId("slip-title");
     await expect(planTitle).toHaveCount(1, { timeout: 45_000 });

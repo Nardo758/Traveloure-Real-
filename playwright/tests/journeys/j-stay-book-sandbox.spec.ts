@@ -217,7 +217,7 @@ test.describe("stay booking — LiteAPI sandbox book then immediate cancel", () 
         continue;
       }
 
-      await page.goto(`${BASE_URL}/plans/${tripId}`);
+      await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`);
       await page.getByTestId(`slip-item-name-${itemId}`).first().click();
       const book = page.getByTestId(`item-sheet-stay-book-${itemId}`);
       await expect(book).toBeVisible();
@@ -281,7 +281,7 @@ test.describe("stay booking — LiteAPI sandbox book then immediate cancel", () 
     try {
       expect(booked.state, JSON.stringify(booked)).toBe("confirmed");
       expect(typeof booked.hotelConfirmationCode === "string" || booked.hotelConfirmationCode === null).toBe(true);
-      await page.goto(`${BASE_URL}/plans/${tripId}`);
+      await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`);
       // Row PS-6 (sanctioned, brief §7): the slip shows only a booked tick — no reference.
       if (booked.hotelConfirmationCode) {
         await expect(page.getByTestId(`slip-item-booked-${itemId}`).first()).toHaveAttribute("aria-label", "Booked");

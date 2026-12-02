@@ -166,7 +166,7 @@ test.describe("Cart conversion → /plans/:tripId redirect (Suite 6)", () => {
 
       // 4. Navigate the browser to exactly the URL cart.tsx produces:
       //    setLocation(`/plans/${data.tripId}`)
-      await page.goto(`${BASE_URL}/plans/${tripId}`);
+      await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`);
       await page.waitForLoadState("networkidle");
 
       // 5. Assert the trip-details page rendered — NOT the 404 "Lost at Sea" page.

@@ -449,7 +449,7 @@ const KYOTO_STAYS = [
 ];
 
 async function openLodgingSetWithThree(page: Page, tripId: string): Promise<string> {
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   const compare = testid(page, "slip-anchor-compare");
   expect(await appears(compare, 20_000), "the anchor question offers 'I'm deciding'").toBe(true);
   const created = await actAndAwait(page, () => compare.click(), { method: "POST", path: new RegExp(`^/api/trips/${tripId}/option-sets$`) });
@@ -477,7 +477,7 @@ test.describe("2 · where are you staying", () => {
 
   test("§2 A1 / step 3 — an empty Travel slip's AnchorPanel asks 'Where are you staying?', offers three answers; Skip dismisses it, and the tray still opens the full chooser (smoke 8)", async ({ page }) => {
     const tripId = await planWithOccasion(page, "a1-stay", "travel");
-    const read = await actAndAwait(page, async () => { await page.goto(`/plans/${tripId}`); }, { method: "GET", path: new RegExp(`^/api/trips/${tripId}$`) });
+    const read = await actAndAwait(page, async () => { await page.goto(`/plans/${tripId}?surface=legacy`); }, { method: "GET", path: new RegExp(`^/api/trips/${tripId}$`) });
     expect(ok2xx(read)).toBe(true);
     const card = testid(page, "slip-anchor-question");
     await expect(card).toBeVisible({ timeout: 20_000 });
@@ -520,7 +520,7 @@ test.describe("2 · where are you staying", () => {
 
   test("§2 A1 — a golf trip (schedule on) asks what is fixed first; lodging is secondary (M7)", async ({ page }) => {
     const tripId = await planWithOccasion(page, "a1-golf", "golf-trip");
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const card = testid(page, "slip-anchor-question");
     await expect(card).toBeVisible({ timeout: 20_000 });
     await expect(card).toHaveAttribute("data-anchor-kind", "fixed_item");
@@ -532,7 +532,7 @@ test.describe("2 · where are you staying", () => {
   test("§2 A1 — at 390 px the question card fits with no horizontal scroll", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const tripId = await planWithOccasion(page, "a1-phone", "travel");
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-anchor-question")).toBeVisible({ timeout: 20_000 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, "no horizontal scroll at phone width").toBeLessThanOrEqual(0);
@@ -554,7 +554,7 @@ test.describe("2 · where are you staying", () => {
     const tripId = await createTrip(page.request, "Kyoto trip", KYOTO);
     const name = "Fushimi Inari Taisha early morning walk";
     await createItem(page.request, tripId, name, 1);
-    const read = await actAndAwait(page, () => page.goto(`/plans/${tripId}`), { method: "GET", path: new RegExp(`^/api/trips/${tripId}/plancard$`) });
+    const read = await actAndAwait(page, () => page.goto(`/plans/${tripId}?surface=legacy`), { method: "GET", path: new RegExp(`^/api/trips/${tripId}/plancard$`) });
     expect(ok2xx(read)).toBe(true);
     // Located by its TEXT, not a test id, so the same assertion reads the row as it was before.
     const label = page.getByText(name, { exact: true });
@@ -572,7 +572,7 @@ test.describe("2 · where are you staying", () => {
     await signedInTraveler(page, "getting-there");
     const tripId = await createTrip(page.request, "Kyoto flights", KYOTO);
     await createItem(page.request, tripId, "Kiyomizu-dera", 1);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-travel-anchor-arrival")).toContainText("Add your flight", { timeout: 20_000 });
     // The placeholder's action opens the Getting there sheet.
     await testid(page, "slip-anchor-action-travel-arrival").click();
@@ -674,7 +674,7 @@ test.describe("3 · plan-fit per hotel", () => {
     await createItem(page.request, tripId, "Kennin-ji", 1, { latitude: "35.0005", longitude: "135.7736" });
     await createItem(page.request, tripId, "Fushimi Inari", 2, { latitude: "34.9671", longitude: "135.7727" });
     await createItem(page.request, tripId, "A friend's recommendation", 2);
-    const read = await actAndAwait(page, () => page.goto(`/plans/${tripId}`), { method: "GET", path: new RegExp(`^/api/trips/${tripId}/option-sets$`) });
+    const read = await actAndAwait(page, () => page.goto(`/plans/${tripId}?surface=legacy`), { method: "GET", path: new RegExp(`^/api/trips/${tripId}/option-sets$`) });
     expect(ok2xx(read)).toBe(true);
     // Response: the server derives every figure (§E4) — the slip computes none.
     const body = await (await page.request.get(`${BASE_URL}/api/trips/${tripId}/option-sets`)).json();
@@ -733,7 +733,7 @@ async function addKyotoStops(page: Page, tripId: string): Promise<void> {
 
 /** Opens the compare view from the slip's own "Compare side by side" link. */
 async function openCompareView(page: Page, tripId: string, setId: string): Promise<void> {
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   const link = testid(page, `slip-option-compare-${setId}`);
   expect(await appears(link, 20_000), "the open set offers 'Compare side by side'").toBe(true);
   await link.click();
@@ -880,7 +880,7 @@ test.describe("4 · free draft around the set", () => {
     // The structure, the funnel row and the plain-row read live in j-kyoto-draft-stub.spec.ts.
     await signedInTraveler(page, "s4");
     const tripId = await createTrip(page.request, "Kyoto trip", KYOTO);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
 
     // A5 + R215: this plan has no recorded occasion, so the draft does NOT ask where they are staying.
@@ -927,7 +927,7 @@ test.describe("4 · free draft around the set", () => {
     // boot the draft fails and writes nothing. The "drafts at once, then where to stay" proof is
     // j-kyoto-draft-stub.spec.ts.
     const tripId = await planWithOccasion(page, "s4-ask", "travel");
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
     const status = await actAndAwait(
       page,
@@ -946,7 +946,7 @@ test.describe("4 · free draft around the set", () => {
     // Arashiyama. The stand-in version, which starts from the stub draft's day-1 stop, is
     // j-kyoto-draft-stub.spec.ts.
     const tripId = await planWithOccasion(page, "s4-rank", "travel");
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
     const status = await actAndAwait(
       page,
@@ -1047,7 +1047,7 @@ test.describe("4 · free draft around the set", () => {
     );
     expect(optionsBefore.length).toBe(3);
 
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-action-draft-ai")).toBeVisible({ timeout: 20_000 });
     const status = await actAndAwait(
       page,
@@ -1098,7 +1098,7 @@ test.describe("smoke 7 · ask a local", () => {
   test("smoke 7 — ⋯ opens on a pointer click; a saved question stands on the row after a reload", async ({ page }) => {
     const { tripId, itemId, anyLive } = await kyotoPlanWithOneItem(page, "ask");
     test.skip(anyLive, "a Kyoto local is live on this database — the entry opens the expert door instead");
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const trigger = testid(page, `item-menu-${itemId}`);
     await expect(trigger).toBeVisible({ timeout: 20_000 });
     await trigger.click();
@@ -1130,7 +1130,7 @@ test.describe("smoke 7 · ask a local", () => {
 test.describe("R-ah · item locks", () => {
   test("R-ah — 'Keep this' locks an item; the lock survives a reload and the entry then reads 'Unlock'", async ({ page }) => {
     const { tripId, itemId } = await kyotoPlanWithOneItem(page, "lock");
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await testid(page, `item-menu-${itemId}`).click();
     const entry = testid(page, `item-menu-lock-${itemId}`);
     await expect(entry).toHaveText("Keep this");
@@ -1158,7 +1158,7 @@ test.describe("smoke 7 · ⋯ on touch", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
   test("smoke 7 — ⋯ opens on a tap", async ({ page }) => {
     const { tripId, itemId } = await kyotoPlanWithOneItem(page, "tap");
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const trigger = testid(page, `item-menu-${itemId}`);
     await expect(trigger).toBeVisible({ timeout: 20_000 });
     await trigger.tap();
@@ -1181,7 +1181,7 @@ test.describe("6 · paid run", () => {
     const feeResp = page.waitForResponse(
       (r) => new URL(r.url()).pathname === "/api/optimization-fee" && r.request().method() === "GET",
     );
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const [preview, fee] = await Promise.all([previewResp, feeResp]);
     expect(ok2xx(preview.status()), `preview answered ${preview.status()}`).toBe(true);
     expect(ok2xx(fee.status()), `fee answered ${fee.status()}`).toBe(true);
@@ -1273,7 +1273,7 @@ test.describe("6 · paid run", () => {
     await vitem(V.B, "b3", 2, "Arashiyama (area)", "13:00", "15:00", area, null, null);
 
     // ── The slip's ONE map: located stops pinned, the area stop listed, the version redraws ──────
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await testid(page, "button-slip-view-map").click();
     const map = testid(page, `map-control-center-${tripId}`);
     await expect(map).toBeVisible({ timeout: 20_000 });
@@ -1379,7 +1379,7 @@ test.describe("7 · choose, finalize, checkout, book, cancel", () => {
       });
       expect(r.status()).toBe(201);
     }
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const finalize = testid(page, "slip-action-finalize-plan");
     await expect(finalize).toBeVisible({ timeout: 20_000 });
     const refused = await actAndAwait(page, () => finalize.click(), { method: "POST", path: new RegExp(`^/api/trips/${tripId}/finalize$`) });
@@ -1401,7 +1401,7 @@ test.describe("7 · choose, finalize, checkout, book, cancel", () => {
     await signedInTraveler(page, "s7");
     const tripId = await createTrip(page.request, "Kyoto trip", KYOTO);
     await createItem(page.request, tripId, "Nishiki Market lunch", 1);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
 
     const finalize = testid(page, "slip-action-finalize-plan");
     await expect(finalize).toBeVisible({ timeout: 20_000 });
@@ -1431,7 +1431,7 @@ test.describe("7 · choose, finalize, checkout, book, cancel", () => {
     const tripId = await createTrip(page.request, "Kyoto finalize smoke", KYOTO);
     const a = await createItem(page.request, tripId, "Nishiki Market lunch", 1);
     const b = await createItem(page.request, tripId, "Philosopher's Path", 1);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const finalize = testid(page, "slip-action-finalize-plan");
     await expect(finalize).toBeVisible({ timeout: 20_000 });
     const status = await actAndAwait(page, () => finalize.click(), { method: "POST", path: new RegExp(`^/api/trips/${tripId}/finalize$`) });
@@ -1478,7 +1478,7 @@ test.describe("7 · choose, finalize, checkout, book, cancel", () => {
     const tomorrow = new Date(Date.now() + 24 * 3600_000).toISOString().slice(0, 10);
     const later = new Date(Date.now() + 4 * 24 * 3600_000).toISOString().slice(0, 10);
     await rows(`UPDATE trips SET start_date = $2, end_date = $3 WHERE id = $1`, [tripId, tomorrow, later]);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-trip-card-finalize-now")).toBeVisible({ timeout: 20_000 });
     await expect(testid(page, "slip-trip-card-primary-banner")).toHaveCount(0);
     await expect(page.getByText("Your Trip Card is ready")).toHaveCount(0);
@@ -1590,7 +1590,7 @@ test.describe("7 · choose, finalize, checkout, book, cancel", () => {
     expect(after.find((l) => l.from_id === ids[2])!.id, "the third leg is the same row").toBe(before[2].id);
 
     // The slip draws each routed leg between its two rows (ruling 1), with its provenance.
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const third = testid(page, `slip-leg-routed-${before[2].id}`);
     await expect(third).toBeVisible({ timeout: 20_000 });
     await expect(third).toContainText("Test routes · checked");
@@ -1702,7 +1702,7 @@ test.describe("7 · a local expert checks the plan", () => {
     await signedInTraveler(page, "door-row");
     const tripId = await createTrip(page.request, "Kyoto frame", KYOTO);
     await createItem(page.request, tripId, "Fushimi Inari", 1);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const row = testid(page, "slip-action-row");
     await expect(row).toBeVisible({ timeout: 20_000 });
     await expect(row.locator("button")).toHaveCount(2);
@@ -1728,7 +1728,7 @@ test.describe("7 · a local expert checks the plan", () => {
     await signedInTraveler(page, "door-empty-row");
     const tripId = await existingJaipurPlan(page.request, "Jaipur door");
     await createItem(page.request, tripId, "Amber Fort", 1);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await expect(testid(page, "slip-action-row")).toBeVisible({ timeout: 20_000 });
     await expect(testid(page, "slip-action-optimize")).toHaveCount(1);
     await expect(testid(page, "slip-action-hire-expert")).toHaveCount(0);
@@ -1741,7 +1741,7 @@ test.describe("7 · a local expert checks the plan", () => {
     await signedInTraveler(page, "ask-local");
     const tripId = await existingJaipurPlan(page.request, "Jaipur ask");
     const itemId = await createItem(page.request, tripId, "Amber Fort", 1);
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await testid(page, `item-menu-${itemId}`).click();
     await testid(page, `item-menu-ask-local-${itemId}`).click();
     await testid(page, `item-ask-local-input-${itemId}`).fill("Is the elephant ride still running?");
@@ -1852,14 +1852,14 @@ test.describe("row 285 · the add-a-card prompt", () => {
     const { available } = (await methods.json()) as { available?: boolean };
     test.skip(available !== true, "saved-methods read answered available: false (no configured Stripe key), so no prompt is offered");
 
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     const prompt = testid(page, "payment-method-setup-prompt");
     await expect(prompt, "the signed-in prompt is offered").toBeVisible({ timeout: 20_000 });
     await testid(page, "button-dismiss-payment-method-setup").click();
     await expect(prompt).toHaveCount(0);
 
     const methodsRead = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/me/payment-methods", { timeout: 20_000 });
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await methodsRead;
     await expect(testid(page, `slip-option-set-${setId}`)).toBeVisible({ timeout: 20_000 });
     await expect(prompt, "Not now holds for the rest of the session").toHaveCount(0);

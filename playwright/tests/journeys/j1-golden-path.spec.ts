@@ -368,7 +368,7 @@ test.describe("J1 — Golden Path (self-serve checkout, no expert)", () => {
     });
 
     // ── Step 8 (Trip Card / slip render): the purchased item shows on /plans/:tripId ─────────
-    await page.goto(`${BASE_URL}/plans/${tripId}`);
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`);
     await page.waitForLoadState("networkidle");
     // Not the 404 page.
     await expect(page.locator("h1").filter({ hasText: /^404/ })).not.toBeVisible();

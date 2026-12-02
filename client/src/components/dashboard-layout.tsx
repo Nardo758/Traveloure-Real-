@@ -8,7 +8,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { TraveloureLogo } from "@/components/ui/traveloure-logo";
 import { KyotoMarketNotice } from "@/components/KyotoMarketNotice";
 import { useAuth } from "@/hooks/use-auth";
-import { useR3SurfaceOn, sidebarStartsCollapsed, sidebarStorageKey } from "@/lib/r3-surface";
+import { useR3SurfaceState, isPlanPagePath, sidebarStartsCollapsed, sidebarStorageKey } from "@/lib/r3-surface";
 import { R3TopBar } from "@/components/r3/TopBar";
 import { useQuery } from "@tanstack/react-query";
 
@@ -47,7 +47,10 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
   // `useLocation` is the PATH only; the switch lives in the query, so the query is what decides the default.
   const [path] = useLocation();
   const search = useSearch();
-  const r3Page = useR3SurfaceOn(search);
+  const r3State = useR3SurfaceState(search, path);
+  // A bare plan page defaults to R3; while the one flag read is pending it counts as R3 so the board never mounts
+  // inside the old console chrome (the page itself shows its Loader until the answer).
+  const r3Page = isPlanPagePath(path) ? r3State !== false : r3State === true;
   const { user } = useAuth();
   // U4 (V24): on a plan page under ?surface=r3 the bar replaces the console header. The plans list is the app's own
   // /api/trips query - one read, only when the bar is shown.

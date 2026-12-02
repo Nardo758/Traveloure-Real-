@@ -64,7 +64,7 @@ async function finalize(ctx: APIRequestContext, tripId: string): Promise<void> {
 }
 
 async function openSlip(page: Page, tripId: string): Promise<void> {
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("slip-header")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("slip-title")).toBeVisible({ timeout: 30_000 });
 }

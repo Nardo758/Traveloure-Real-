@@ -45,7 +45,7 @@ async function threeDayPlan(page: Page): Promise<string> {
 }
 
 async function openPlan(page: Page, tripId: string) {
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("slip-action-row")).toBeVisible({ timeout: 30_000 });
 }
 

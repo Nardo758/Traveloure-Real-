@@ -80,7 +80,7 @@ async function capture(page: Page, name: string) {
 }
 
 async function openFinalize(page: Page, tripId: string) {
-  await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
   const finalize = page.getByTestId("slip-action-finalize-plan");
   await finalize.waitFor({ state: "visible", timeout: 20_000 });
   // Finalize is one press → one chooser. The chooser and retired pre-gate must both be absent first.
@@ -208,7 +208,7 @@ test.describe("Finalize booking chooser", () => {
     await expect(page).toHaveURL(/\/cart/, { timeout: 15_000 });
     await capture(page, "08-book-it-myself-cart");
 
-    await page.goto(`${BASE_URL}/plans/${tripId}`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("slip-trip-card-primary-banner")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("slip-final-version-chip")).toHaveText("v2");
     await page.getByTestId("slip-action-view-trip-card").click();
