@@ -16,7 +16,7 @@
  *   · retention — unclaimed guest plans whose last change is older than GUEST_PLAN_RETENTION_DAYS are deleted
  *               (items cascade); unset ⇒ disabled, deletes nothing (ruling 6).
  */
-import { DAY_PAST_PLAN_END_REASON, dayPastPlanEnd, eventOutsideConfirmedDates, eventPlanPlacement } from "@shared/plan-dates";
+import { DAY_PAST_PLAN_END_REASON, dayPastPlanEnd, eventOutsideConfirmedDates, eventPlanPlacement, storedAddDayNumber } from "@shared/plan-dates";
 import { occasionLabelForPlan } from "./occasion-label.service";
 import { savedRefKeyOfItem } from "@shared/plan-item-ref";
 import crypto, { createHash } from "node:crypto";
@@ -158,7 +158,7 @@ export type GuestPlanView = {
     title: string;
     description: string | null;
     itemType: string | null;
-    dayNumber: number;
+    dayNumber: number | null;
     locationName: string | null;
     latitude: string | null;
     longitude: string | null;
@@ -200,7 +200,10 @@ async function currentGuestTrip(hash: string): Promise<Trip | null> {
  * id is matched together with that plan's id in the same statement, so another session's item (or a claimed plan's) is
  * not found, never touched (one 404 for "no such item" and "not yours", LD 40 posture). No schema change.
  */
-export const guestPlanItemMoveBody = z.object({ dayNumber: z.number().int().min(1).max(366) }).strict();
+/** A day moves the item onto that day. `null` moves it back to Ideas. */
+export const guestPlanItemMoveBody = z.object({
+  dayNumber: z.number().int().min(1).max(366).nullable(),
+}).strict();
 
 /** Days the guest plan holds: end − start + 1 (a one-day placeholder window is one day). */
 function guestPlanDayCount(trip: Trip): number {
@@ -230,11 +233,11 @@ export async function deleteGuestPlanItem(hash: string, itemId: string): Promise
 export async function moveGuestPlanItem(
   hash: string,
   itemId: string,
-  dayNumber: number,
+  dayNumber: number | null,
 ): Promise<{ ok: true; view: GuestPlanView } | { ok: false; code: "not_found" | "day_out_of_range" }> {
   const trip = await currentGuestTrip(hash);
   if (!trip) return { ok: false, code: "not_found" };
-  if (dayNumber > guestPlanDayCount(trip)) return { ok: false, code: "day_out_of_range" };
+  if (dayNumber != null && dayNumber > guestPlanDayCount(trip)) return { ok: false, code: "day_out_of_range" };
   const moved = await db
     .update(itineraryItems)
     .set({ dayNumber, updatedAt: new Date() } as any)
@@ -503,9 +506,9 @@ export async function saveGuestPlanItem(
           title: source.title,
           description: null,
           itemType: source.itemType ?? "activity",
-          // An event in the window lands on its own day, whatever day the card sent.
-          // A chosen day (`placement.day_number`, e.g. a day-filtered feed) otherwise; none ⇒ Day 1, no time.
-          dayNumber: eventPlacement?.dayNumber ?? ref.placement?.day_number ?? 1,
+          // An event in the window lands on its own day. An explicit "Add to Day {n}" otherwise.
+          // Neither ⇒ null (Ideas). Never Day 1.
+          dayNumber: storedAddDayNumber(eventPlacement?.dayNumber, ref.placement?.day_number),
           ...(eventPlacement ? { scheduledDate: eventPlacement.scheduledDate } : {}),
           ...(source.startTime ? { startTime: source.startTime } : {}),
           status: "planned",

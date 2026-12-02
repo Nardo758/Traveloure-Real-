@@ -91,6 +91,7 @@ export function listingPlanItemBody(svc: {
     providerServiceId: svc.id,
     estimatedCost: svc.price ? String(svc.price) : undefined,
     locationName: loc && loc !== "Unknown" ? loc : svc.serviceName || undefined,
-    dayNumber: 1,
+    // No day was pressed. Null is an Idea; Day 1 is not filled in.
+    dayNumber: null,
   };
 }

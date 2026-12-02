@@ -12,9 +12,9 @@
  *
  * QA round 3 PR 1 (Leon, Nov 11, 2026): the first add on a plan whose dates were never chosen asks for the dates BEFORE
  * the item lands (`askFirstAddDates`). Nothing is written until the traveler answers: Save writes the dates, then the
- * item (on the press's own day when that day is inside the chosen range, otherwise Day 1); "Skip for now" — and
- * Escape or a click outside — writes the item as before. A guest with no plan yet is asked first too; the plan and the
- * item are then created on the answer.
+ * item (on the press's own day when that day is inside the chosen range; otherwise the row has no day and lands in
+ * Ideas); "Skip for now" — and Escape or a click outside — writes the item with no day. A guest with no plan yet is
+ * asked first too; the plan and the item are then created on the answer.
  */
 import { useSyncExternalStore } from "react";
 import { apiRequest, queryClient } from "./queryClient";
@@ -185,8 +185,8 @@ export function askFirstAddDates(input: {
 }
 
 /**
- * Pure. The press's own day survives a Save only when it is inside the chosen range; otherwise the item lands on
- * Day 1 (Leon, Nov 11, 2026). Null in ⇒ null out (the rail's own default, Day 1).
+ * Pure. The press's own day survives a Save only when it is inside the chosen range. Outside the range, and a
+ * press that named no day, come back null: the server stores `dayNumber: null` (Ideas).
  */
 export function dayInsideChosenRange(day: number | null | undefined, range: { startDate: string; endDate: string }): number | null {
   if (typeof day !== "number" || !Number.isInteger(day) || day < 1) return null;

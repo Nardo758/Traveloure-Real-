@@ -91,7 +91,7 @@ test("8d — signed out: browse with no plan, add, sign up → exactly one plan,
   await expect(testid(page, "text-sign-in-description")).toContainText("Kyoto");
   await expect(testid(page, "text-sign-in-description")).toContainText(`${listingName} is added as soon as you are in.`);
   const record = JSON.parse((await page.evaluate(() => sessionStorage.getItem("traveloure_pending_plan"))) ?? "null");
-  expect(record?.pendingAdd, "the record carries the one add, by id").toEqual({ kind: "listing", id: listing.id, title: listingName, dayNumber: 1 });
+  expect(record?.pendingAdd, "the record carries the one add, by id, with no day").toEqual({ kind: "listing", id: listing.id, title: listingName, dayNumber: null });
   expect(page.url(), "nothing in the URL").not.toContain(listing.id);
 
   // ── Create the account in the existing modal ────────────────────────────────────────────────────

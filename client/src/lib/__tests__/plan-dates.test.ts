@@ -38,6 +38,7 @@ import {
   planDatesAreConfirmed,
   planDatesLabel,
   planInstantIsClaimable,
+  storedAddDayNumber,
 } from "@shared/plan-dates";
 
 test("P1 · the predicate answers YES only for a stamp it can read", () => {
@@ -108,4 +109,12 @@ test("P7 · the chip, the note and the CTA are stated once", () => {
   assert.equal(label.chip, PLAN_DATES_PLACEHOLDER_CHIP);
   assert.equal(label.note, PLAN_DATES_PLACEHOLDER_NOTE);
   assert.equal(label.cta, PLAN_DATES_SET_CTA);
+});
+
+test("an add stores the event day, else the chosen day, else null", () => {
+  assert.equal(storedAddDayNumber(2, 5), 2, "an event day inside the window wins");
+  assert.equal(storedAddDayNumber(null, 4), 4, "Add to Day {n}");
+  assert.equal(storedAddDayNumber(undefined, undefined), null);
+  assert.equal(storedAddDayNumber(null, null), null, "Skip for now, and + Add in Ideas");
+  assert.equal(storedAddDayNumber(0, 1.5), null, "a non-day is not stored as Day 1");
 });

@@ -167,7 +167,7 @@ export function savedPlaceAddBody(
     title: place.contentName,
     description: "",
     itemType: place.contentType === "service" ? "activity" : place.contentType,
-    dayNumber: 1,
+    dayNumber: null,
     status: "planned",
     ...(place.city ? { locationName: place.city } : {}),
     ...(ref ? { ref } : {}),

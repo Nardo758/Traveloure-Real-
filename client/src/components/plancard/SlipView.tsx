@@ -286,7 +286,7 @@ export interface SlipGuestMode {
   /** The map's centre for the plan's city (the eight-market list — a centre, never a pin). */
   center: { lat: number; lng: number } | null;
   /** Save to plan from the map's Browse layer, through the guest rail. */
-  onSavePlace: (place: BrowsePlace, dayNumber: number) => void;
+  onSavePlace: (place: BrowsePlace, dayNumber: number | null) => void;
   /** "Set your dates" / "Who's coming?" — the guest rail's update. */
   submitDates: (d: { startDate: string; endDate: string }) => Promise<void>;
   submitParty: (p: { adults: number | null; kids: number | null }) => Promise<void>;
@@ -2995,6 +2995,7 @@ export function SlipView({
             tripId={planTripId}
             tripDestination={data.trip.destination ?? ""}
             days={mapDays}
+            ideas={Array.isArray((data as any).ideas) ? (data as any).ideas : []}
             selectedDay={Math.min(mapDay, Math.max(0, mapDays.length - 1))}
             onSelectDay={setMapDay}
             browse={mapBrowse}

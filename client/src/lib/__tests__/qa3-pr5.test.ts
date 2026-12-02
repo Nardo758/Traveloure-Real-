@@ -51,10 +51,10 @@ describe("QA round 3 PR 5", () => {
     assert.equal(addLabel({ dayNumber: feedAddDay("2026-12-03", plan) }), "Add to Day 3");
     assert.equal(addLabel({ dayNumber: feedAddDay("2026-12-09", plan) }), "Add to plan");
 
-    // The guest map's add passes the chip's day — the same `dayNumber ?? 1` its save is handed.
+    // The guest map's add passes the chip's day. No chip ⇒ null, and the save does not invent Day 1.
     const map = read("client/src/components/plancard/MapControlCenter.tsx");
-    assert.match(map, /<GuestBrowseAdd [^>]*dayNumber=\{dayNumber \?\? 1\}/);
-    assert.match(map, /onAdd: \(place: BrowsePlace\) => mode\.onSave\(place, dayNumber \?\? 1\)/);
+    assert.match(map, /<GuestBrowseAdd [^>]*dayNumber=\{dayNumber\}/);
+    assert.match(map, /onAdd: \(place: BrowsePlace\) => mode\.onSave\(place, dayNumber\)/);
     assert.match(map, /addedInert=\{inert\} dayNumber=\{dayNumber\} onClick=\{onAdd\}/);
 
     // The four day-filtered feed cards carry the day into their save (and the event card's sheet).

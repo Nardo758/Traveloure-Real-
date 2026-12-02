@@ -22,7 +22,7 @@ describe("PLAN-2 C1: adds go through PlanItemRef", () => {
   it("R1 a saved row → its ref", () => {
     for (const kind of ["gem", "event", "city_event", "hotel", "activity"]) {
       assert.deepEqual(planItemRefFromSavedItem({ contentType: kind, contentId: "x1", city: "Kyoto" }), {
-        kind, source_id: "x1", city: "Kyoto", placement: { day_number: 1 },
+        kind, source_id: "x1", city: "Kyoto",
       });
     }
     assert.equal(planItemRefFromSavedItem({ contentType: "service", contentId: "svc1", city: "Kyoto" })?.kind, "listing", "a saved service is its listing");
@@ -37,7 +37,7 @@ describe("PLAN-2 C1: adds go through PlanItemRef", () => {
   it("R2 the slip's saved places send the ref and no point", async () => {
     const { savedPlaceAddBody } = await import("../plancard/SlipSavedPlaces");
     const gem = savedPlaceAddBody({ id: "s1", contentType: "gem", contentId: "kyoto-gem-x", contentName: "A gem", city: "Kyoto" } as any, "Kyoto, Japan");
-    assert.deepEqual((gem as any).ref, { kind: "gem", source_id: "kyoto-gem-x", city: "Kyoto", placement: { day_number: 1 } });
+    assert.deepEqual((gem as any).ref, { kind: "gem", source_id: "kyoto-gem-x", city: "Kyoto" });
     const free = savedPlaceAddBody({ id: "s2", contentType: "attraction", contentId: "a1", contentName: "Somewhere", city: "Kyoto" } as any, "Kyoto, Japan");
     assert.equal("ref" in free, false);
     const fallback = savedPlaceAddBody({ id: "s3", contentType: "activity", contentId: "booking_com:9", contentName: "Partner result", city: "Kyoto" } as any, "Kyoto, Japan", { freeText: true });

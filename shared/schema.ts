@@ -6145,8 +6145,9 @@ export const itineraryItems = pgTable("itinerary_items", {
   itemType: varchar("item_type", { length: 30 }).default("activity"), // itineraryItemTypeEnum
   status: varchar("status", { length: 20 }).default("planned"), // itineraryItemStatusEnum
   
-  // Timing
-  dayNumber: integer("day_number").notNull(), // 1, 2, 3, etc.
+  // Timing. NULL = no day chosen (the R3 Ideas column). Migration 456 drops NOT NULL.
+  // No CHECK and no index on this column. Omitting it or sending null is valid on the insert schema.
+  dayNumber: integer("day_number"),
   startTime: varchar("start_time", { length: 10 }), // "09:00"
   endTime: varchar("end_time", { length: 10 }), // "11:00"
   durationMinutes: integer("duration_minutes"),

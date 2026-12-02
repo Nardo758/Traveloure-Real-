@@ -720,15 +720,18 @@ export async function assembleTripPlan(
   // ── teaser: day + title ONLY (the §10 redactTemplateContent posture). ─────────────────────
   // Items are read solely to derive the day list + day headline; NO activity is emitted.
   if (level === "teaser") {
-    const dayNumbers = Array.from(new Set(items.map((i) => i.dayNumber))).sort((a, b) => a - b);
+    const dayNumbers = Array.from(
+      new Set(items.map((i) => i.dayNumber).filter((d): d is number => typeof d === "number")),
+    ).sort((a, b) => a - b);
     let days = dayNumbers.map((dayNum) => {
       const dayItems = items.filter((i) => i.dayNumber === dayNum);
       const types = dayItems.map((i) => i.itemType || "activity");
       return { dayNumber: dayNum, title: generateDayLabel(types, dayItems) };
     });
 
-    if (days.length === 0) {
+    if (days.length === 0 && items.length === 0) {
       // generated_itineraries adapter (no structured rows yet) — same day+title redaction.
+      // An idea-only plan (every day_number NULL) is not empty: it must not grow generated days.
       const genItinerary = await storage.getGeneratedItineraryByTripId(tripId);
       const genDays = ((genItinerary?.itineraryData as any)?.days ?? []) as any[];
       days = genDays.map((d: any, idx: number) => ({
@@ -1359,10 +1362,15 @@ export async function assembleTripPlan(
   const legs: TripPlanLeg[] = [];
   for (const day of days) legs.push(...day.transports);
 
+  // day_number NULL is an Idea. planDayNumbers already leaves those rows off every day;
+  // they are returned here so the R3 board does not have to guess a day for them.
+  const ideas = items.filter((item) => item.dayNumber == null).map((item) => buildActivity(item));
+
   return {
     redactionLevel: "full",
     meta: baseMeta(fallbackDays || days.length),
     days,
+    ideas,
     legs,
     // Trip-level expert note ("Note from your expert"). Sourced from trips.expert_traveler_note —
     // the TRAVELER-FACING field (§21, migration 187). NEVER trips.expertNotes: that column is the
@@ -1748,7 +1756,7 @@ export async function assembleTripPlanFromVariant(
 async function countTripDays(tripId: string): Promise<number> {
   const items = await storage.getItineraryItems(tripId);
   if (items.length > 0) {
-    return Array.from(new Set(items.map((i) => i.dayNumber))).length;
+    return Array.from(new Set(items.map((i) => i.dayNumber).filter((d): d is number => typeof d === "number"))).length;
   }
   const genItinerary = await storage.getGeneratedItineraryByTripId(tripId);
   const genDays = ((genItinerary?.itineraryData as any)?.days ?? []) as any[];

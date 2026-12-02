@@ -71,5 +71,6 @@ describe("F2 - an event's add beside Plan around it", () => {
     assert.doesNotMatch(src, /Add to|Added|Save to/, "the words are AddToPlanButton's");
     assert.match(src, /useDirectPlanAdd\(\)/);
     assert.match(src, /onClick=\{\(\) => add\(\{ ref, city: event\.city \}\)\}/);
+    assert.doesNotMatch(src, /dayNumber/, "no day is pressed; the server files an Idea unless the event's own day is inside the plan");
   });
 });

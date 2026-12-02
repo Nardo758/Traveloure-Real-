@@ -191,7 +191,7 @@ function GuestPlanMapRecord({ record: initialRecord }: { record: PendingPlanReco
 
   const onAdd = (place: BrowsePlace) => {
     if (place.kind !== "listing" && place.kind !== "partner") return;
-    const kept = setPendingMapAdd({ kind: place.kind, id: place.id, title: place.name, dayNumber: 1 });
+    const kept = setPendingMapAdd({ kind: place.kind, id: place.id, title: place.name, dayNumber: null });
     if (!kept) {
       // The record expired while browsing: say so rather than pretend the add was kept.
       toast({ variant: "destructive", title: "Your answers have expired", description: "Start your plan again to add this." });
@@ -368,7 +368,7 @@ function WaitlistGuestPlan() {
     occasion: partyOccasion,
   });
   // The day chip the map showed when Save was pressed (the slip's own map passes it).
-  const onSave = (place: BrowsePlace, dayNumber: number) => {
+  const onSave = (place: BrowsePlace, dayNumber: number | null) => {
     const body = guestBodyForPlace(place, dayNumber, plan.destination.split(",")[0].trim());
     if (!body) return;
     // Cut-list #1 slice C: the one add runner — spinner, "Added to Day {n}." with Undo / Change day, Retry on failure.

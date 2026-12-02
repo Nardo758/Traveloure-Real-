@@ -7,7 +7,7 @@
 import { logger } from "../infrastructure/logger";
 import { storage } from "../storage";
 import { planMarkets, resolvePlanItemRef } from "./guest-item-source.service";
-import { eventPlanPlacement } from "@shared/plan-dates";
+import { eventPlanPlacement, storedAddDayNumber } from "@shared/plan-dates";
 import type { PlanItemRef } from "@shared/plan-item-ref";
 
 export async function landRefOnNewPlan(
@@ -34,7 +34,7 @@ export async function landRefOnNewPlan(
         tripId: trip.id,
         title: src.title,
         itemType: src.itemType ?? "activity",
-        dayNumber: placement?.dayNumber ?? 1,
+        dayNumber: storedAddDayNumber(placement?.dayNumber, null),
         status: "planned",
         origin: "traveler",
         ...(placement ? { scheduledDate: placement.scheduledDate } : {}),

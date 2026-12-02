@@ -818,6 +818,11 @@ export interface FullTripPlan {
   meta: TripPlanMeta;
   days: TripPlanDay[];
   /**
+   * Items whose `day_number` is NULL. The R3 Ideas column reads this list (`r3Ideas`).
+   * Empty when every item sits on a day. The variant snapshot producer omits it.
+   */
+  ideas?: TripPlanActivity[];
+  /**
    * Flat leg list (§3). The trip producer emits exactly the legs placed on `days[].transports`; the
    * variant producer emits EVERY leg row of the snapshot (a leg whose day carries no items is still
    * part of the plan's transport totals), so `legs` is a superset of the day-placed legs there.

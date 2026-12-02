@@ -13602,10 +13602,11 @@ app.get("/api/place-photos/:key", async (req, res) => {
           if (src.locationName) itemData.locationName = src.locationName;
           else delete itemData.locationName;
           if (src.itemType) itemData.itemType = src.itemType;
-          const { eventPlanPlacement } = await import("@shared/plan-dates");
+          const { eventPlanPlacement, storedAddDayNumber } = await import("@shared/plan-dates");
           const placement = planWindow ? eventPlanPlacement(eventDays, planWindow) : null;
           const chosenDay = (parsedRef.ref as any).placement?.day_number as number | undefined;
-          itemData.dayNumber = placement?.dayNumber ?? chosenDay ?? 1;
+          // No event day and no explicit "Add to Day {n}" ⇒ null (Ideas). Never Day 1.
+          itemData.dayNumber = storedAddDayNumber(placement?.dayNumber, chosenDay);
           if (placement) itemData.scheduledDate = placement.scheduledDate;
           if (src.startTime) itemData.startTime = src.startTime;
         }

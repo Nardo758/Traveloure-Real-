@@ -729,7 +729,8 @@ export default function ServiceDetailPage() {
     // location on the plan (§13). Same filter the page's own location chip uses.
     locationName:
       service?.location && service.location.trim() !== "Unknown" ? service.location : undefined,
-    dayNumber: 1,
+    // No "Add to Day {n}". A slot date rides scheduledDate; the row itself is an Idea.
+    dayNumber: null,
     // A plan item's `scheduledDate` is a calendar DATE (the cart row's is a timestamp) —
     // the slot's own date wins over a hand-typed one, and the time rides `startTime`.
     ...(selectedSlot?.date
@@ -937,7 +938,8 @@ export default function ServiceDetailPage() {
     providerServiceId: id,
     locationName:
       service?.location && service.location.trim() !== "Unknown" ? service.location : undefined,
-    dayNumber: 1,
+    // Check-in rides scheduledDate / checkIn. No plan day was chosen, so the stay is an Idea.
+    dayNumber: null,
     // The stay starts on check-in night; the range itself rides the migration-275 columns.
     scheduledDate: roomCheckIn,
     checkIn: roomCheckIn,

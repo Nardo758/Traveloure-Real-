@@ -1,6 +1,6 @@
 /**
  * + Add on the empty shell. No city yet asks for one. A city with no name asks for the
- * name. Both together save, and the item body uses day 1 because day_number is NOT NULL.
+ * name. Both together save, and the item body has no day so it lands in Ideas.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -21,11 +21,11 @@ test("an open city with no name asks for the idea, then both save", () => {
   });
 });
 
-test("the saved item uses the existing rail and lands on day 1", () => {
+test("the saved item uses the existing rail and has no day", () => {
   assert.deepEqual(emptyIdeaItemBody("Nishiki Market"), {
     title: "Nishiki Market",
     itemType: "activity",
-    dayNumber: 1,
+    dayNumber: null,
     status: "planned",
   });
   assert.equal(emptyIdeaItemBody(`x${"y".repeat(300)}`).title.length, 255);

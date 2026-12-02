@@ -290,7 +290,7 @@ export function eventOutsideConfirmedDates(
 /**
  * R3-17, amended QA round 3 major 1 — where an event lands on a plan, read beside the refusal above so the two cannot
  * disagree. Returns the item's `scheduled_date` and that day's number inside the plan's window (null when the window
- * does not hold it — the item keeps day 1). No event day ⇒ null (the ordinary day 1).
+ * does not hold it — the item stores no day). No event day ⇒ null (no day is invented).
  *   confirmed plan, multi-day event that starts before the window and overlaps it ⇒ the FIRST overlapping day (day 1)
  *   otherwise ⇒ the event's own start day (an unconfirmed plan always keeps the event on its own start)
  */
@@ -307,6 +307,19 @@ export function eventPlanPlacement(
   if (day < win.start || day > win.end) return { scheduledDate: day, dayNumber: null };
   const n = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${win.start}T00:00:00Z`)) / 86_400_000) + 1;
   return { scheduledDate: day, dayNumber: n };
+}
+
+/**
+ * The day an add stores. An event day inside the plan, or an explicit "Add to Day {n}",
+ * is that day. Neither is null: the row is an Idea, and Day 1 is not filled in.
+ */
+export function storedAddDayNumber(
+  eventDay: number | null | undefined,
+  chosenDay: number | null | undefined,
+): number | null {
+  if (typeof eventDay === "number" && Number.isInteger(eventDay) && eventDay >= 1) return eventDay;
+  if (typeof chosenDay === "number" && Number.isInteger(chosenDay) && chosenDay >= 1) return chosenDay;
+  return null;
 }
 
 /**

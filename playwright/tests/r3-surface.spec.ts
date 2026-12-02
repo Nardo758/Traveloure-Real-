@@ -829,7 +829,9 @@ test("U5: + Add in Ideas from the empty shell asks for a city, then saves the it
   await page.getByTestId("r3-no-plan-city").filter({ hasText: "Kyoto" }).click();
   await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}/, { timeout: 15_000 });
   expect(creates, "the city mints one plan").toHaveLength(1);
-  await expect(page.getByTestId("r3-stop-name").filter({ hasText: "Nishiki Market" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("r3-ideas-count")).toHaveText("1 · no day yet", { timeout: 15_000 });
+  await expect(page.getByTestId("r3-idea-card").filter({ hasText: "Nishiki Market" })).toBeVisible();
+  await expect(page.getByTestId("r3-stop-name").filter({ hasText: "Nishiki Market" })).toHaveCount(0);
 });
 
 test("U5: guests keep today's home on the door URL", async ({ page }) => {

@@ -78,7 +78,7 @@ test("B1: the listing body is the plan-item rail's shape", () => {
   assert.equal(b.title, "Tea ceremony");
   assert.equal(b.estimatedCost, "80");
   assert.equal(b.locationName, "Kyoto");
-  assert.equal(b.dayNumber, 1);
+  assert.equal(b.dayNumber, null);
 });
 
 test("B2: the stored 'Unknown' location is ABSENCE, never a place (§13)", () => {
