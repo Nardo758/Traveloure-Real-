@@ -138,18 +138,21 @@ export function R3NoPlanPage() {
           </div>
           <div className="flex items-center gap-2">
             {layout.views.map((view, i) => (
-              <span
+              <button
                 key={view.id}
-                className="inline-flex h-11 items-center rounded-full border px-3 text-[13px] font-medium"
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="inline-flex h-11 items-center rounded-full border px-3 text-[13px] font-medium opacity-50 cursor-not-allowed"
                 style={i === 0 ? PILL_ON : PILL}
                 data-testid={view.testId}
                 data-active={i === 0 ? "true" : "false"}
               >
                 {view.label}
-              </span>
+              </button>
             ))}
-            <span className="inline-flex h-11 items-center rounded-lg border px-3 text-[13px] font-medium" style={PILL} data-testid="r3-share">Share</span>
-            <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg border text-[16px]" style={PILL} data-testid="r3-menu" aria-hidden="true">⋯</span>
+            <button type="button" disabled aria-disabled="true" className="inline-flex h-11 items-center rounded-lg border px-3 text-[13px] font-medium opacity-50 cursor-not-allowed" style={PILL} data-testid="r3-share">Share</button>
+            <button type="button" disabled aria-disabled="true" className="inline-flex h-11 w-11 items-center justify-center rounded-lg border text-[16px] opacity-50 cursor-not-allowed" style={PILL} data-testid="r3-menu" aria-hidden="true">⋯</button>
           </div>
         </header>
 

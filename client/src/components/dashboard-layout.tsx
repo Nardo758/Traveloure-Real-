@@ -137,7 +137,8 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
           </header>
           )}
           {subheader}
-          <KyotoMarketNotice />
+          {/* Legacy chrome only, same gate as the sidebar. The V24 bar uses the city's own open line. */}
+          {r3Shell ? null : <KyotoMarketNotice />}
           <main className="flex-1 overflow-auto">
             {children}
           </main>

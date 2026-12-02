@@ -716,6 +716,9 @@ test("U5: the no-plan landing - bar, cities, waitlist and the empty switcher", a
   await expect(page.getByTestId("r3-map-empty")).toHaveText("Nothing added yet");
   await expect(page.getByTestId("r3-footer-counts")).toHaveText("0 stops · 0 ideas");
   await expect(page.getByTestId("r3-finalize")).toBeDisabled();
+  await expect(page.getByTestId("r3-view-days-map")).toBeDisabled();
+  await expect(page.getByTestId("r3-share")).toBeDisabled();
+  await expect(page.getByTestId("r3-menu")).toBeDisabled();
   await expect(page.getByTestId("r3-optimize-card")).toHaveCount(0);
   await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
   // u5-popup: the board is showing, so the pop-up must NOT have opened, and surface=r3 must survive the load.
@@ -861,6 +864,7 @@ test("U5: a traveller WITH a live plan lands on that plan from /", async ({ page
   await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
   expect(new URL(page.url()).pathname, "home opens the live plan").toBe(`/plans/${tripId}`);
   await expect(page.getByTestId("r3-topbar")).toBeVisible();
+  await expect(page.getByTestId("banner-kyoto-market-notice")).toHaveCount(0);
   await expect(page.getByTestId("button-dashboard-sidebar-toggle")).toHaveCount(0);
   await expect(page.getByTestId("r3-no-plan-page")).toHaveCount(0);
   await expect(page.getByTestId("landing-root")).toHaveCount(0);
