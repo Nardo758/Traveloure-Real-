@@ -17,6 +17,7 @@ import { authorizeTripLogistics } from "../utils/trip-logistics-auth";
 import { aiRateLimit } from "../middleware/rateLimiter";
 import { db } from "../db";
 import { itineraryItems, trips, transportLegs, providerServices, serviceCategories, cityNeighborhoods, users } from "@shared/schema";
+import { datedItems } from "@shared/plan-dates";
 import { eq, and, asc, isNull, isNotNull, ilike, or, sql } from "drizzle-orm";
 import { trackAICost, calculateAnthropicCost } from "../services/ai-cost-tracker";
 // Advisor Fundamentals (Part 1, decision-maker-ratified check list, Aug 9 2026) — the deterministic
@@ -88,7 +89,8 @@ async function computeRouteEfficiencyDays(tripId: string): Promise<RouteEfficien
     .orderBy(asc(itineraryItems.dayNumber), asc(itineraryItems.sortOrder));
 
   const byDay = new Map<number, typeof items>();
-  for (const it of items) {
+  // Idea (day_number NULL): not on a day — it never joins a per-day grouping.
+  for (const it of datedItems(items)) {
     if (!byDay.has(it.dayNumber)) byDay.set(it.dayNumber, []);
     byDay.get(it.dayNumber)!.push(it);
   }
@@ -406,7 +408,8 @@ async function assembleFacts(tripId: string): Promise<{ facts: AdvisorFacts; pla
   }
 
   const byDay = new Map<number, typeof items>();
-  for (const it of items) {
+  // Idea (day_number NULL): not on a day — it never joins a per-day grouping.
+  for (const it of datedItems(items)) {
     if (!byDay.has(it.dayNumber)) byDay.set(it.dayNumber, []);
     byDay.get(it.dayNumber)!.push(it);
   }

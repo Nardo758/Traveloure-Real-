@@ -17,7 +17,7 @@ import { db } from "../db";
 import { cityNeighborhoods, itineraryItems, localKnowledgeNuggets, marketSeasonCalendars, travelPulseHiddenGems, trips } from "@shared/schema";
 import { localTeasersByDay, type LocalTeaser } from "@shared/free-draft-cap";
 import { coverageDayType, planDayIso, type SeasonRow } from "@shared/coverage-targets";
-import { planDatesAreConfirmed } from "@shared/plan-dates";
+import { datedItems, planDatesAreConfirmed } from "@shared/plan-dates";
 import { coveragePeakMultiplier, coverageTargetsForMarket } from "../config/coverage-targets.config";
 
 const LIVE_LOCAL = (t: { sourceClass: any; expiresAt: any }) =>
@@ -66,7 +66,8 @@ export async function localTeasersForTrip(tripId: string): Promise<Map<number, L
     }
     return localTeasersByDay({
       gate,
-      items: items.map((i) => ({ dayNumber: i.dayNumber, lat: num(i.lat), lng: num(i.lng), gemId: i.gemId ?? null })),
+      // Idea (day_number NULL): not on a day — the teaser is one entry per day stop.
+      items: datedItems(items).map((i) => ({ dayNumber: i.dayNumber, lat: num(i.lat), lng: num(i.lng), gemId: i.gemId ?? null })),
       neighbourhoods: hoods.map((h) => ({ id: h.id, slug: h.slug, name: h.name, lat: num(h.lat), lng: num(h.lng) })),
       gems: gems.map((g) => ({ id: g.id, neighbourhoodSlug: g.slug ?? null })),
       notes: notes.map((n) => ({ neighbourhoodId: n.neighbourhoodId ?? null, neighbourhoodName: n.neighbourhoodName ?? null, promotedGemId: n.promotedGemId ?? null })),

@@ -296,8 +296,8 @@ export function applyBudget(
  */
 export function addedItemFor(
   place: BrowsePlace,
-  items: ReadonlyArray<{ id: string; providerServiceId?: string | null; affiliateProductId?: string | null; contentType?: string | null; contentId?: string | null; dayNum: number }>,
-): { itemId: string; dayNum: number } | null {
+  items: ReadonlyArray<{ id: string; providerServiceId?: string | null; affiliateProductId?: string | null; contentType?: string | null; contentId?: string | null; dayNum: number | null }>,
+): { itemId: string; dayNum: number | null } | null {
   const hit = items.find((i) =>
     place.kind === "listing"
       ? i.providerServiceId === place.id
@@ -328,14 +328,15 @@ export function hostRows(rows: ReadonlyArray<any> | null | undefined): Array<{ i
  * unlocated, as the browse map shows it). The title and link fields stay only as the plan item's display while the
  * request is in flight and for a plan in no known city; the server overrides them from the row.
  */
-export function browseAddBody(place: BrowsePlace, dayNumber: number, city?: string | null): Record<string, unknown> {
+export function browseAddBody(place: BrowsePlace, dayNumber: number | null, city?: string | null): Record<string, unknown> {
   const c = (city ?? "").split(",")[0].trim();
   const kind = place.kind === "gem" || place.kind === "event" || place.kind === "listing" ? place.kind : "affiliate_product";
-  const ref = c ? { kind, source_id: place.id, city: c, placement: { day_number: dayNumber } } : null;
+  const day = typeof dayNumber === "number" && Number.isInteger(dayNumber) && dayNumber >= 1 ? dayNumber : null;
+  const ref = c ? { kind, source_id: place.id, city: c, ...(day != null ? { placement: { day_number: day } } : {}) } : null;
   return {
     title: place.name,
     itemType: "activity",
-    dayNumber,
+    dayNumber: day,
     ...(place.kind === "listing" ? { providerServiceId: place.id } : {}),
     ...(place.kind !== "listing" && place.kind !== "gem" && place.kind !== "event" ? { affiliateProductId: place.id } : {}),
     ...(ref ? { ref } : {}),

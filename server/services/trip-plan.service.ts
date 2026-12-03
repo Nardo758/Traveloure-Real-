@@ -56,7 +56,7 @@ import { rideServiceIdsAmong } from "./ride-listings";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { contentOriginFor } from "@shared/content-origin";
 import { plancardPartyCount } from "@shared/plan-vocabulary";
-import { planDatesAreConfirmed, planDayNumbers } from "@shared/plan-dates";
+import { partitionPlanItems, planDatesAreConfirmed } from "@shared/plan-dates";
 import { itemBookingLabelStatus, itemBookingStatusEntry } from "@shared/booking-visibility";
 import { deriveCostFlags, deriveCostSource } from "./cost-source";
 import { outOfBandFullyRefundedBookingIds } from "./out-of-band-refund.service";
@@ -720,15 +720,18 @@ export async function assembleTripPlan(
   // ── teaser: day + title ONLY (the §10 redactTemplateContent posture). ─────────────────────
   // Items are read solely to derive the day list + day headline; NO activity is emitted.
   if (level === "teaser") {
-    const dayNumbers = Array.from(new Set(items.map((i) => i.dayNumber))).sort((a, b) => a - b);
+    const dayNumbers = Array.from(
+      new Set(items.map((i) => i.dayNumber).filter((d): d is number => typeof d === "number")),
+    ).sort((a, b) => a - b);
     let days = dayNumbers.map((dayNum) => {
       const dayItems = items.filter((i) => i.dayNumber === dayNum);
       const types = dayItems.map((i) => i.itemType || "activity");
       return { dayNumber: dayNum, title: generateDayLabel(types, dayItems) };
     });
 
-    if (days.length === 0) {
+    if (days.length === 0 && items.length === 0) {
       // generated_itineraries adapter (no structured rows yet) — same day+title redaction.
+      // An idea-only plan (every day_number NULL) is not empty: it must not grow generated days.
       const genItinerary = await storage.getGeneratedItineraryByTripId(tripId);
       const genDays = ((genItinerary?.itineraryData as any)?.days ?? []) as any[];
       days = genDays.map((d: any, idx: number) => ({
@@ -941,8 +944,9 @@ export async function assembleTripPlan(
   const inviteAnchorRsvpBy = await resolveInviteAnchorRsvpBy(tripId);
 
   // QA round 3 major 8 (Leon, Nov 11, 2026): a plan with CONFIRMED dates draws every day of its window, empty days
-  // included; an unconfirmed plan draws the days its items occupy, as before. ONE rule (`planDayNumbers`).
-  const dayNumbers = planDayNumbers(items.map((i) => i.dayNumber), {
+  // included; an unconfirmed plan draws the days its items occupy, as before. A null day is an Idea
+  // (`partitionPlanItems`) and is never one of those days.
+  const partitioned = partitionPlanItems(items, {
     startDate: trip.startDate,
     endDate: trip.endDate,
     datesConfirmed: planDatesAreConfirmed((trip as any).datesConfirmedAt),
@@ -1107,8 +1111,7 @@ export async function assembleTripPlan(
     };
   };
 
-  let days: TripPlanDay[] = dayNumbers.map((dayNum) => {
-    const dayItems = items.filter((i) => i.dayNumber === dayNum);
+  let days: TripPlanDay[] = partitioned.days.map(({ dayNumber: dayNum, items: dayItems }) => {
     // P0-b item 3: the day's legs are the plan's own trip-scoped legs (already ordered by legOrder);
     // version legs are never mixed in.
     const dayLegs = [...tripLegs.filter((l: any) => l.dayNumber === dayNum)];
@@ -1359,10 +1362,14 @@ export async function assembleTripPlan(
   const legs: TripPlanLeg[] = [];
   for (const day of days) legs.push(...day.transports);
 
+  // The same partition the days were built from. A null day is an Idea, never copied onto a day.
+  const ideas = partitioned.ideas.map((item) => buildActivity(item));
+
   return {
     redactionLevel: "full",
     meta: baseMeta(fallbackDays || days.length),
     days,
+    ideas,
     legs,
     // Trip-level expert note ("Note from your expert"). Sourced from trips.expert_traveler_note —
     // the TRAVELER-FACING field (§21, migration 187). NEVER trips.expertNotes: that column is the
@@ -1748,7 +1755,7 @@ export async function assembleTripPlanFromVariant(
 async function countTripDays(tripId: string): Promise<number> {
   const items = await storage.getItineraryItems(tripId);
   if (items.length > 0) {
-    return Array.from(new Set(items.map((i) => i.dayNumber))).length;
+    return Array.from(new Set(items.map((i) => i.dayNumber).filter((d): d is number => typeof d === "number"))).length;
   }
   const genItinerary = await storage.getGeneratedItineraryByTripId(tripId);
   const genDays = ((genItinerary?.itineraryData as any)?.days ?? []) as any[];

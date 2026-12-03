@@ -54,7 +54,7 @@ test("AN1: the Discover builder sends no notes key, whatever the source", () => 
     assert.equal(body.title, "Fushimi Inari night walk");
     assert.equal(body.description, "A guided evening walk through the gates.");
     assert.equal(body.itemType, "experience");
-    assert.equal(body.dayNumber, 1);
+    assert.equal(body.dayNumber, null);
     assert.equal(body.status, "planned");
     assert.equal(body.estimatedCost, "45.00");
     assert.equal(body.currency, "USD");

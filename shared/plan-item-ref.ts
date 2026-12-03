@@ -75,7 +75,7 @@ export function parsePlanItemRef(body: unknown): { ok: true; ref: PlanItemRef } 
  * result) is null — nothing is sent, and the caller shows the refusal toast.
  *   type gem → gem · event → event · city_event → city_event · service / providerServiceId → listing
  *   hotel → hotel · activity → activity · affiliate_product → affiliate_product
- * `dayNumber` is passed only when the traveler chose a day (a day-filtered feed); otherwise the item lands on Day 1.
+ * `dayNumber` is passed only when the traveler chose a day (a day-filtered feed); otherwise the item is an Idea.
  */
 export function planItemRefFromFeedItem(
   item: any,
@@ -178,7 +178,8 @@ export function planItemRefFromSavedItem(
   const kind: PlanItemKind | null =
     type === "service" ? "listing" : ["gem", "event", "city_event", "hotel", "activity"].includes(type) ? (type as PlanItemKind) : null;
   if (!kind) return null;
-  return { kind, source_id: id.slice(0, 200), city: city.slice(0, 120), placement: { day_number: 1 } };
+  // No day was pressed on a saved place. The server stores null (Ideas).
+  return { kind, source_id: id.slice(0, 200), city: city.slice(0, 120) };
 }
 
 /** PLAN-2 C1: a created plan item has a point only when both coordinates are set. */

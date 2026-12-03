@@ -37,7 +37,7 @@ export interface DiscoverAddBody {
   title: string;
   description: string;
   itemType: string;
-  dayNumber: number;
+  dayNumber: number | null;
   status: string;
   estimatedCost: string | null;
   currency: string;
@@ -52,7 +52,8 @@ export function buildDiscoverAddBody(
     title: item.title,
     description: item.description || "",
     itemType: item.contentCategory || "experience",
-    dayNumber: 1,
+    // Discover's add does not ask for a day. Null is an Idea.
+    dayNumber: null,
     status: "planned",
     estimatedCost: item.price || null,
     currency: "USD",

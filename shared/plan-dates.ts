@@ -186,6 +186,51 @@ export function planDayNumbers(
 }
 
 /**
+ * The plancard producer's day/idea split (`assembleTripPlan` builds each day's activities from
+ * `days[].items` and `ideas` from the rest). A null day is an Idea and is never placed on a day.
+ * Pure. `planDayNumbers` is the day list, so a confirmed window still draws its empty days.
+ */
+export function partitionPlanItems<T extends { dayNumber?: number | null }>(
+  items: readonly T[],
+  plan: { startDate: unknown; endDate: unknown; datesConfirmed: boolean },
+): { days: Array<{ dayNumber: number; items: T[] }>; ideas: T[] } {
+  const dayNumbers = planDayNumbers(items.map((item) => item.dayNumber), plan);
+  return {
+    days: dayNumbers.map((dayNumber) => ({
+      dayNumber,
+      items: items.filter((item) => item.dayNumber === dayNumber),
+    })),
+    ideas: items.filter((item) => item.dayNumber == null),
+  };
+}
+
+/**
+ * DATED ITEMS ONLY. An undated item is an Idea: it is not on day 0, not a stand-in for Day 1, and every
+ * per-day / sequencing / routing / schedule consumer must leave it out. A type predicate (not a cast) so
+ * those consumers receive `dayNumber: number` honestly (§13: an absence is an answer, never invented).
+ */
+export function datedItems<T extends { dayNumber?: number | null }>(
+  items: readonly T[],
+): Array<T & { dayNumber: number }> {
+  return items.filter((i): i is T & { dayNumber: number } => typeof i.dayNumber === "number");
+}
+
+/**
+ * THE `GET /api/trips/:id/itinerary-items` CONTRACT: dated items grouped by day, ascending, plus the
+ * undated Ideas separately — so an Idea is never dropped from the response. Order is stable within a
+ * day and across `ideas` (input order). Pure.
+ */
+export function groupItemsByDay<T extends { dayNumber?: number | null }>(
+  items: readonly T[],
+): { days: Array<{ dayNumber: number; items: T[] }>; ideas: T[] } {
+  const dayNumbers = Array.from(new Set(datedItems(items).map((i) => i.dayNumber))).sort((a, b) => a - b);
+  return {
+    days: dayNumbers.map((dayNumber) => ({ dayNumber, items: items.filter((i) => i.dayNumber === dayNumber) })),
+    ideas: items.filter((i) => typeof i.dayNumber !== "number"),
+  };
+}
+
+/**
  * THE DAY COUNT ALONE — "5 days" for Nov 11–15 (smoke test 4, B5, ledger
  * `2026-10-02-smoke4-draft-fixes`). The slip header printed the range and a separator with an empty
  * slot after it; it now prints this. Same calendar-date rule as `planSpanLabel` (§18 rule 1), and
@@ -290,7 +335,7 @@ export function eventOutsideConfirmedDates(
 /**
  * R3-17, amended QA round 3 major 1 — where an event lands on a plan, read beside the refusal above so the two cannot
  * disagree. Returns the item's `scheduled_date` and that day's number inside the plan's window (null when the window
- * does not hold it — the item keeps day 1). No event day ⇒ null (the ordinary day 1).
+ * does not hold it — the item stores no day). No event day ⇒ null (no day is invented).
  *   confirmed plan, multi-day event that starts before the window and overlaps it ⇒ the FIRST overlapping day (day 1)
  *   otherwise ⇒ the event's own start day (an unconfirmed plan always keeps the event on its own start)
  */
@@ -307,6 +352,19 @@ export function eventPlanPlacement(
   if (day < win.start || day > win.end) return { scheduledDate: day, dayNumber: null };
   const n = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${win.start}T00:00:00Z`)) / 86_400_000) + 1;
   return { scheduledDate: day, dayNumber: n };
+}
+
+/**
+ * The day an add stores. An event day inside the plan, or an explicit "Add to Day {n}",
+ * is that day. Neither is null: the row is an Idea, and Day 1 is not filled in.
+ */
+export function storedAddDayNumber(
+  eventDay: number | null | undefined,
+  chosenDay: number | null | undefined,
+): number | null {
+  if (typeof eventDay === "number" && Number.isInteger(eventDay) && eventDay >= 1) return eventDay;
+  if (typeof chosenDay === "number" && Number.isInteger(chosenDay) && chosenDay >= 1) return chosenDay;
+  return null;
 }
 
 /**

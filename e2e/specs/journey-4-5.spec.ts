@@ -219,8 +219,8 @@ async function runJourney(page: Page, c: SellerCase): Promise<void> {
   await expect
     .poll(async () => {
       const body = await (await page.request.get(`/api/trips/${tripId}/itinerary-items`)).json();
-      // The plan's items come back grouped by day: `{ days: [{ dayNumber, items }], total }`.
-      const items: any[] = (body.days ?? []).flatMap((d: any) => d.items ?? []);
+      // The plan's items come back grouped by day plus undated Ideas: `{ days: [{ dayNumber, items }], ideas, total }`.
+      const items: any[] = [...(body.days ?? []).flatMap((d: any) => d.items ?? []), ...(body.ideas ?? [])];
       planItem = items.find((i) => i.providerServiceId === listingId);
       return Boolean(planItem);
     }, { message: "the add lands on the traveler's plan", timeout: 30_000 })

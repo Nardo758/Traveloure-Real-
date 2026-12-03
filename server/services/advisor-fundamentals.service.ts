@@ -13,6 +13,7 @@ import { and, eq, isNull, ne } from "drizzle-orm";
 import { db } from "../db";
 import { itineraryItems, trips, transportLegs, providerServices, serviceCategories, serviceBookings } from "@shared/schema";
 import { parseActivityTimeToMinutes } from "../utils/itinerary-time";
+import { datedItems } from "@shared/plan-dates";
 
 // ─── Geometry / lodging predicates (extracted — the single definitions the advisor lane shares) ──
 
@@ -138,7 +139,8 @@ export async function computeAdvisorFundamentals(tripId: string): Promise<Adviso
     .where(eq(itineraryItems.tripId, tripId))
     .orderBy(itineraryItems.dayNumber, itineraryItems.sortOrder);
 
-  const items: FundamentalsItem[] = rawItems.map((it) => ({
+  // Idea (day_number NULL): not on a day — every check below groups by day, so an Idea is excluded.
+  const items: FundamentalsItem[] = datedItems(rawItems).map((it) => ({
     id: it.id,
     dayNumber: it.dayNumber,
     sortOrder: it.sortOrder,

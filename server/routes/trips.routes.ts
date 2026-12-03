@@ -229,7 +229,7 @@ import { renderTripPdf } from "../services/trip-pdf.render";
 // the wall-clock/zone decision for `GET /api/my-itinerary/:id/calendar`; the trip-keyed route
 // below is a second CALLER of it, never a second exporter.
 import { generateIcsContent } from "../utils/ics-calendar";
-import { planDatesAreConfirmed } from "@shared/plan-dates";
+import { groupItemsByDay, planDatesAreConfirmed } from "@shared/plan-dates";
 import { resolveTripTimezone } from "../services/trip-timezone";
 // Plan-approval mode-flip (migration 164, QA_PUNCH_LIST W2-A item 13): see routes.ts's import of
 // the same module for the full rationale. Advisor-only gate — never owner, never author.
@@ -1266,17 +1266,10 @@ router.get("/api/trips/:tripId/itinerary-items", isAuthenticated, async (req, re
       const assigned = owned ? true : await storage.isExpertAssignedToTrip(tripId, userId);
       if (!owned && !assigned) return res.status(403).json({ message: "Access denied" });
       const items = await storage.getItineraryItems(tripId);
-      const grouped: Record<number, typeof items> = {};
-      for (const item of items) {
-        const day = item.dayNumber;
-        if (!grouped[day]) grouped[day] = [];
-        grouped[day].push(item);
-      }
-      const days = Object.keys(grouped)
-        .map(Number)
-        .sort((a, b) => a - b)
-        .map((dayNumber) => ({ dayNumber, items: grouped[dayNumber] }));
-      res.json({ days, total: items.length });
+      // An undated add is an Idea (day_number NULL): group it under `ideas`, never under a day. The ONE pure
+      // grouping helper, identical to the monolith's duplicate handler.
+      const { days, ideas } = groupItemsByDay(items);
+      res.json({ days, ideas, total: items.length });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch itinerary items" });
     }

@@ -15,7 +15,7 @@ import { assertDisposableDb, closePool, pool, registerUser, rows, uid } from "./
  *   answers → Browse lists the fixture listing → "Add to plan" → the existing sign-in modal with the
  *   board's copy → create an account (the neutral result, nothing created — AUTH-1 fix 3b) → sign in → the
  *   plan is created ONCE, lands on its map, the answers kept,
- *   ONE Day 1 item naming the listing → a reload creates nothing more.
+ *   ONE Idea (no day) naming the listing → a reload creates nothing more.
  *
  * SUPPLY, stated (§18d): one fixture listing — approved, active, located, Kyoto, `activity_provider` —
  * owned by a separate fresh account, written behind `assertDisposableDb`. The listing owner registers
@@ -30,7 +30,7 @@ test.afterAll(async () => {
   await closePool();
 });
 
-test("8d — signed out: browse with no plan, add, sign up → exactly one plan, answers kept, one Day 1 item; a reload adds nothing", async ({
+test("8d — signed out: browse with no plan, add, sign up → exactly one plan, answers kept, one Idea (no day); a reload adds nothing", async ({
   page,
   request,
 }) => {
@@ -91,7 +91,7 @@ test("8d — signed out: browse with no plan, add, sign up → exactly one plan,
   await expect(testid(page, "text-sign-in-description")).toContainText("Kyoto");
   await expect(testid(page, "text-sign-in-description")).toContainText(`${listingName} is added as soon as you are in.`);
   const record = JSON.parse((await page.evaluate(() => sessionStorage.getItem("traveloure_pending_plan"))) ?? "null");
-  expect(record?.pendingAdd, "the record carries the one add, by id").toEqual({ kind: "listing", id: listing.id, title: listingName, dayNumber: 1 });
+  expect(record?.pendingAdd, "the record carries the one add, by id, with no day").toEqual({ kind: "listing", id: listing.id, title: listingName, dayNumber: null });
   expect(page.url(), "nothing in the URL").not.toContain(listing.id);
 
   // ── Create the account in the existing modal ────────────────────────────────────────────────────
@@ -179,15 +179,15 @@ test("8d — signed out: browse with no plan, add, sign up → exactly one plan,
   expect(trips[0].start_date, "the placeholder is one day").toBe(trips[0].end_date);
   expect(trips[0].adults, "no party was asked").toBeNull();
 
-  // The one add, Day 1, naming the listing — polled, because it lands right after the mint.
+  // The one add, no day (an Idea), naming the listing — polled, because it lands right after the mint.
   await expect
     .poll(async () => (await rows(`SELECT 1 FROM itinerary_items WHERE trip_id = $1`, [tripId])).length, { timeout: 15_000 })
     .toBe(1);
-  const items = await rows<{ day_number: number; provider_service_id: string | null }>(
+  const items = await rows<{ day_number: number | null; provider_service_id: string | null }>(
     `SELECT day_number, provider_service_id FROM itinerary_items WHERE trip_id = $1`,
     [tripId],
   );
-  expect(items[0].day_number).toBe(1);
+  expect(items[0].day_number, "the add has no day: an Idea").toBeNull();
   expect(items[0].provider_service_id).toBe(listing.id);
   expect(await page.evaluate(() => sessionStorage.getItem("traveloure_pending_plan")), "the record is gone").toBeNull();
 

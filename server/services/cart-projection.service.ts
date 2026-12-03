@@ -542,18 +542,17 @@ function toYmd(d: Date): string {
 
 /**
  * The plan's own day for a line, from the ONLY two dates that exist: the line's `scheduledDate`
- * and the trip's `startDate`. s13: `itinerary_items.dayNumber` is NOT NULL, so "the traveler
- * never said a day" has no representation in the column — day 1 is this codebase's existing
- * unplaced convention (`/api/cart/convert-to-itinerary` writes the same literal), and the item's
- * own `scheduledDate` stays NULL in that case so no DATE is ever claimed on their behalf.
+ * and the trip's `startDate`. No scheduled day ⇒ null (Ideas). The item's own `scheduledDate`
+ * stays NULL in that case so no DATE is ever claimed on their behalf. A date before the plan's
+ * start is also null — Day 1 is not filled in.
  */
-function resolvePlanDayNumber(scheduled: Date | null, tripStart: string | null): number {
-  if (!scheduled || !tripStart) return 1;
+function resolvePlanDayNumber(scheduled: Date | null, tripStart: string | null): number | null {
+  if (!scheduled || !tripStart) return null;
   const startMs = Date.parse(`${tripStart}T00:00:00Z`);
   const dayMs = Date.parse(`${toYmd(scheduled)}T00:00:00Z`);
-  if (!Number.isFinite(startMs) || !Number.isFinite(dayMs)) return 1;
+  if (!Number.isFinite(startMs) || !Number.isFinite(dayMs)) return null;
   const diff = Math.round((dayMs - startMs) / 86400000);
-  return diff >= 0 ? diff + 1 : 1;
+  return diff >= 0 ? diff + 1 : null;
 }
 
 /**

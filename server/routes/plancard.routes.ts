@@ -998,6 +998,9 @@ router.get("/api/trips/:tripId/plancard", isAuthenticated, async (req, res) => {
           ...(rs && rs.length ? { rideSuggestions: rs.map(({ score: _score, ...s }) => s) } : {}),
         };
       }),
+      // day_number NULL. The R3 Ideas column reads this list. Always an array, so a plan
+      // with no ideas is 0 and not "the producer forgot the field".
+      ideas: plan.ideas ?? [],
       ...(expertHook ? { expertHook } : {}),
       changeLog: plan.plancard.changeLog,
       metrics: plan.plancard.metrics,

@@ -2352,4 +2352,8 @@ export const MIGRATION_FILES = [
   // production /services cannot serve demo supply; approval_status is untouched and the
   // UPDATE is idempotent. Ledger 2026-12-01-hide-seeded-fixture-listings.
   "455_hide_seeded_fixture_listings.sql",
+  // 456 — itinerary_items.day_number may be NULL so an add with no chosen day is an Idea.
+  // No CHECK and no index on the column (verified against pg_constraint / pg_indexes). DROP NOT NULL
+  // is idempotent. No backfill. Declared nullable in shared/schema.ts.
+  "456_itinerary_items_day_number_nullable.sql",
 ] as const;

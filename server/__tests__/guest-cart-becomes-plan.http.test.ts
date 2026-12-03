@@ -31,8 +31,8 @@
  *       `cart_items` rows at all, so the plan materializes nothing and the response NAMES the
  *       count rather than pretending the plan carries them (§13).
  *   G6  NOTHING IS INVENTED (§13): a line with no `scheduled_date` yields an item with a NULL
- *       `scheduled_date` — day 1 is the NOT-NULL column's unplaced convention, never a claimed
- *       date — and NO party size is fabricated from `quantity` (D-14).
+ *       `scheduled_date` and a NULL `day_number` (an Idea — the column is nullable), never a
+ *       claimed date — and NO party size is fabricated from `quantity` (D-14).
  *   G7  THE ROUND TRIP IS FAITHFUL, WHICH IS THE ADMISSION TEST: running the REAL
  *       `syncItemProjection` over a materialized item reproduces the SAME single cart row — same
  *       id, same service, same slot, same scheduled date, SAME UNIT COUNT. A line the projection
@@ -461,7 +461,7 @@ test("G6: nothing is invented — no guessed date, no fabricated party size", as
   const [item] = await itemsOn(resolved.tripId!);
   assert.equal(item.scheduled_date, null, "the traveler never named a day — so the item names none");
   assert.equal(item.slot_id, null, "no slot was picked — so none is claimed");
-  assert.equal(item.day_number, 1, "day 1 is the NOT-NULL column's unplaced convention");
+  assert.equal(item.day_number, null, "no day was named, so the item is an Idea");
   assert.equal(
     item.estimated_cost,
     null,

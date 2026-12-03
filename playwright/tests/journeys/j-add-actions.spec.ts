@@ -243,7 +243,7 @@ test("QA round 3 — desktop first add: the calendar is a popover at the button;
  * event is unchanged; the add puts the event itself on the guest plan, with the same toast, first-add calendar and
  * "Added ✓", inside the 375px viewport.
  */
-test("slice C — /experiences event card: Add to plan → first-add calendar → Added to Day 1, at 375px", async ({ page }) => {
+test("slice C — /experiences event card: Add to plan → first-add calendar → Added (an Idea, no day), at 375px", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("/experiences");
   await testid(page, "plan-entry-around-event").click({ timeout: 20_000 });
@@ -258,12 +258,12 @@ test("slice C — /experiences event card: Add to plan → first-add calendar �
 
   await add.click();
   // A guest's first add (no guest plan yet) is asked first — QA round 3 PR 1: the calendar opens BEFORE the plan and
-  // the item are created; Skip for now then creates both (an undated plan, the item on Day 1).
+  // the item are created; Skip for now then creates both (an undated plan, the item with no day — an Idea).
   const dates = testid(page, "first-add-dates-sheet");
   await expect(dates).toBeVisible({ timeout: 15_000 });
   await testid(page, "first-add-dates-panel-calendar-skip").click();
   await expect(dates).toHaveCount(0);
-  await expect(testid(page, "toast-added")).toContainText(/Added to Day \d+\./, { timeout: 10_000 });
+  await expect(testid(page, "toast-added")).toContainText("Added ✓", { timeout: 10_000 });
   await expect(testid(page, "toast-added-undo")).toBeVisible();
   await expect(add).toContainText("Added ✓", { timeout: 10_000 });
   await expect(add).toBeDisabled();

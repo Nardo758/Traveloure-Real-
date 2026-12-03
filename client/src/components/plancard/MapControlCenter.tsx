@@ -141,7 +141,7 @@ export type MapPlannerMode =
       kind: "guest";
       center: { lat: number; lng: number } | null;
       /** The page's save (the guest rail): the place, and the day chip shown when it was pressed. */
-      onSave: (place: BrowsePlace, dayNumber: number) => void;
+      onSave: (place: BrowsePlace, dayNumber: number | null) => void;
       /**
        * GATE-1B (ledger `2026-11-04-gate1b-guest-plan`): a waitlist guest WITH a server-side plan — the day chips and
        * the plan's stops show. Absent ⇒ a plan-less guest map (Browse only).
@@ -185,6 +185,8 @@ export interface MapControlCenterProps {
   tripId: string;
   tripDestination: string;
   days: PlanCardDay[];
+  /** Items with no day (the plan's `ideas`). Counted as already added, and not labeled "On day". */
+  ideas?: ReadonlyArray<{ id?: string; providerServiceId?: string | null; affiliateProductId?: string | null; contentType?: string | null; contentId?: string | null }> | null;
   selectedDay: number;
   onSelectDay: (i: number) => void;
   compact?: boolean;
@@ -206,6 +208,7 @@ export function MapControlCenter({
   tripId,
   tripDestination,
   days,
+  ideas = null,
   selectedDay,
   onSelectDay,
   compact = false,
@@ -232,7 +235,7 @@ export function MapControlCenter({
   // The guest's save is handed the day chip shown when it was pressed (`dayNumber`, read below at press time).
   const guest =
     mode.kind === "guest"
-      ? { center: mode.center, withPlan: mode.withPlan, onAdd: (place: BrowsePlace) => mode.onSave(place, dayNumber ?? 1) }
+      ? { center: mode.center, withPlan: mode.withPlan, onAdd: (place: BrowsePlace) => mode.onSave(place, dayNumber) }
       : null;
   const { toast } = useToast();
   const [planLayer, setPlanLayer] = useState(true);
@@ -346,18 +349,27 @@ export function MapControlCenter({
   });
   // What this plan already holds, by the listing / partner id each item names ("On day N · Remove").
   const planItems = useMemo(
-    () =>
-      days.flatMap((d) =>
+    () => [
+      ...days.flatMap((d) =>
         (d.activities ?? []).map((a) => ({
           id: a.id,
           providerServiceId: a.providerServiceId ?? null,
           affiliateProductId: a.affiliateProductId ?? null,
           contentType: (a as any).contentType ?? null,
           contentId: (a as any).contentId ?? null,
-          dayNum: d.dayNum,
+          dayNum: d.dayNum as number | null,
         })),
       ),
-    [days],
+      ...(ideas ?? []).map((a) => ({
+        id: String(a.id ?? ""),
+        providerServiceId: a.providerServiceId ?? null,
+        affiliateProductId: a.affiliateProductId ?? null,
+        contentType: a.contentType ?? null,
+        contentId: a.contentId ?? null,
+        dayNum: null as number | null,
+      })),
+    ],
+    [days, ideas],
   );
   const hosts = browseOn ? hostRows(experts).slice(0, 8) : [];
   const selectedBrowse = browsePlaces.find((b) => `${b.kind}:${b.id}` === selectedBrowseId) ?? null;
@@ -366,18 +378,19 @@ export function MapControlCenter({
   const [checked, setChecked] = useState<(AddedStop & { title: string }) | null>(null);
   const add = useMutation({
     mutationFn: async (place: BrowsePlace) =>
-      (await apiRequest("POST", `/api/trips/${tripId}/itinerary-items`, { ...browseAddBody(place, dayNumber ?? 1, tripDestination), addChecks: true })).json(),
+      (await apiRequest("POST", `/api/trips/${tripId}/itinerary-items`, { ...browseAddBody(place, dayNumber, tripDestination), addChecks: true })).json(),
     onSuccess: (out: any, place) => {
       void queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] });
       // R322: the Workstation reads the trip's item list directly; keep it in step with the add.
       void queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/itinerary-items`] });
       // R4b-3: "Saved to plan" reads the plan's items on the server.
       void refreshSavedRefs(queryClient);
-      const title = `Added ${place.name} to day ${dayNumber ?? 1}`;
+      const savedDay = typeof out?.dayNumber === "number" ? out.dayNumber : (typeof dayNumber === "number" ? dayNumber : null);
+      const title = savedDay != null ? `Added ${place.name} to day ${savedDay}` : ADD_COPY.added;
       // The inline notice keeps what still needs checking (hours, a time) beside the plan.
       if (out?.id && out?.addChecks) setChecked({ itemId: out.id, checks: out.addChecks, title });
-      // Cut-list #1 slice C: every add gets the one add toast — "Added to Day {n}." with Undo and Change day.
-      announceTripAdd(tripId, { id: out?.id ?? null, dayNumber: out?.dayNumber ?? dayNumber ?? 1 });
+      // Cut-list #1 slice C: every add gets the one add toast — "Added to Day {n}." or "Added ✓" when the row has no day.
+      announceTripAdd(tripId, { id: out?.id ?? null, dayNumber: savedDay });
     },
     onError: (e: any, place) => {
       const refusal = planSaveRefusalMessage(e);
@@ -861,7 +874,7 @@ export function MapControlCenter({
                   if (guestSavesToPlan) {
                     // GATE-1: in waitlist mode the guest's add writes to the guest plan — no sign-in hand-off.
                     return (
-                      <GuestBrowseAdd testId="map-browse-add" className={addCls} savedKey={browseKey} dayNumber={dayNumber ?? 1} onAdd={() => guest!.onAdd(selectedBrowse)} />
+                      <GuestBrowseAdd testId="map-browse-add" className={addCls} savedKey={browseKey} dayNumber={dayNumber} onAdd={() => guest!.onAdd(selectedBrowse)} />
                     );
                   }
                   if (guest) {
@@ -874,7 +887,7 @@ export function MapControlCenter({
                   if (added) {
                     return (
                       <p className="flex items-center gap-2 text-xs" data-testid="map-browse-added">
-                        <span>{ADD_COPY.added} · On day {added.dayNum}</span>·
+                        <span>{added.dayNum != null ? `${ADD_COPY.added} · On day ${added.dayNum}` : ADD_COPY.added}</span>·
                         <button
                           type="button"
                           className="underline"
@@ -892,8 +905,8 @@ export function MapControlCenter({
                       testId="map-browse-add"
                       className={addCls}
                       icon={<Plus className="mr-1 h-3.5 w-3.5" />}
-                      // The item lands on the day the map is showing, so the label names it.
-                      dayNumber={dayNumber ?? 1}
+                      // The item lands on the day the map is showing. No day shown ⇒ "Add to plan" and an Idea.
+                      dayNumber={dayNumber}
                       pending={add.isPending}
                       onClick={() => {
                         if (selectedBrowse.kind === "candidate") {
@@ -1077,8 +1090,8 @@ function GuestBrowseAdd({
   testId: string;
   className: string;
   savedKey: string | null;
-  /** QA round 3 PR 5: the day chip the add is saved to (`guest.onAdd` passes the same `dayNumber ?? 1`), so the label names it. */
-  dayNumber: number;
+  /** The day chip the add is saved to. Null ⇒ "Add to plan" and the row is an Idea. */
+  dayNumber: number | null;
   onAdd: () => void;
 }) {
   const { saved, inert } = useRefSavedState(savedKey);

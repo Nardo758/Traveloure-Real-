@@ -30,7 +30,7 @@ export interface GuestPlanItem {
   title: string;
   description: string | null;
   itemType: string | null;
-  dayNumber: number;
+  dayNumber: number | null;
   locationName: string | null;
   latitude: string | null;
   longitude: string | null;
@@ -237,7 +237,7 @@ export async function saveToGuestPlan(
 
 /**
  * CAP-2, pure: a feed's chosen day → its day number on a plan whose dates are set; null when the day is outside the
- * plan's window (the save then lands on Day 1, never on a day the plan does not have).
+ * plan's window (the save then has no day and lands in Ideas, never on a day the plan does not have).
  */
 export function guestChosenDay(chosenDate: string, planStart: string, planEnd: string): number | null {
   if (!chosenDate || chosenDate.slice(0, 10) > String(planEnd).slice(0, 10)) return null;
@@ -423,17 +423,18 @@ export function takeClaimedGuestPlanId(): string | null {
  * A-1 / CAP-2: a browse place → its PlanItemRef. Every kind names its source row; the server reads its name and point.
  * The map's day chip is the traveler's chosen day. A browse partner place is an `affiliate_products` row (ruling 8).
  */
-export function guestBodyForPlace(place: BrowsePlace, dayNumber: number, city: string): GuestItemBody | null {
+export function guestBodyForPlace(place: BrowsePlace, dayNumber: number | null, city: string): GuestItemBody | null {
   const kind: PlanItemKind | null =
     place.kind === "gem" ? "gem" : place.kind === "event" ? "event" : place.kind === "listing" ? "listing" : place.kind === "partner" ? "affiliate_product" : null;
   const c = (city ?? "").trim();
   if (!kind || !place.id || !c) return null;
-  return { kind, source_id: place.id, city: c, placement: { day_number: dayNumber } };
+  const day = typeof dayNumber === "number" && Number.isInteger(dayNumber) && dayNumber >= 1 ? dayNumber : null;
+  return { kind, source_id: place.id, city: c, ...(day != null ? { placement: { day_number: day } } : {}) };
 }
 
 /** A-19 / CAP-2: a door's pending add (`listing` | `partner`) → its PlanItemRef, its source id carried intact. */
 export function guestBodyForPendingAdd(
-  add: { kind: "listing" | "partner"; id: string; title: string; dayNumber?: number } | null | undefined,
+  add: { kind: "listing" | "partner"; id: string; title: string; dayNumber?: number | null } | null | undefined,
   city: string,
 ): GuestItemBody | null {
   const c = (city ?? "").trim();
@@ -450,6 +451,8 @@ export function guestBodyForPendingAdd(
 export function guestPlanDays(view: GuestPlanView): PlanCardDay[] {
   const byDay = new Map<number, PlanCardDay>();
   for (const it of view.items) {
+    // A null day is an Idea (`guestSlipData` puts it on `ideas`), never a "Day null" column.
+    if (typeof it.dayNumber !== "number") continue;
     const d =
       byDay.get(it.dayNumber) ??
       ({ dayNum: it.dayNumber, date: "", label: `Day ${it.dayNumber}`, activities: [], transports: [] } as unknown as PlanCardDay);
@@ -505,6 +508,17 @@ export function guestSlipData(view: GuestPlanView): import("@/components/plancar
       occasionSlug: plan.occasionSlug ?? null,
     } as any,
     days: guestPlanDays(view),
+    ideas: view.items
+      .filter((it) => typeof it.dayNumber !== "number")
+      .map((it) => ({
+        id: it.id,
+        name: it.title,
+        title: it.title,
+        type: it.itemType ?? "activity",
+        dayNumber: null,
+        time: it.startTime ?? "",
+        location: it.locationName ?? "",
+      })),
     changeLog: [],
     metrics: {},
     stats: {},

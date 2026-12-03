@@ -12,7 +12,7 @@ export interface InboxQuestion {
   id: string;
   question: string | null;
   itemTitle: string;
-  dayNumber: number;
+  dayNumber: number | null;
   city: string | null;
   askedAt: string;
   fromYourReadyMadeTrip: boolean;
@@ -27,9 +27,10 @@ export function questionText(q: Pick<InboxQuestion, "question">): { text: string
   return t ? { text: t, written: true } : { text: "Asked about this stop without writing a question", written: false };
 }
 
-/** "Day 2 · Fushimi Inari · Kyoto" — the city omitted when the plan has none (never "Unknown"). */
+/** "Day 2 · Fushimi Inari · Kyoto" — the city omitted when the plan has none (never "Unknown"). A null day (an Idea) omits the day rather than printing "Day null". */
 export function questionContext(q: Pick<InboxQuestion, "dayNumber" | "itemTitle" | "city">): string {
-  return [`Day ${q.dayNumber}`, q.itemTitle, q.city].filter((p) => p != null && String(p).trim() !== "").join(" · ");
+  const day = q.dayNumber != null ? `Day ${q.dayNumber}` : null;
+  return [day, q.itemTitle, q.city].filter((p) => p != null && String(p).trim() !== "").join(" · ");
 }
 
 /** The tab's label: a count only when there are questions — never "(0)", never a count while loading. */

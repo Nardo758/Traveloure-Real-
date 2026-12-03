@@ -18,6 +18,7 @@
  */
 import { anchorConflicts } from "@shared/optimizer-lead";
 import { isLodgingItem } from "@shared/where-to-stay";
+import { datedItems } from "@shared/plan-dates";
 import { unreachableLine, unreachableStops, type ReachLeg } from "@shared/leg-reachability";
 import type { ReadyMadeLegLine } from "./trip-transport-legs.service";
 
@@ -41,7 +42,7 @@ export type StopPhotoState = "has" | "none" | "unchecked";
 type Item = {
   id: string;
   title: string;
-  dayNumber: number;
+  dayNumber: number | null;
   itemType?: string | null;
   latitude?: unknown;
   longitude?: unknown;
@@ -83,22 +84,24 @@ export function readinessAdvisory(input: {
   legs?: readonly ReachLeg[];
 }): ReadinessLine[] {
   const out: ReadinessLine[] = [...input.legAdvisory];
+  // Idea (day_number NULL): not on a day — every advisory line below is day-keyed, so an Idea is excluded.
+  const dayItems = datedItems(input.items);
 
   if (input.legs?.length) {
-    for (const u of unreachableStops(input.items, input.legs).unreachable) {
+    for (const u of unreachableStops(dayItems, input.legs).unreachable) {
       out.push({ requirement: "reachability", message: unreachableLine(u), dayNumber: u.dayNumber, itemId: u.toItemId, fromItemId: u.fromItemId, toItemId: u.toItemId, legId: u.legId });
     }
   }
 
   // Stops with no opening hours on file: located, non-lodging stops only (a hotel or a transfer has
   // no opening hours to check).
-  for (const i of input.items) {
+  for (const i of dayItems) {
     if (!located(i) || isLodgingItem({ type: i.itemType ?? null, title: i.title })) continue;
     if (input.factTypesByItem.get(i.id)?.has("hours")) continue;
     out.push({ requirement: "hours", message: `Day ${i.dayNumber}: ${i.title} has no opening hours checked`, dayNumber: i.dayNumber, itemId: i.id });
   }
 
-  for (const i of input.items) {
+  for (const i of dayItems) {
     const state = input.photoStateByItem?.get(i.id);
     if (!state || state === "has") continue;
     out.push({
@@ -122,7 +125,7 @@ export function readinessAdvisory(input: {
       }
     }
     // Activities inside an anchor's buffer — THE rule `validate-schedule` runs (`anchorConflicts`).
-    const scheduled = input.items.map((i) => ({ ...i, date: addDays(first, i.dayNumber - 1) }));
+    const scheduled = dayItems.map((i) => ({ ...i, date: addDays(first, i.dayNumber - 1) }));
     for (const c of anchorConflicts(input.anchors, scheduled)) {
       out.push({ requirement: "schedule", message: c.conflict, anchorId: c.anchorId, ...(c.dayNumber != null ? { dayNumber: c.dayNumber } : {}) });
     }

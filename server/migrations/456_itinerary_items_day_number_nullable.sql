@@ -1,0 +1,11 @@
+-- 456 — itinerary_items.day_number may be NULL.
+--
+-- An add with no chosen day (no "Add to Day {n}", and no day inside a saved date range)
+-- is an Idea. The column was NOT NULL, so those rows were stored as day 1.
+--
+-- Checked before this statement: itinerary_items has no CHECK constraint on day_number,
+-- and no index includes day_number. Nothing else on the column needs to move.
+-- DROP NOT NULL is idempotent in PostgreSQL (a second run changes nothing).
+-- No backfill: a row that already has a day keeps it.
+-- Declared nullable in shared/schema.ts (deploy-push durability rule).
+ALTER TABLE itinerary_items ALTER COLUMN day_number DROP NOT NULL;

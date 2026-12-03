@@ -286,7 +286,7 @@ export interface SlipGuestMode {
   /** The map's centre for the plan's city (the eight-market list — a centre, never a pin). */
   center: { lat: number; lng: number } | null;
   /** Save to plan from the map's Browse layer, through the guest rail. */
-  onSavePlace: (place: BrowsePlace, dayNumber: number) => void;
+  onSavePlace: (place: BrowsePlace, dayNumber: number | null) => void;
   /** "Set your dates" / "Who's coming?" — the guest rail's update. */
   submitDates: (d: { startDate: string; endDate: string }) => Promise<void>;
   submitParty: (p: { adults: number | null; kids: number | null }) => Promise<void>;
@@ -302,6 +302,12 @@ export interface SlipGuestMode {
 
 export interface SlipData extends PlanCardData {
   trip?: SlipTrip;
+  /**
+   * Undated adds (day_number NULL) — Ideas, never placed on a day. The plancard carries the same activity shape as
+   * `days[].activities`. The state board and the Finish card COUNT them (a priced item in the cart is a fact before a
+   * day is chosen); every day-keyed reader keeps reading `days`.
+   */
+  ideas?: PlanCardActivity[];
   /** Step 5 (R-h): routed legs and their minutes render only when the travel-time service is on. */
   travelTimesShown?: boolean;
   /** A5 — each item's facts with their provenance, keyed by item id (server-projected; absent ⇒ none). */
@@ -1765,6 +1771,10 @@ export function useSlipViewModel({
   const cardReady = data.trip ? tripCardBannerState({ ...primaryInputFromTrip(data.trip), finalVersion: data.trip.finalVersion }) === "ready" : false;
 
   const allActivities = useMemo(() => days.flatMap((d) => d.activities), [days]);
+  // An undated add is an Idea (day_number NULL), not a day stop. The state board and FinishCard still count it:
+  // an item in the cart is a fact even before a day is chosen. Everything day-keyed keeps `allActivities`.
+  const slipIdeas = useMemo<PlanCardActivity[]>(() => data.ideas ?? [], [data.ideas]);
+  const countedActivities = useMemo(() => [...allActivities, ...slipIdeas], [allActivities, slipIdeas]);
   // Row P-7: the one expert-door gate for the drafted-slip note.
   const slipExpertsAvailable = useExpertAvailability({ city: isGuest ? null : data?.trip?.destination ?? null });
   // PLAN-2 lane 3 / D1: the same door rule as the rail's (row 223) — owner, no advisor attached, AND the city
@@ -2248,6 +2258,7 @@ export function useSlipViewModel({
     isPrimary,
     cardReady,
     allActivities,
+    countedActivities,
     penScope,
     penWho,
     bookedInScope,
@@ -2372,6 +2383,7 @@ export function SlipView({
     isPrimary,
     cardReady,
     allActivities,
+    countedActivities,
     penScope,
     penWho,
     bookedInScope,
@@ -2809,8 +2821,8 @@ export function SlipView({
           <div className="space-y-3" data-testid="slip-state-board">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
               <div className="min-w-0">
-                {allActivities.length > 0 ? (
-                  <SlipStatusStrip activities={allActivities} />
+                {countedActivities.length > 0 ? (
+                  <SlipStatusStrip activities={countedActivities} />
                 ) : (
                   <p className="text-sm text-muted-foreground" data-testid="slip-viewbar-empty">
                     Nothing added yet
@@ -2995,6 +3007,7 @@ export function SlipView({
             tripId={planTripId}
             tripDestination={data.trip.destination ?? ""}
             days={mapDays}
+            ideas={data.ideas ?? []}
             selectedDay={Math.min(mapDay, Math.max(0, mapDays.length - 1))}
             onSelectDay={setMapDay}
             browse={mapBrowse}
@@ -3013,7 +3026,7 @@ export function SlipView({
               compareHref: data.lastComparisonId ? `/itinerary-comparison/${data.lastComparisonId}` : null,
               slots: {
                 quickDraft: isOwner && aiAction === "draft" ? <SlipDraftAiRow trip={data.trip} tripId={tripId} /> : null,
-                tripCardBanner: <FinishCard trip={data.trip} isOwner={isOwner} isPrimary={cardReady} activities={allActivities} />,
+                tripCardBanner: <FinishCard trip={data.trip} isOwner={isOwner} isPrimary={cardReady} activities={countedActivities} />,
               },
             }}
           />
@@ -3449,7 +3462,7 @@ export function SlipView({
             view" (the mount gate the bar carried here). The map keeps its Trip Card banner card. */}
         {isOwner && data.trip && slipView !== "map" ? (
           <div className="flex items-center justify-end border-t border-[color:var(--slip-line)] pt-4" data-testid="slip-foot">
-            <FinishCard trip={data.trip} isOwner={isOwner} isPrimary={cardReady} activities={allActivities} layout="bar" />
+            <FinishCard trip={data.trip} isOwner={isOwner} isPrimary={cardReady} activities={countedActivities} layout="bar" />
           </div>
         ) : null}
         {/* THE FIXED BOTTOM BAR IS GONE (UI brief 1, commit 3): Ask is in the one tools row and Finalize in

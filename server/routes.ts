@@ -13346,17 +13346,11 @@ app.get("/api/place-photos/:key", async (req, res) => {
       // the traveler opens the PlanCard. Bounded + best-effort; never fabricates a pin (§13).
       const trip = await storage.getTrip(tripId);
       await resolveMissingItemCoordinates(items as any, trip?.destination);
-      const grouped: Record<number, typeof items> = {};
-      for (const item of items) {
-        const day = item.dayNumber;
-        if (!grouped[day]) grouped[day] = [];
-        grouped[day].push(item);
-      }
-      const days = Object.keys(grouped)
-        .map(Number)
-        .sort((a, b) => a - b)
-        .map((dayNumber) => ({ dayNumber, items: grouped[dayNumber] }));
-      res.json({ days, total: items.length });
+      // An undated add is an Idea (day_number NULL): group it under `ideas`, never under a day. The ONE pure
+      // grouping helper, identical to `trips.routes.ts`'s duplicate handler.
+      const { groupItemsByDay } = await import("@shared/plan-dates");
+      const { days, ideas } = groupItemsByDay(items);
+      res.json({ days, ideas, total: items.length });
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch itinerary items" });
     }
@@ -13602,10 +13596,11 @@ app.get("/api/place-photos/:key", async (req, res) => {
           if (src.locationName) itemData.locationName = src.locationName;
           else delete itemData.locationName;
           if (src.itemType) itemData.itemType = src.itemType;
-          const { eventPlanPlacement } = await import("@shared/plan-dates");
+          const { eventPlanPlacement, storedAddDayNumber } = await import("@shared/plan-dates");
           const placement = planWindow ? eventPlanPlacement(eventDays, planWindow) : null;
           const chosenDay = (parsedRef.ref as any).placement?.day_number as number | undefined;
-          itemData.dayNumber = placement?.dayNumber ?? chosenDay ?? 1;
+          // No event day and no explicit "Add to Day {n}" ⇒ null (Ideas). Never Day 1.
+          itemData.dayNumber = storedAddDayNumber(placement?.dayNumber, chosenDay);
           if (placement) itemData.scheduledDate = placement.scheduledDate;
           if (src.startTime) itemData.startTime = src.startTime;
         }

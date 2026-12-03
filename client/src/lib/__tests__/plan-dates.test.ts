@@ -35,9 +35,13 @@ import {
   PLAN_DATES_PLACEHOLDER_CHIP,
   PLAN_DATES_PLACEHOLDER_NOTE,
   PLAN_DATES_SET_CTA,
+  datedItems,
+  groupItemsByDay,
   planDatesAreConfirmed,
   planDatesLabel,
+  partitionPlanItems,
   planInstantIsClaimable,
+  storedAddDayNumber,
 } from "@shared/plan-dates";
 
 test("P1 · the predicate answers YES only for a stamp it can read", () => {
@@ -108,4 +112,52 @@ test("P7 · the chip, the note and the CTA are stated once", () => {
   assert.equal(label.chip, PLAN_DATES_PLACEHOLDER_CHIP);
   assert.equal(label.note, PLAN_DATES_PLACEHOLDER_NOTE);
   assert.equal(label.cta, PLAN_DATES_SET_CTA);
+});
+
+test("the plancard split keeps a null day out of every day column", () => {
+  const items = [
+    { id: "day", title: "Fushimi Inari", dayNumber: 1 as number | null },
+    { id: "idea", title: "Nishiki Market", dayNumber: null },
+  ];
+  const plan = partitionPlanItems(items, { startDate: "2026-12-03", endDate: "2026-12-03", datesConfirmed: false });
+  assert.deepEqual(plan.days.map((d) => d.dayNumber), [1]);
+  assert.deepEqual(plan.days[0].items.map((item) => item.id), ["day"]);
+  assert.deepEqual(plan.ideas.map((item) => ({ id: item.id, dayNumber: item.dayNumber })), [{ id: "idea", dayNumber: null }]);
+  assert.equal(plan.days.some((d) => d.items.some((item) => item.dayNumber == null)), false);
+});
+
+test("an add stores the event day, else the chosen day, else null", () => {
+  assert.equal(storedAddDayNumber(2, 5), 2, "an event day inside the window wins");
+  assert.equal(storedAddDayNumber(null, 4), 4, "Add to Day {n}");
+  assert.equal(storedAddDayNumber(undefined, undefined), null);
+  assert.equal(storedAddDayNumber(null, null), null, "Skip for now, and + Add in Ideas");
+  assert.equal(storedAddDayNumber(0, 1.5), null, "a non-day is not stored as Day 1");
+});
+
+test("datedItems keeps only rows that are on a day � an Idea is never coerced to Day 1", () => {
+  const items = [
+    { id: "a", dayNumber: 2 },
+    { id: "idea", dayNumber: null },
+    { id: "b", dayNumber: 1 },
+    { id: "missing", dayNumber: undefined as number | null | undefined },
+  ];
+  const dated = datedItems(items);
+  assert.deepEqual(dated.map((i) => i.id), ["a", "b"]);
+  assert.deepEqual(dated.map((i) => i.dayNumber), [2, 1], "the day is carried, never substituted");
+});
+
+test("groupItemsByDay groups dated days ascending and returns every Idea, dropping nothing", () => {
+  const items = [
+    { id: "d2b", dayNumber: 2 as number | null },
+    { id: "idea1", dayNumber: null },
+    { id: "d1", dayNumber: 1 },
+    { id: "d2a", dayNumber: 2 },
+    { id: "idea2", dayNumber: null },
+  ];
+  const grouped = groupItemsByDay(items);
+  assert.deepEqual(grouped.days.map((d) => d.dayNumber), [1, 2], "ascending, and no day is invented");
+  assert.deepEqual(grouped.days.map((d) => d.items.map((i) => i.id)), [["d1"], ["d2b", "d2a"]], "input order within a day");
+  assert.deepEqual(grouped.ideas.map((i) => i.id), ["idea1", "idea2"], "stable Idea order");
+  assert.equal(grouped.days.flatMap((d) => d.items).length + grouped.ideas.length, items.length, "no row is dropped");
+  assert.equal(grouped.days.some((d) => d.items.some((i) => i.dayNumber == null)), false);
 });

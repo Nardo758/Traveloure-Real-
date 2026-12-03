@@ -102,6 +102,15 @@ describe("insertItineraryItemSchema — routingStatus/bookingId are stripped (la
     assert.equal("bookingId" in parsed, false);
   });
 
+  it("omitting dayNumber or sending null is valid (an Idea)", () => {
+    const omitted = insertItineraryItemSchema.safeParse({ tripId: "trip-1", title: "Nishiki Market" });
+    assert.equal(omitted.success, true);
+    assert.equal(omitted.success && omitted.data.dayNumber, undefined);
+    const nulled = insertItineraryItemSchema.safeParse({ tripId: "trip-1", title: "Nishiki Market", dayNumber: null });
+    assert.equal(nulled.success, true);
+    assert.equal(nulled.success && nulled.data.dayNumber, null);
+  });
+
   it("still accepts and preserves ordinary item content, including bookingStatus (deliberately not stripped)", () => {
     const parsed = insertItineraryItemSchema.parse({
       ...minimalItem,

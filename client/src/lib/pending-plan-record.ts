@@ -32,13 +32,13 @@ export const PENDING_PLAN_RECORD_TTL_MS = 60 * 60 * 1000;
 
 export type PendingPlanBranch = "myself" | "ai";
 
-/** The one pending add a guest map carries through sign-in (8d). Day 1: the guest map has no days. */
+/** The one pending add a guest map carries through sign-in (8d). No day pressed ⇒ null (an Idea). */
 export interface PendingMapAdd {
   kind: "listing" | "partner";
   id: string;
   /** The name the gate dialog says out loud; never posted (the add re-reads the listing). */
   title: string;
-  dayNumber: 1;
+  dayNumber: number | null;
 }
 
 export interface PendingPlanRecord {
@@ -107,7 +107,8 @@ export function normalizePendingMapAdd(input: unknown): PendingMapAdd | null {
   const id = typeof a.id === "string" ? a.id.trim().slice(0, 255) : "";
   const title = typeof a.title === "string" ? a.title.trim().slice(0, 255) : "";
   if (!kind || !id || !title) return null;
-  return { kind, id, title, dayNumber: 1 };
+  const day = typeof a.dayNumber === "number" && Number.isInteger(a.dayNumber) && a.dayNumber >= 1 ? a.dayNumber : null;
+  return { kind, id, title, dayNumber: day };
 }
 
 /** The live record WITHOUT consuming it — the guest map reads its answers and its add from here. */

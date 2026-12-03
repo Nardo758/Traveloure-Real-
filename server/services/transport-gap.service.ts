@@ -30,6 +30,7 @@ import { itineraryIntelligenceService } from "./itinerary-intelligence.service";
 import { getTripTransportLegs } from "./trip-transport-legs.service";
 import { envelopeFromItineraryItem, envelopeFromProviderService, type TransportProvided } from "@shared/content-logistics";
 import { parseActivityTimeToMinutes } from "../utils/itinerary-time";
+import { datedItems } from "@shared/plan-dates";
 
 /** Fallback assumption ONLY for the "available gap" math when the departing item has no recorded
  *  duration — always surfaced back to the caller via `assumedPrevDuration` so a card can label it
@@ -147,8 +148,9 @@ export async function analyzeTransportGaps(tripId: string): Promise<TransportGap
     };
   }
 
+  // Idea (day_number NULL): not on a day — gap timing walks each day's clock sequence, so Ideas are excluded.
   const byDay = new Map<number, ItineraryItem[]>();
-  for (const item of items) {
+  for (const item of datedItems(items)) {
     const list = byDay.get(item.dayNumber) ?? [];
     list.push(item);
     byDay.set(item.dayNumber, list);

@@ -44,8 +44,7 @@ export function addLabel(input: { added?: boolean; dayNumber?: number | null }):
 
 /**
  * The toast title for a confirmed add: "Added to Day {n}.", and an unlocated place keeps the map fact as a second
- * sentence. A row always carries its day (an undated plan's add lands on Day 1), so the day-less branch is a defensive
- * fallback that claims no day: "Added ✓", or the existing approved unlocated sentence unchanged.
+ * sentence. A null day (an Idea) claims no day: "Added ✓", or the existing approved unlocated sentence unchanged.
  */
 export function addedMessage(input: { dayNumber?: unknown; located?: boolean | null }): string {
   const day = positiveDay(input.dayNumber);

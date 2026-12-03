@@ -1,9 +1,9 @@
 /**
  * QA round 3 PR 1 — the first-add calendar opens BEFORE the item lands (Leon, Nov 11, 2026).
  *
- *   F1 guest, undated plan: the press asks first and sends NOTHING; Skip then writes the item (Day 1, as before)
+ *   F1 guest, undated plan: the press asks first and sends NOTHING; Skip then writes the item with no day
  *   F2 guest, undated plan: Save writes the dates, then the item — the press's day kept when inside the chosen range
- *   F3 guest, Save with a press day OUTSIDE the chosen range ⇒ the day is dropped (Day 1)
+ *   F3 guest, Save with a press day OUTSIDE the chosen range ⇒ the day is dropped (no day, an Idea)
  *   F4 guest with NO plan yet: asked first; Save creates the plan WITH the dates (one POST), then the item
  *   F5 signed in, undated plan: no write before the answer; Save PATCHes the dates, then POSTs the item
  *   F6 signed in with no plan: nothing — not even the mint — before the answer; Save mints WITH the dates
@@ -38,11 +38,11 @@ function respond(method: string, path: string, body: any): any {
   if (method === "GET" && path === "/api/trips") return trips;
   if (method === "POST" && path === "/api/guest-plans") return { plan: { id: "gp-new", datesConfirmed: !!body?.startDate, startDate: body?.startDate ?? "2027-01-10", endDate: body?.endDate ?? "2027-01-10" }, items: [] };
   if (method === "PATCH" && path === "/api/guest-plans/current") return { plan: { id: "gp1", datesConfirmed: true, startDate: body.startDate, endDate: body.endDate }, items: [] };
-  if (method === "POST" && path === "/api/guest-plans/current/items") return { id: "item-g", located: false, item: { dayNumber: body?.placement?.day_number ?? 1 } };
+  if (method === "POST" && path === "/api/guest-plans/current/items") return { id: "item-g", located: false, item: { dayNumber: body?.placement?.day_number ?? null } };
   if (method === "GET" && path === "/api/guest-plans/current") return queryClient.getQueryData(GUEST_PLAN_QUERY_KEY) ?? null;
   if (method === "POST" && path === "/api/trips") return { id: "trip-new", ...body };
   if (method === "PATCH" && /^\/api\/trips\/[^/]+$/.test(path)) return { ok: true };
-  if (method === "POST" && /\/itinerary-items$/.test(path)) return { id: "item-t", dayNumber: body?.ref?.placement?.day_number ?? 1 };
+  if (method === "POST" && /\/itinerary-items$/.test(path)) return { id: "item-t", dayNumber: body?.ref?.placement?.day_number ?? null };
   return {};
 }
 let trips: any[] = [];

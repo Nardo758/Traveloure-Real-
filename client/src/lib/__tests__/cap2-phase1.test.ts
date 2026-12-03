@@ -52,6 +52,10 @@ describe("CAP-2 Phase 1 (client)", () => {
     const body = browseAddBody({ id: "g1", kind: "gem", name: "Garden", lat: 35, lng: 135.7 } as any, 2, "Kyoto, Japan") as any;
     assert.deepEqual(body.ref, { kind: "gem", source_id: "g1", city: "Kyoto", placement: { day_number: 2 } });
     assert.ok(!("latitude" in body) && !("longitude" in body));
-    assert.match(read("client/src/components/plancard/MapControlCenter.tsx"), /browseAddBody\(place, dayNumber \?\? 1, tripDestination\)/);
+    assert.match(read("client/src/components/plancard/MapControlCenter.tsx"), /browseAddBody\(place, dayNumber, tripDestination\)/);
+    assert.doesNotMatch(read("client/src/components/plancard/MapControlCenter.tsx"), /browseAddBody\(place, dayNumber \?\? 1/, "an undated add is an Idea, never Day 1");
+    const idea = browseAddBody({ id: "g1", kind: "gem", name: "Garden", lat: 35, lng: 135.7 } as any, null, "Kyoto, Japan") as any;
+    assert.deepEqual(idea.ref, { kind: "gem", source_id: "g1", city: "Kyoto" }, "no day ⇒ no placement");
+    assert.equal(idea.dayNumber, null);
   });
 });
