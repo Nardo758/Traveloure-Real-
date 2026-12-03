@@ -2,28 +2,28 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/generate-mutation-auth-coverage.ts",
   "manifest": "generated/security/mutation-auth-manifest.json",
-  "manifestSha256": "88c580bf881d14aed2368663f550d07257317cd01117d0888c68ca2d6ca38666",
+  "manifestSha256": "7ef87220273f8aeae963df1a4aa25096e07a485b03e6b17c3784fb0397446caf",
   "evidence": {
     "path": "generated/security/mutation-auth-evidence.json",
     "state": "fresh",
-    "timestamp": "2026-12-01T17:11:58.240Z"
+    "timestamp": "2026-12-03T22:52:33.663Z"
   },
   "totals": {
-    "tested": 16,
-    "total": 757,
-    "remaining": 741,
+    "tested": 387,
+    "total": 760,
+    "remaining": 373,
     "categories": {
       "payments": {
-        "tested": 16,
+        "tested": 29,
         "total": 31
       },
       "admin": {
-        "tested": 0,
+        "tested": 166,
         "total": 213
       },
       "user-data": {
-        "tested": 0,
-        "total": 254
+        "tested": 192,
+        "total": 257
       },
       "other": {
         "tested": 0,
@@ -51,8 +51,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/affiliate/partners/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -73,8 +73,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/categories/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -95,8 +95,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/content-placement-rules/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -117,8 +117,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/event-packages/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -139,8 +139,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/expert-offering-types/:key",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -161,8 +161,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/guest-plans/:tripId",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -183,8 +183,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/neighborhoods/:id/coverage-targets/:categoryKey",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -192,7 +192,7 @@
       "path": "/api/admin/notifications/:id",
       "effectivePath": "/api/admin/notifications/:id",
       "source": "server/routes.ts",
-      "line": 14065,
+      "line": 14060,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -205,8 +205,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/notifications/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -227,8 +227,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/qa/checklist-progress",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -249,8 +249,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/reconciliation/exceptions/:id/suppression",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -271,8 +271,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/service-offering-types/:key",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -293,8 +293,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/service-templates/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -315,8 +315,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/services/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -337,8 +337,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/slow-queries",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -359,8 +359,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/subcategories/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -381,8 +381,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/admin/users/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -412,7 +412,7 @@
       "path": "/api/anchors/:id",
       "effectivePath": "/api/anchors/:id",
       "source": "server/routes/trips.routes.ts",
-      "line": 1742,
+      "line": 1833,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -432,7 +432,7 @@
       "path": "/api/auth/account",
       "effectivePath": "/api/auth/account",
       "source": "server/replit_integrations/auth/routes.ts",
-      "line": 220,
+      "line": 230,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -443,8 +443,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/auth/account",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -483,8 +483,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/cart",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -503,8 +503,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/cart/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -523,8 +523,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/contracts/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -543,8 +543,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/conversations/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -645,8 +645,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/ai-tasks/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -667,8 +667,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/clients/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -689,8 +689,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/communications/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -711,8 +711,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/events/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -733,8 +733,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/executives/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -755,8 +755,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/gifts/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -777,8 +777,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/travel/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -799,8 +799,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/ea/venues/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "DELETE",
@@ -859,8 +859,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/expert/knowledge-nuggets/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -868,7 +868,7 @@
       "path": "/api/expert/ready-made/build/:id",
       "effectivePath": "/api/expert/ready-made/build/:id",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 329,
+      "line": 330,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -879,8 +879,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/expert/ready-made/build/:id",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "DELETE",
@@ -899,8 +899,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/expert/selected-services/:serviceOfferingId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -919,8 +919,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/expert/service-listings/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -939,8 +939,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/expert/specializations/:specialization",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1039,8 +1039,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/me/ea-links/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1059,8 +1059,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/me/payment-methods/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1079,8 +1079,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/me/profile-photo",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1119,8 +1119,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/me/waitlist-markets/:market",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1139,8 +1139,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/messages/block/:targetUserId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1199,8 +1199,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/participants/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1339,8 +1339,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/provider/services/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1379,8 +1379,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/saved-items/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1399,8 +1399,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/saved-items/shares/:shareId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1428,7 +1428,7 @@
       "path": "/api/trips/:id",
       "effectivePath": "/api/trips/:id",
       "source": "server/routes/trips.routes.ts",
-      "line": 675,
+      "line": 681,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -1439,8 +1439,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/trips/:id",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "DELETE",
@@ -1448,7 +1448,7 @@
       "path": "/api/trips/:tripId/changes/:changeId",
       "effectivePath": "/api/trips/:tripId/changes/:changeId",
       "source": "server/routes/plancard.routes.ts",
-      "line": 1217,
+      "line": 1220,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -1459,8 +1459,28 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/changes/:changeId",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
+    },
+    {
+      "method": "DELETE",
+      "rawPath": "/api/trips/:tripId/checklist/:itemId",
+      "path": "/api/trips/:tripId/checklist/:itemId",
+      "effectivePath": "/api/trips/:tripId/checklist/:itemId",
+      "source": "server/routes/trips.routes.ts",
+      "line": 1078,
+      "risk": "user-data",
+      "expectedAuth": "required",
+      "expectedRoles": [],
+      "expectedOwnership": "unknown",
+      "expectedBoundary": "session-self",
+      "ownershipApplies": true,
+      "fixtureStatus": "unknown",
+      "testStatus": "unknown",
+      "diagnostics": [],
+      "key": "DELETE /api/trips/:tripId/checklist/:itemId",
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1468,7 +1488,7 @@
       "path": "/api/trips/:tripId/itinerary-items/:itemId",
       "effectivePath": "/api/trips/:tripId/itinerary-items/:itemId",
       "source": "server/routes/trips.routes.ts",
-      "line": 3434,
+      "line": 3525,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -1479,8 +1499,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/itinerary-items/:itemId",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "DELETE",
@@ -1499,8 +1519,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/option-sets/:setId/options/:optionId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1519,8 +1539,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/phone-delivery/calendar",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "DELETE",
@@ -1539,8 +1559,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "DELETE /api/trips/:tripId/transport-legs/:legId",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "DELETE",
@@ -1621,8 +1641,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/affiliate/partners/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1643,8 +1663,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/affiliate/reconciliation/:earningId",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1687,8 +1707,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/bookings/auto-cancel/config",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1731,8 +1751,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/categories/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1775,8 +1795,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/contact-submissions/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1797,8 +1817,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/content-placement-rules/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1841,8 +1861,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/event-packages/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1907,8 +1927,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-applications/:id/rejection-reason",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1929,8 +1949,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-applications/:id/status",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1951,8 +1971,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-offering-types/:key",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1973,8 +1993,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/expert-templates/:id/roles",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -1995,8 +2015,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/fee-bands/:bandKey",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2017,8 +2037,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/invoices/:invoiceNumber/status",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2039,8 +2059,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/lead-routing-logs/:id/override",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2061,8 +2081,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/message-reports/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2083,8 +2103,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/neighborhoods/:id/adjacency",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2092,7 +2112,7 @@
       "path": "/api/admin/notifications/:id/read",
       "effectivePath": "/api/admin/notifications/:id/read",
       "source": "server/routes.ts",
-      "line": 14031,
+      "line": 14026,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2105,8 +2125,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/notifications/:id/read",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2114,7 +2134,7 @@
       "path": "/api/admin/notifications/read-all",
       "effectivePath": "/api/admin/notifications/read-all",
       "source": "server/routes.ts",
-      "line": 14091,
+      "line": 14086,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -2127,8 +2147,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/notifications/read-all",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2149,8 +2169,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/partner-items/:table/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2171,8 +2191,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/payouts/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2193,8 +2213,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/platform-settings/:settingKey",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2215,8 +2235,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/provider-applications/:id/rejection-reason",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2237,8 +2257,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/provider-applications/:id/status",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2259,8 +2279,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/ready-made/:id/badge",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2281,8 +2301,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/reviews/:id/status",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2303,8 +2323,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/service-offering-types/:key",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2325,8 +2345,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/service-requests/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2347,8 +2367,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/service-templates/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2369,8 +2389,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/services/:id/affinity-tags",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2391,8 +2411,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/services/:id/featured",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2413,8 +2433,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/services/:id/status",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2435,8 +2455,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/subcategories/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2479,8 +2499,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/commission-override",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2501,8 +2521,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/suspend",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2523,8 +2543,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/test-flag",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2545,8 +2565,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/unsuspend",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2567,8 +2587,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/admin/users/:id/verification",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2607,8 +2627,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/cart/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -2627,8 +2647,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/contracts/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -2647,8 +2667,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/conversations/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -2749,8 +2769,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/ai-tasks/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2771,8 +2791,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/clients/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2793,8 +2813,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/events/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2815,8 +2835,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/executives/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2837,8 +2857,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/gifts/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2859,8 +2879,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/preferences",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2881,8 +2901,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/travel/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2903,8 +2923,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/ea/venues/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PATCH",
@@ -2932,7 +2952,7 @@
       "path": "/api/expert-requests/:id/complete",
       "effectivePath": "/api/expert-requests/:id/complete",
       "source": "server/routes/booking-actions.ts",
-      "line": 450,
+      "line": 451,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -2952,7 +2972,7 @@
       "path": "/api/expert-review/:shareToken/acknowledge",
       "effectivePath": "/api/expert-review/:shareToken/acknowledge",
       "source": "server/routes/trips.routes.ts",
-      "line": 2893,
+      "line": 2984,
       "risk": "other",
       "expectedAuth": "unknown",
       "expectedRoles": [],
@@ -3052,7 +3072,7 @@
       "path": "/api/expert/assignments/:assignmentId/workspace-status",
       "effectivePath": "/api/expert/assignments/:assignmentId/workspace-status",
       "source": "server/routes/booking-actions.ts",
-      "line": 1405,
+      "line": 1406,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -3103,8 +3123,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/knowledge-nuggets/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3123,8 +3143,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/neighborhoods",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3143,8 +3163,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/photo",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3163,8 +3183,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/profile",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3183,8 +3203,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/profile-notes",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3192,7 +3212,7 @@
       "path": "/api/expert/ready-made/:id",
       "effectivePath": "/api/expert/ready-made/:id",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 709,
+      "line": 712,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -3203,8 +3223,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/ready-made/:id",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "PATCH",
@@ -3212,7 +3232,7 @@
       "path": "/api/expert/ready-made/build/:tripId",
       "effectivePath": "/api/expert/ready-made/build/:tripId",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 293,
+      "line": 294,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -3223,8 +3243,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/ready-made/build/:tripId",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "PATCH",
@@ -3263,8 +3283,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/expert/service-listings/:id",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3352,7 +3372,7 @@
       "path": "/api/itinerary-share/:token/acknowledge",
       "effectivePath": "/api/itinerary-share/:token/acknowledge",
       "source": "server/routes/trips.routes.ts",
-      "line": 2736,
+      "line": 2827,
       "risk": "other",
       "expectedAuth": "unknown",
       "expectedRoles": [],
@@ -3403,8 +3423,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/home-city",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3423,8 +3443,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/itinerary-email-preferences",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3443,8 +3463,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/notification-email",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3463,8 +3483,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/preferences",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3503,8 +3523,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/storefront",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3523,8 +3543,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/travel-preferences",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3543,8 +3563,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/traveler-profile",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3563,8 +3583,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/me/vacation",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3583,8 +3603,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/messages/:messageId/read",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3603,8 +3623,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/messages/conversation/:conversationId/read-all",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3683,8 +3703,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/participants/:id/rsvp",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3692,7 +3712,7 @@
       "path": "/api/profile",
       "effectivePath": "/api/profile",
       "source": "server/replit_integrations/auth/routes.ts",
-      "line": 104,
+      "line": 114,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -3703,8 +3723,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/profile",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -3952,7 +3972,7 @@
       "path": "/api/transport-legs/:legId/mode",
       "effectivePath": "/api/transport-legs/:legId/mode",
       "source": "server/routes/trips.routes.ts",
-      "line": 2273,
+      "line": 2364,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -3972,7 +3992,7 @@
       "path": "/api/transport-legs/:legId/status",
       "effectivePath": "/api/transport-legs/:legId/status",
       "source": "server/routes/plancard.routes.ts",
-      "line": 1135,
+      "line": 1138,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -3992,7 +4012,7 @@
       "path": "/api/trips/:id",
       "effectivePath": "/api/trips/:id",
       "source": "server/routes/trips.routes.ts",
-      "line": 633,
+      "line": 639,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -4003,8 +4023,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/trips/:id",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "PATCH",
@@ -4012,7 +4032,7 @@
       "path": "/api/trips/:id/suggestions/:suggestionId",
       "effectivePath": "/api/trips/:id/suggestions/:suggestionId",
       "source": "server/routes/booking-actions.ts",
-      "line": 1199,
+      "line": 1200,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -4028,11 +4048,31 @@
     },
     {
       "method": "PATCH",
+      "rawPath": "/api/trips/:tripId/checklist/:itemId",
+      "path": "/api/trips/:tripId/checklist/:itemId",
+      "effectivePath": "/api/trips/:tripId/checklist/:itemId",
+      "source": "server/routes/trips.routes.ts",
+      "line": 1045,
+      "risk": "user-data",
+      "expectedAuth": "required",
+      "expectedRoles": [],
+      "expectedOwnership": "unknown",
+      "expectedBoundary": "session-self",
+      "ownershipApplies": true,
+      "fixtureStatus": "unknown",
+      "testStatus": "unknown",
+      "diagnostics": [],
+      "key": "PATCH /api/trips/:tripId/checklist/:itemId",
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
+    },
+    {
+      "method": "PATCH",
       "rawPath": "/trips/:tripId/expert-notes",
       "path": "/api/trips/:tripId/expert-notes",
       "effectivePath": "/api/trips/:tripId/expert-notes",
       "source": "server/routes/booking-actions.ts",
-      "line": 1905,
+      "line": 1906,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -4043,8 +4083,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/expert-notes",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -4052,7 +4092,7 @@
       "path": "/api/trips/:tripId/expert-traveler-note",
       "effectivePath": "/api/trips/:tripId/expert-traveler-note",
       "source": "server/routes/trips.routes.ts",
-      "line": 3515,
+      "line": 3606,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -4063,8 +4103,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/expert-traveler-note",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "PATCH",
@@ -4072,7 +4112,7 @@
       "path": "/api/trips/:tripId/itinerary-items/:itemId",
       "effectivePath": "/api/trips/:tripId/itinerary-items/:itemId",
       "source": "server/routes/trips.routes.ts",
-      "line": 3210,
+      "line": 3301,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -4083,8 +4123,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/itinerary-items/:itemId",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "PATCH",
@@ -4092,7 +4132,7 @@
       "path": "/api/trips/:tripId/occasion",
       "effectivePath": "/api/trips/:tripId/occasion",
       "source": "server/routes/trips.routes.ts",
-      "line": 3636,
+      "line": 3727,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -4103,8 +4143,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/occasion",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PATCH",
@@ -4123,8 +4163,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PATCH /api/trips/:tripId/transport-legs/:legId",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "PATCH",
@@ -4185,8 +4225,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4207,8 +4247,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/approve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4229,8 +4269,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/page-extract",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4251,8 +4291,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/reject",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4273,8 +4313,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/partners/:id/scrape",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4295,8 +4335,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/affiliate/reconciliation",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4515,8 +4555,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:bookingId/exception-refund",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4537,8 +4577,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:bookingId/lost-chargeback/reconcile",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4559,8 +4599,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:bookingId/out-of-band-refund/clear",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4581,8 +4621,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/bookings/:kind(service|legacy|liteapi)/:id/resolve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4603,8 +4643,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/bookings/auto-cancel/run",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4757,8 +4797,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/catalog/ingest",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4779,8 +4819,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/categories",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4801,8 +4841,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/categories/:categoryId/subcategories",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4867,8 +4907,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/content-placement-rules",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -4889,8 +4929,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/content-placement-rules/auto-index",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5021,8 +5061,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/content/:trackingNumber/moderate",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5043,8 +5083,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/content/flags/:flagId/resolve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5065,8 +5105,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/content/register",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5087,8 +5127,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/coordination-states/:id/assign-coordinator",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5109,8 +5149,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/coordination-states/:id/review-ledger-gap",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5131,8 +5171,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/demand/onepager/:market/approve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5153,8 +5193,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/demand/onepager/:market/generate",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5175,8 +5215,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/demand/onepager/:market/withdraw",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5197,8 +5237,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/destination-events/:id/approve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5219,8 +5259,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/destination-events/:id/reject",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5241,8 +5281,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/digest/send-now",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5263,8 +5303,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/disputes/:bookingId/refund-rejected-artifact",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5285,8 +5325,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/disputes/:bookingId/reject",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5307,8 +5347,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/disputes/:bookingId/uphold",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5329,8 +5369,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/analyze-gaps",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5351,8 +5391,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/ingest-gaps",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5373,8 +5413,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/ingest-kyoto",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5395,8 +5435,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/ingest-youtube",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5417,8 +5457,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/intake/:id/approve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5439,8 +5479,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/intake/:id/reject",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5461,8 +5501,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/publish-batch",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5483,8 +5523,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/publish/:id",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5505,8 +5545,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/resolve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5527,8 +5567,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/dmo/sync-registry",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5549,8 +5589,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/email-outbox/:id/retry",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5571,8 +5611,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/event-packages",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5681,8 +5721,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/expert-applications/:id/rescore",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5703,8 +5743,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/expert-offering-types",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5725,8 +5765,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/experts/:userId/remind-stripe",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5747,8 +5787,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/gem-candidates/:id/approve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5769,8 +5809,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/gem-candidates/:id/reject",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5791,8 +5831,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/gems/:id/verify",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5813,8 +5853,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/gems/backfill-photos",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5857,8 +5897,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/invoices",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5879,8 +5919,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/leads/:expertRequestId/assign",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5901,8 +5941,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/leads/:expertRequestId/confirm",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5923,8 +5963,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/markets",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -5945,8 +5985,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/markets/:slug/refresh-geography",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6055,8 +6095,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/neighborhoods/:id/coverage-targets",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6077,8 +6117,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/neighborhoods/backfill",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6099,8 +6139,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/optimization-fees",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6121,8 +6161,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/payouts",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6143,8 +6183,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/payouts/:id/mark-paid",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6187,8 +6227,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/provider-services/:id/approve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6209,8 +6249,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/provider-services/:id/reject",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6231,8 +6271,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/providers/:userId/remind-stripe",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6253,8 +6293,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/qa/run-nightly",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6275,8 +6315,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/:id/approve",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6297,8 +6337,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/:id/reject",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6319,8 +6359,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/disputes/:purchaseId/dismiss",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6341,8 +6381,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/ready-made/disputes/:purchaseId/refund",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6363,8 +6403,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/reconciliation/exceptions/:id/suppression",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6385,8 +6425,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/reconciliation/run-now",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6407,8 +6447,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/reviews/:id/clear-response",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6429,8 +6469,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/routing-queue/:requestId/confirm",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6451,8 +6491,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/routing-queue/:requestId/reassign",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6473,8 +6513,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/seed-categories",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6495,8 +6535,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/service-offering-types",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6517,8 +6557,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/service-templates",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6583,8 +6623,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/system/email-key-diagnostic",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6605,8 +6645,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/system/test-email",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6649,8 +6689,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/trigger-digest",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6671,8 +6711,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/trip-pass/issue",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6693,8 +6733,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/users/:id/qa-password-reset",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -6737,8 +6777,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/admin/webhook-events/:stripeEventId/replay",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -7106,7 +7146,7 @@
       "path": "/api/auth/accept-terms",
       "effectivePath": "/api/auth/accept-terms",
       "source": "server/replit_integrations/auth/routes.ts",
-      "line": 164,
+      "line": 174,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -7357,8 +7397,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7377,8 +7417,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/accept-deliverable",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7397,8 +7437,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/cancel",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7417,8 +7457,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/components/:componentServiceId/cancel",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7457,8 +7497,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/deliver-artifact",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7517,8 +7557,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/request-revision",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7537,8 +7577,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/:id/resume-payment",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7597,8 +7637,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/estimate-cost",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7617,8 +7657,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/process-cart",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7657,8 +7697,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/bookings/webhooks/stripe",
-      "tested": false,
-      "reason": "Not run: fresh unsigned-request endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unsigned-request evidence for the payment/user-data signature boundary."
     },
     {
       "method": "POST",
@@ -7877,8 +7917,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/cart/migrate",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -7926,7 +7966,7 @@
       "path": "/api/chats",
       "effectivePath": "/api/chats",
       "source": "server/routes/trips.routes.ts",
-      "line": 750,
+      "line": 756,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -7957,8 +7997,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/checkout",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -8237,8 +8277,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/contracts/:id/communication",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -8297,8 +8337,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/conversations",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -8317,8 +8357,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/conversations/:id/messages",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -8337,8 +8377,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/conversations/start",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -8477,8 +8517,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/credits/purchase",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -8579,8 +8619,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/discovery/scan",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8601,8 +8641,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/ai-tasks",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8623,8 +8663,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/clients",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8645,8 +8685,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/clients/:id/push",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8667,8 +8707,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/clients/:id/trips",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8689,8 +8729,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/communications",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8711,8 +8751,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/events",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8733,8 +8773,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/executives",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8755,8 +8795,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/gifts",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8777,8 +8817,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/travel",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8799,8 +8839,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ea/venues",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -8908,7 +8948,7 @@
       "path": "/api/expert-requests",
       "effectivePath": "/api/expert-requests",
       "source": "server/routes/booking-actions.ts",
-      "line": 216,
+      "line": 217,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -8928,7 +8968,7 @@
       "path": "/api/expert-requests/payment-intent",
       "effectivePath": "/api/expert-requests/payment-intent",
       "source": "server/routes/booking-actions.ts",
-      "line": 122,
+      "line": 123,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -8948,7 +8988,7 @@
       "path": "/api/expert-review/:shareToken/submit",
       "effectivePath": "/api/expert-review/:shareToken/submit",
       "source": "server/routes/trips.routes.ts",
-      "line": 2769,
+      "line": 2860,
       "risk": "other",
       "expectedAuth": "unknown",
       "expectedRoles": [],
@@ -9188,7 +9228,7 @@
       "path": "/api/expert/assignments/:assignmentId/accept",
       "effectivePath": "/api/expert/assignments/:assignmentId/accept",
       "source": "server/routes/booking-actions.ts",
-      "line": 1357,
+      "line": 1358,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9219,8 +9259,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/blog/posts/:id/sign",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9259,8 +9299,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/bookings/:id/component-failed",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9339,8 +9379,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/inbox/questions/:id/answer",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9359,8 +9399,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/knowledge-nuggets",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9379,8 +9419,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/knowledge-nuggets/:id/propose-gem",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9399,8 +9439,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/neighborhood-claims",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9419,8 +9459,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/neighborhood-claims/:id/submit",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9428,7 +9468,7 @@
       "path": "/api/expert/ready-made",
       "effectivePath": "/api/expert/ready-made",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 79,
+      "line": 80,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9439,8 +9479,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/ready-made",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "POST",
@@ -9448,7 +9488,7 @@
       "path": "/api/expert/ready-made/:id/build-review",
       "effectivePath": "/api/expert/ready-made/:id/build-review",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 928,
+      "line": 931,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9459,8 +9499,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/:id/build-review",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "POST",
@@ -9468,7 +9508,7 @@
       "path": "/api/expert/ready-made/:id/submit",
       "effectivePath": "/api/expert/ready-made/:id/submit",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 833,
+      "line": 836,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9479,8 +9519,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/:id/submit",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "POST",
@@ -9488,7 +9528,7 @@
       "path": "/api/expert/ready-made/:id/withdraw",
       "effectivePath": "/api/expert/ready-made/:id/withdraw",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 894,
+      "line": 897,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9499,8 +9539,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/:id/withdraw",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "POST",
@@ -9508,7 +9548,7 @@
       "path": "/api/expert/ready-made/from-trip/:tripId",
       "effectivePath": "/api/expert/ready-made/from-trip/:tripId",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 168,
+      "line": 169,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -9519,8 +9559,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/ready-made/from-trip/:tripId",
-      "tested": false,
-      "reason": "Not run: fresh ready-made author/non-author fixture evidence is absent."
+      "tested": true,
+      "reason": "Fresh real ready-made author/non-author fixture evidence records authentication, ownership refusal, unchanged state, and author success."
     },
     {
       "method": "POST",
@@ -9559,8 +9599,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/selected-services",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9579,8 +9619,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/service-listings",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9599,8 +9639,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/service-listings/:id/submit",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9619,8 +9659,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/services/:id/duplicate",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9639,8 +9679,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/services/from-template/:templateId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -9659,8 +9699,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/expert/specializations",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10099,8 +10139,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/identity/create-session",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10368,7 +10408,7 @@
       "path": "/api/itinerary-comparisons/:id/apply-to-cart",
       "effectivePath": "/api/itinerary-comparisons/:id/apply-to-cart",
       "source": "server/routes/trips.routes.ts",
-      "line": 916,
+      "line": 922,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10428,7 +10468,7 @@
       "path": "/api/itinerary-comparisons/:id/select",
       "effectivePath": "/api/itinerary-comparisons/:id/select",
       "source": "server/routes/trips.routes.ts",
-      "line": 887,
+      "line": 893,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10448,7 +10488,7 @@
       "path": "/api/itinerary-items/:id/backup",
       "effectivePath": "/api/itinerary-items/:id/backup",
       "source": "server/routes/trips.routes.ts",
-      "line": 1473,
+      "line": 1564,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10468,7 +10508,7 @@
       "path": "/api/itinerary-share/:token/suggest",
       "effectivePath": "/api/itinerary-share/:token/suggest",
       "source": "server/routes/trips.routes.ts",
-      "line": 2679,
+      "line": 2770,
       "risk": "other",
       "expectedAuth": "unknown",
       "expectedRoles": [],
@@ -10488,7 +10528,7 @@
       "path": "/api/itinerary-variants/:variantId/calculate-transport",
       "effectivePath": "/api/itinerary-variants/:variantId/calculate-transport",
       "source": "server/routes/trips.routes.ts",
-      "line": 2640,
+      "line": 2731,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10508,7 +10548,7 @@
       "path": "/api/itinerary-variants/:variantId/share",
       "effectivePath": "/api/itinerary-variants/:variantId/share",
       "source": "server/routes/trips.routes.ts",
-      "line": 1935,
+      "line": 2026,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10528,7 +10568,7 @@
       "path": "/api/itinerary/estimate-travel",
       "effectivePath": "/api/itinerary/estimate-travel",
       "source": "server/routes/trips.routes.ts",
-      "line": 1508,
+      "line": 1599,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -10579,8 +10619,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/business-advisor",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10599,8 +10639,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/ea-invitations/:id/accept",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10619,8 +10659,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/ea-invitations/:id/decline",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10639,8 +10679,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/listings/booking-mode/decide",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10659,8 +10699,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/offering-requests",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10679,8 +10719,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/payment-methods/default",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10699,8 +10739,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/payment-methods/setup-intent",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10719,8 +10759,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/profile-photo",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10739,8 +10779,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/research-prefs",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10759,8 +10799,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/selection-profile/reset",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10779,8 +10819,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/services/:serviceId/slots",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10799,8 +10839,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/services/:serviceId/slots/range",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10819,8 +10859,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/me/waitlist-markets",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10859,8 +10899,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/messages",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10879,8 +10919,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/messages/block/:targetUserId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10899,8 +10939,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/messages/report/message/:messageId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10919,8 +10959,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/messages/report/user/:targetUserId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10939,8 +10979,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/messages/typing/:conversationId",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10959,8 +10999,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/notifications/mark-all-read",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -10999,8 +11039,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/optimization-payments",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -11099,8 +11139,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/payouts/request",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11239,8 +11279,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/bookings/:id/component-failed",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11319,8 +11359,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/quotes/:quoteId/issue",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11339,8 +11379,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/quotes/:quoteId/withdraw",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11359,8 +11399,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/request-verification-review",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11399,8 +11439,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/archive",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11419,8 +11459,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/attestations",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11439,8 +11479,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/cover-photo",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11479,8 +11519,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/duplicate",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11499,8 +11539,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/gallery-photo",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11519,8 +11559,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/submit",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11539,8 +11579,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/translations/:locale/approve",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11559,8 +11599,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/provider/services/:id/translations/:locale/draft",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11688,7 +11728,7 @@
       "path": "/api/ready-made/:id/purchase",
       "effectivePath": "/api/ready-made/:id/purchase",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 1381,
+      "line": 1385,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -11699,8 +11739,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/ready-made/:id/purchase",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11708,7 +11748,7 @@
       "path": "/api/ready-made/:id/purchase/confirm",
       "effectivePath": "/api/ready-made/:id/purchase/confirm",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 1476,
+      "line": 1480,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -11728,7 +11768,7 @@
       "path": "/api/ready-made/purchases/:id/concern",
       "effectivePath": "/api/ready-made/purchases/:id/concern",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 1571,
+      "line": 1575,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -11748,7 +11788,7 @@
       "path": "/api/ready-made/purchases/:id/request-revision",
       "effectivePath": "/api/ready-made/purchases/:id/request-revision",
       "source": "server/routes/ready-made.routes.ts",
-      "line": 1724,
+      "line": 1728,
       "risk": "payments",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -11839,8 +11879,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/reviews/:id/flag",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11899,8 +11939,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/saved-items",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11919,8 +11959,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/saved-items/shares",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -11928,7 +11968,7 @@
       "path": "/api/saved-trips",
       "effectivePath": "/api/saved-trips",
       "source": "server/routes/booking-actions.ts",
-      "line": 472,
+      "line": 473,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -11948,7 +11988,7 @@
       "path": "/api/saved-trips/:id/convert",
       "effectivePath": "/api/saved-trips/:id/convert",
       "source": "server/routes/booking-actions.ts",
-      "line": 504,
+      "line": 505,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12108,7 +12148,7 @@
       "path": "/api/shared-trips",
       "effectivePath": "/api/shared-trips",
       "source": "server/routes/booking-actions.ts",
-      "line": 541,
+      "line": 542,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12179,8 +12219,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/spontaneous/preferences",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12199,8 +12239,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/stripe/connect/onboard",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12501,8 +12541,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/travelpulse/ai/refresh-all",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -12523,8 +12563,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/travelpulse/ai/refresh/:cityName/:country",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "POST",
@@ -12592,7 +12632,7 @@
       "path": "/api/trips",
       "effectivePath": "/api/trips",
       "source": "server/routes/trips.routes.ts",
-      "line": 582,
+      "line": 588,
       "risk": "user-data",
       "expectedAuth": "public",
       "expectedRoles": [],
@@ -12623,8 +12663,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:id/claim",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12632,7 +12672,7 @@
       "path": "/api/trips/:id/expert-advisor",
       "effectivePath": "/api/trips/:id/expert-advisor",
       "source": "server/routes/booking-actions.ts",
-      "line": 743,
+      "line": 744,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12672,7 +12712,7 @@
       "path": "/api/trips/:id/plan-review",
       "effectivePath": "/api/trips/:id/plan-review",
       "source": "server/routes/booking-actions.ts",
-      "line": 1533,
+      "line": 1534,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12692,7 +12732,7 @@
       "path": "/api/trips/:id/share",
       "effectivePath": "/api/trips/:id/share",
       "source": "server/routes/booking-actions.ts",
-      "line": 589,
+      "line": 590,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12712,7 +12752,7 @@
       "path": "/api/trips/:id/suggestions",
       "effectivePath": "/api/trips/:id/suggestions",
       "source": "server/routes/booking-actions.ts",
-      "line": 1096,
+      "line": 1097,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12723,8 +12763,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:id/suggestions",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12732,7 +12772,7 @@
       "path": "/api/trips/:tripId/activate-transport",
       "effectivePath": "/api/trips/:tripId/activate-transport",
       "source": "server/routes.ts",
-      "line": 13868,
+      "line": 13863,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12743,8 +12783,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/activate-transport",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12752,7 +12792,7 @@
       "path": "/api/trips/:tripId/advisor/narration",
       "effectivePath": "/api/trips/:tripId/advisor/narration",
       "source": "server/routes/advisor.routes.ts",
-      "line": 478,
+      "line": 481,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12763,8 +12803,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/advisor/narration",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12772,7 +12812,7 @@
       "path": "/api/trips/:tripId/advisors",
       "effectivePath": "/api/trips/:tripId/advisors",
       "source": "server/routes/booking-actions.ts",
-      "line": 816,
+      "line": 817,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12783,8 +12823,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/advisors",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12792,7 +12832,7 @@
       "path": "/api/trips/:tripId/alerts",
       "effectivePath": "/api/trips/:tripId/alerts",
       "source": "server/routes.ts",
-      "line": 14010,
+      "line": 14005,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12803,8 +12843,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/alerts",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12812,7 +12852,7 @@
       "path": "/api/trips/:tripId/analytics/infer",
       "effectivePath": "/api/trips/:tripId/analytics/infer",
       "source": "server/routes/trips.routes.ts",
-      "line": 3054,
+      "line": 3145,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12823,8 +12863,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/analytics/infer",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12832,7 +12872,7 @@
       "path": "/api/trips/:tripId/anchor-suggestions",
       "effectivePath": "/api/trips/:tripId/anchor-suggestions",
       "source": "server/routes/trips.routes.ts",
-      "line": 1878,
+      "line": 1969,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12843,8 +12883,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchor-suggestions",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12863,8 +12903,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchor/promote",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12872,7 +12912,7 @@
       "path": "/api/trips/:tripId/anchors",
       "effectivePath": "/api/trips/:tripId/anchors",
       "source": "server/routes/trips.routes.ts",
-      "line": 1626,
+      "line": 1717,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12883,8 +12923,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchors",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12892,7 +12932,7 @@
       "path": "/api/trips/:tripId/anchors/:anchorId/impacts",
       "effectivePath": "/api/trips/:tripId/anchors/:anchorId/impacts",
       "source": "server/routes/trips.routes.ts",
-      "line": 1857,
+      "line": 1948,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12903,8 +12943,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/anchors/:anchorId/impacts",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12923,8 +12963,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/budget/calculate-split",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12932,7 +12972,7 @@
       "path": "/api/trips/:tripId/calculate-energy",
       "effectivePath": "/api/trips/:tripId/calculate-energy",
       "source": "server/routes/booking-actions.ts",
-      "line": 2184,
+      "line": 2186,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12943,8 +12983,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/calculate-energy",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12952,7 +12992,7 @@
       "path": "/api/trips/:tripId/changes",
       "effectivePath": "/api/trips/:tripId/changes",
       "source": "server/routes/plancard.routes.ts",
-      "line": 1099,
+      "line": 1102,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -12963,8 +13003,28 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/changes",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
+    },
+    {
+      "method": "POST",
+      "rawPath": "/api/trips/:tripId/checklist",
+      "path": "/api/trips/:tripId/checklist",
+      "effectivePath": "/api/trips/:tripId/checklist",
+      "source": "server/routes/trips.routes.ts",
+      "line": 1023,
+      "risk": "user-data",
+      "expectedAuth": "required",
+      "expectedRoles": [],
+      "expectedOwnership": "unknown",
+      "expectedBoundary": "session-self",
+      "ownershipApplies": true,
+      "fixtureStatus": "unknown",
+      "testStatus": "unknown",
+      "diagnostics": [],
+      "key": "POST /api/trips/:tripId/checklist",
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -12983,8 +13043,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/contracts",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -12992,7 +13052,7 @@
       "path": "/api/trips/:tripId/contracts/:contractId/documents",
       "effectivePath": "/api/trips/:tripId/contracts/:contractId/documents",
       "source": "server/routes/trips.routes.ts",
-      "line": 1058,
+      "line": 1156,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13003,8 +13063,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/contracts/:contractId/documents",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13012,7 +13072,7 @@
       "path": "/api/trips/:tripId/day-boundaries",
       "effectivePath": "/api/trips/:tripId/day-boundaries",
       "source": "server/routes/trips.routes.ts",
-      "line": 1781,
+      "line": 1872,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13023,8 +13083,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/day-boundaries",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13043,8 +13103,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/days/:day/retime",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13052,7 +13112,7 @@
       "path": "/api/trips/:tripId/emergency-contacts",
       "effectivePath": "/api/trips/:tripId/emergency-contacts",
       "source": "server/routes.ts",
-      "line": 13945,
+      "line": 13940,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13063,8 +13123,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/emergency-contacts",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13072,7 +13132,7 @@
       "path": "/api/trips/:tripId/emergency/initialize",
       "effectivePath": "/api/trips/:tripId/emergency/initialize",
       "source": "server/routes.ts",
-      "line": 13962,
+      "line": 13957,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13083,8 +13143,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/emergency/initialize",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13103,8 +13163,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/expert-suggestions/accept-all",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13123,8 +13183,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/finalize",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13132,7 +13192,7 @@
       "path": "/api/trips/:tripId/flight-lookup",
       "effectivePath": "/api/trips/:tripId/flight-lookup",
       "source": "server/routes/trips.routes.ts",
-      "line": 1671,
+      "line": 1762,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13143,8 +13203,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/flight-lookup",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13152,7 +13212,7 @@
       "path": "/api/trips/:tripId/generate-presets",
       "effectivePath": "/api/trips/:tripId/generate-presets",
       "source": "server/routes/booking-actions.ts",
-      "line": 2244,
+      "line": 2247,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13163,8 +13223,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/generate-presets",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13183,8 +13243,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/handoff",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13203,8 +13263,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/handoff/quote",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13212,7 +13272,7 @@
       "path": "/api/trips/:tripId/items/:itemId/comments",
       "effectivePath": "/api/trips/:tripId/items/:itemId/comments",
       "source": "server/routes/booking-actions.ts",
-      "line": 1778,
+      "line": 1779,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13243,8 +13303,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/route",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13263,8 +13323,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/stay-booking/book",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13283,8 +13343,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/stay-booking/cancel",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13303,8 +13363,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/items/:itemId/stay-booking/prebook",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13312,7 +13372,7 @@
       "path": "/api/trips/:tripId/itinerary-items",
       "effectivePath": "/api/trips/:tripId/itinerary-items",
       "source": "server/routes.ts",
-      "line": 13399,
+      "line": 13393,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13323,8 +13383,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary-items",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13343,8 +13403,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary-items/:itemId/fresh-facts",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13352,7 +13412,7 @@
       "path": "/api/trips/:tripId/itinerary/optimize-order",
       "effectivePath": "/api/trips/:tripId/itinerary/optimize-order",
       "source": "server/routes.ts",
-      "line": 13817,
+      "line": 13812,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13363,8 +13423,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary/optimize-order",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13372,7 +13432,7 @@
       "path": "/api/trips/:tripId/itinerary/reorder",
       "effectivePath": "/api/trips/:tripId/itinerary/reorder",
       "source": "server/routes.ts",
-      "line": 13758,
+      "line": 13753,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13383,8 +13443,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/itinerary/reorder",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13403,8 +13463,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/legs/:legId/options",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13423,8 +13483,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13443,8 +13503,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/choose",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13463,8 +13523,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/close",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13483,8 +13543,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/options",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13503,8 +13563,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/:setId/reopen",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13523,8 +13583,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/option-sets/suggest",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13543,8 +13603,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/participants",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13563,8 +13623,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/participants/bulk-invite",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13583,8 +13643,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/phone-delivery/calendar",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13603,8 +13663,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/phone-delivery/home-screen",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13623,8 +13683,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/place-facts/:factId/confirm",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13632,7 +13692,7 @@
       "path": "/api/trips/:tripId/proposals",
       "effectivePath": "/api/trips/:tripId/proposals",
       "source": "server/routes/trips.routes.ts",
-      "line": 3872,
+      "line": 3963,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13652,7 +13712,7 @@
       "path": "/api/trips/:tripId/proposals/:id/apply",
       "effectivePath": "/api/trips/:tripId/proposals/:id/apply",
       "source": "server/routes/trips.routes.ts",
-      "line": 4186,
+      "line": 4277,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13672,7 +13732,7 @@
       "path": "/api/trips/:tripId/proposals/:id/discard",
       "effectivePath": "/api/trips/:tripId/proposals/:id/discard",
       "source": "server/routes/trips.routes.ts",
-      "line": 3981,
+      "line": 4072,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13683,8 +13743,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/proposals/:id/discard",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13692,7 +13752,7 @@
       "path": "/api/trips/:tripId/proposals/:id/pay",
       "effectivePath": "/api/trips/:tripId/proposals/:id/pay",
       "source": "server/routes/trips.routes.ts",
-      "line": 4032,
+      "line": 4123,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13723,8 +13783,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/reopen",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13743,8 +13803,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/retime-fixes/:itemId/apply",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13752,7 +13812,7 @@
       "path": "/api/trips/:tripId/ride-suggestions/dismiss",
       "effectivePath": "/api/trips/:tripId/ride-suggestions/dismiss",
       "source": "server/routes/trips.routes.ts",
-      "line": 3157,
+      "line": 3248,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13772,7 +13832,7 @@
       "path": "/api/trips/:tripId/rides",
       "effectivePath": "/api/trips/:tripId/rides",
       "source": "server/routes/trips.routes.ts",
-      "line": 3113,
+      "line": 3204,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13803,8 +13863,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/slip-events",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13823,8 +13883,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/stay-pick/seen",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13843,8 +13903,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transactions",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13863,8 +13923,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transactions/split",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13883,8 +13943,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transport-legs/:legId/options",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13903,8 +13963,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/transport-legs/generate",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13923,8 +13983,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/trip-pass/purchase",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13943,8 +14003,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/trip-pass/purchase/confirm",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -13952,7 +14012,7 @@
       "path": "/api/trips/:tripId/validate-schedule",
       "effectivePath": "/api/trips/:tripId/validate-schedule",
       "source": "server/routes/trips.routes.ts",
-      "line": 1804,
+      "line": 1895,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -13963,8 +14023,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/validate-schedule",
-      "tested": false,
-      "reason": "Not run: fresh resource-owner endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh real-resource User A → User B ownership evidence."
     },
     {
       "method": "POST",
@@ -13972,7 +14032,7 @@
       "path": "/api/trips/:tripId/vendors/bulk-email",
       "effectivePath": "/api/trips/:tripId/vendors/bulk-email",
       "source": "server/routes/trips.routes.ts",
-      "line": 1116,
+      "line": 1214,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -14003,8 +14063,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/versions/apply-days",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -14023,8 +14083,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/versions/days/:day/restore",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -14043,8 +14103,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/trips/:tripId/where-to-stay",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -14483,8 +14543,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/wallet/add-credits",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "POST",
@@ -14543,8 +14603,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "POST /api/webhooks/stripe",
-      "tested": false,
-      "reason": "Not run: fresh unsigned-request endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unsigned-request evidence for the payment/user-data signature boundary."
     },
     {
       "method": "POST",
@@ -15147,8 +15207,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/admin/neighborhoods/:id/lead",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PUT",
@@ -15191,8 +15251,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/admin/qa/checklist-progress",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PUT",
@@ -15213,8 +15273,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/admin/testimonials/featured",
-      "tested": false,
-      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+      "tested": true,
+      "reason": "Fresh admin live-matrix evidence records both unauthenticated and wrong-role rejection."
     },
     {
       "method": "PUT",
@@ -15244,7 +15304,7 @@
       "path": "/api/anchors/:id",
       "effectivePath": "/api/anchors/:id",
       "source": "server/routes/trips.routes.ts",
-      "line": 1715,
+      "line": 1806,
       "risk": "other",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -15295,8 +15355,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/expert/neighborhood-claims/:id/capture",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15335,8 +15395,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/me/available-now",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15355,8 +15415,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/me/payout-setup",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15395,8 +15455,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/availability-patterns",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15415,8 +15475,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/blackouts",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15435,8 +15495,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/date-ranges",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15455,8 +15515,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/pickup-route-points",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15475,8 +15535,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/provider/services/:id/route-points",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15544,7 +15604,7 @@
       "path": "/api/trips/:tripId/destinations",
       "effectivePath": "/api/trips/:tripId/destinations",
       "source": "server/routes/trips.routes.ts",
-      "line": 539,
+      "line": 545,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -15555,8 +15615,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/trips/:tripId/destinations",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15564,7 +15624,7 @@
       "path": "/api/trips/:tripId/itinerary-items/:itemId/lock",
       "effectivePath": "/api/trips/:tripId/itinerary-items/:itemId/lock",
       "source": "server/routes/trips.routes.ts",
-      "line": 3082,
+      "line": 3173,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
@@ -15575,8 +15635,8 @@
       "testStatus": "unknown",
       "diagnostics": [],
       "key": "PUT /api/trips/:tripId/itinerary-items/:itemId/lock",
-      "tested": false,
-      "reason": "Not run: fresh unauthenticated endpoint evidence is absent."
+      "tested": true,
+      "reason": "Fresh unauthenticated session-boundary evidence."
     },
     {
       "method": "PUT",
@@ -15584,7 +15644,7 @@
       "path": "/api/trips/:tripId/profile-overlay",
       "effectivePath": "/api/trips/:tripId/profile-overlay",
       "source": "server/routes/trips.routes.ts",
-      "line": 3193,
+      "line": 3284,
       "risk": "user-data",
       "expectedAuth": "required",
       "expectedRoles": [],
