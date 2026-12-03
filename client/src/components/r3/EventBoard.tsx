@@ -5,7 +5,6 @@
  * unit pins read the same grammar. Ledger `2026-12-02-r3-occasion-layouts-shell`; every string is
  * the brief's stamped copy.
  */
-import { Plus } from "lucide-react";
 import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_EVENT_ADD, type R3EventColumn, type R3EventLine } from "@/lib/r3-occasion-columns";
 
@@ -87,7 +86,7 @@ export function EventBoard({ columns }: { columns: readonly R3EventColumn[] }) {
               style={{ borderColor: BOARD_LINE }}
               data-testid="r3-event-add"
             >
-              <Plus className="h-3 w-3" /> {R3_EVENT_ADD.replace(/^\+\s*/, "")}
+              {R3_EVENT_ADD}
             </button>
           </div>
         </section>

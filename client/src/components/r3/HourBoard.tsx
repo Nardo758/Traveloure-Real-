@@ -8,7 +8,6 @@
  * Ledger `2026-12-02-r3-occasion-layouts-shell`. PR A draws no backup card, rain plan, surprise
  * switch or interest chips — the model has no line kind for them.
  */
-import { Plus } from "lucide-react";
 import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_SINGLE_ADD, R3_SINGLE_CAPTION, type R3HourLine } from "@/lib/r3-occasion-columns";
 
@@ -78,7 +77,7 @@ export function HourBoard({
           style={{ borderColor: BOARD_LINE }}
           data-testid="r3-single-add"
         >
-          <Plus className="h-3 w-3" /> {R3_SINGLE_ADD.replace(/^\+\s*/, "")}
+          {R3_SINGLE_ADD}
         </button>
       ) : null}
     </section>

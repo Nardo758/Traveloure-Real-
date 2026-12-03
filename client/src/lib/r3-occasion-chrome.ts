@@ -339,7 +339,9 @@ export function r3ToolChips(
     key,
     label: r3ToolChipLabel(key, facts),
     state: TOOL_STATE[key],
-    live: TOOL_STATE[key].kind === "live",
+    // A `flag` tool (Getting there) still has an existing sheet — manual entry works with the lookup
+    // off (the tray's own comment says so) — so it is openable here; only `coming_soon` is inert.
+    live: TOOL_STATE[key].kind !== "coming_soon",
   }));
 }
 

@@ -144,6 +144,9 @@ test("tool chips: board order, stamped suffixes, and coming-soon keys still appe
   assert.equal(chips.find((c) => c.key === "budget")?.live, false, "Budget is coming-soon but still drawn");
   assert.equal(chips.find((c) => c.key === "checklist")?.live, false, "Checklist is coming-soon but still drawn");
   assert.equal(chips.find((c) => c.key === "the_venue")?.live, true);
+  // Getting there is flag-gated in the manifest, but its existing sheet accepts a manual time — so
+  // the R3 bar may open it even while the flight lookup is off.
+  assert.equal(r3ToolChips(["getting_there"], {}).find((c) => c.key === "getting_there")?.live, true);
   // V17's bar never contains Getting home.
   assert.deepEqual(r3ToolChips(["the_reservation", "timing_check", "budget", "checklist"], {}).map((c) => c.key), [
     "the_reservation",
