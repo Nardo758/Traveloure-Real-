@@ -47,6 +47,7 @@ import {
 import { r3EventColumns, r3HourLines } from "@/lib/r3-occasion-columns";
 import {
   r3MomentFromAnchors,
+  r3OwnerFactGate,
   r3PartyFacts,
   r3RosterFacts,
   r3SignedContracts,
@@ -202,7 +203,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // declaration sits later with the quote/expert-help hooks.
   const role = (data as any)?.tripRole as string | null | undefined;
   const waitlist = (data as any)?.optimizerWaitlist === true;
-  const isOwner = role === "owner" && !waitlist;
+  // Owner fact reads gate on ownership ALONE (RULING 1 on #2175): a waitlist market must still show
+  // the owner their own roster/party/contracts/anchors. `waitlist` still gates the quote/expert-help
+  // money rails below.
+  const isOwner = r3OwnerFactGate(role);
   // PR B reads only facts that already exist, through each endpoint's OWN query key (so the sheets
   // that already read them share the cache and their invalidations refresh the board). A
   // non-owner, a hidden occasion, a loading query or an error all leave the slice null.

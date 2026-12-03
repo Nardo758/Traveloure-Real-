@@ -13,6 +13,7 @@
  */
 import { planBudgetTotal, statedEventBudget } from "@/lib/plan-budget";
 import { r3FormatMoney, r3ListedPrices, type R3ChromeItem } from "@/lib/r3-occasion-chrome";
+import { R3_EVENT_UNASSIGNED } from "@/lib/r3-occasion-columns";
 
 export interface R3BudgetEvent {
   id: string;
@@ -84,6 +85,27 @@ export function r3BudgetByEvent(
       text,
     };
   });
+
+  // RULING 1 on #2175: priced rows linked to no event are the trailing `Unassigned` row, and their
+  // sum is part of `Plan total` so it agrees with the estimate strip. A plan with no events still
+  // draws no panel, so no Unassigned row is invented there.
+  if (planEvents.length > 0) {
+    const eventIds = new Set(planEvents.map((e) => e.id));
+    const unassigned = r3ListedPrices(
+      planItems.filter((i) => !i?.userExperienceId || !eventIds.has(String(i.userExperienceId))),
+    );
+    if (unassigned) {
+      rows.push({
+        id: "r3-unassigned",
+        title: R3_EVENT_UNASSIGNED,
+        budget: null,
+        estimate: unassigned.total,
+        state: "not_set",
+        text: `${money(unassigned.total, currency)} \u00b7 not set`,
+      });
+      estimateSum = (estimateSum ?? 0) + unassigned.total;
+    }
+  }
 
   const total = planBudgetTotal(planEvents.map((e) => ({ budget: e.budget })));
   return {

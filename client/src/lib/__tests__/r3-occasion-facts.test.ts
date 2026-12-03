@@ -7,6 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   r3MomentFromAnchors,
+  r3OwnerFactGate,
   r3PartyFacts,
   r3RosterFacts,
   r3SignedContracts,
@@ -67,4 +68,19 @@ test("moment: only proposal_moment, earliest wins, blank place → null, clock v
     r3MomentFromAnchors([{ anchorType: "proposal_moment", anchorDatetime: "2027-04-10T17:15:00.000Z", location: "Yasaka Pagoda viewpoint", isImmovable: false }]),
     { place: "Yasaka Pagoda viewpoint", time: "17:15", pinned: false },
   );
+});
+
+test("moment: an earlier DAY wins over a later day's earlier clock (RULING 1 on #2175)", () => {
+  const moments = [
+    { anchorType: "proposal_moment", anchorDatetime: "2027-04-11T10:00:00", location: "Day two", isImmovable: false },
+    { anchorType: "proposal_moment", anchorDatetime: "2027-04-10T17:00:00", location: "Day one", isImmovable: false },
+  ];
+  assert.deepEqual(r3MomentFromAnchors(moments), { place: "Day one", time: "17:00", pinned: false });
+});
+
+test("owner fact gate: ownership alone; waitlist is not an input (RULING 1 on #2175)", () => {
+  assert.equal(r3OwnerFactGate("owner"), true);
+  assert.equal(r3OwnerFactGate("expert"), false);
+  assert.equal(r3OwnerFactGate("viewer"), false);
+  assert.equal(r3OwnerFactGate(null), false);
 });

@@ -260,6 +260,8 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("r3-eyebrow")).toHaveText("YOUR PLAN \u00b7 HOSTED EVENT", { timeout: 30_000 });
   await expect(page.getByTestId("r3-header-subline")).toContainText("3 traveling");
+  // RULING 1: the loaded roster total is the header's invited count (not the 42 on the event).
+  await expect(page.getByTestId("r3-header-subline")).toContainText("3 invited");
   await expectNoTripChrome(page);
 
   const bar = page.getByTestId("r3-tool-bar");
@@ -301,8 +303,11 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(ceremonyRow).toContainText("$3,200 of $4,000");
   const dinnerRow = page.getByTestId("r3-budget-row").filter({ hasText: "Dinner" });
   await expect(dinnerRow).toContainText("not set");
+  await expect(page.getByTestId("r3-budget-row").last()).toContainText("Unassigned");
+  await expect(page.getByTestId("r3-budget-row").last()).toContainText("$300 \u00b7 not set");
   await expect(page.getByTestId("r3-budget-total")).toContainText("Plan total");
-  await expect(page.getByTestId("r3-budget-total")).toContainText("$3,200 of $4,000");
+  // RULING 1: the Unassigned sum is in Plan total, so it matches the strip's $3,500.
+  await expect(page.getByTestId("r3-budget-total")).toContainText("$3,500 of $4,000");
   await expect(page.getByTestId("r3-budget-note")).toHaveText(
     "The total is the sum of the events that have a budget. An event with none is left out, not counted as zero.",
   );
@@ -373,6 +378,11 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
   await expect(page.getByTestId("r3-moment-row")).toContainText("The moment \u00b7 Yasaka Pagoda viewpoint");
   await expect(page.getByTestId("r3-moment-note")).toHaveText("Kept \u00b7 won't be moved");
   await expect(page.getByTestId("r3-moment-row").getByTestId("r3-hour-time")).toHaveText("17:15");
+  // RULING 1: the moment is a highlighted card, not a regular timed stop.
+  await expect(page.getByTestId("r3-moment-row")).toHaveAttribute("data-moment-highlight", "true");
+  const momentBg = await page.getByTestId("r3-moment-row").evaluate((el) => getComputedStyle(el).backgroundColor);
+  const stopBg = await page.getByTestId("r3-hour-line").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(momentBg).not.toBe(stopBg);
   await expect(page.getByTestId("r3-hour-label")).toHaveText([
     "Walk the Philosopher's Path",
     "The moment \u00b7 Yasaka Pagoda viewpoint",
@@ -467,7 +477,7 @@ test("V18 celebration: one column, The day in hours, CELEBRATION", async ({ page
   await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("r3-eyebrow")).toHaveText("YOUR PLAN \u00b7 CELEBRATION", { timeout: 30_000 });
   await expect(page.getByTestId("r3-header-subline")).toContainText("one day");
-  await expect(page.getByTestId("r3-header-subline")).toContainText("1 coming");
+  await expect(page.getByTestId("r3-header-subline")).toContainText("2 invited \u00b7 1 coming");
   await expectNoTripChrome(page);
 
   await expect(page.getByTestId("r3-single-board")).toBeVisible();

@@ -19,23 +19,34 @@ const items = [
   { id: "u", cost: 500 },
 ];
 
-test("rows: stated budget + linked priced rows, of-form, not set", () => {
+test("rows: stated budget + linked priced rows, of-form, not set, trailing Unassigned", () => {
   const model = r3BudgetByEvent(events, items, "USD");
-  assert.deepEqual(model.rows.map((r) => r.id), ["e1", "e2", "e3"], "server order, never re-sorted");
+  assert.deepEqual(
+    model.rows.map((r) => r.id),
+    ["e1", "e2", "e3", "r3-unassigned"],
+    "server order, then the stamped Unassigned row",
+  );
   assert.equal(model.rows[0].text, "$3,200 of $4,000");
   assert.equal(model.rows[0].state, "set");
   assert.equal(model.rows[1].text, "not set");
   assert.equal(model.rows[1].state, "not_set");
   assert.equal(model.rows[2].text, "of $1,000", "D4: no priced row, never $0 of $1,000");
-  assert.equal(model.total?.text, "$3,200 of $5,000");
+  assert.equal(model.rows[3].title, "Unassigned");
+  assert.equal(model.rows[3].text, "$500 \u00b7 not set");
+  assert.equal(model.rows[3].state, "not_set");
+  assert.equal(model.total?.text, "$3,700 of $5,000");
 });
 
-test("total: budgeted events only; unassigned rows and unbudgeted events do not count", () => {
+test("total: budgeted events plus the unassigned sum; unbudgeted events stay out", () => {
   const model = r3BudgetByEvent(events, items, "USD");
-  assert.equal(model.total?.estimate, 3200);
+  assert.equal(model.total?.estimate, 3700, "the strip's $3,500-equivalent includes Unassigned");
   assert.equal(model.total?.budget, 5000);
   // No budgeted event at all ⇒ no Plan total row.
   assert.equal(r3BudgetByEvent(events.map((e) => ({ ...e, budget: null })), items).total, null);
+});
+
+test("an unassigned row is only drawn when the plan has events", () => {
+  assert.deepEqual(r3BudgetByEvent([], [{ id: "u", cost: 500 }], "USD").rows, []);
 });
 
 test("statedEventBudget rejects every NOT-STATED spelling", () => {

@@ -109,6 +109,17 @@ export function r3InvitedCount(facts: R3ChromeFacts): number | null {
   return largest;
 }
 
+/**
+ * The header's `{n} invited` (RULING 1 on #2175). When the owner's guest roster is loaded and has
+ * people on it, its total is the truth and agrees with the chip beside it; otherwise the R988
+ * largest-single-event fallback still answers (non-owner, loading, empty roster).
+ */
+export function r3HeaderInvitedCount(facts: R3ChromeFacts): number | null {
+  const rosterTotal = num(facts.guests?.total);
+  if (rosterTotal !== null && rosterTotal > 0) return rosterTotal;
+  return r3InvitedCount(facts);
+}
+
 /** The first event venue the plan states, or "" — never a nearest-looking place. */
 export function r3VenueName(facts: R3ChromeFacts): string {
   for (const e of facts.events ?? []) {
@@ -160,7 +171,7 @@ export function r3HeaderSubline(
     if (dates) parts.push(dates);
     const traveling = num(facts.travelers);
     if (traveling !== null && traveling > 0) parts.push(`${traveling} traveling`);
-    const invited = r3InvitedCount(facts);
+    const invited = r3HeaderInvitedCount(facts);
     if (invited !== null) parts.push(`${invited} invited`);
     const venue = r3VenueName(facts);
     if (venue) parts.push(`venue: ${venue}`);
@@ -184,7 +195,7 @@ export function r3HeaderSubline(
     const date = r3SingleDate(facts.startDate);
     if (date) parts.push(date);
     parts.push("one day");
-    const invited = r3InvitedCount(facts);
+    const invited = r3HeaderInvitedCount(facts);
     if (invited !== null) parts.push(`${invited} invited`);
     const coming = num(facts.guests?.coming);
     if (coming !== null) parts.push(`${coming} coming`);

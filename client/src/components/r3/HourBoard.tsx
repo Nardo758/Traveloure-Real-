@@ -8,7 +8,7 @@
  * Ledger `2026-12-02-r3-occasion-layouts-shell`. PR A draws no backup card, rain plan, surprise
  * switch or interest chips — the model has no line kind for them.
  */
-import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
+import { BOARD_COLUMN, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_SINGLE_ADD, R3_SINGLE_CAPTION, type R3HourLine } from "@/lib/r3-occasion-columns";
 
 /**
@@ -39,13 +39,20 @@ export function HourBoard({
       ) : null}
 
       <div className={single ? "mt-2 space-y-2" : "space-y-2"}>
-        {lines.map((line) => (
+        {lines.map((line) => {
+          const isMoment = line.kind === "moment";
+          return (
           <div
             key={line.id}
-            className="rounded-lg border bg-card px-2.5 py-2"
-            style={{ borderColor: BOARD_LINE }}
-            data-testid={line.kind === "moment" ? "r3-moment-row" : line.kind === "transfer" ? "r3-hour-transfer" : "r3-hour-line"}
+            className={isMoment ? "rounded-lg border-2 px-2.5 py-2" : "rounded-lg border bg-card px-2.5 py-2"}
+            style={
+              isMoment
+                ? { borderColor: BOARD_CTA, backgroundColor: BOARD_FILL }
+                : { borderColor: BOARD_LINE }
+            }
+            data-testid={isMoment ? "r3-moment-row" : line.kind === "transfer" ? "r3-hour-transfer" : "r3-hour-line"}
             data-kind={line.kind}
+            data-moment-highlight={isMoment ? "true" : undefined}
           >
             <div className="flex items-baseline gap-2">
               {line.time ? (
@@ -73,7 +80,8 @@ export function HourBoard({
               </p>
             ) : null}
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {single ? (

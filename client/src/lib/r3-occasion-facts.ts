@@ -8,6 +8,14 @@
  */
 import { anchorWallClockParts } from "@shared/anchor-time";
 
+/**
+ * The owner gate for the four PR B fact reads (RULING 1 on #2175). Ownership is the ONLY input:
+ * a plan in a waitlist market still shows its owner their own roster, party, contracts and anchors.
+ */
+export function r3OwnerFactGate(role: string | null | undefined): boolean {
+  return role === "owner";
+}
+
 // ── Guest roster (`GET /api/trips/:tripId/guests`) ──────────────────────────────────────────────
 
 export interface PlanGuestRosterLike {
@@ -100,8 +108,8 @@ export interface TemporalAnchorLike {
 
 /**
  * The V17 moment comes ONLY from a `proposal_moment` temporal anchor (RULING 2 on #2174 — a
- * reservation's venue is never promoted). The earliest moment (its wall-clock minutes, then date)
- * wins; a blank location means there is no moment to draw. The clock is read through
+ * reservation's venue is never promoted). The earliest moment (by DATE, then wall-clock time) wins;
+ * a blank location means there is no moment to draw. The clock is read through
  * `anchorWallClockParts` and never `getHours()`.
  */
 export function r3MomentFromAnchors(
@@ -111,7 +119,8 @@ export function r3MomentFromAnchors(
     .filter((a) => a?.anchorType === "proposal_moment")
     .map((a) => ({ anchor: a, parts: anchorWallClockParts(a.anchorDatetime) }))
     .filter((x): x is { anchor: TemporalAnchorLike; parts: NonNullable<ReturnType<typeof anchorWallClockParts>> } => x.parts !== null)
-    .sort((a, b) => a.parts.minutes - b.parts.minutes || a.parts.date.localeCompare(b.parts.date));
+    // Date first, then wall clock: an earlier DAY always wins over a later day's earlier clock.
+    .sort((a, b) => a.parts.date.localeCompare(b.parts.date) || a.parts.minutes - b.parts.minutes);
   const chosen = moments[0];
   if (!chosen) return null;
   const place = typeof chosen.anchor.location === "string" ? chosen.anchor.location.trim() : "";

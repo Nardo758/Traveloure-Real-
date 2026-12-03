@@ -13,6 +13,7 @@ import {
   r3EstimateLine,
   r3FormatMoney,
   r3HasReservation,
+  r3HeaderInvitedCount,
   r3HeaderSubline,
   r3InvitedCount,
   r3ListedPrices,
@@ -69,6 +70,30 @@ test("the invited count is the LARGEST event — never a sum", () => {
     r3HeaderSubline("hosted_events", { events }),
     "48 invited",
     "the subline prints the max, never 140",
+  );
+});
+
+test("a loaded roster total is the header's invited count (RULING 1 on #2175)", () => {
+  assert.equal(r3HeaderInvitedCount({ events: [{ guestCount: 42 }], guests: { total: 3 } }), 3);
+  assert.equal(r3HeaderInvitedCount({ events: [{ guestCount: 42 }], guests: { total: 0 } }), 42);
+  assert.equal(r3HeaderInvitedCount({ events: [{ guestCount: 42 }] }), 42);
+  assert.equal(
+    r3HeaderSubline("hosted_events", {
+      startDate: "2027-04-09",
+      endDate: "2027-04-10",
+      travelers: 3,
+      events: [EVENT],
+      guests: { total: 3, coming: 1 },
+    }),
+    "Fri 9 \u2013 Sat 10 Apr \u00b7 3 traveling \u00b7 3 invited \u00b7 venue: Nanzen-ji",
+  );
+  assert.equal(
+    r3HeaderSubline("celebrations", {
+      startDate: "2027-04-10",
+      events: [{ guestCount: 60 }],
+      guests: { total: 2, coming: 1 },
+    }),
+    "Sat 10 Apr \u00b7 one day \u00b7 2 invited \u00b7 1 coming",
   );
 });
 
