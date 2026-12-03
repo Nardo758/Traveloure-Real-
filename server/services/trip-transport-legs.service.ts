@@ -30,6 +30,7 @@ import { db } from "../db";
 import { itineraryItems, transportLegs } from "@shared/schema";
 import { storage } from "../storage";
 import { CHAUFFEURED_MODES, legModeOptions } from "@shared/trip-plan";
+import { datedItems } from "@shared/plan-dates";
 import { TRANSPORT_PROFILES } from "../data/transport-profiles";
 import {
   computeTransportLeg,
@@ -378,7 +379,8 @@ export async function generateTripTransportLegs(
   let keptConfirmed = 0;
 
   // The ONE pairing rule (`consecutiveStopPairs`), shared with the ready-made leg gate (R-ax).
-  for (const pair of consecutiveStopPairs(items)) {
+  // Idea (day_number NULL): not on a day — it has no consecutive stop on a day, so it is not paired.
+  for (const pair of consecutiveStopPairs(datedItems(items))) {
     const { dayNumber, index: i, fromCoord, toCoord } = pair;
     const from = pair.from as any;
     const to = pair.to as any;
@@ -494,7 +496,8 @@ export async function generateTripTransportLegs(
     ...routedResults.filter((leg): leg is NonNullable<typeof leg> => leg !== null),
   ];
   const { updates, unresolved: scheduleUnresolved } = propagateActivitySchedule(
-    items.map((item, index) => ({
+    // Idea (day_number NULL): not on a day — the schedule walk is day-keyed.
+    datedItems(items).map((item, index) => ({
       id: item.id,
       dayNumber: item.dayNumber,
       order: item.sortOrder ?? index,

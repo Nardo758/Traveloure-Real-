@@ -205,6 +205,32 @@ export function partitionPlanItems<T extends { dayNumber?: number | null }>(
 }
 
 /**
+ * DATED ITEMS ONLY. An undated item is an Idea: it is not on day 0, not a stand-in for Day 1, and every
+ * per-day / sequencing / routing / schedule consumer must leave it out. A type predicate (not a cast) so
+ * those consumers receive `dayNumber: number` honestly (§13: an absence is an answer, never invented).
+ */
+export function datedItems<T extends { dayNumber?: number | null }>(
+  items: readonly T[],
+): Array<T & { dayNumber: number }> {
+  return items.filter((i): i is T & { dayNumber: number } => typeof i.dayNumber === "number");
+}
+
+/**
+ * THE `GET /api/trips/:id/itinerary-items` CONTRACT: dated items grouped by day, ascending, plus the
+ * undated Ideas separately — so an Idea is never dropped from the response. Order is stable within a
+ * day and across `ideas` (input order). Pure.
+ */
+export function groupItemsByDay<T extends { dayNumber?: number | null }>(
+  items: readonly T[],
+): { days: Array<{ dayNumber: number; items: T[] }>; ideas: T[] } {
+  const dayNumbers = Array.from(new Set(datedItems(items).map((i) => i.dayNumber))).sort((a, b) => a - b);
+  return {
+    days: dayNumbers.map((dayNumber) => ({ dayNumber, items: items.filter((i) => i.dayNumber === dayNumber) })),
+    ideas: items.filter((i) => typeof i.dayNumber !== "number"),
+  };
+}
+
+/**
  * THE DAY COUNT ALONE — "5 days" for Nov 11–15 (smoke test 4, B5, ledger
  * `2026-10-02-smoke4-draft-fixes`). The slip header printed the range and a separator with an empty
  * slot after it; it now prints this. Same calendar-date rule as `planSpanLabel` (§18 rule 1), and

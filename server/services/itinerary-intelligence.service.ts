@@ -10,6 +10,7 @@ import { eq, and, asc, desc } from "drizzle-orm";
 import { normalizeLegMode, straightLineMinutes, TRAVEL_SPEEDS_KMH } from "@shared/travel-speeds";
 import { haversineMeters } from "@shared/geo";
 import { previousItemIds, travelFromOpenCoordinates } from "./itinerary-item-clone";
+import { datedItems } from "@shared/plan-dates";
 import {
   createCircuitBreaker,
   aiLogger,
@@ -150,7 +151,8 @@ export class ItineraryIntelligenceService {
     const byId = new Map(items.map((i) => [i.id, i]));
     const dayMap = new Map<number, ItineraryItem[]>();
 
-    for (const item of items) {
+    // Idea (day_number NULL): not on a day — the schedule read is one entry per day, so Ideas are excluded.
+    for (const item of datedItems(items)) {
       const day = item.dayNumber;
       if (!dayMap.has(day)) {
         dayMap.set(day, []);

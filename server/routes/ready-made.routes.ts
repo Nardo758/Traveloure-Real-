@@ -25,6 +25,7 @@ import { readyMadeLegLines } from "../services/trip-transport-legs.service";
 import { readinessAdvisory, stopPhotoStates, type ReadinessLine } from "../services/ready-made-readiness";
 import { factsForTrip } from "../services/content-facts/place-facts.service";
 import { trips, readyMadeTrips, readyMadePurchases, tripExpertAdvisors, itineraryItems, transportLegs, temporalAnchors, users, adminNotifications } from "@shared/schema";
+import { datedItems } from "@shared/plan-dates";
 import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { renderReadyMadeTeaserMapSvg } from "../services/ready-made-teaser-map.service";
 import { cityNeighborhoodNames } from "../services/listing-location-access.service";
@@ -650,7 +651,8 @@ export async function assertReadyMadeComplete(
       .from(transportLegs)
       .where(and(eq(transportLegs.tripId, listing.sourceTripId), isNull(transportLegs.variantId))),
   ]);
-  missing.push(...readyMadeLegLines(items, legs).blocking);
+  // Idea (day_number NULL): not on a day — leg pairing is between consecutive stops ON a day.
+  missing.push(...readyMadeLegLines(datedItems(items), legs).blocking);
   return missing;
 }
 
@@ -687,7 +689,8 @@ export async function readyMadeReadiness(
   const factTypesByItem = new Map(Object.entries(facts).map(([itemId, views]) => [itemId, new Set(views.map((v) => v.factType as string))]));
   const advisory = readinessAdvisory({
     items,
-    legAdvisory: readyMadeLegLines(items, legs).advisory,
+    // Idea (day_number NULL): not on a day — leg pairing drops it; readiness totals still read every item.
+    legAdvisory: readyMadeLegLines(datedItems(items), legs).advisory,
     factTypesByItem,
     photoStateByItem: await stopPhotoStates(listing.sourceTripId, items),
     anchors,
@@ -1354,7 +1357,8 @@ router.get("/api/ready-made/:id/teaser-map.svg", async (req, res) => {
     const svg = renderReadyMadeTeaserMapSvg({
       listingId: listing.id,
       destination: trip?.destination ?? null,
-      items,
+      // Idea (day_number NULL): not on a day — the teaser map plots day stops only.
+      items: datedItems(items),
       neighborhoods,
     });
 

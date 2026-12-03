@@ -5,7 +5,9 @@
  * duration null ⇒ Radix's 5 s default, no View plan, no Undo) closed at ~5,017 ms — QA's "closes at about 6 s" once the
  * exit animation is counted. The map's add already raised the one add toast and held it 8,020 ms.
  *
- * Here both adds raise the one add toast: "Added to Day 1." with View plan, still open at 7.5 s.
+ * Here both adds raise the one add toast, with View plan, still open at 7.5 s. The service page's add carries no day
+ * (an Idea), so its line is the existing "Added ✓" and claims no day; the map add picks Day 1, so its line is
+ * "Added to Day 1.".
  *
  * Needs: DATABASE_URL (one fixture listing, removed with the run's database), the app on BASE_URL.
  */
@@ -35,10 +37,10 @@ async function fixtureListing(ownerId: string, name: string): Promise<string> {
 }
 
 /** The one add toast: the added line, View plan, and still open past 7.5 s (the hover pause is not used). */
-async function expectOneAddToast(page: Page, tripId: string) {
+async function expectOneAddToast(page: Page, tripId: string, expectedText: string) {
   const toast = testid(page, "toast-added");
   await expect(toast).toBeVisible({ timeout: 15_000 });
-  await expect(toast).toContainText("Added to Day 1.");
+  await expect(toast).toContainText(expectedText);
   await expect(testid(page, "toast-added-view-plan")).toBeVisible();
   await page.mouse.move(5, 890);
   await page.waitForTimeout(7_500);
@@ -55,7 +57,7 @@ test("R4-3 — a signed-in add from the service page raises the one add toast (V
   const tripId = await createTrip(page.request, "R4-3 service add");
   await page.goto(`/services/${listingId}?tripId=${tripId}`);
   await testid(page, "button-add-to-cart").first().click({ timeout: 20_000 });
-  await expectOneAddToast(page, tripId);
+  await expectOneAddToast(page, tripId, "Added ✓");
 });
 
 test("R4-3 — a signed-in add from the map raises the same toast", async ({ page }) => {
@@ -70,5 +72,5 @@ test("R4-3 — a signed-in add from the map raises the same toast", async ({ pag
   await testid(page, "map-browse-search").fill(name);
   await testid(page, `map-browse-row-listing-${listingId}`).click({ timeout: 20_000 });
   await testid(page, "map-browse-add").click();
-  await expectOneAddToast(page, tripId);
+  await expectOneAddToast(page, tripId, "Added to Day 1.");
 });

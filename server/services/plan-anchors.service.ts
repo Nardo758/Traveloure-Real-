@@ -54,11 +54,14 @@ export async function loadPlanAnchorItems(tripId: string): Promise<PlanAnchorIte
     .leftJoin(providerServices, eq(itineraryItems.providerServiceId, providerServices.id))
     .where(and(eq(itineraryItems.tripId, tripId), inArray(itineraryItems.routingStatus, [...PLAN_STATUSES])))
     .orderBy(asc(itineraryItems.dayNumber), asc(itineraryItems.sortOrder), asc(itineraryItems.createdAt));
-  return rows.map(({ item, service }) => {
+  const out: PlanAnchorItem[] = [];
+  for (const { item, service } of rows) {
+    // Idea (day_number NULL): not on a day — anchors are day-scoped, so an Idea is never an anchor input.
+    if (typeof item.dayNumber !== "number") continue;
     const own = rowCoordinatesTrusted(item) ? { lat: num(item.latitude), lng: num(item.longitude) } : { lat: null, lng: null };
     const point = own.lat != null && own.lng != null ? own : { lat: num(service?.latitude), lng: num(service?.longitude) };
     const located = point.lat != null && point.lng != null;
-    return {
+    out.push({
       id: item.id,
       name: item.title,
       dayNumber: item.dayNumber,
@@ -71,8 +74,9 @@ export async function loadPlanAnchorItems(tripId: string): Promise<PlanAnchorIte
       optimizable:
         (OPTIMIZABLE_STATUSES as readonly string[]).includes(String(item.routingStatus)) &&
         !itineraryItemIsMachineProtected(item),
-    };
-  });
+    });
+  }
+  return out;
 }
 
 export interface PlanAnchorContext {

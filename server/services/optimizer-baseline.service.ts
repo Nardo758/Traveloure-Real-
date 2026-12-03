@@ -220,6 +220,8 @@ export async function loadTripOptimizerInputs(tripId: string): Promise<TripOptim
   };
 
   for (const { item, service } of rows) {
+    // Idea (day_number NULL): not on a day — the baseline and its schedule arithmetic are day-keyed.
+    if (typeof item.dayNumber !== "number") continue;
     // D3: expert work joins the constraint class WHATEVER its routing status — an in_planning
     // row carrying an expert's note, or authored by the expert, is paid human work the optimizer
     // may see (as a fixed point) but never move, replace, or drop.
@@ -271,7 +273,7 @@ export async function loadTripOptimizerInputs(tripId: string): Promise<TripOptim
       // Missing stays missing. The optimizer may research an explicit duration, but this adapter
       // never fabricates one merely to make schedule arithmetic convenient.
       duration: item.durationMinutes ?? undefined,
-      // REAL day number — a NOT NULL column. The cart read invented this.
+      // REAL day number — a dated row's own day. An Idea (day_number NULL) never reaches here (skipped above).
       dayNumber: item.dayNumber,
       startTime: item.startTime ?? undefined,
       endTime: item.endTime ?? undefined,

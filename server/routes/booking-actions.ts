@@ -21,6 +21,7 @@ import { stripClientPaymentIntent } from "../services/advisor-accept-basis.pure"
 import { getUserId } from '../utils/auth';
 import { sanitizeInput } from '../utils/sanitize';
 import { storage } from '../storage';
+import { datedItems } from '@shared/plan-dates';
 import { db } from '../db';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 // Aliased: this router already uses `itineraryItems` as a local variable name in more than one
@@ -1997,7 +1998,7 @@ router.get("/trips/:tripId/commission", isAuthenticated, async (req, res) => {
 
     let totalGross = 0;
     let expertShare = 0;
-    const itemBreakdown: Array<{ id: string; title: string; dayNumber: number; cost: number; revenueShareRate: number; expertEarning: number; platformFee: number }> = [];
+    const itemBreakdown: Array<{ id: string; title: string; dayNumber: number | null; cost: number; revenueShareRate: number; expertEarning: number; platformFee: number }> = [];
 
     for (const item of items) {
       const cost = parseFloat(item.estimatedCost ?? "0");
@@ -2091,8 +2092,9 @@ router.get("/trips/:tripId/workspace-constraints", isAuthenticated, async (req, 
       }
     }
 
+    // Idea (day_number NULL): not on a day — boundaries are per-day, so an Idea never joins this map.
     const itemsByDay = new Map<number, typeof items>();
-    for (const item of items) {
+    for (const item of datedItems(items)) {
       if (!itemsByDay.has(item.dayNumber)) itemsByDay.set(item.dayNumber, []);
       itemsByDay.get(item.dayNumber)!.push(item);
     }
@@ -2193,8 +2195,9 @@ router.post("/trips/:tripId/calculate-energy", isAuthenticated, async (req, res)
 
     const items = await storage.getItineraryItems(req.params.tripId);
 
+    // Idea (day_number NULL): not on a day — energy is per-day, so an Idea is excluded here.
     const dayMap = new Map<number, typeof items>();
-    for (const item of items) {
+    for (const item of datedItems(items)) {
       const day = item.dayNumber;
       if (!dayMap.has(day)) dayMap.set(day, []);
       dayMap.get(day)!.push(item);

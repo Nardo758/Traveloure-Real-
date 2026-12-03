@@ -434,7 +434,7 @@ export function guestBodyForPlace(place: BrowsePlace, dayNumber: number | null, 
 
 /** A-19 / CAP-2: a door's pending add (`listing` | `partner`) → its PlanItemRef, its source id carried intact. */
 export function guestBodyForPendingAdd(
-  add: { kind: "listing" | "partner"; id: string; title: string; dayNumber?: number } | null | undefined,
+  add: { kind: "listing" | "partner"; id: string; title: string; dayNumber?: number | null } | null | undefined,
   city: string,
 ): GuestItemBody | null {
   const c = (city ?? "").trim();

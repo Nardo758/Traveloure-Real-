@@ -200,8 +200,8 @@ describe("CAP-2 Phase 1 — PlanItemRef and its resolver", () => {
     assert.equal((await item(chosen.json.id)).dayNumber, 3);
     const none = await call("POST", "/api/guest-plans/current/items", ref("hotel", ID.hotel));
     const noneRow = await item(none.json.id);
-    assert.equal(noneRow.dayNumber, 1);
-    assert.equal(noneRow.startTime, null, "no slot ⇒ Day 1 with no time");
+    assert.equal(noneRow.dayNumber, null, "no slot and no chosen day ⇒ an Idea (day_number NULL), never Day 1");
+    assert.equal(noneRow.startTime, null, "no slot ⇒ no time");
     const prop = await call("POST", "/api/guest-plans/current/items", ref("listing", ID.listingProperty));
     assert.equal(prop.status, 200);
     assert.equal(prop.json.located, false);

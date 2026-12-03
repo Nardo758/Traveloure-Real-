@@ -273,6 +273,14 @@ describe("slip rail — the ONE AI action, and its honest absences", () => {
       1,
     );
   });
+
+  it("an Idea (no day) in the cart still counts toward Go to cart", () => {
+    // The slip's state board and FinishCard count day stops AND Ideas: an item in the cart is a fact even before the
+    // traveler chooses a day (j-claim-cart-lines). An Idea carries the same activity shape and is routed ready.
+    const dayActs = [{ routingStatus: "ready_for_checkout", booking: { id: "b1" } }];
+    const ideaActs = [{ routingStatus: "ready_for_checkout", booking: null }];
+    assert.equal(countCheckoutReadyItems([...dayActs, ...ideaActs]), 1, "the Idea is the one unbooked ready row");
+  });
 });
 
 describe("slip rail — four cards, and every rail kept a home", () => {

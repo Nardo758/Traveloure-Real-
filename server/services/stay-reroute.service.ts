@@ -44,6 +44,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, notInArray, or, sql
 import { db } from "../db";
 import { itineraryItems, planOptionSets, transportLegs, trips } from "@shared/schema";
 import { isLodgingItem } from "@shared/where-to-stay";
+import { datedItems } from "@shared/plan-dates";
 import { applyGooglePins, rowCoordinatesTrusted } from "@shared/ai-place-text";
 import { factsForTrip } from "./content-facts/place-facts.service";
 import { storage } from "../storage";
@@ -159,9 +160,12 @@ export async function rerouteCopyForStay(tripId: string): Promise<RerouteResult>
 
   const items = await storage.getItineraryItems(tripId);
   if (items.length === 0) return { skipped: "no_located_stops" };
-  const days = Array.from(new Set(items.map((i) => i.dayNumber))).sort((a, b) => a - b);
-  const firstDay = items.filter((i) => i.dayNumber === days[0]);
-  const lastDay = items.filter((i) => i.dayNumber === days[days.length - 1]);
+  // Idea (day_number NULL): not on a day — the first/last day legs are day-keyed, so Ideas cannot set them.
+  const dated = datedItems(items);
+  if (dated.length === 0) return { skipped: "no_located_stops" };
+  const days = Array.from(new Set(dated.map((i) => i.dayNumber))).sort((a, b) => a - b);
+  const firstDay = dated.filter((i) => i.dayNumber === days[0]);
+  const lastDay = dated.filter((i) => i.dayNumber === days[days.length - 1]);
   const located = (i: any) => !isLodgingItem({ type: i.itemType, title: i.title }) && point(i.latitude, i.longitude);
   const firstStop = firstDay.find(located) as any;
   const lastStop = [...lastDay].reverse().find(located) as any;
