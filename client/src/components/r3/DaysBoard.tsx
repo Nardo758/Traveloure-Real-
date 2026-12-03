@@ -15,6 +15,7 @@ import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns, r3Ideas } from "@/lib/r3-surface";
 import { r3StopIsBookable } from "@/lib/r3-no-dates";
 import { bookLabel } from "@/lib/plan-actions";
+import { r3WhoBadge } from "@/lib/r3-occasion-chrome";
 import { StopMenu, type StopMenuEntry } from "@/components/r3/StopMenu";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { stopStateFor, stopStateTagLabel, type StopState, type QuoteForState } from "@/lib/r3-stop-state";
@@ -43,6 +44,8 @@ export function DaysBoard({
   onRemove,
   onMoveRequested,
   noDates = false,
+  whoBadges = false,
+  partySize = null,
 }: {
   data: SlipData;
   role?: string | null;
@@ -53,6 +56,10 @@ export function DaysBoard({
   onMoveRequested?: (stop: any) => void;
   /** U12 (V34): with no dates a bookable stop draws Book OFF, with the one line that says why. */
   noDates?: boolean;
+  /** V18 group getaway: each stop says who is going (`everyone` / `{n} of {n}`). */
+  whoBadges?: boolean;
+  /** The plan's stated party, the badge's denominator. Unstated ⇒ every badge says `everyone`. */
+  partySize?: number | null;
 }) {
   const columns = r3Columns(data);
   const ideas = r3Ideas(data);
@@ -117,6 +124,11 @@ export function DaysBoard({
                           </span>
                         ) : null}
                       </div>
+                      {whoBadges ? (
+                        <p className="mt-1 w-fit rounded-full px-1.5 py-0.5 text-[10px] leading-tight" style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }} data-testid="r3-who-badge">
+                          {r3WhoBadge(stop, partySize)}
+                        </p>
+                      ) : null}
                       {noDates && r3StopIsBookable(stop) ? (
                         <div className="mt-1.5">
                           <button

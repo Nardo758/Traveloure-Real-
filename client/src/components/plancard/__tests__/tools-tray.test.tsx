@@ -47,7 +47,7 @@ const chips = (html: string) => {
 };
 
 // Step 9c D7 (ledger `2026-10-07-step9c-leg-options`; sanctioned): Getting around is built; Getting home stays.
-const NO_COMPONENT = new Set(["getting_home", "budget", "arrivals_split_groups", "split_activities", "who_pays_what", "getting_back_late"]);
+const NO_COMPONENT = new Set(["getting_home", "budget", "arrivals_split_groups", "split_activities", "who_pays_what", "getting_back_late", "checklist"]);
 const FLAG_ON = { FLIGHT_LOOKUP_ENABLED: true };
 const live = (tools: readonly ToolKey[], flags: any) => tools.filter((k) => toolIsLive(k, flags));
 
