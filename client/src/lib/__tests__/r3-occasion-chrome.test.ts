@@ -13,6 +13,7 @@ import {
   r3EstimateLine,
   r3FormatMoney,
   r3HasReservation,
+  r3HeaderInvitedCount,
   r3HeaderSubline,
   r3InvitedCount,
   r3ListedPrices,
@@ -69,6 +70,30 @@ test("the invited count is the LARGEST event — never a sum", () => {
     r3HeaderSubline("hosted_events", { events }),
     "48 invited",
     "the subline prints the max, never 140",
+  );
+});
+
+test("a loaded roster total is the header's invited count (RULING 1 on #2175)", () => {
+  assert.equal(r3HeaderInvitedCount({ events: [{ guestCount: 42 }], guests: { total: 3 } }), 3);
+  assert.equal(r3HeaderInvitedCount({ events: [{ guestCount: 42 }], guests: { total: 0 } }), 42);
+  assert.equal(r3HeaderInvitedCount({ events: [{ guestCount: 42 }] }), 42);
+  assert.equal(
+    r3HeaderSubline("hosted_events", {
+      startDate: "2027-04-09",
+      endDate: "2027-04-10",
+      travelers: 3,
+      events: [EVENT],
+      guests: { total: 3, coming: 1 },
+    }),
+    "Fri 9 \u2013 Sat 10 Apr \u00b7 3 traveling \u00b7 3 invited \u00b7 venue: Nanzen-ji",
+  );
+  assert.equal(
+    r3HeaderSubline("celebrations", {
+      startDate: "2027-04-10",
+      events: [{ guestCount: 60 }],
+      guests: { total: 2, coming: 1 },
+    }),
+    "Sat 10 Apr \u00b7 one day \u00b7 2 invited \u00b7 1 coming",
   );
 });
 
@@ -184,6 +209,14 @@ test("tool chips: board order, stamped suffixes, and coming-soon keys still appe
   assert.equal(chips.find((c) => c.key === "budget")?.live, false, "Budget is coming-soon but still drawn");
   assert.equal(chips.find((c) => c.key === "checklist")?.live, false, "Checklist is coming-soon but still drawn");
   assert.equal(chips.find((c) => c.key === "the_venue")?.live, true);
+  // D1: a panel-backed key is openable without changing TOOL_STATE.
+  const withPanel = r3ToolChips(["budget", "checklist"], facts, { panelKeys: ["budget"] });
+  assert.equal(withPanel[0].live, true);
+  assert.equal(withPanel[0].opensPanel, true);
+  assert.equal(withPanel[0].label, "Budget");
+  assert.equal(withPanel[1].live, false);
+  assert.equal(withPanel[1].opensPanel, undefined);
+  assert.equal(r3ToolChips(["budget"], facts).find((c) => c.key === "budget")?.live, false, "no panelKeys ⇒ PR A behavior");
   // Getting there is flag-gated in the manifest, but its existing sheet accepts a manual time — so
   // the R3 bar may open it even while the flight lookup is off.
   assert.equal(r3ToolChips(["getting_there"], {}).find((c) => c.key === "getting_there")?.live, true);

@@ -185,6 +185,8 @@ export interface R3HourItemInput {
 
 export interface R3MomentInput {
   place?: string | null;
+  /** The anchor's own wall clock ("HH:MM"); when set, the moment sorts by it. */
+  time?: string | null;
   /** The plan keeps the moment fixed. The board then says `Kept · won't be moved`. */
   pinned?: boolean;
 }
@@ -249,11 +251,12 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
   const lines: R3HourLine[] = [];
 
   const place = typeof facts.moment?.place === "string" ? facts.moment.place.trim() : "";
+  const momentTime = clock(facts.moment?.time);
   if (place) {
     lines.push({
       id: "r3-moment",
       kind: "moment",
-      time: "",
+      time: momentTime,
       label: `The moment \u00b7 ${place}`,
       note: facts.moment?.pinned ? "Kept \u00b7 won't be moved" : undefined,
     });
@@ -291,9 +294,12 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
   const ordered = lines
     .map((line, i) => ({ line, i }))
     .sort((a, b) => {
-      // The pinned moment is the list's anchor, so it leads even though it states no clock.
-      if (a.line.kind === "moment" && b.line.kind !== "moment") return -1;
-      if (b.line.kind === "moment" && a.line.kind !== "moment") return 1;
+      // A moment with its own clock sorts by it (V17 board: 16:30 walk → 17:15 moment → 19:00
+      // dinner). A moment that states no clock keeps today's "leads the list" rule.
+      if (!momentTime) {
+        if (a.line.kind === "moment" && b.line.kind !== "moment") return -1;
+        if (b.line.kind === "moment" && a.line.kind !== "moment") return 1;
+      }
       const at = minutesOf(a.line.time);
       const bt = minutesOf(b.line.time);
       if (at === null && bt === null) return a.i - b.i;

@@ -33,6 +33,7 @@ export function ToolChipBar({
           data-testid={`r3-tool-chip-${chip.key}`}
           data-tool-state={chip.state.kind}
           data-tool-live={chip.live ? "true" : "false"}
+          data-tool-opens={chip.opensPanel ? "panel" : chip.live ? "sheet" : undefined}
         >
           {chip.label}
         </button>

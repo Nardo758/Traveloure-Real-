@@ -45,6 +45,19 @@ import {
   type R3ChromeItem,
 } from "@/lib/r3-occasion-chrome";
 import { r3EventColumns, r3HourLines } from "@/lib/r3-occasion-columns";
+import {
+  r3MomentFromAnchors,
+  r3OwnerFactGate,
+  r3PartyFacts,
+  r3RosterFacts,
+  r3SignedContracts,
+  type PlanGuestRosterLike,
+  type TemporalAnchorLike,
+  type TripParticipantLike,
+  type VendorContractLike,
+} from "@/lib/r3-occasion-facts";
+import { r3BudgetByEvent } from "@/lib/r3-budget-by-event";
+import { BudgetByEventPanel } from "@/components/r3/BudgetByEventPanel";
 import { useOptimizerLeadData } from "@/components/plan/use-optimizer-lead-data";
 import { optimizeCtaLabel } from "@/components/plan/OptimizerLead";
 import { Link } from "wouter";
@@ -186,23 +199,72 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     !!(trip as any)?.occasionSlug ||
     (planEventType !== "" && planEventType !== "vacation" && planEventType !== "other");
   const travelerCount = Number(trip?.numberOfTravelers ?? trip?.travelers ?? 0) || null;
+  // Role/waitlist are read BEFORE the fact queries so each one can be owner-gated; the previous
+  // declaration sits later with the quote/expert-help hooks.
+  const role = (data as any)?.tripRole as string | null | undefined;
+  const waitlist = (data as any)?.optimizerWaitlist === true;
+  // Owner fact reads gate on ownership ALONE (RULING 1 on #2175): a waitlist market must still show
+  // the owner their own roster/party/contracts/anchors. `waitlist` still gates the quote/expert-help
+  // money rails below.
+  const isOwner = r3OwnerFactGate(role);
+  // PR B reads only facts that already exist, through each endpoint's OWN query key (so the sheets
+  // that already read them share the cache and their invalidations refresh the board). A
+  // non-owner, a hidden occasion, a loading query or an error all leave the slice null.
+  const rosterEnabled =
+    occasionMode && isOwner && (layout.group === "hosted_events" || layout.group === "celebrations") && !occasionHidden;
+  const partyEnabled = occasionMode && isOwner && layout.group === "group_travel" && !occasionHidden;
+  const contractsEnabled = occasionMode && isOwner && layout.group === "hosted_events";
+  const anchorsEnabled = occasionMode && isOwner && layout.group === "moments";
+  const { data: guestRoster } = useQuery<PlanGuestRosterLike>({
+    queryKey: [`/api/trips/${tripId}/guests`],
+    enabled: rosterEnabled,
+  });
+  const { data: participants } = useQuery<TripParticipantLike[]>({
+    queryKey: [`/api/trips/${tripId}/participants`],
+    enabled: partyEnabled,
+  });
+  const { data: contracts } = useQuery<VendorContractLike[]>({
+    queryKey: [`/api/trips/${tripId}/contracts`],
+    enabled: contractsEnabled,
+  });
+  const { data: anchors } = useQuery<TemporalAnchorLike[]>({
+    queryKey: [`/api/trips/${tripId}/anchors`],
+    enabled: anchorsEnabled,
+  });
+  const rosterFacts =
+    layout.group === "hosted_events" || layout.group === "celebrations" ? r3RosterFacts(guestRoster) : null;
+  const partyFacts = layout.group === "group_travel" ? r3PartyFacts(participants) : null;
   const chromeFacts: R3ChromeFacts = {
     startDate: trip?.startDate ?? null,
     endDate: trip?.endDate ?? null,
     travelers: travelerCount,
     events: planEvents as R3ChromeFacts["events"],
     items: planItems as R3ChromeItem[],
-    // The plancard carries no guest-list total; per-event `guestCount` is the only invited fact.
-    guests: null,
+    guests:
+      layout.group === "group_travel"
+        ? partyFacts
+          ? { coming: partyFacts.coming, total: partyFacts.total, notReplied: partyFacts.notReplied }
+          : null
+        : rosterFacts
+          ? { replied: rosterFacts.replied, total: rosterFacts.total, coming: rosterFacts.coming }
+          : null,
+    vendors:
+      layout.group === "hosted_events"
+        ? { signed: r3SignedContracts(contracts) }
+        : null,
     budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"],
   };
   const eventColumns = layout.columns === "events" ? r3EventColumns(planEvents, planItems) : [];
   const planLegs = (((data as any)?.days ?? []) as any[]).flatMap((d: any) => (Array.isArray(d?.transports) ? d.transports : []));
   const hourLines =
     layout.columns === "hours"
-      ? // No `moment` is passed: the plan holds no row marked as the moment, and the reservation's venue
-        // is not it (RULING 2 on #2174). The timed lines stand on their own.
-        r3HourLines({ items: planItems, legs: planLegs })
+      ? // The moment comes ONLY from the plan's own `proposal_moment` anchor (PR B). A reservation's
+        // venue is still never promoted (RULING 2 on #2174); without the anchor no moment is drawn.
+        r3HourLines({
+          items: planItems,
+          legs: planLegs,
+          moment: layout.group === "moments" ? r3MomentFromAnchors(anchors) : null,
+        })
       : [];
   const lastEndTime = planItems
     .map((i: any) => (typeof i?.endTime === "string" ? i.endTime.slice(0, 5) : ""))
@@ -217,10 +279,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           endTime: lastEndTime ?? null,
         })
       : [];
+  const planCurrency = ((data as any)?.budget?.currency as string | null | undefined) ?? null;
   const listedPrices = r3ListedPrices(planItems as R3ChromeItem[]);
-  const estimateAmount = listedPrices
-    ? r3FormatMoney(listedPrices.total, ((data as any)?.budget?.currency as string | null | undefined) ?? null)
-    : null;
+  const estimateAmount = listedPrices ? r3FormatMoney(listedPrices.total, planCurrency) : null;
   const spentBudget = r3SpentAndBudget({ budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"] });
   const estimate = occasionMode
     ? r3EstimateLine(layout.group, {
@@ -231,8 +292,26 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         budget: spentBudget.budget,
       })
     : null;
-  const toolChips = occasionMode ? r3ToolChips(layout.tools, chromeFacts) : [];
+  const toolChips = occasionMode
+    ? r3ToolChips(layout.tools, chromeFacts, {
+        panelKeys: layout.panels.includes("budget") ? (["budget"] as ToolKey[]) : [],
+      })
+    : [];
+  const budgetModel = layout.panels.includes("budget")
+    ? r3BudgetByEvent(planEvents, planItems as R3ChromeItem[], planCurrency)
+    : null;
   const [openTool, setOpenTool] = useState<ToolKey | null>(null);
+  // D1: V16's Budget chip scrolls to and focuses the on-board panel. Every other live chip opens
+  // its existing sheet; a coming-soon chip never reaches here.
+  const openToolChip = (key: ToolKey) => {
+    if (key === "budget" && layout.panels.includes("budget")) {
+      const panel = document.querySelector('[data-testid="r3-panel-budget"]');
+      panel?.scrollIntoView({ behavior: "smooth", block: "start" });
+      (document.getElementById("r3-budget-heading") as HTMLElement | null)?.focus({ preventScroll: true });
+      return;
+    }
+    setOpenTool(key);
+  };
   // ── THE HEADER'S OPTIMIZE (REVIEW 2) ─────────────────────────────────────────────────────────
   // The occasion header owns the only Optimize control (the OptimizeCard is not drawn on these
   // boards), so its press opens the SAME `OptimizePayPanel` the card opens, with the same server
@@ -320,8 +399,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const [datesOpen, setDatesOpen] = useState(false);
 
   // R3 U9: role and the one "asked for" source. Quotes are read once per page, owners only, never in waitlist mode.
-  const role = (data as any)?.tripRole as string | null | undefined;
-  const waitlist = (data as any)?.optimizerWaitlist === true;
+  // `role` / `waitlist` are read above, before the fact queries that gate on them.
   const quotesEnabled = role === "owner" && !waitlist;
   const { data: quotesData } = useQuery<{ quotes?: Array<{ itineraryItemId?: string | null; lifecycle?: string | null }> }>({
     queryKey: ["/api/me/quotes"],
@@ -600,7 +678,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       </header>
       )}
 
-      {occasionMode ? <ToolChipBar chips={toolChips} onOpen={setOpenTool} /> : null}
+      {occasionMode ? <ToolChipBar chips={toolChips} onOpen={openToolChip} /> : null}
       {/* RULING on #2174: V17 draws its estimate UNDER the hour list; V16/V18 keep it under the bar. */}
       {occasionMode && layout.columns !== "hours" ? <EstimateStrip line={estimate} amount={estimateAmount} /> : null}
 
@@ -687,7 +765,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           </>
         ) : null}
         <div className={occasionMode ? "mt-0" : desktop ? "flex items-start gap-3" : "mt-3 flex flex-col gap-3"}>
-          {layout.columns === "events" ? <EventBoard columns={eventColumns} /> : null}
+          {layout.columns === "events" ? (
+            <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
+              <div className="min-w-0 flex-1">
+                <EventBoard columns={eventColumns} />
+              </div>
+              {budgetModel ? <BudgetByEventPanel model={budgetModel} /> : null}
+            </div>
+          ) : null}
           {layout.columns === "hours" ? (
             <>
               <HourBoard lines={hourLines} mode="hours" />
