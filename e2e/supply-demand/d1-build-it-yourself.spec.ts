@@ -115,7 +115,8 @@ test('D1: traveler finds A and B, plans Kyoto, adds both to the plan', async ({ 
   });
 
   // ── Plan a Kyoto trip through PlanEntry (E2): a date, Kyoto, Start a plan ──
-  await page.goto('/');
+  // V24: the legacy hero (and its `button-plan-trip`) is the `?surface=legacy` opt-out.
+  await page.goto('/?surface=legacy');
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   const opened = await openPlanEntryFromHero(page);
   if (!opened) {
@@ -302,7 +303,7 @@ test('D1: traveler finds A and B, plans Kyoto, adds both to the plan', async ({ 
   }
 
   // ── Verify on /plans/:tripId ──
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   await shot(page, 'D1', '09', 'slip-view');
   const slipVisible = await appears(testid(page, `slip-view-${tripId}`), 5000);
@@ -324,7 +325,7 @@ test('D1: traveler finds A and B, plans Kyoto, adds both to the plan', async ({ 
   });
 
   // ── Verify on My Plans (/my-trips) ──
-  await page.goto('/my-trips');
+  await page.goto('/my-trips?surface=legacy');
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   await page.reload();
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});

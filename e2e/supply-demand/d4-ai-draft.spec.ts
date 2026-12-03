@@ -52,7 +52,8 @@ test('D4: a production free draft on an empty plan fails honestly and writes no 
   await signupViaUi(page, { email: tauth.email, firstName: 'E2E', lastName: 'TAuthD4' });
 
   // ── A FRESH plan for the free-draft leg (LD 41 (b): free draft runs only on an EMPTY plan) ──
-  await page.goto('/');
+  // V24: the legacy hero (and its `button-plan-trip`) is the `?surface=legacy` opt-out.
+  await page.goto('/?surface=legacy');
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   const opened = await openPlanEntryFromHero(page);
   if (!opened) {
@@ -108,6 +109,11 @@ test('D4: a production free draft on an empty plan fails honestly and writes no 
   writeState((s) => {
     s.trips.tauthAiDraft = { id: draftTripId, label: 'D4 AI draft plan' };
   });
+
+  // V24: Start lands on the bare `/plans/:id` (R3 board). "Draft it with AI" is the legacy slip's
+  // control, so re-open the plan on the legacy surface before looking for it.
+  await page.goto(`/plans/${draftTripId}?surface=legacy`);
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
 
   const generateBtn = testid(page, 'slip-action-draft-ai').first();
   const generateVisible = await appears(generateBtn, 10_000);

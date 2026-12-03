@@ -96,6 +96,9 @@ test("TB2: guest save → sign in → sign out → guest save → sign in again 
   expect(readsAfterClaim, "no guest read after the claim (R4-2)").toEqual([]);
   expect(await owner(first), "the first guest plan is the account's").toBe(account.id);
 
+  // V24 lands the claim on the bare plan (R3 board); the console sidebar's logout is the legacy shell's.
+  await page.goto(`/plans/${first}?surface=legacy`);
+
   // 2. Sign out from the console sidebar: the tab's claim memo is forgotten. Signed out, guest reads are this page's again.
   claimSent = false;
   await testid(page, "button-sidebar-logout").click({ timeout: 20_000 });

@@ -94,6 +94,8 @@ test("slice D — guest saves an instant listing, signs up, lands on the same pl
   });
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/plans/${planId}(\\?|$)`), { timeout: 30_000 });
+  // V24 lands the claim on the bare plan (R3 board); the cart strip is the legacy slip's.
+  await page.goto(`/plans/${planId}?surface=legacy`);
   const owned = await rows<{ user_id: string | null; n: string }>(
     `SELECT user_id, (SELECT count(*)::text FROM trips WHERE user_id = $2) AS n FROM trips WHERE id = $1`,
     [planId, userId],

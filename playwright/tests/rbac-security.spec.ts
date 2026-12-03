@@ -529,7 +529,9 @@ test.describe("G — User-menu shows only role-appropriate console links", () =>
 
   /** Open the user-menu dropdown and return the resulting menu HTML. */
   async function openUserMenu(page: Page): Promise<string> {
-    await page.goto(`${BASE_URL}/`, {
+    // V24: a traveler's `/` is the R3 board (no `button-user-menu`); the legacy menu is the
+    // `?surface=legacy` opt-out. Non-`user` roles are already legacy on `/`.
+    await page.goto(`${BASE_URL}/?surface=legacy`, {
       waitUntil: "domcontentloaded",
       timeout: 30_000,
     });

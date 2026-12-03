@@ -34,7 +34,8 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const NEVER_BEFORE_THE_PLAN = [/When is it\?/, /Who is traveling/, /Plan name/, /Build it myself/, /Plan with AI/];
 
 async function openEntryFromHero(page: Page) {
-  await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  // V24: a signed-in traveler's `/` is the R3 board; the legacy hero is the `?surface=legacy` opt-out.
+  await page.goto(`${BASE_URL}/?surface=legacy`, { waitUntil: "domcontentloaded" });
   // The hero's planning CTA (landing-hero.tsx, data-testid="button-plan-trip").
   const cta = page.getByTestId("button-plan-trip").first();
   await cta.waitFor({ state: "visible", timeout: 20_000 });
@@ -444,8 +445,10 @@ test.describe("Single planning entry — authed", () => {
     await door.click();
     const noPlan = page.getByTestId("r3-no-plan-page");
     const entry = page.getByTestId("plan-entry").first();
-    await expect(noPlan.or(entry)).toBeVisible({ timeout: 15_000 });
-    if (await noPlan.count()) {
+    // V24: `/?start=1` draws the R3 no-plan page AND the PlanEntry dialog at once, so assert the
+    // union and only use the switcher when the entry is not already open (strict-mode safe).
+    await expect(noPlan.or(entry).first()).toBeVisible({ timeout: 15_000 });
+    if (!(await entry.isVisible().catch(() => false))) {
       await page.getByTestId("r3-plan-switcher-button").click();
       await page.getByTestId("r3-plan-start").click();
     }

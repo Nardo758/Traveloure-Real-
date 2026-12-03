@@ -1009,7 +1009,11 @@ export async function clickPlanStart(page: Page): Promise<string | null> {
   return m ? m[1] : null;
 }
 
-/** Opens PlanEntry from the hero's planning button on the given page (usually "/"). */
+/**
+ * Opens PlanEntry from the hero's planning button on the given page.
+ * The page MUST be the legacy home (`/?surface=legacy`): V24's default `/` is the R3 board,
+ * which carries no `button-plan-trip`.
+ */
 export async function openPlanEntryFromHero(page: Page): Promise<boolean> {
   const btn = testid(page, 'button-plan-trip');
   if (!(await appears(btn, 5000))) return false;

@@ -531,7 +531,7 @@ function DiscoverRedirect() {
 function MyBookingsRedirect() {
   const search = useSearch();
   const qs = search ? (search.startsWith("?") ? search : `?${search}`) : "";
-  return <Redirect to={`/bookings${qs}`} />;
+  return <Redirect to={"/bookings" + qs} />;
 }
 
 /** `/my-trips` redirects home for a traveler. `?surface=legacy` keeps the list. */

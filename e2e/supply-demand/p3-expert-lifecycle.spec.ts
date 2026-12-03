@@ -81,7 +81,8 @@ test('L1: expert lifecycle — hire → accept → suggest ×2 → reject/approv
   writeState((s) => {
     s.accounts.tlife = { email: travelerEmail, userId: traveler.id };
   });
-  await page.goto('/');
+  // V24: the legacy hero (and its `button-plan-trip`) is the `?surface=legacy` opt-out.
+  await page.goto('/?surface=legacy');
   await settle(page);
   expect(await openPlanEntryFromHero(page), 'PlanEntry opens').toBeTruthy();
   expect(await fillPlanEntryToStart(page, 'Kyoto, Japan', { offsetDays: 60 }), 'PlanEntry reaches Start a plan').toBeTruthy();
@@ -102,7 +103,7 @@ test('L1: expert lifecycle — hire → accept → suggest ×2 → reject/approv
   // server/__tests__/handoff-lifecycle.db.test.ts). This lifecycle keeps the advisor-row hire it
   // has always exercised, through the same owner-gated rail the storefront uses.
   const d1 = await dbStep(J, '01', 'hire: trip_expert_advisors row', advisorSql, [tripId, expertId]);
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await settle(page);
   // Row 223 (sanctioned pin edit, architect Oct 25, 2026): the hire door draws only while Kyoto has an
   // expert to hand to (`expert_hook_cities` on AND the chooser has someone). This job cannot seed
@@ -214,7 +215,7 @@ test('L1: expert lifecycle — hire → accept → suggest ×2 → reject/approv
   const d4 = await dbStep(J, '06', 'reject + approve: suggestions', suggSql, [tripId]);
   const d4i = await dbStep(J, '06i', 'approve: itinerary_items', itemsSql, [tripId]);
   await loginViaUi(page, travelerEmail, E2E_PASSWORD);
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await settle(page, 1200);
   await shot3(page, J, '06', 'traveler-slip-two-suggestions');
   await (await must(page, `button-reject-suggestion-${drop.id}`, '06a', 12_000)).click();
@@ -313,7 +314,7 @@ test('L1: expert lifecycle — hire → accept → suggest ×2 → reject/approv
   // ── 6. TRAVELER REQUESTS CHANGES (banner on the slip) ──
   const d6 = await dbStep(J, '10', 'request changes: advisor row', advisorSql, [tripId, expertId]);
   await loginViaUi(page, travelerEmail, E2E_PASSWORD);
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await settle(page, 1200);
   await must(page, `banner-plan-review-${tripId}`, '10', 12_000);
   await shot3(page, J, '10', 'traveler-review-banner');
@@ -350,7 +351,7 @@ test('L1: expert lifecycle — hire → accept → suggest ×2 → reject/approv
   // ── 8. TRAVELER APPROVES the re-delivered plan ──
   const d8 = await dbStep(J, '14', 'approve re-delivered plan: advisor row', advisorSql, [tripId, expertId]);
   await loginViaUi(page, travelerEmail, E2E_PASSWORD);
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await settle(page, 1500);
   const bannerAgain = await appears(testid(page, `banner-plan-review-${tripId}`), 10_000);
   const approveBtn = testid(page, `button-approve-plan-${tripId}`);
@@ -420,7 +421,7 @@ test('L1: expert lifecycle — hire → accept → suggest ×2 → reject/approv
   const finSql = `SELECT t.finalized_at, (SELECT max(version) FROM trip_finals f WHERE f.trip_id = t.id) AS final_version
                     FROM trips t WHERE t.id = $1`;
   const d9 = await dbStep(J, '16', 'finalize: trips.finalized_at + trip_finals', finSql, [tripId]);
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await settle(page, 1200);
   await (await must(page, 'slip-action-finalize-plan', '16', 12_000)).click();
   await settle(page, 2000);

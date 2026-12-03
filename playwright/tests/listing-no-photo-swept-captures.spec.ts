@@ -68,7 +68,8 @@ for (const width of [1280, 390] as const) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
 
     // ---- landing hero
-    await gotoRoute(page, "/");
+    // V24: a traveler's `/` is the R3 board; this capture is the legacy landing hero.
+    await gotoRoute(page, "/?surface=legacy");
     await dismissPrompts(page);
     const landingH1 = page.locator('[data-testid="landing-root"] h1').first();
     await expect(landingH1).toHaveCount(1, { timeout: 45_000 });
