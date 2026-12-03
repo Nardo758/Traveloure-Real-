@@ -14,7 +14,7 @@ import { promisify } from "node:util";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db";
 import { passwordResetTokens, users } from "@shared/models/auth";
-import { serviceBookings, trips } from "@shared/schema";
+import { serviceBookings, tripExpertAdvisors, trips } from "@shared/schema";
 
 const scrypt = promisify(crypto.scrypt);
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:5000";
@@ -178,6 +178,85 @@ test("Surface 2 — authorization/IDOR matrix closes clean in two randomized loo
     const application = await api(`/api/provider-application?userId=${crypto.randomUUID()}`, { cookie: session.cookie });
     assert.ok([200, 400, 403, 404].includes(application.status));
     console.log(`[tier2] surface=authorization loop=${loop} bookingFixture=${Boolean(foreignBooking)} tripFixture=${Boolean(foreignTrip)} clean=true`);
+  }
+});
+
+/**
+ * Surface 2b — the four vendor-contract READS are owner-tier (PR: contracts read IDOR).
+ * Before the gate they answered 200 to any signed-in caller with the owner's contracts and
+ * payment schedule; now each answers 403 and leaks no contract field. A real contract row is
+ * created through the app's own owner-gated write rail so the stranger's 403 is authorization,
+ * never an empty trip. The trip is removed in `finally`; the fixture users are removed by the
+ * file's `after` hook.
+ */
+test("Surface 2b — contract reads are owner-tier; a stranger gets 403 and no contract data", async () => {
+  const owner = await createFixtureUser(210);
+  const stranger = await createFixtureUser(211);
+  // An ASSIGNED expert is authorized on the trip's logistics but must still be refused the
+  // owner-tier contract reads — that is what distinguishes owner tier from the broader tier.
+  const assignedExpert = await createFixtureUser(212, "travel_expert");
+  const ownerSession = await login(owner.email, owner.password);
+  const strangerSession = await login(stranger.email, stranger.password);
+  const expertSession = await login(assignedExpert.email, assignedExpert.password);
+  assert.equal(ownerSession.response.status, 200);
+  assert.equal(strangerSession.response.status, 200);
+  assert.equal(expertSession.response.status, 200);
+
+  const created = await api("/api/trips", {
+    method: "POST",
+    cookie: ownerSession.cookie,
+    body: {
+      title: `Tier2 contract IDOR ${runId}`,
+      destination: "Kyoto, Japan",
+      startDate: "2027-04-09",
+      endDate: "2027-04-10",
+    },
+  });
+  assert.equal(created.status, 201, await created.clone().text());
+  const tripId = ((await created.json()) as { id: string }).id;
+
+  try {
+    const contract = await api(`/api/trips/${tripId}/contracts`, {
+      method: "POST",
+      cookie: ownerSession.cookie,
+      body: { vendorName: `Tier2 vendor ${runId}`, totalAmount: "100.00", contractStatus: "signed" },
+    });
+    assert.equal(contract.status, 201, await contract.clone().text());
+
+    await db.insert(tripExpertAdvisors).values({
+      tripId,
+      localExpertId: assignedExpert.id,
+      status: "accepted",
+    });
+
+    const paths = [
+      `/api/trips/${tripId}/contracts`,
+      `/api/trips/${tripId}/contracts/stats`,
+      `/api/trips/${tripId}/contracts/upcoming-payments`,
+      `/api/trips/${tripId}/contracts/overdue`,
+    ];
+    for (const path of paths) {
+      const anonymous = await api(path);
+      assert.equal(anonymous.status, 401, `${path} anonymous`);
+
+      const denied = await api(path, { cookie: strangerSession.cookie });
+      assert.equal(denied.status, 403, `${path} stranger: ${await denied.clone().text()}`);
+      const body = (await denied.json()) as Record<string, unknown>;
+      assert.equal(body.vendorName, undefined, `${path} must not leak vendorName`);
+      assert.equal(body.totalAmount, undefined, `${path} must not leak totalAmount`);
+      assert.equal(typeof body.message, "string", `${path} carries only the refusal message`);
+
+      const expert = await api(path, { cookie: expertSession.cookie });
+      assert.equal(expert.status, 403, `${path} assigned expert must be owner-tier refused: ${await expert.clone().text()}`);
+
+      const allowed = await api(path, { cookie: ownerSession.cookie });
+      assert.equal(allowed.status, 200, `${path} owner: ${await allowed.clone().text()}`);
+    }
+
+    const listed = (await (await api(`/api/trips/${tripId}/contracts`, { cookie: ownerSession.cookie })).json()) as Array<{ vendorName?: string }>;
+    assert.ok(listed.some((row) => row.vendorName === `Tier2 vendor ${runId}`), "the owner still reads the contract");
+  } finally {
+    await db.delete(trips).where(eq(trips.id, tripId));
   }
 });
 

@@ -13031,13 +13031,14 @@ app.get("/api/place-photos/:key", async (req, res) => {
   });
 
   // --- Vendor Contracts Routes ---
-  // L20 tier 2 — vendor coordination is the assigned expert's real job, so the READS are
-  // owner ‖ assigned expert ‖ author ‖ admin (`authorizeTripLogistics`); but CREATING a
-  // financial/legal artifact on the traveler's trip is owner-only.
+  // SECURITY (contract-read IDOR): contracts and their payment schedule are financial/legal
+  // artifacts, so READS and CREATION both take the L20 OWNER tier (owner ‖ trip author ‖
+  // audit-logged admin). An assigned expert never gets them. The same four reads are gated in
+  // `routes/trips.routes.ts`; these inline copies register first and are the live handlers.
   app.get("/api/trips/:tripId/contracts", isAuthenticated, async (req, res) => {
     try {
       const userId = getUserId(req)!;
-      const denied = await authorizeTripLogistics(
+      const denied = await authorizeTripOwnerTier(
         req.params.tripId, userId, "GET /api/trips/:tripId/contracts",
       );
       if (denied) return res.status(denied.status).json({ message: denied.message });
@@ -13051,7 +13052,7 @@ app.get("/api/place-photos/:key", async (req, res) => {
   app.get("/api/trips/:tripId/contracts/stats", isAuthenticated, async (req, res) => {
     try {
       const userId = getUserId(req)!;
-      const denied = await authorizeTripLogistics(
+      const denied = await authorizeTripOwnerTier(
         req.params.tripId, userId, "GET /api/trips/:tripId/contracts/stats",
       );
       if (denied) return res.status(denied.status).json({ message: denied.message });
@@ -13065,7 +13066,7 @@ app.get("/api/place-photos/:key", async (req, res) => {
   app.get("/api/trips/:tripId/contracts/upcoming-payments", isAuthenticated, async (req, res) => {
     try {
       const userId = getUserId(req)!;
-      const denied = await authorizeTripLogistics(
+      const denied = await authorizeTripOwnerTier(
         req.params.tripId, userId, "GET /api/trips/:tripId/contracts/upcoming-payments",
       );
       if (denied) return res.status(denied.status).json({ message: denied.message });
@@ -13080,7 +13081,7 @@ app.get("/api/place-photos/:key", async (req, res) => {
   app.get("/api/trips/:tripId/contracts/overdue", isAuthenticated, async (req, res) => {
     try {
       const userId = getUserId(req)!;
-      const denied = await authorizeTripLogistics(
+      const denied = await authorizeTripOwnerTier(
         req.params.tripId, userId, "GET /api/trips/:tripId/contracts/overdue",
       );
       if (denied) return res.status(denied.status).json({ message: denied.message });
