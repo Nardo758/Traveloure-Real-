@@ -97,7 +97,7 @@ test.describe("journey-traveler — free traveler (browse -> cart -> checkout + 
     // ── Step 2: create a Kyoto trip. UI presence proof (button-create-new opens the intake),
     //     then the reliable app-API create (POST /api/trips — the same endpoint that dialog
     //     posts to, and the SAME pattern j1/j13 already use; never a raw SQL insert). ─────────
-    await page.goto(`${BASE_URL}/my-trips`);
+    await page.goto(`${BASE_URL}/my-trips?surface=legacy`);
     await page.waitForLoadState("networkidle");
     const createBtn = page.getByTestId("button-create-new");
     const createBtnVisible = await createBtn.isVisible().catch(() => false);

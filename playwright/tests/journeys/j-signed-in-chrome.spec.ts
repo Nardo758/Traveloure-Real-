@@ -60,7 +60,7 @@ test("R4-4 (d) — the phone menu shows nothing signed-out while the session rea
       }
     }).observe(document, { childList: true, subtree: true });
   });
-  for (const route of ["/", "/experiences"]) {
+  for (const route of ["/?surface=legacy", "/experiences"]) {
     await page.goto(route);
     await page.waitForTimeout(3_000);
     const seen = await page.evaluate(() => [...(window as any).__signedOutSeen]);

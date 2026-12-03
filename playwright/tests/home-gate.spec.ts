@@ -104,7 +104,7 @@ test("H1: Home carries NO plan card and none of the panels ruling 8 moved off it
   }
 
   // And the plan is genuinely reachable from where the ruling put it.
-  await page.goto(`${BASE_URL}/my-trips`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${BASE_URL}/my-trips?surface=legacy`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId(`trip-card-${tripId}`)).toBeVisible({ timeout: 30_000 });
 });
 

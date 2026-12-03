@@ -157,7 +157,8 @@ test('D3: traveler messages, hires and gets a suggestion from Expert E', async (
   // Stripe hold that CI's stub key cannot authorize (HELD:stripe — the handoff is proven at the
   // service seam, server/__tests__/handoff-lifecycle.db.test.ts). The named expert is hired through
   // the owner-gated rail the storefront uses, which is what this journey goes on to exercise.
-  await page.goto(`/plans/${tripId}`);
+  // V24: the bare `/plans/:id` is the R3 board; this journey reads the legacy Trip Slip.
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   await shot(page, 'D3', '04', 'slip-before-hire');
   const expertUser = await userByEmail(expertE.email);
@@ -368,7 +369,7 @@ test('D3: traveler messages, hires and gets a suggestion from Expert E', async (
 
   // ── T-auth accepts it on the slip ──
   await loginViaUi(page, tauth.email, E2E_PASSWORD);
-  await page.goto(`/plans/${tripId}`);
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {});
   await shot(page, 'D3', '10', 'slip-with-suggestion');
 

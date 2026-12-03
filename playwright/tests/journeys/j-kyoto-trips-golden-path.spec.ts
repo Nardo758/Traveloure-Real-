@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { perDayAgreement } from "../../../shared/leg-resolution";
 import { compareSavingsShown, dayStripCells, savesLine, travelCell } from "../../../client/src/lib/plan-compare";
 import { actAndAwait, ok2xx, appears, testid } from "../../../e2e/supply-demand/lib/ui";
-import { fillPlanEntryToStart, clickPlanStart } from "../../../e2e/supply-demand/lib/flows";
+import { fillPlanEntryToStart, clickPlanStart as startPlanFromEntry } from "../../../e2e/supply-demand/lib/flows";
 import { PAYMENT_METHOD_PROMPT_DISMISS_KEY } from "../../../client/src/lib/payment-method-setup";
 import {
   BASE_URL,
@@ -108,9 +108,11 @@ async function expectProductionModelFailure(page: Page, status: number | null, t
   await expect(testid(page, "ai-draft-failure")).toBeVisible({ timeout: 20_000 });
 }
 
-/** Opens PlanEntry (E2) from the landing hero, confirming it appeared. */
+/** Opens PlanEntry (E2) from the legacy landing hero, confirming it appeared. */
 async function openModalFromHero(page: Page): Promise<void> {
-  await page.goto("/");
+  // V24: `/` is the R3 board for a signed-in traveler; the legacy hero (and `button-plan-trip`)
+  // is the explicit `?surface=legacy` opt-out.
+  await page.goto("/?surface=legacy");
   const hero = testid(page, "button-plan-trip");
   expect(await appears(hero, 20_000), "the landing hero offers its planning button").toBe(true);
   await hero.click();
@@ -121,6 +123,17 @@ async function openModalFromHero(page: Page): Promise<void> {
 async function openEditWindow(page: Page): Promise<void> {
   await testid(page, "slip-meta-stops-edit").click();
   expect(await appears(testid(page, "plan-modal"), 10_000), "the edit window opens").toBe(true);
+}
+
+/**
+ * V24 pin: Start lands on the bare `/plans/:id`, which is the R3 board. Every test in this suite
+ * asserts the legacy Trip Slip, so each Start re-opens the minted plan on the `?surface=legacy`
+ * opt-out before the slip assertions run. Only the URL changes; no assertion is relaxed.
+ */
+async function clickPlanStart(page: Page): Promise<string | null> {
+  const tripId = await startPlanFromEntry(page);
+  if (tripId) await page.goto(`/plans/${tripId}?surface=legacy`);
+  return tripId;
 }
 
 // ── §1 · entry and occasion ───────────────────────────────────────────────────────────────────
@@ -908,6 +921,9 @@ test.describe("4 · free draft around the set", () => {
       page,
       async () => {
         tripId = (await clickPlanStart(page)) ?? "";
+        // V24: the draft trigger (`?draft=ai`, `useSlipFreeDraft`) is mounted by the legacy slip
+        // rail, not the R3 board, so re-open the new plan on the legacy surface to fire the draft.
+        if (tripId) await page.goto(`/plans/${tripId}?surface=legacy&draft=ai`);
       },
       { method: "POST", path: /^\/api\/ai\/generate-itinerary$/ },
       60_000,
@@ -1463,6 +1479,9 @@ test.describe("7 · choose, finalize, checkout, book, cancel", () => {
     const reopened = await actAndAwait(page, () => testid(page, "trip-card-action-reopen").click(), { method: "POST", path: new RegExp(`^/api/trips/${tripId}/reopen$`) });
     expect(ok2xx(reopened)).toBe(true);
     await expect(page).toHaveURL(new RegExp(`/plans/${tripId}`), { timeout: 20_000 });
+    // V24: Reopen navigates to the bare `/plans/:id`, which is the R3 board; the slip's item rows
+    // are the legacy surface.
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     for (const id of [a, b]) await expect(testid(page, `slip-item-${id}`)).toBeVisible({ timeout: 20_000 });
     const [after] = await rows<{ finalized: boolean; items: number }>(
       `SELECT t.finalized_at IS NOT NULL AS finalized, (SELECT count(*)::int FROM itinerary_items i WHERE i.trip_id = t.id) AS items FROM trips t WHERE t.id = $1`,

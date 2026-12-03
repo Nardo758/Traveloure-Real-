@@ -102,7 +102,8 @@ test.describe('Journey 2D — Expert advisor request from the slip', () => {
   test.use({ storageState: authFile('traveler') });
 
   test('advisor-request CTA is reachable on the slip', async ({ page }) => {
-    await page.goto('/my-trips', { waitUntil: 'domcontentloaded' });
+    // V24: `/my-trips` sends a traveler home unless it carries the `?surface=legacy` opt-out.
+    await page.goto('/my-trips?surface=legacy', { waitUntil: 'domcontentloaded' });
 
     const tripCount = await countVisible(page, SELECTORS.tripCard, 30_000);
     if (tripCount === 0) {
@@ -134,7 +135,8 @@ test.describe('Journey 2D — Expert advisor request from the slip', () => {
     // below is unchanged. The switch is restored when the test ends.
     const restoreExperts = await switchKyotoExpertsOn(page);
     try {
-    await page.goto(`/plans/${tripId}`, { waitUntil: 'domcontentloaded' });
+    // V24: the bare `/plans/:id` is the R3 board; this journey asserts the legacy Trip Slip.
+    await page.goto(`/plans/${tripId}?surface=legacy`, { waitUntil: 'domcontentloaded' });
     const slip = page.locator(`[data-testid="slip-view-${tripId}"]`);
     await slip.waitFor({ state: 'visible', timeout: 25_000 });
 

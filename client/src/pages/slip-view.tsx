@@ -24,8 +24,8 @@ import { ME_PREFERENCES_QUERY_KEY, rememberedPlanView } from "@/lib/plan-view-pr
 export default function SlipViewPage() {
   const { tripId } = useParams<{ tripId: string }>();
   const searchStr = useSearch();
-  // R3 (Leon, Dec 1 2026): a traveler plan page DEFAULTS to the R3 surface when the runtime flag is on. `?surface=legacy`
-  // is the one opt-out; with the flag off the old page renders. `null` = the one flag read has not answered yet.
+  // R3 (Leon, Dec 2 2026): a traveler plan page IS the R3 surface. `?surface=legacy` is the opt-out back to the
+  // old Trip Slip. The decision does not wait on a flag, so this page never flashes the other chrome.
   const r3State = useR3SurfaceState(searchStr, `/plans/${tripId ?? ""}`);
   const highlightItemId = new URLSearchParams(searchStr).get("item");
   // The opening planner (`resolvePlanView`, slip-first ledger `2026-11-07-slip-first-landing`): the URL's `?view=`, else
@@ -55,16 +55,6 @@ export default function SlipViewPage() {
   const initialView = openingView === "map" ? ("map" as const) : ("list" as const);
   // The remembered view is read before the plan opens, so it never flashes the other planner (a failed read ⇒ Days).
   const viewReady = !!urlView || !prefsQ.isLoading;
-
-  // PENDING (bare plan page): keep this page's own Loader and never flash the old SlipView while the flag read is in
-  // flight — the destination is decided, only the answer is missing.
-  if (r3State === null) {
-    return (
-      <div className="min-h-[50vh] flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   // R3 FIRST: before the loading guard, the rate-limit return and the load-error return, so the surface is
   // reachable even while the old page would still be spinning.

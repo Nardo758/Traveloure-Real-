@@ -34,7 +34,8 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 const NEVER_BEFORE_THE_PLAN = [/When is it\?/, /Who is traveling/, /Plan name/, /Build it myself/, /Plan with AI/];
 
 async function openEntryFromHero(page: Page) {
-  await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  // V24: a signed-in traveler's `/` is the R3 board; the legacy hero is the `?surface=legacy` opt-out.
+  await page.goto(`${BASE_URL}/?surface=legacy`, { waitUntil: "domcontentloaded" });
   // The hero's planning CTA (landing-hero.tsx, data-testid="button-plan-trip").
   const cta = page.getByTestId("button-plan-trip").first();
   await cta.waitFor({ state: "visible", timeout: 20_000 });
@@ -363,8 +364,8 @@ test.describe("Single planning entry — authed", () => {
     await openEntryFromHero(page);
     await startPlanIn(page, "kyoto");
     await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}(\?view=days)?$/, { timeout: 15_000 });
-    await expect(page.getByTestId("button-slip-view-list")).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
-    await expect(page.getByTestId("button-slip-view-map")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 15_000 });
+    expect(new URL(page.url()).searchParams.get("view"), "the plan opens on Days").not.toBe("map");
     const tripId = page.url().match(/\/plans\/([0-9a-f-]{36})/)![1];
     const trip = await (await page.request.get(`${BASE_URL}/api/trips/${tripId}`)).json();
     expect(trip.destination).toBe("Kyoto, Japan");
@@ -400,7 +401,11 @@ test.describe("Single planning entry — authed", () => {
     await startPlanIn(page, "kyoto");
     // The request is consumed once and removed from the address; the draft asks for dates first (E1).
     // TEST EDIT (slip-first hotfix, ledger `2026-11-07-slip-first-landing`): no ?view=map.
-    await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}(\?view=days)?$/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}/, { timeout: 15_000 });
+    expect(new URL(page.url()).searchParams.get("view"), "the plan opens on Days").not.toBe("map");
+    // The dates gate lives on the Trip Slip. The default landing is the R3 board; the opt-out opens the slip.
+    const tripId = page.url().match(/\/plans\/([0-9a-f-]{36})/)![1];
+    await page.goto(`${BASE_URL}/plans/${tripId}?surface=legacy&draft=ai`, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("slip-draft-dates-gate")).toBeVisible({ timeout: 15_000 });
   });
 
@@ -409,6 +414,8 @@ test.describe("Single planning entry — authed", () => {
     await openEntryFromHero(page);
     await startPlanIn(page, "kyoto", "wedding");
     await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}/, { timeout: 15_000 });
+    const editTripId = page.url().match(/\/plans\/([0-9a-f-]{36})/)![1];
+    await page.goto(`${BASE_URL}/plans/${editTripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
     await page.getByTestId("slip-meta-stops-edit").click();
     await expect(page.getByTestId("plan-modal")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("plan-entry")).toHaveCount(0);
@@ -436,7 +443,16 @@ test.describe("Single planning entry — authed", () => {
     await expect(door).toBeVisible({ timeout: 15_000 });
     await expect(door).toHaveAttribute("href", "/?start=1");
     await door.click();
-    await expect(page.getByTestId("plan-entry").first()).toBeVisible({ timeout: 10_000 });
+    const noPlan = page.getByTestId("r3-no-plan-page");
+    const entry = page.getByTestId("plan-entry").first();
+    // V24: `/?start=1` draws the R3 no-plan page AND the PlanEntry dialog at once, so assert the
+    // union and only use the switcher when the entry is not already open (strict-mode safe).
+    await expect(noPlan.or(entry).first()).toBeVisible({ timeout: 15_000 });
+    if (!(await entry.isVisible().catch(() => false))) {
+      await page.getByTestId("r3-plan-switcher-button").click();
+      await page.getByTestId("r3-plan-start").click();
+    }
+    await expect(entry).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("plan-entry-step-around")).toBeVisible();
     expect(new URL(page.url()).pathname).not.toBe("/ai-assistant");
   });
@@ -519,6 +535,8 @@ test.describe("Single planning entry — authed", () => {
     // A-8: the trip occasion is picked (the Trips chip), not left as a default.
     await startPlanIn(page, "kyoto", "travel");
     await expect(page).toHaveURL(/\/plans\/[0-9a-f-]{36}/, { timeout: 15_000 });
+    const manyTripId = page.url().match(/\/plans\/([0-9a-f-]{36})/)![1];
+    await page.goto(`${BASE_URL}/plans/${manyTripId}?surface=legacy`, { waitUntil: "domcontentloaded" });
     await page.getByTestId("slip-meta-stops-edit").click();
     await expect(page.getByTestId("plan-modal")).toBeVisible({ timeout: 10_000 });
     await expect(page.getByTestId("button-plan-add-stop")).toBeVisible();

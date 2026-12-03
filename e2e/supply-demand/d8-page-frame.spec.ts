@@ -34,12 +34,14 @@ async function buildOwnerAndPlan(page: Page): Promise<string> {
   const email = e2eEmail('d8frame');
   await signupViaUi(page, { email, firstName: 'E2E', lastName: 'Frame' });
 
-  await page.goto('/');
+  await page.goto('/?surface=legacy');
   await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
   expect(await openPlanEntryFromHero(page), 'the hero CTA opens PlanEntry').toBe(true);
   expect(await fillPlanEntryToStart(page, 'Kyoto, Japan'), 'PlanEntry reaches Start a plan').toBe(true);
   const id = await clickPlanStart(page);
   expect(id, 'Start a plan lands on /plans/:id').toBeTruthy();
+  // V24: Start lands on the R3 board; this frame is the legacy slip's.
+  await page.goto(`/plans/${id}?surface=legacy`);
   await page.waitForSelector('[data-testid="slip-action-row"]', { timeout: 30_000 });
   return id as string;
 }
@@ -130,7 +132,7 @@ test('D8d expert viewer sees Ask and the foot Finalize', async ({ browser }) => 
     );
     // Give the plan page the same patience the other suites give a cold slip (up to 90s in this file's siblings):
     // the advisor read has to answer before the expert-viewer frame draws.
-    await page.goto(`/plans/${tripId}`);
+    await page.goto(`/plans/${tripId}?surface=legacy`);
     await page.waitForLoadState('networkidle', { timeout: 60_000 }).catch(() => {});
     // ONE diagnostic, per Leon (Q-15): an accepted advisor row is enough server-side (`server/utils/trip-role.ts:50`),
     // so record what the session actually gets before waiting for the frame.

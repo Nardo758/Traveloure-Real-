@@ -12,28 +12,18 @@ import { AddCardDialog } from "@/components/payment/AddCardDialog";
 import { useSavedPayment, type SavedCard } from "@/hooks/use-saved-payment";
 import { usePaymentMethodActions } from "@/hooks/use-payment-method-actions";
 import { savedPaymentMethodLabel } from "@shared/saved-payment-method";
-import { readR3SurfaceFlag } from "@/lib/r3-surface";
+import { useR3SurfaceState } from "@/lib/r3-surface";
 
 export function R3PaymentMethodsPage() {
   const search = useSearch();
-  const asked = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("surface") === "r3";
-  // D12: no parameter, or the flag off, sends the traveller to /profile, where their card is.
-  const [flag, setFlag] = useState<boolean | null>(asked ? null : false);
-  useEffect(() => {
-    if (!asked) return;
-    let alive = true;
-    readR3SurfaceFlag().then((on) => {
-      if (alive) setFlag(on);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [asked]);
-  const { available, methods, defaultPaymentMethodId, isLoading, refresh } = useSavedPayment(asked);
+  // Bare `/settings/payment-methods` is this page. `?surface=legacy` goes to Profile.
+  const surface = useR3SurfaceState(search, "/settings/payment-methods");
+  const show = surface;
+  const { available, methods, defaultPaymentMethodId, isLoading, refresh } = useSavedPayment(show);
   const { setDefault, remove, pendingId, removing } = usePaymentMethodActions();
   const { data: plans } = useQuery<Array<{ id: string; title?: string | null; startDate?: string | null; endDate?: string | null }>>({
     queryKey: ["/api/trips"],
-    enabled: asked,
+    enabled: show,
   });
   const [removeTarget, setRemoveTarget] = useState<SavedCard | null>(null);
 
@@ -58,9 +48,7 @@ export function R3PaymentMethodsPage() {
     return () => window.clearTimeout(timer);
   }, [singleNoDefault, rechecks, refresh]);
 
-  if (!asked) return <Redirect to="/profile" replace />;
-  if (flag === null) return <div data-testid="r3-payment-methods" data-state="loading" />;
-  if (flag === false) return <Redirect to="/profile" replace />;
+  if (!show) return <Redirect to="/profile" replace />;
 
   const state = isLoading ? "loading" : !available ? "unavailable" : methods.length === 0 ? "empty" : "list";
   const showNoDefault = state === "list" && !defaultPaymentMethodId && !recheckPending;

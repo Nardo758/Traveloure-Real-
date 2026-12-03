@@ -136,6 +136,13 @@ test("8d — signed out: browse with no plan, add, sign up → exactly one plan,
 
   // The record replays: ONE plan, landing on Days (TEST EDIT, slip-first hotfix, ledger `2026-11-07-slip-first-landing`).
   await expect(page).toHaveURL(/\/plans\/(?!new)[a-zA-Z0-9-]+(\?view=days)?$/, { timeout: 30_000 });
+  // V24: the replay lands on the bare `/plans/:id`, which is the R3 board; the slip's view toggle is
+  // the legacy surface. Keep whatever query the replay landed with.
+  {
+    const u = new URL(page.url());
+    u.searchParams.set("surface", "legacy");
+    await page.goto(u.pathname + u.search);
+  }
   // A7 (Leon, Nov 21 2026) made "Days and map" the DEFAULT view at desktop width; view memory lives only in
   // the link (?view=days = Days only). This assertion was written before that default, and it fails on main
   // at 91d5a9ea for exactly that reason - not because of A10. Assert the view the URL asks for instead.

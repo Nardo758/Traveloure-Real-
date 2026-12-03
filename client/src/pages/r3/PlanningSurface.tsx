@@ -16,6 +16,7 @@ import { countOptimizableItems } from "@/lib/slip-plan-actions";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { NEXT_QUESTION_COPY, NEXT_QUESTION_SKIP, type NextQuestionFacts, type NextQuestionKey } from "@/lib/next-question";
+import { occasionLayoutForSlug, r3LayoutFooter, R3_CHIP_LABEL, type R3ChipKey } from "@/lib/r3-occasion-layout";
 import { OCCASION_GROUP_LABELS } from "@shared/experience-group";
 import { planEyebrowLabel } from "@shared/plan-dates";
 import { DaysBoard } from "@/components/r3/DaysBoard";
@@ -119,7 +120,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     stayChosen: !!lodging,
     flightKnown: stops.some((s) => /flight/i.test(String(s?.type ?? "")) || /flight/i.test(String(s?.name ?? ""))),
   };
-  const order: readonly NextQuestionKey[] = ["dates", "party", "stay", "flight"];
+  // The board's shape is the occasion layout. A non-trip occasion still receives the trip entry.
+  const layout = occasionLayoutForSlug(trip?.occasionSlug ?? null);
+  const order: readonly NextQuestionKey[] = layout.next.filter((key): key is NextQuestionKey => key !== "where");
   const answered: Record<NextQuestionKey, boolean> = {
     dates: facts.datesConfirmed,
     party: (facts.travelers ?? 0) > 0,
@@ -332,10 +335,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ) : null}
             </div>
             <div className="flex items-center gap-2">
-              {pill("Days and map", true, "r3-view-days-map")}
-              {pill("Days only", false, "r3-view-days")}
-              {pill("Map only", false, "r3-view-map")}
-              {pill("Calendar", false, "r3-view-calendar")}
+              {layout.views.map((view, i) => pill(view.label, i === 0, view.testId))}
               <button type="button" className="h-11 rounded-lg border px-3 text-[13px] font-medium" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-share">Share</button>
               <button type="button" aria-label="More" className="h-11 w-11 rounded-lg border" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-menu">
                 <MoreHorizontal className="mx-auto h-4 w-4" />
@@ -368,11 +368,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           <button type="button" className="text-[13px] font-medium underline-offset-2 hover:underline" style={{ color: BOARD.text }} data-testid="r3-strip-change">Change any of these</button>
         </div>
         <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto" data-testid="r3-strip-chips">
-          {where ? <Chip label="Where" value={where} testId="r3-chip-where" /> : null}
-          {when ? <Chip label="When" value={when} testId="r3-chip-when" /> : null}
-          {who ? <Chip label="Who" value={who} testId="r3-chip-who" /> : null}
-          {stayingArea ? <Chip label="Staying" value={stayingArea} testId="r3-chip-staying" /> : null}
-          {pace ? <Chip label="Pace" value={pace} testId="r3-chip-pace" /> : null}
+          {layout.chips.map((key) => {
+            const value = ({ where, when, who, staying: stayingArea, pace } as Record<R3ChipKey, string>)[key];
+            return value ? <Chip key={key} label={R3_CHIP_LABEL[key]} value={value} testId={`r3-chip-${key}`} /> : null;
+          })}
         </div>
         <div className="my-3 border-t border-border" />
         {noDates ? (
@@ -443,7 +442,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           </>
         ) : null}
         <div className={desktop ? "flex items-start gap-3" : "mt-3 flex flex-col gap-3"}>
-          {desktop ? (
+          {layout.columns === "days" && desktop ? (
         <DaysBoard
           data={data}
           role={role}
@@ -455,7 +454,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           noDates={noDates}
         />
       ) : null}
-          {desktop || phoneTab === "map" ? (
+          {layout.panels.includes("map") && (desktop || phoneTab === "map") ? (
           <div className="min-w-0 flex-1" data-testid="r3-map">
             {/* ONE chrome row (board V1): All days, the weekdays, then Browse nearby. */}
             <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="r3-map-chips">
@@ -545,7 +544,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       >
         <div className="min-w-0">
           <span className={desktop ? "block text-[13px] text-muted-foreground" : "block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-muted-foreground"} data-testid="r3-footer-counts">
-            {`${dayCount} ${dayCount === 1 ? "day" : "days"} \u00b7 ${stops.length} ${stops.length === 1 ? "stop" : "stops"} \u00b7 ${ideas} ${ideas === 1 ? "idea" : "ideas"}`}
+            {r3LayoutFooter(layout, { days: dayCount, stops: stops.length, ideas })}
           </span>
           {noDates ? (
             <span className="mt-0.5 block text-[11px] text-muted-foreground" data-testid="r3-finalize-blocked">

@@ -87,7 +87,7 @@ test("stub — Plus occasion draft promotes one trip, then a second run does not
   expect(tripRow.user_id).toBe(actor.id);
   expect(tripRow.destination).toBe(KYOTO);
 
-  await page.goto(`${BASE_URL}/my-trips`);
+  await page.goto(`${BASE_URL}/my-trips?surface=legacy`);
   await page.waitForLoadState("networkidle");
   await expect(page.getByTestId(`chip-occasion-${draftTripId}`)).toBeVisible({ timeout: 10_000 });
 

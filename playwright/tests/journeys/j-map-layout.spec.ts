@@ -58,9 +58,12 @@ test("8b-2 — start page → modal → the map opens on Browse with the trip's 
   await expect(testid(page, "plan-modal"), "the start page opens no planning modal").toHaveCount(0);
   const tripId = page.url().match(/\/plans\/([a-zA-Z0-9-]+)/)![1];
   expect(tripId, "Continue minted a plan").toBeTruthy();
+  // V24: the mint lands on the bare plan (R3 board); the slip's view toggle is the legacy surface.
+  await page.goto(`/plans/${tripId}?surface=legacy`);
   await expect(testid(page, "button-slip-view-list")).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
   await testid(page, "button-slip-view-map").click();
-  await expect(page).toHaveURL(/\?view=map/);
+  // The legacy pin adds `surface` to the query, so the view param is no longer necessarily first.
+  await expect(page).toHaveURL(/[?&]view=map/);
 
   // Ruling 9: an empty plan opens on Browse. No dates yet ⇒ one "Day 1" (the 8b-2 rule).
   const sheet = page.locator(`[data-testid="map-sheet-${tripId}"]`);

@@ -58,7 +58,9 @@ async function planWithOccasion(page: Page, label: string, slug: string): Promis
 }
 
 async function openModalFromHero(page: Page): Promise<void> {
-  await page.goto("/");
+  // V24: `/` is the R3 board for a signed-in traveler; the legacy hero (and `button-plan-trip`)
+  // is the explicit `?surface=legacy` opt-out.
+  await page.goto("/?surface=legacy");
   const hero = testid(page, "button-plan-trip");
   expect(await appears(hero, 20_000), "the landing hero offers its planning button").toBe(true);
   await hero.click();
@@ -89,6 +91,8 @@ test("stub — a new plan's draft lands in that plan and leaves the first plan u
   const secondId = await clickPlanStart(page);
   expect(secondId, "the door made a NEW plan").toBeTruthy();
   expect(secondId).not.toBe(firstId);
+  // V24: Start lands on the R3 board; the draft control is the legacy slip's.
+  if (secondId) await page.goto(`/plans/${secondId}?surface=legacy`);
   const draft = page.waitForResponse(
     (r) => new URL(r.url()).pathname === "/api/ai/generate-itinerary" && r.request().method() === "POST" && r.status() !== 409,
     { timeout: 60_000 },
@@ -201,6 +205,9 @@ test("stub — a plan started to be built with AI drafts into itself and starts 
     page,
     async () => {
       tripId = (await clickPlanStart(page)) ?? "";
+      // V24: the draft trigger (`?draft=ai`, `useSlipFreeDraft`) is mounted by the legacy slip rail,
+      // not the R3 board, so re-open the new plan on the legacy surface to fire the draft.
+      if (tripId) await page.goto(`/plans/${tripId}?surface=legacy&draft=ai`);
     },
     { method: "POST", path: /^\/api\/ai\/generate-itinerary$/ },
     60_000,
@@ -373,7 +380,7 @@ test("slice B — the Trip Strip's Add dates → a same-day range saves, and the
   await createItem(page.request, tripId, "Fushimi Inari walk", 1);
 
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.goto("/");
+  await page.goto("/?surface=legacy");
   const dates = testid(page, "trip-strip-plan-dates").first();
   await expect(dates).toHaveText("Add dates", { timeout: 20_000 });
   await dates.click();
@@ -404,7 +411,7 @@ test("slice B — the Trip Strip's Add dates → a same-day range saves, and the
 
   // The strip now reads the saved day (header fix v2: the chip lives in the Trip Strip), and the slip reads the same plan as dated.
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  await page.goto("/");
+  await page.goto("/?surface=legacy");
   await expect(testid(page, "trip-strip-plan-dates").first()).toContainText(`${MON[day.getMonth()]} ${day.getDate()}`, { timeout: 20_000 });
   await page.goto(`/plans/${tripId}?surface=legacy`);
   await expect(page.locator('[data-dates-confirmed]').first()).toHaveAttribute("data-dates-confirmed", "true", { timeout: 20_000 });
