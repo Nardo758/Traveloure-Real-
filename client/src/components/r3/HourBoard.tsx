@@ -11,6 +11,12 @@
 import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_SINGLE_ADD, R3_SINGLE_CAPTION, type R3HourLine } from "@/lib/r3-occasion-columns";
 
+/**
+ * The hour list is the canonical boards' LEFT column (V17 / V18). PR B's side panels fill the right;
+ * until then the list keeps that column's width, left-aligned, instead of stretching across the page.
+ */
+export const R3_HOUR_BOARD_MAX = "max-w-[760px]";
+
 export function HourBoard({
   lines,
   mode,
@@ -21,7 +27,7 @@ export function HourBoard({
   const single = mode === "single";
   return (
     <section
-      className={single ? "mt-4 w-full rounded-xl border p-3" : "mt-4 w-full"}
+      className={single ? `mt-4 w-full ${R3_HOUR_BOARD_MAX} rounded-xl border p-3` : `mt-4 w-full ${R3_HOUR_BOARD_MAX}`}
       style={single ? { borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN } : undefined}
       data-testid={single ? "r3-single-board" : "r3-hour-board"}
       data-column-model={mode}

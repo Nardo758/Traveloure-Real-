@@ -28,7 +28,7 @@ import type { ToolKey } from "@shared/group-manifest";
 import { planEyebrowLabel } from "@shared/plan-dates";
 import { DaysBoard } from "@/components/r3/DaysBoard";
 import { EventBoard } from "@/components/r3/EventBoard";
-import { HourBoard } from "@/components/r3/HourBoard";
+import { HourBoard, R3_HOUR_BOARD_MAX } from "@/components/r3/HourBoard";
 import { ToolChipBar } from "@/components/r3/ToolChipBar";
 import { EstimateStrip } from "@/components/r3/EstimateStrip";
 import { OccasionToolSheet } from "@/components/r3/OccasionToolSheet";
@@ -77,6 +77,8 @@ const BOARD = {
   line: "var(--r3-board-line)",
   column: "var(--r3-board-col)",
   ink: "var(--r3-board-ink)",
+  /** The Optimize purple — the same token `OptimizeCard`'s CTA uses (`BOARD_CTA`). */
+  cta: "var(--r3-optimize-cta)",
 } as const;
 const boardOutline = { borderColor: BOARD.border, backgroundColor: BOARD.fill, color: BOARD.text } as const;
 
@@ -170,35 +172,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     !!(trip as any)?.occasionSlug ||
     (planEventType !== "" && planEventType !== "vacation" && planEventType !== "other");
   const travelerCount = Number(trip?.numberOfTravelers ?? trip?.travelers ?? 0) || null;
-  const planGuestCount = (() => {
-    const n = Number(
-      (trip as any)?.guestCount ??
-        (trip as any)?.invitedCount ??
-        (data as any)?.guestCount ??
-        (data as any)?.guests?.total ??
-        0,
-    );
-    return Number.isFinite(n) && n > 0 ? n : null;
-  })();
   const chromeFacts: R3ChromeFacts = {
     startDate: trip?.startDate ?? null,
     endDate: trip?.endDate ?? null,
     travelers: travelerCount,
     events: planEvents as R3ChromeFacts["events"],
     items: planItems as R3ChromeItem[],
-    guests: planGuestCount !== null ? { total: planGuestCount } : null,
-    planGuestCount,
+    // The plancard carries no guest-list total; per-event `guestCount` is the only invited fact.
+    guests: null,
     budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"],
   };
   const eventColumns = layout.columns === "events" ? r3EventColumns(planEvents, planItems) : [];
   const planLegs = (((data as any)?.days ?? []) as any[]).flatMap((d: any) => (Array.isArray(d?.transports) ? d.transports : []));
   const hourLines =
     layout.columns === "hours"
-      ? r3HourLines({
-          items: planItems,
-          legs: planLegs,
-          moment: planEvents[0]?.location ? { place: planEvents[0].location, pinned: false } : null,
-        })
+      ? // No `moment` is passed: the plan holds no row marked as the moment, and the reservation's venue
+        // is not it (RULING 2 on #2174). The timed lines stand on their own.
+        r3HourLines({ items: planItems, legs: planLegs })
       : [];
   const lastEndTime = planItems
     .map((i: any) => (typeof i?.endTime === "string" ? i.endTime.slice(0, 5) : ""))
@@ -527,7 +517,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
-                style={{ backgroundColor: BOARD.ink }}
+                style={{ backgroundColor: BOARD.cta }}
                 data-testid="r3-header-optimize"
                 onClick={openHeaderOptimize}
                 disabled={noDates || !!headerOptimizeDisabled}
@@ -687,7 +677,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "hours" ? (
             <>
               <HourBoard lines={hourLines} mode="hours" />
-              <EstimateStrip line={estimate} amount={estimateAmount} />
+              <div className={R3_HOUR_BOARD_MAX}>
+                <EstimateStrip line={estimate} amount={estimateAmount} />
+              </div>
             </>
           ) : null}
           {layout.columns === "single" ? <HourBoard lines={singleLines} mode="single" /> : null}

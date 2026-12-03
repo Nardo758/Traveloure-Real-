@@ -18,7 +18,6 @@ import {
   r3ListedPrices,
   r3OccasionEyebrow,
   r3PaidTotal,
-  r3PricedCount,
   r3RoleLine,
   r3SingleDate,
   r3SpentAndBudget,
@@ -61,11 +60,10 @@ test("hosted event subline: dates · traveling · invited · venue", () => {
   assert.equal(r3HeaderSubline("hosted_events", {}), null);
 });
 
-test("the invited count is the plan's guest list, else the LARGEST event — never a sum", () => {
+test("the invited count is the LARGEST event — never a sum", () => {
   // 22 + 48 + 48 + 22 = 140; the same 48 guests attend both the ceremony and the dinner.
   const events = [{ guestCount: 22 }, { guestCount: 48 }, { guestCount: 48 }, { guestCount: 22 }];
   assert.equal(r3InvitedCount({ events }), 48);
-  assert.equal(r3InvitedCount({ events, planGuestCount: 60 }), 60, "a plan guest list wins");
   assert.equal(r3InvitedCount({ events: [] }), null);
   assert.equal(
     r3HeaderSubline("hosted_events", { events }),
@@ -198,14 +196,13 @@ test("tool chips: board order, stamped suffixes, and coming-soon keys still appe
   ]);
 });
 
-test("priced/paid counts and spent-vs-budget read real rows only", () => {
+test("the paid total and spent-vs-budget read real rows only", () => {
   const rows = [
     { id: "a", cost: 100, origin: "traveler" },
     { id: "b", cost: 0 },
     { id: "c", booking: { totalAmount: "250.50" } },
     { id: "d" },
   ];
-  assert.deepEqual(r3PricedCount(rows as any), { priced: 2, total: 4 });
   assert.equal(r3PaidTotal(rows as any), 250.5);
   assert.deepEqual(r3SpentAndBudget({ budget: { planned: 3000, spentBreakdown: [{ amount: 1200 }, { amount: 300.5 }] } }), {
     spent: 1500.5,

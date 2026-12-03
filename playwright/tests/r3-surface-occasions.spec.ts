@@ -137,6 +137,19 @@ async function expectNoTripChrome(page: Page) {
   await expect(page.getByTestId("r3-header-finalize")).toBeVisible();
   await expect(page.getByTestId("r3-header-expert")).toBeVisible();
   await expect(page.getByTestId("r3-header-optimize")).toContainText(/Optimize/);
+  // The boards draw Optimize in the purple CTA and Finalize in ink: two different fills, and
+  // Optimize's is the same token OptimizeCard's CTA resolves (`--r3-optimize-cta`).
+  const fills = await page.evaluate(() => {
+    const bg = (id: string) => getComputedStyle(document.querySelector(`[data-testid="${id}"]`)!).backgroundColor;
+    const probe = document.createElement("span");
+    probe.style.backgroundColor = "var(--r3-optimize-cta)";
+    document.querySelector('[data-testid="r3-surface"]')!.appendChild(probe);
+    const cta = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { optimize: bg("r3-header-optimize"), finalize: bg("r3-header-finalize"), cta };
+  });
+  expect(fills.optimize).toBe(fills.cta);
+  expect(fills.optimize).not.toBe(fills.finalize);
 }
 
 test("V16 wedding: event columns, the hosted-event bar, Finalize in the header", async ({ page }) => {
@@ -180,10 +193,20 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist");
   await expect(page.getByTestId("r3-tool-chip-arrivals_split_groups")).toHaveCount(0);
 
-  await expect(page.getByTestId("r3-event-column")).toHaveCount(2);
+  // RULING 2: no plan row is dropped. Two events, then ONE trailing Unassigned column holding the
+  // stop linked to no event — so all three rows the strip counts (3 of 3, $3,500) are on the board.
+  await expect(page.getByTestId("r3-event-column")).toHaveCount(3);
   await expect(page.getByTestId("r3-event-no-venue")).toHaveCount(1);
   await expect(page.getByTestId("r3-event-add")).toHaveCount(2);
-  await expect(page.getByTestId("r3-event-line")).toHaveCount(2);
+  await expect(page.getByTestId("r3-event-line")).toHaveCount(3);
+  for (const name of ["Officiant", "Caterer", "Welcome drinks"]) {
+    await expect(page.getByTestId("r3-event-line-name").filter({ hasText: name })).toBeVisible();
+  }
+  const unassigned = page.locator('[data-testid="r3-event-column"][data-unassigned="true"]');
+  await expect(unassigned).toHaveCount(1);
+  await expect(unassigned.getByTestId("r3-event-title")).toHaveText("Unassigned");
+  await expect(unassigned.getByTestId("r3-event-line-name")).toHaveText("Welcome drinks");
+  await expect(page.getByTestId("r3-event-column").last()).toHaveAttribute("data-unassigned", "true");
   // REVIEW 4: the strip's right slot is the summed listed prices, and hosted rows are stops.
   await expect(page.getByTestId("r3-estimate-strip")).toContainText("3 of 3 stops have a price");
   await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$3,500");
@@ -208,15 +231,16 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
     travelers: 2,
     occasionSlug: "proposal",
   });
-  const moment = await addEvent(page, tripId, proposal!.id, {
-    title: "The moment",
+  // The plan's anchor is its dinner RESERVATION. It is not the moment (RULING 2 on #2174).
+  const reservation = await addEvent(page, tripId, proposal!.id, {
+    title: "Dinner reservation",
     eventDate: "2027-04-10",
     startTime: "18:00",
     location: "Gion Karyo",
     guestCount: 2,
   });
   await addItem(page, tripId, { title: "Walk the Philosopher's Path", dayNumber: 1, startTime: "16:00", cost: 0 });
-  await addItem(page, tripId, { title: "Kaiseki dinner", dayNumber: 1, startTime: "18:00", cost: 240, userExperienceId: moment });
+  await addItem(page, tripId, { title: "Kaiseki dinner", dayNumber: 1, startTime: "18:00", cost: 240, userExperienceId: reservation });
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3`);
@@ -226,7 +250,17 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
   await expectNoTripChrome(page);
 
   await expect(page.getByTestId("r3-hour-board")).toBeVisible();
-  await expect(page.getByTestId("r3-moment-row")).toContainText("The moment \u00b7 Gion Karyo");
+  // No row is marked as the moment, so none is drawn: the two timed stops stand on their own and the
+  // board never says the proposal happens at the restaurant.
+  await expect(page.getByTestId("r3-moment-row")).toHaveCount(0);
+  await expect(page.getByTestId("r3-hour-board")).not.toContainText("The moment");
+  await expect(page.getByTestId("r3-hour-label")).toHaveText(["Walk the Philosopher's Path", "Kaiseki dinner"]);
+  // Leon: the hour list keeps the canonical left-column width instead of stretching across the page.
+  const hourBox = await page.getByTestId("r3-hour-board").boundingBox();
+  const stripBox = await page.getByTestId("r3-estimate-strip").boundingBox();
+  expect(hourBox!.width).toBeLessThanOrEqual(760);
+  expect(Math.abs(stripBox!.width - hourBox!.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(stripBox!.x - hourBox!.x)).toBeLessThanOrEqual(1);
   await expect(page.getByTestId("r3-tool-chip-the_reservation")).toContainText("The reservation \u00b7 18:00");
   await expect(page.getByTestId("r3-tool-chip-timing_check")).toContainText("Timing check");
   await expect(page.getByTestId("r3-tool-chip-budget")).toContainText("Budget");
@@ -275,6 +309,11 @@ test("V18 celebration: one column, The day in hours, CELEBRATION", async ({ page
   await expectNoTripChrome(page);
 
   await expect(page.getByTestId("r3-single-board")).toBeVisible();
+  // Leon: the single column keeps the canonical left-column width, left-aligned in the page.
+  const singleBox = await page.getByTestId("r3-single-board").boundingBox();
+  const barBox = await page.getByTestId("r3-tool-bar").boundingBox();
+  expect(singleBox!.width).toBeLessThanOrEqual(760);
+  expect(Math.abs(singleBox!.x - barBox!.x)).toBeLessThanOrEqual(8);
   await expect(page.getByTestId("r3-single-caption")).toHaveText("The day, in hours");
   await expect(page.getByTestId("r3-single-add")).toContainText("Add to the day");
   await expect(page.getByTestId("r3-tool-chip-the_venue")).toContainText("The venue \u00b7 The Garden House");

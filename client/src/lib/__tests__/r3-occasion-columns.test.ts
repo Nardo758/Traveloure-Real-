@@ -9,6 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   R3_EVENT_ADD,
+  R3_EVENT_UNASSIGNED,
   R3_SINGLE_ADD,
   R3_SINGLE_CAPTION,
   r3EventColumns,
@@ -43,9 +44,43 @@ test("V16: items link by userExperienceId, sorted by time, and gap/fixed/open-al
     ],
   );
   assert.deepEqual(columns[0].lines.map((l) => l.id), ["a", "b", "c", "d"]);
+  // The row linked to no event is not dropped: it is the trailing Unassigned column.
+  assert.equal(columns.length, 2);
+  assert.deepEqual(columns[1].lines.map((l) => l.id), ["x"]);
   assert.equal(columns[0].lines[1].status, "gap", "a 90-minute hole after photo hour is a gap");
   assert.equal(columns[0].lines[2].status, "fixed");
   assert.equal(columns[0].lines[3].status, "open_all_day");
+});
+
+test("V16: every plan row is on the board — rows with no event land in one trailing Unassigned column", () => {
+  const events = [{ id: "e1", title: "Ceremony" }, { id: "e2", title: "Dinner" }];
+  const items = [
+    { id: "a", name: "Officiant", startTime: "15:00", userExperienceId: "e1" },
+    { id: "late", name: "Welcome drinks", startTime: "18:00" },
+    { id: "early", name: "Hair and make-up", startTime: "09:00", userExperienceId: null },
+    { id: "stray", name: "Linked to another plan's event", userExperienceId: "not-on-this-plan" },
+  ];
+  const columns = r3EventColumns(events, items);
+  assert.deepEqual(columns.map((c) => c.title), ["Ceremony", "Dinner", R3_EVENT_UNASSIGNED]);
+  const last = columns[2];
+  assert.equal(last.unassigned, true);
+  assert.equal(last.noVenue, false, "Unassigned is not an event, so it never says No venue yet");
+  assert.equal(last.meta, "");
+  assert.deepEqual(last.lines.map((l) => l.id), ["early", "late", "stray"], "time order, untimed last");
+  // Conservation: every row is drawn exactly once, whatever it is linked to.
+  const drawn = columns.flatMap((c) => c.lines.map((l) => l.id)).sort();
+  assert.deepEqual(drawn, items.map((i) => i.id).sort());
+});
+
+test("V16: a hosted plan whose stops all sit on days draws them, with or without events", () => {
+  const items = [{ id: "a", name: "Tea ceremony", startTime: "10:00" }, { id: "b", name: "Dinner" }];
+  const noEvents = r3EventColumns([], items);
+  assert.equal(noEvents.length, 1);
+  assert.equal(noEvents[0].title, R3_EVENT_UNASSIGNED);
+  assert.deepEqual(noEvents[0].lines.map((l) => l.id), ["a", "b"]);
+  // Every row linked ⇒ no Unassigned column; nothing at all ⇒ no column (no invented empty event).
+  assert.equal(r3EventColumns([{ id: "e1", title: "Ceremony" }], [{ id: "a", name: "x", userExperienceId: "e1" }]).length, 1);
+  assert.deepEqual(r3EventColumns([], []), []);
 });
 
 test("V16: a stated role line is passed through verbatim", () => {
@@ -85,6 +120,19 @@ test("V17: no backup / rain / surprise copy exists in the model", () => {
   const lines = r3HourLines({ items: [{ id: "a", name: "Dinner", startTime: "19:00" }] });
   const text = lines.map((l) => `${l.label} ${l.note ?? ""}`).join(" ");
   assert.doesNotMatch(text, /backup|rain|surprise|would you want/i);
+});
+
+test("V17: with no moment fact the list is just the plan's timed lines — no venue is promoted to one", () => {
+  const lines = r3HourLines({
+    items: [
+      { id: "walk", name: "Walk the Philosopher's Path", startTime: "16:00" },
+      { id: "dinner", name: "Kaiseki dinner", startTime: "18:00" },
+    ],
+  });
+  assert.deepEqual(lines.map((l) => [l.kind, l.time, l.label]), [
+    ["line", "16:00", "Walk the Philosopher's Path"],
+    ["line", "18:00", "Kaiseki dinner"],
+  ]);
 });
 
 test("V18 single: no moment row, Ends from the plan's own end time", () => {

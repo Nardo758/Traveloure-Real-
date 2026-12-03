@@ -1,5 +1,6 @@
 /**
- * V16 hosted event — one column per plan event, each a run of timed lines under its title.
+ * V16 hosted event — one column per plan event, each a run of timed lines under its title, then one
+ * trailing `Unassigned` column for plan rows linked to no event, so no counted row goes undrawn.
  *
  * The model is `r3EventColumns` (`client/src/lib/r3-occasion-columns.ts`), so the board and its
  * unit pins read the same grammar. Ledger `2026-12-02-r3-occasion-layouts-shell`; every string is
@@ -26,6 +27,7 @@ export function EventBoard({ columns }: { columns: readonly R3EventColumn[] }) {
           style={{ ...COLUMN, borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN }}
           data-testid="r3-event-column"
           data-event-id={col.id}
+          data-unassigned={col.unassigned ? "true" : undefined}
         >
           <header className="min-h-[18px]">
             <p className="text-[13px] font-semibold leading-snug" style={{ color: BOARD_INK }} data-testid="r3-event-title">
@@ -80,14 +82,17 @@ export function EventBoard({ columns }: { columns: readonly R3EventColumn[] }) {
                 ) : null}
               </article>
             ))}
-            <button
-              type="button"
-              className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed py-1.5 text-[12px] text-muted-foreground"
-              style={{ borderColor: BOARD_LINE }}
-              data-testid="r3-event-add"
-            >
-              {R3_EVENT_ADD}
-            </button>
+            {/* `+ Add to this event` belongs to an event; the Unassigned column is not one. */}
+            {col.unassigned ? null : (
+              <button
+                type="button"
+                className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed py-1.5 text-[12px] text-muted-foreground"
+                style={{ borderColor: BOARD_LINE }}
+                data-testid="r3-event-add"
+              >
+                {R3_EVENT_ADD}
+              </button>
+            )}
           </div>
         </section>
       ))}

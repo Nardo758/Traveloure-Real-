@@ -64,6 +64,8 @@ export interface R3EventColumn {
   venue: string;
   noVenue: boolean;
   lines: R3EventLine[];
+  /** The trailing column of plan rows linked to no event on this plan. It is not an event. */
+  unassigned?: boolean;
 }
 
 const itemName = (item: R3EventItemInput): string =>
@@ -74,49 +76,56 @@ const timeOf = (item: R3EventItemInput): string => clock(item?.startTime ?? item
 /** The `gap` mark: a real gap of at least an hour between one line's end and the next line's start. */
 const GAP_MINUTES = 60;
 
+/** The title of the trailing column that holds rows linked to no event (RULING 2 on #2174). */
+export const R3_EVENT_UNASSIGNED = "Unassigned";
+
+/** One column's lines, in time order (untimed last), with the board's `gap` / `fixed` marks. */
+function eventLines(rows: readonly R3EventItemInput[]): R3EventLine[] {
+  const ordered = rows.slice().sort((a, b) => {
+    const at = timeOf(a);
+    const bt = timeOf(b);
+    if (!at && !bt) return 0;
+    if (!at) return 1;
+    if (!bt) return -1;
+    return at.localeCompare(bt);
+  });
+  const lines: R3EventLine[] = [];
+  let previousEnd: number | null = null;
+  for (const item of ordered) {
+    const time = timeOf(item);
+    const start = minutesOf(time);
+    const line: R3EventLine = { id: String(item.id), time, name: itemName(item) };
+    // A locked line is `fixed` even when a hole precedes it — the lock is the stronger fact.
+    if (item.locked === true) line.status = "fixed";
+    else if (start !== null && previousEnd !== null && start - previousEnd >= GAP_MINUTES) line.status = "gap";
+    else if (!time) line.status = "open_all_day";
+    if (item.roleLine) line.role = item.roleLine;
+    lines.push(line);
+    // A gap is only claimable against a line that states when it ENDS. Without an end time the
+    // previous line's duration is unknown, so the next start is not measured against it (§13).
+    previousEnd = minutesOf(clock(item.endTime));
+  }
+  return lines;
+}
+
 /**
- * One column per plan event. Items are linked by `userExperienceId` (Locked Decision 29); an item
- * with no link belongs to the plan's implicit event and is not drawn in an event column.
+ * One column per plan event, then ONE trailing `Unassigned` column for every plan row that is
+ * linked to no event on this plan. Items are linked by `userExperienceId` (Locked Decision 29).
  *
- * A plan with no events draws no event columns — the shell has no invented empty event (there is no
- * V16 empty board), so the page simply renders the rest of the frame.
+ * NO ROW IS EVER DROPPED (RULING 2 on #2174): a row with no link, or a link to an event the plan
+ * does not hold, is still a row the estimate strip counts, so the board must draw it. A hosted
+ * plan whose stops all sit on days therefore draws exactly one column, `Unassigned`. A plan with
+ * no events AND no rows draws no column — the shell invents no empty event.
  */
 export function r3EventColumns(
   events: readonly R3EventInput[] | null | undefined,
   items: readonly R3EventItemInput[] | null | undefined,
 ): R3EventColumn[] {
   const planEvents = (events ?? []).filter((e) => !!e && !!e.id);
-  return planEvents.map((event) => {
-    const linked = (items ?? [])
-      .filter((item) => !!item && item.userExperienceId === event.id)
-      .slice()
-      .sort((a, b) => {
-        const at = timeOf(a);
-        const bt = timeOf(b);
-        if (!at && !bt) return 0;
-        if (!at) return 1;
-        if (!bt) return -1;
-        return at.localeCompare(bt);
-      });
+  const rows = (items ?? []).filter((item) => !!item);
+  const eventIds = new Set(planEvents.map((e) => String(e.id)));
 
-    const lines: R3EventLine[] = [];
-    let previousEnd: number | null = null;
-    for (const item of linked) {
-      const time = timeOf(item);
-      const start = minutesOf(time);
-      const name = itemName(item);
-      const line: R3EventLine = { id: String(item.id), time, name };
-      // A locked line is `fixed` even when a hole precedes it — the lock is the stronger fact.
-      if (item.locked === true) line.status = "fixed";
-      else if (start !== null && previousEnd !== null && start - previousEnd >= GAP_MINUTES) line.status = "gap";
-      else if (!time) line.status = "open_all_day";
-      if (item.roleLine) line.role = item.roleLine;
-      lines.push(line);
-      // A gap is only claimable against a line that states when it ENDS. Without an end time the
-      // previous line's duration is unknown, so the next start is not measured against it (§13).
-      previousEnd = minutesOf(clock(item.endTime));
-    }
-
+  const columns: R3EventColumn[] = planEvents.map((event) => {
     const date = r3SingleDate(event.eventDate);
     const time = clock(event.startTime);
     const venue = typeof event.location === "string" ? event.location.trim() : "";
@@ -124,17 +133,29 @@ export function r3EventColumns(
       typeof event.guestCount === "number" && Number.isFinite(event.guestCount)
         ? `${event.guestCount} invited`
         : "";
-    const meta = [date, time, venue, invited].filter(Boolean).join(" \u00b7 ");
-
     return {
       id: String(event.id),
       title: String(event.title ?? "").trim(),
-      meta,
+      meta: [date, time, venue, invited].filter(Boolean).join(" \u00b7 "),
       venue,
       noVenue: venue === "",
-      lines,
+      lines: eventLines(rows.filter((item) => item.userExperienceId === event.id)),
     };
   });
+
+  const loose = rows.filter((item) => !item.userExperienceId || !eventIds.has(String(item.userExperienceId)));
+  if (loose.length > 0) {
+    columns.push({
+      id: "r3-unassigned",
+      title: R3_EVENT_UNASSIGNED,
+      meta: "",
+      venue: "",
+      noVenue: false,
+      lines: eventLines(loose),
+      unassigned: true,
+    });
+  }
+  return columns;
 }
 
 export interface R3LegInput {

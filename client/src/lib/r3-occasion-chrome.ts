@@ -86,8 +86,6 @@ export interface R3ChromeFacts {
     currency?: string | null;
     spentBreakdown?: ReadonlyArray<{ amount?: number | null }> | null;
   } | null;
-  /** The plan's own guest-list count, when a reader has one; otherwise events' largest count is used. */
-  planGuestCount?: number | null;
 }
 
 /** The stamped eyebrows, uppercased in the R3 frame exactly as the trip's own eyebrow already is. */
@@ -96,13 +94,12 @@ export function r3OccasionEyebrow(eyebrow: string): string {
 }
 
 /**
- * The plan's invited count (RULING on #2174): the plan's own guest-list count when one is present,
- * otherwise the LARGEST single event's `guestCount`. Events are not summed — the same guests attend
- * the ceremony and the dinner, so a sum double-counts them (22 + 48 must read 48, never 70).
+ * The plan's invited count: the LARGEST single event's `guestCount` (RULINGS on #2174). Events are
+ * not summed — the same guests attend the ceremony and the dinner, so a sum double-counts them
+ * (22 + 48 must read 48, never 70). Per-event `guestCount` is the only invited fact the plancard
+ * carries; `null` when no event states one, never 0.
  */
 export function r3InvitedCount(facts: R3ChromeFacts): number | null {
-  const stated = num(facts.planGuestCount);
-  if (stated !== null) return stated;
   let largest: number | null = null;
   for (const e of facts.events ?? []) {
     const n = num(e?.guestCount);
@@ -206,21 +203,6 @@ export function r3HeaderSubline(
   }
 
   return null;
-}
-
-/** How many plan rows carry a stated price. Used by the estimate strip's stop/vendor counts. */
-export function r3PricedCount(items: readonly R3ChromeItem[] | null | undefined): {
-  priced: number;
-  total: number;
-} {
-  const rows = (items ?? []).filter((i) => !!i);
-  let priced = 0;
-  for (const row of rows) {
-    const cost = num(row.cost);
-    const booked = Number(row.booking?.totalAmount ?? 0);
-    if ((cost !== null && cost > 0) || (Number.isFinite(booked) && booked > 0)) priced += 1;
-  }
-  return { priced, total: rows.length };
 }
 
 /** The sum of every booked row's amount, or 0 when nothing is booked. Never invented. */
