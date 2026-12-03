@@ -72,8 +72,12 @@ export function r3BudgetByEvent(
         ? `${money(estimate, currency)} of ${money(budget, currency)}`
         : budget !== null
           ? `of ${money(budget, currency)}`
-          : "not set";
-    if (budget !== null && estimate !== null) {
+          : estimate !== null
+            ? `${money(estimate, currency)} \u00b7 not set`
+            : "not set";
+    // RULING 2 on #2175: every priced stop counts on the estimate side (budgeted or not); the
+    // budget side still counts only events that state a budget.
+    if (estimate !== null) {
       estimateSum = (estimateSum ?? 0) + estimate;
     }
     return {

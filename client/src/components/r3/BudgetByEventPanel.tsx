@@ -8,9 +8,9 @@
 import { BOARD_BORDER, BOARD_INK, BOARD_LINE, BOARD_SLATE } from "@/components/r3/tokens";
 import type { R3BudgetByEventModel } from "@/lib/r3-budget-by-event";
 
-/** The stamped note, verbatim from the V16 board (PR A brief §4, t3242u). */
+/** DRAFT until Leon stamps it (RULING 2 on #2175). */
 export const R3_BUDGET_NOTE =
-  "The total is the sum of the events that have a budget. An event with none is left out, not counted as zero.";
+  "Listed prices include every priced stop; the budget total is the sum of events with a budget set.";
 
 export function BudgetByEventPanel({ model }: { model: R3BudgetByEventModel }) {
   if (model.rows.length === 0) return null;

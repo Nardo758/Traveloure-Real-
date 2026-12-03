@@ -238,9 +238,11 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
     location: "Nanzen-ji",
     guestCount: 42,
   });
-  await addEvent(page, tripId, wedding!.id, { title: "Dinner", eventDate: "2027-04-10" });
+  const dinner = await addEvent(page, tripId, wedding!.id, { title: "Dinner", eventDate: "2027-04-10" });
   await addItem(page, tripId, { title: "Officiant", dayNumber: 1, startTime: "15:00", cost: 800, userExperienceId: ceremony });
   await addItem(page, tripId, { title: "Caterer", dayNumber: 1, startTime: "17:00", cost: 2400, userExperienceId: ceremony });
+  // RULING 2: an unbudgeted event with a priced stop shows `$500 · not set` and counts in Plan total.
+  await addItem(page, tripId, { title: "Dinner deposit", dayNumber: 1, startTime: "19:00", cost: 500, userExperienceId: dinner });
   await addItem(page, tripId, { title: "Welcome drinks", dayNumber: 1, startTime: "18:00", cost: 300 });
   // PR B: real facts through the existing rails — the event's own budget, three invites (two
   // answered), and two contracts (one signed, one draft).
@@ -276,12 +278,12 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(page.getByTestId("r3-tool-chip-arrivals_split_groups")).toHaveCount(0);
 
   // RULING 2: no plan row is dropped. Two events, then ONE trailing Unassigned column holding the
-  // stop linked to no event — so all three rows the strip counts (3 of 3, $3,500) are on the board.
+  // stop linked to no event — so all four rows the strip counts (4 of 4, $4,000) are on the board.
   await expect(page.getByTestId("r3-event-column")).toHaveCount(3);
   await expect(page.getByTestId("r3-event-no-venue")).toHaveCount(1);
   await expect(page.getByTestId("r3-event-add")).toHaveCount(2);
-  await expect(page.getByTestId("r3-event-line")).toHaveCount(3);
-  for (const name of ["Officiant", "Caterer", "Welcome drinks"]) {
+  await expect(page.getByTestId("r3-event-line")).toHaveCount(4);
+  for (const name of ["Officiant", "Caterer", "Dinner deposit", "Welcome drinks"]) {
     await expect(page.getByTestId("r3-event-line-name").filter({ hasText: name })).toBeVisible();
   }
   const unassigned = page.locator('[data-testid="r3-event-column"][data-unassigned="true"]');
@@ -290,8 +292,8 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(unassigned.getByTestId("r3-event-line-name")).toHaveText("Welcome drinks");
   await expect(page.getByTestId("r3-event-column").last()).toHaveAttribute("data-unassigned", "true");
   // REVIEW 4: the strip's right slot is the summed listed prices, and hosted rows are stops.
-  await expect(page.getByTestId("r3-estimate-strip")).toContainText("3 of 3 stops have a price");
-  await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$3,500");
+  await expect(page.getByTestId("r3-estimate-strip")).toContainText("4 of 4 stops have a price");
+  await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$4,000");
   // PR B: the read-only Budget by event rail sits to the RIGHT of the event board at 1280.
   await expect(page.getByTestId("r3-panel-budget")).toBeVisible();
   await expect(page.getByTestId("r3-panel-budget")).toContainText("Budget, by event");
@@ -302,14 +304,14 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   const ceremonyRow = page.locator('[data-testid="r3-budget-row"][data-event-id="' + ceremony + '"]');
   await expect(ceremonyRow).toContainText("$3,200 of $4,000");
   const dinnerRow = page.getByTestId("r3-budget-row").filter({ hasText: "Dinner" });
-  await expect(dinnerRow).toContainText("not set");
+  await expect(dinnerRow).toContainText("$500 \u00b7 not set");
   await expect(page.getByTestId("r3-budget-row").last()).toContainText("Unassigned");
   await expect(page.getByTestId("r3-budget-row").last()).toContainText("$300 \u00b7 not set");
   await expect(page.getByTestId("r3-budget-total")).toContainText("Plan total");
-  // RULING 1: the Unassigned sum is in Plan total, so it matches the strip's $3,500.
-  await expect(page.getByTestId("r3-budget-total")).toContainText("$3,500 of $4,000");
+  // RULING 2: Plan total's estimate side is every priced stop, so it matches the strip's $4,000.
+  await expect(page.getByTestId("r3-budget-total")).toContainText("$4,000 of $4,000");
   await expect(page.getByTestId("r3-budget-note")).toHaveText(
-    "The total is the sum of the events that have a budget. An event with none is left out, not counted as zero.",
+    "Listed prices include every priced stop; the budget total is the sum of events with a budget set.",
   );
   // D1: the Budget chip scrolls to and focuses the panel; it never mounts a sheet.
   await page.getByTestId("r3-tool-chip-budget").click();
