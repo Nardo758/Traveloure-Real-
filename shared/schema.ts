@@ -13436,3 +13436,22 @@ export const discoverTilePanelPhotos = pgTable("discover_tile_panel_photos", {
   tilePositionUniq: uniqueIndex("uq_discover_tile_panel_photos_tile_position").on(table.tileId, table.position),
 }));
 export type DiscoverTilePanelPhoto = typeof discoverTilePanelPhotos.$inferSelect;
+
+/**
+ * A traveler's checklist for one plan (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`).
+ * `dueAt` is a calendar DATE; `completedAt` null = open. `position` is the owner's order.
+ * Starts empty; no seeder or occasion template writes this table (D2).
+ */
+export const planChecklistItems = pgTable("plan_checklist_items", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  dueAt: date("due_at"),
+  completedAt: timestamp("completed_at"),
+  position: integer("position").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  tripPositionIdx: index("plan_checklist_items_trip_position_idx").on(table.tripId, table.position),
+}));
+export type PlanChecklistItem = typeof planChecklistItems.$inferSelect;

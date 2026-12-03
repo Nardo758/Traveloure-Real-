@@ -2,16 +2,18 @@
  * r3-surface-occasions.spec.ts — the R3 occasion layout shell (ledger `2026-12-02-r3-occasion-layouts-shell`).
  *
  * Four plans, one in each resolved picker group, opened at 1280:
- *   V16 wedding        event columns + YOUR PLAN · HOSTED EVENT
- *   V17 proposal       one hour list + YOUR PLAN · ONE EVENING (no Getting home chip)
- *   V18 celebration    one hour column + YOUR PLAN · CELEBRATION
+ *   V16 wedding        event columns + YOUR PLAN · HOSTED EVENT + Checklist/Budget rails
+ *   V17 moments        one hour list + YOUR PLAN · ONE EVENING (no Getting home chip)
+ *   V18 celebration    one hour column + YOUR PLAN · CELEBRATION + Checklist rail
  *   V18 group getaway  day columns + who badges + YOUR PLAN · GROUP GETAWAY
+ *
+ * PR C adds the owner-only Checklist panel and its `Checklist · {n} due` chip on V16/V17/V18
+ * celebration. A hidden proposal plan draws no panel and fires no checklist request.
  *
  * Also pins the two non-occasion shapes: a trip still draws today's strip/footer, and a plan whose
  * occasion does not resolve (`plain_plan`) still draws the trip board.
  *
- * Writes the five captures the PR lists to `playwright/r3-captures/`: four at 1280 plus V16 at 390
- * (there is no phone V16 board; the 390 shot proves the budget rail stacks under the columns).
+ * Writes the six PR C captures to `playwright/r3-captures/`: each occasion at 1280 and 390.
  */
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
@@ -121,6 +123,26 @@ async function addItem(
   });
   expect([200, 201], await res.text()).toContain(res.status());
   return ((await res.json()) as { id: string }).id;
+}
+
+async function addChecklistItem(
+  page: Page,
+  tripId: string,
+  input: { title: string; dueAt?: string | null },
+): Promise<string> {
+  const res = await page.request.post(`${BASE_URL}/api/trips/${tripId}/checklist`, { data: input });
+  expect(res.status(), await res.text()).toBe(201);
+  return ((await res.json()) as { id: string }).id;
+}
+
+async function patchChecklistItem(
+  page: Page,
+  tripId: string,
+  itemId: string,
+  input: { completed?: boolean; title?: string; dueAt?: string | null },
+) {
+  const res = await page.request.patch(`${BASE_URL}/api/trips/${tripId}/checklist/${itemId}`, { data: input });
+  expect(res.status(), await res.text()).toBe(200);
 }
 
 async function setEventBudget(page: Page, eventId: string, budget: number) {
@@ -256,6 +278,13 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await rsvpGuest(page, inviteTokens[1], { rsvpStatus: "declined" });
   await addContract(page, tripId, { vendorName: "Nanzen-ji", totalAmount: "1200.00", contractStatus: "signed" });
   await addContract(page, tripId, { vendorName: "Kyoto Catering", totalAmount: "2400.00", contractStatus: "draft" });
+  // PR C: three items — two open, one done. Earliest open is 21 Nov; page clock is pinned to
+  // 1 Nov so the countdown is deterministic (`20 days to go`).
+  await addChecklistItem(page, tripId, { title: "Book the venue", dueAt: "2026-11-21" });
+  await addChecklistItem(page, tripId, { title: "Choose a caterer", dueAt: "2026-12-05" });
+  const doneItem = await addChecklistItem(page, tripId, { title: "Send invitations", dueAt: "2026-11-02" });
+  await patchChecklistItem(page, tripId, doneItem, { completed: true });
+  await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3`);
@@ -274,7 +303,8 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(page.getByTestId("r3-tool-chip-vendor_contracts")).toContainText("Vendor contracts \u00b7 1 signed");
   await expect(page.getByTestId("r3-tool-chip-budget")).toContainText("Budget");
   await expect(page.getByTestId("r3-tool-chip-budget")).toHaveAttribute("data-tool-opens", "panel");
-  await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist");
+  await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist \u00b7 2 due");
+  await expect(page.getByTestId("r3-tool-chip-checklist")).toHaveAttribute("data-tool-opens", "panel");
   await expect(page.getByTestId("r3-tool-chip-arrivals_split_groups")).toHaveCount(0);
 
   // RULING 2: no plan row is dropped. Two events, then ONE trailing Unassigned column holding the
@@ -294,13 +324,26 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   // REVIEW 4: the strip's right slot is the summed listed prices, and hosted rows are stops.
   await expect(page.getByTestId("r3-estimate-strip")).toContainText("4 of 4 stops have a price");
   await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$4,000");
-  // PR B: the read-only Budget by event rail sits to the RIGHT of the event board at 1280.
+  // PR C: Checklist sits to the RIGHT of the event board and ABOVE Budget.
+  await expect(page.getByTestId("r3-panel-checklist")).toBeVisible();
+  await expect(page.getByTestId("r3-panel-checklist")).toContainText("Checklist");
+  await expect(page.getByTestId("r3-checklist-countdown")).toHaveText("20 days to go");
+  await expect(page.getByTestId("r3-checklist-row")).toHaveCount(3);
+  const venueCheckRow = page.getByTestId("r3-checklist-row").filter({ hasText: "Book the venue" });
+  await expect(venueCheckRow).toContainText("due 21 Nov");
+  await expect(page.getByTestId("r3-checklist-row").filter({ hasText: "Choose a caterer" })).toContainText("due 5 Dec");
+  const doneCheckRow = page.getByTestId("r3-checklist-row").filter({ hasText: "Send invitations" });
+  await expect(doneCheckRow).toHaveAttribute("data-completed", "true");
+  await expect(doneCheckRow).toContainText(/done \d{1,2} [A-Z][a-z]{2}/);
+  const boardBox = await page.getByTestId("r3-event-board").boundingBox();
+  const checklistBox = await page.getByTestId("r3-panel-checklist").boundingBox();
+  const budgetBox = await page.getByTestId("r3-panel-budget").boundingBox();
+  expect(boardBox && checklistBox && budgetBox).toBeTruthy();
+  expect(checklistBox!.x).toBeGreaterThanOrEqual(boardBox!.x + boardBox!.width - 1);
+  expect(checklistBox!.y).toBeLessThan(budgetBox!.y);
+  // PR B: the read-only Budget by event rail sits below Checklist at 1280.
   await expect(page.getByTestId("r3-panel-budget")).toBeVisible();
   await expect(page.getByTestId("r3-panel-budget")).toContainText("Budget, by event");
-  const boardBox = await page.getByTestId("r3-event-board").boundingBox();
-  const budgetBox = await page.getByTestId("r3-panel-budget").boundingBox();
-  expect(boardBox && budgetBox).toBeTruthy();
-  expect(budgetBox!.x).toBeGreaterThanOrEqual(boardBox!.x + boardBox!.width - 1);
   const ceremonyRow = page.locator('[data-testid="r3-budget-row"][data-event-id="' + ceremony + '"]');
   await expect(ceremonyRow).toContainText("$3,200 of $4,000");
   const dinnerRow = page.getByTestId("r3-budget-row").filter({ hasText: "Dinner" });
@@ -313,38 +356,43 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(page.getByTestId("r3-budget-note")).toHaveText(
     "Listed prices include every priced stop; the budget total is the sum of events with a budget set.",
   );
-  // D1: the Budget chip scrolls to and focuses the panel; it never mounts a sheet.
+  // D1: the Checklist chip scrolls to and focuses its panel; it never mounts a sheet.
+  await page.getByTestId("r3-tool-chip-checklist").click();
+  await expect(page.getByTestId("r3-panel-checklist")).toBeInViewport();
+  await expect(page.locator("#r3-checklist-heading")).toBeFocused();
+  await expect(page.getByTestId("tool-sheet-checklist")).toHaveCount(0);
+  // Budget keeps PR B's same exception.
   await page.getByTestId("r3-tool-chip-budget").click();
   await expect(page.getByTestId("r3-panel-budget")).toBeInViewport();
   await expect(page.locator("#r3-budget-heading")).toBeFocused();
   await expect(page.getByTestId("tool-sheet-budget")).toHaveCount(0);
-  await page.getByTestId("r3-tool-chip-checklist").dispatchEvent("click");
-  await expect(page.getByTestId("tool-sheet-checklist")).toHaveCount(0);
   // REVIEW 2: the header's price-labelled Optimize opens the SAME pay panel the card opens.
   await expect(page.getByTestId("r3-header-optimize")).toBeEnabled();
   await page.getByTestId("r3-header-optimize").click();
   await expect(page.getByTestId("r3-pay-panel")).toBeVisible();
   await page.getByTestId("r3-pay-close").click();
   await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
-  await shoot(page, "v16-wedding-pr-b-1280.png");
+  await shoot(page, "v16-wedding-pr-c-1280.png");
   // One 390 capture proves the rail stacks UNDER the event board (there is no phone V16 board).
-  await shoot390(page, "v16-wedding-pr-b-390.png");
+  await shoot390(page, "v16-wedding-pr-c-390.png");
 });
 
-test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ page }) => {
+test("V17 moments: one hour list, Checklist beside it, no Getting home chip, ONE EVENING", async ({ page }) => {
   await signIn(page);
   const types = await experienceTypes(page);
-  const proposal = types.find((t) => t.slug === "proposal");
-  expect(proposal, "the proposal occasion row is seeded").toBeTruthy();
+  // `proposal` is the hidden moments occasion; the checklist panel is owner-only and hidden
+  // occasions never fetch it (D7). Use the shown day/no-guest occasion for the V17 panel/capture.
+  const dateNight = types.find((t) => t.slug === "date-night");
+  expect(dateNight, "the date-night moments occasion row is seeded").toBeTruthy();
   const tripId = await createPlan(page, {
     title: "A proposal in Kyoto",
     startDate: "2027-04-10",
     endDate: "2027-04-10",
     travelers: 2,
-    occasionSlug: "proposal",
+    occasionSlug: "date-night",
   });
   // The plan's anchor is its dinner RESERVATION. It is not the moment (RULING 2 on #2174).
-  const reservation = await addEvent(page, tripId, proposal!.id, {
+  const reservation = await addEvent(page, tripId, dateNight!.id, {
     title: "Dinner reservation",
     eventDate: "2027-04-10",
     startTime: "18:00",
@@ -359,6 +407,11 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
     location: "Yasaka Pagoda viewpoint",
     isImmovable: true,
   });
+  // PR C: one open due (earliest) and one done, so the chip reads `Checklist · 1 due`.
+  await addChecklistItem(page, tripId, { title: "Book the officiant", dueAt: "2026-11-21" });
+  const doneV17 = await addChecklistItem(page, tripId, { title: "Confirm the photographer", dueAt: "2026-11-02" });
+  await patchChecklistItem(page, tripId, doneV17, { completed: true });
+  await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
   const guestCalls: string[] = [];
   const participantCalls: string[] = [];
   page.on("request", (r) => {
@@ -392,19 +445,24 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
   ]);
   const hourBoardText = await page.getByTestId("r3-hour-board").innerText();
   expect(hourBoardText).not.toMatch(/Backup|Use backup|Rain plan|Keep it a surprise|Would you want these\?/);
-  // A hidden occasion draws neither the roster nor the travel-party read.
-  expect(guestCalls, "hidden V17 plan must not GET /guests").toEqual([]);
-  expect(participantCalls, "hidden V17 plan must not GET /participants").toEqual([]);
+  // A moments plan draws neither the roster nor the travel-party read.
+  expect(guestCalls, "V17 must not GET /guests").toEqual([]);
+  expect(participantCalls, "V17 must not GET /participants").toEqual([]);
   // Leon: the hour list keeps the canonical left-column width instead of stretching across the page.
   const hourBox = await page.getByTestId("r3-hour-board").boundingBox();
   const stripBox = await page.getByTestId("r3-estimate-strip").boundingBox();
   expect(hourBox!.width).toBeLessThanOrEqual(760);
   expect(Math.abs(stripBox!.width - hourBox!.width)).toBeLessThanOrEqual(1);
   expect(Math.abs(stripBox!.x - hourBox!.x)).toBeLessThanOrEqual(1);
+  // PR C: Checklist is the right rail; the hour list keeps its 760px column.
+  await expect(page.getByTestId("r3-panel-checklist")).toBeVisible();
+  const checklistV17Box = await page.getByTestId("r3-panel-checklist").boundingBox();
+  expect(checklistV17Box!.x).toBeGreaterThanOrEqual(hourBox!.x + hourBox!.width - 1);
+  await expect(page.getByTestId("r3-checklist-countdown")).toHaveText("20 days to go");
   await expect(page.getByTestId("r3-tool-chip-the_reservation")).toContainText("The reservation \u00b7 18:00");
   await expect(page.getByTestId("r3-tool-chip-timing_check")).toContainText("Timing check");
   await expect(page.getByTestId("r3-tool-chip-budget")).toContainText("Budget");
-  await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist");
+  await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist \u00b7 1 due");
   await expect(page.getByTestId("r3-tool-chip-getting_home")).toHaveCount(0);
   await expect(page.getByTestId("r3-estimate-strip")).toContainText("1 of 2 stops have a price");
   await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$240");
@@ -416,15 +474,24 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
       return !!hour && !!estimate && !!(hour.compareDocumentPosition(estimate) & Node.DOCUMENT_POSITION_FOLLOWING);
     }),
   ).toBe(true);
-  await shoot(page, "v17-proposal-pr-b-1280.png");
+  await shoot(page, "v17-proposal-pr-c-1280.png");
+  await shoot390(page, "v17-proposal-pr-c-390.png");
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // RULING 2 stays pinned: a second proposal plan with only a dinner reservation draws NO moment.
+  // Proposal is a HIDDEN occasion (D7): no checklist fetch and no panel.
   const bareTripId = await createPlan(page, {
     title: "A proposal with only a reservation",
     startDate: "2027-04-10",
     endDate: "2027-04-10",
     travelers: 2,
     occasionSlug: "proposal",
+  });
+  const proposal = types.find((t) => t.slug === "proposal");
+  expect(proposal, "the proposal occasion row is seeded").toBeTruthy();
+  const hiddenChecklistCalls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes(`/api/trips/${bareTripId}/checklist`)) hiddenChecklistCalls.push(r.url());
   });
   const bareReservation = await addEvent(page, bareTripId, proposal!.id, {
     title: "Dinner reservation",
@@ -445,6 +512,8 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
   await expect(page.getByTestId("r3-eyebrow")).toHaveText("YOUR PLAN \u00b7 ONE EVENING", { timeout: 30_000 });
   await expect(page.getByTestId("r3-moment-row")).toHaveCount(0);
   await expect(page.getByTestId("r3-hour-board")).not.toContainText("The moment");
+  await expect(page.getByTestId("r3-panel-checklist")).toHaveCount(0);
+  expect(hiddenChecklistCalls, "hidden V17 must not GET /checklist").toEqual([]);
 });
 
 test("V18 celebration: one column, The day in hours, CELEBRATION", async ({ page }) => {
@@ -473,6 +542,8 @@ test("V18 celebration: one column, The day in hours, CELEBRATION", async ({ page
     { name: "Guest Two", email: `r3-celebration-two-${Date.now()}@example.com` },
   ]);
   await rsvpGuest(page, invites[0], { rsvpStatus: "accepted", accommodationPreference: "own_booking" });
+  await addChecklistItem(page, tripId, { title: "Order the cake", dueAt: "2026-11-21" });
+  await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3`);
@@ -494,10 +565,19 @@ test("V18 celebration: one column, The day in hours, CELEBRATION", async ({ page
   await expect(page.getByTestId("r3-tool-chip-guests")).toContainText("Guests \u00b7 1 of 2");
   await expect(page.getByTestId("r3-tool-chip-vendors")).toContainText("Vendors");
   await expect(page.getByTestId("r3-tool-chip-budget")).toContainText("Budget");
-  await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist");
+  await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist \u00b7 1 due");
+  await expect(page.getByTestId("r3-panel-checklist")).toBeVisible();
+  await expect(page.getByTestId("r3-checklist-countdown")).toHaveText("20 days to go");
+  const singlePanelBox = await page.getByTestId("r3-panel-checklist").boundingBox();
+  expect(singlePanelBox!.x).toBeGreaterThanOrEqual(singleBox!.x + singleBox!.width - 1);
+  // Budget stays inert on V18 (no budget panel; no sheet).
+  await page.getByTestId("r3-tool-chip-budget").dispatchEvent("click");
+  await expect(page.getByTestId("r3-panel-budget")).toHaveCount(0);
+  await expect(page.getByTestId("tool-sheet-budget")).toHaveCount(0);
   await expect(page.getByTestId("r3-estimate-strip")).toContainText("2 of 2 stops have a price");
   await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$2,200");
-  await shoot(page, "v18-celebration-pr-b-1280.png");
+  await shoot(page, "v18-celebration-pr-c-1280.png");
+  await shoot390(page, "v18-celebration-pr-c-390.png");
 });
 
 test("V18 group getaway: day columns, who badges, GROUP GETAWAY, held chips open nothing", async ({ page }) => {
@@ -517,6 +597,10 @@ test("V18 group getaway: day columns, who badges, GROUP GETAWAY, held chips open
   await addParticipant(page, tripId, "Friend C");
   await confirmParticipant(page, guestA);
   await confirmParticipant(page, guestB);
+  const groupChecklistCalls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes(`/api/trips/${tripId}/checklist`)) groupChecklistCalls.push(r.url());
+  });
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3`);
@@ -534,6 +618,8 @@ test("V18 group getaway: day columns, who badges, GROUP GETAWAY, held chips open
   await expect(page.getByTestId("r3-tool-chip-whos_coming")).toContainText("Who's coming \u00b7 2 of 3");
   await expect(page.getByTestId("r3-tool-chip-split_activities")).toContainText("Split activities");
   await expect(page.getByTestId("r3-tool-chip-who_pays_what")).toContainText("Who pays what");
+  await expect(page.getByTestId("r3-panel-checklist")).toHaveCount(0);
+  expect(groupChecklistCalls, "V18 group must not GET /checklist").toEqual([]);
   await expect(page.getByTestId("r3-estimate-strip")).toContainText("whole group \u00b7 0 of 2 stops priced");
   await expect(page.getByTestId("r3-estimate-amount")).toHaveCount(0);
 
@@ -549,6 +635,41 @@ test("V18 group getaway: day columns, who badges, GROUP GETAWAY, held chips open
 
 // The `plain_plan` / null fallback is pinned in `client/src/lib/__tests__/r3-occasion-layout.test.ts`;
 // this browser case spends its one plan on a real trip so the rate-limited create rail is not tripped.
+test("owner's empty Checklist draws the DRAFT add control and updates after adding", async ({ page }) => {
+  await signIn(page);
+  const tripId = await createPlan(page, {
+    title: "An empty checklist plan",
+    startDate: "2027-04-10",
+    endDate: "2027-04-10",
+    travelers: 2,
+    occasionSlug: "date-night",
+  });
+  await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`${BASE_URL}/plans/${tripId}?surface=r3`);
+  await expect(page.getByTestId("r3-surface")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("r3-panel-checklist")).toBeVisible();
+  await expect(page.getByTestId("r3-tool-chip-checklist")).toHaveText("Checklist");
+  await expect(page.getByTestId("r3-checklist-countdown")).toHaveCount(0);
+  await expect(page.getByTestId("r3-checklist-empty")).toHaveText("Add what you still need to do.");
+  await expect(page.getByTestId("r3-checklist-new-title")).toHaveAttribute(
+    "placeholder",
+    "What do you need to do?",
+  );
+  const addButton = page.getByTestId("r3-checklist-add");
+  await expect(addButton).toHaveText("Add an item");
+  await expect(addButton).toBeDisabled();
+  await page.getByTestId("r3-checklist-new-title").fill("Book the florist");
+  await page.getByTestId("r3-panel-checklist").locator('input[type="date"]').fill("2026-11-21");
+  await expect(addButton).toBeEnabled();
+  await addButton.click();
+  await expect(page.getByTestId("r3-checklist-row")).toHaveCount(1);
+  await expect(page.getByTestId("r3-checklist-row")).toContainText("Book the florist");
+  await expect(page.getByTestId("r3-checklist-row")).toContainText("due 21 Nov");
+  await expect(page.getByTestId("r3-tool-chip-checklist")).toHaveText("Checklist \u00b7 1 due");
+  await expect(page.getByTestId("r3-checklist-countdown")).toHaveText("20 days to go");
+});
+
 test("a trip still draws today's board", async ({ page }) => {
   await signIn(page);
   const tripId = await createPlan(page, {

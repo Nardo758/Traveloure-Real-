@@ -15,9 +15,10 @@
  * survives only for callers/tests that hold a slug; the page must not use it as the source of truth.
  *
  * V16 (hosted events), V17 (moments), V18 celebration (single) and V18 group getaway (days + who)
- * carry their column model, stamped eyebrow and tool-chip order. V16 also draws Budget by event
- * (PR B); checklist, gaps, backup, rain, surprise and interest remain PR C. The page still draws no
- * fact strip, view pills, Next prompts, map or footer counts on these boards.
+ * carry their column model, stamped eyebrow and tool-chip order. V16/V17/V18 celebration draw the
+ * traveler Checklist (PR C), and V16 also draws read-only Budget by event (PR B); vendor gaps,
+ * backup, rain, surprise and interest remain later. The page still draws no fact strip, view pills,
+ * Next prompts, map or footer counts on these boards.
  */
 import { occasionGroupForDefaultSlug } from "@shared/plan-dates";
 import type { OccasionPickerGroup } from "@shared/experience-group";
@@ -83,9 +84,9 @@ export const TRIP_LAYOUT: R3OccasionLayout = {
 };
 
 /**
- * V16 hosted event: event columns, the wedding board's tool order, and the read-only Budget by event
- * rail. `arrivals_split_groups` is deliberately absent (the board omits "Arrivals & split groups");
- * checklist is a chip here even though the checklist panel is not built.
+ * V16 hosted event: event columns, the wedding board's tool order, the Checklist rail above the
+ * read-only Budget by event rail. `arrivals_split_groups` is deliberately absent (the board omits
+ * "Arrivals & split groups").
  */
 const HOSTED_EVENT_LAYOUT: R3OccasionLayout = {
   group: "hosted_events",
@@ -94,7 +95,7 @@ const HOSTED_EVENT_LAYOUT: R3OccasionLayout = {
   tools: ["the_venue", "run_of_show", "guest_invites", "vendor_contracts", "budget", "checklist"],
   chips: [],
   next: [],
-  panels: ["budget"],
+  panels: ["checklist", "budget"],
   views: [],
   footer: [],
 };
@@ -111,7 +112,7 @@ const MOMENT_LAYOUT: R3OccasionLayout = {
   tools: ["the_reservation", "timing_check", "budget", "checklist"],
   chips: [],
   next: [],
-  panels: [],
+  panels: ["checklist"],
   views: [],
   footer: [],
 };
@@ -124,7 +125,7 @@ const CELEBRATION_LAYOUT: R3OccasionLayout = {
   tools: ["the_venue", "guests", "vendors", "budget", "checklist"],
   chips: [],
   next: [],
-  panels: [],
+  panels: ["checklist"],
   views: [],
   footer: [],
 };

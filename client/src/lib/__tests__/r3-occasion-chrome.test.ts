@@ -217,6 +217,13 @@ test("tool chips: board order, stamped suffixes, and coming-soon keys still appe
   assert.equal(withPanel[1].live, false);
   assert.equal(withPanel[1].opensPanel, undefined);
   assert.equal(r3ToolChips(["budget"], facts).find((c) => c.key === "budget")?.live, false, "no panelKeys ⇒ PR A behavior");
+  // PR C: the same exception for Checklist; the suffix comes from the fact, not the panel.
+  const withChecklist = r3ToolChips(["checklist"], { ...facts, checklistDue: 3 }, { panelKeys: ["checklist"] });
+  assert.equal(withChecklist[0].live, true);
+  assert.equal(withChecklist[0].opensPanel, true);
+  assert.equal(withChecklist[0].label, "Checklist \u00b7 3 due");
+  assert.equal(r3ToolChips(["checklist"], {}, { panelKeys: ["checklist"] })[0].label, "Checklist");
+  assert.equal(r3ToolChips(["checklist"], { ...facts, checklistDue: 3 }).find((c) => c.key === "checklist")?.live, false);
   // Getting there is flag-gated in the manifest, but its existing sheet accepts a manual time — so
   // the R3 bar may open it even while the flight lookup is off.
   assert.equal(r3ToolChips(["getting_there"], {}).find((c) => c.key === "getting_there")?.live, true);

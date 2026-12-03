@@ -260,6 +260,163 @@ test("Surface 2b — contract reads are owner-tier; a stranger gets 403 and no c
   }
 });
 
+/**
+ * Surface 2c — the plan Checklist CRUD is owner-tier (PR C). The same four methods are probed:
+ * anonymous 401, authenticated non-owner 403, assigned expert 403, owner 200/201/204. The owner
+ * arm also pins the contract (blank title 400, invalid calendar day 400, foreign item 404,
+ * CRUD round-trip, empty GET).
+ */
+test("Surface 2c — checklist CRUD is owner-tier and scoped to its trip", async () => {
+  const owner = await createFixtureUser(220);
+  const stranger = await createFixtureUser(221);
+  const assignedExpert = await createFixtureUser(222, "travel_expert");
+  const ownerSession = await login(owner.email, owner.password);
+  const strangerSession = await login(stranger.email, stranger.password);
+  const expertSession = await login(assignedExpert.email, assignedExpert.password);
+  assert.equal(ownerSession.response.status, 200);
+  assert.equal(strangerSession.response.status, 200);
+  assert.equal(expertSession.response.status, 200);
+
+  const makeTrip = async (title: string) => {
+    const res = await api("/api/trips", {
+      method: "POST",
+      cookie: ownerSession.cookie,
+      body: { title, destination: "Kyoto, Japan", startDate: "2027-04-09", endDate: "2027-04-10" },
+    });
+    assert.equal(res.status, 201, await res.clone().text());
+    return ((await res.json()) as { id: string }).id;
+  };
+  const tripId = await makeTrip(`Tier2 checklist ${runId}`);
+  const otherTripId = await makeTrip(`Tier2 checklist foreign ${runId}`);
+
+  try {
+    await db.insert(tripExpertAdvisors).values({
+      tripId,
+      localExpertId: assignedExpert.id,
+      status: "accepted",
+    });
+
+    const base = `/api/trips/${tripId}/checklist`;
+    const anon = await api(base);
+    assert.equal(anon.status, 401, "anonymous GET");
+    const stranger = await api(base, { cookie: strangerSession.cookie });
+    assert.equal(stranger.status, 403, `stranger GET: ${await stranger.clone().text()}`);
+    const expert = await api(base, { cookie: expertSession.cookie });
+    assert.equal(expert.status, 403, `assigned expert GET: ${await expert.clone().text()}`);
+
+    const anonPost = await api(base, { method: "POST", body: { title: "Nope" } });
+    assert.equal(anonPost.status, 401, "anonymous POST");
+    const strangerPost = await api(base, {
+      method: "POST",
+      cookie: strangerSession.cookie,
+      body: { title: "Nope" },
+    });
+    assert.equal(strangerPost.status, 403, "stranger POST");
+    const expertPost = await api(base, {
+      method: "POST",
+      cookie: expertSession.cookie,
+      body: { title: "Nope" },
+    });
+    assert.equal(expertPost.status, 403, "assigned expert POST");
+
+    const empty = await api(base, { cookie: ownerSession.cookie });
+    assert.equal(empty.status, 200);
+    assert.deepEqual(await empty.json(), { items: [] });
+
+    const blank = await api(base, { method: "POST", cookie: ownerSession.cookie, body: { title: "   " } });
+    assert.equal(blank.status, 400, "blank title");
+
+    const impossibleDay = await api(base, {
+      method: "POST",
+      cookie: ownerSession.cookie,
+      body: { title: "Impossible day", dueAt: "2026-02-31" },
+    });
+    assert.equal(impossibleDay.status, 400, "2026-02-31 is not a real calendar day");
+    const impossibleMonth = await api(base, {
+      method: "POST",
+      cookie: ownerSession.cookie,
+      body: { title: "Impossible month", dueAt: "2026-13-45" },
+    });
+    assert.equal(impossibleMonth.status, 400, "2026-13-45 is not a real calendar day");
+
+    const created = await api(base, {
+      method: "POST",
+      cookie: ownerSession.cookie,
+      body: { title: "  Book the venue  ", dueAt: "2026-11-21" },
+    });
+    assert.equal(created.status, 201, await created.clone().text());
+    const item = (await created.json()) as { id: string; title: string; dueAt: string | null; completedAt: string | null };
+    assert.equal(item.title, "Book the venue");
+    assert.equal(item.dueAt, "2026-11-21");
+    assert.equal(item.completedAt, null);
+
+    const invalidPatch = await api(`${base}/${item.id}`, {
+      method: "PATCH",
+      cookie: ownerSession.cookie,
+      body: { dueAt: "2026-02-31" },
+    });
+    assert.equal(invalidPatch.status, 400, "PATCH rejects an impossible calendar day too");
+
+    const list = await api(base, { cookie: ownerSession.cookie });
+    const listed = (await list.json()) as { items: Array<{ id: string }> };
+    assert.deepEqual(listed.items.map((row) => row.id), [item.id]);
+
+    const strangerPatch = await api(`${base}/${item.id}`, {
+      method: "PATCH",
+      cookie: strangerSession.cookie,
+      body: { completed: true },
+    });
+    assert.equal(strangerPatch.status, 403, "stranger PATCH");
+    const expertDelete = await api(`${base}/${item.id}`, { method: "DELETE", cookie: expertSession.cookie });
+    assert.equal(expertDelete.status, 403, "assigned expert DELETE");
+
+    const done = await api(`${base}/${item.id}`, {
+      method: "PATCH",
+      cookie: ownerSession.cookie,
+      body: { completed: true },
+    });
+    assert.equal(done.status, 200);
+    const doneItem = (await done.json()) as { completedAt: string | null };
+    assert.equal(typeof doneItem.completedAt, "string");
+    const reopened = await api(`${base}/${item.id}`, {
+      method: "PATCH",
+      cookie: ownerSession.cookie,
+      body: { completed: false },
+    });
+    assert.equal(((await reopened.json()) as { completedAt: string | null }).completedAt, null);
+    const cleared = await api(`${base}/${item.id}`, {
+      method: "PATCH",
+      cookie: ownerSession.cookie,
+      body: { dueAt: null },
+    });
+    assert.equal(((await cleared.json()) as { dueAt: string | null }).dueAt, null);
+
+    const foreign = await api(`/api/trips/${otherTripId}/checklist`, {
+      method: "POST",
+      cookie: ownerSession.cookie,
+      body: { title: "Foreign item" },
+    });
+    assert.equal(foreign.status, 201, await foreign.clone().text());
+    const foreignId = ((await foreign.json()) as { id: string }).id;
+    const foreignPatch = await api(`${base}/${foreignId}`, {
+      method: "PATCH",
+      cookie: ownerSession.cookie,
+      body: { title: "Cross-trip" },
+    });
+    assert.equal(foreignPatch.status, 404, "cross-trip PATCH is the same 404 as missing");
+    const foreignDelete = await api(`${base}/${foreignId}`, { method: "DELETE", cookie: ownerSession.cookie });
+    assert.equal(foreignDelete.status, 404, "cross-trip DELETE is the same 404 as missing");
+
+    const removed = await api(`${base}/${item.id}`, { method: "DELETE", cookie: ownerSession.cookie });
+    assert.equal(removed.status, 204);
+    const after = await api(base, { cookie: ownerSession.cookie });
+    assert.deepEqual(await after.json(), { items: [] });
+  } finally {
+    await db.delete(trips).where(inArray(trips.id, [tripId, otherTripId]));
+  }
+});
+
+
 test("Surface 3 — validation/injection closes clean twice without external AI calls", async () => {
   for (let loop = 1; loop <= 2; loop++) {
     const user = await createFixtureUser(20 + loop);

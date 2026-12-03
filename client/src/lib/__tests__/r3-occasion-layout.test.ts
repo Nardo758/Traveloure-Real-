@@ -56,7 +56,7 @@ test("V16 hosted event: event columns, the stamped eyebrow, the board's tool ord
   assert.deepEqual([...l.chips], []);
   assert.deepEqual([...l.next], []);
   assert.deepEqual([...l.views], []);
-  assert.deepEqual([...l.panels], ["budget"], "PR B: V16 draws Budget by event");
+  assert.deepEqual([...l.panels], ["checklist", "budget"], "PR C: Checklist above Budget");
   assert.deepEqual([...l.footer], []);
   assert.equal(isOccasionLayout(l), true);
 });
@@ -68,7 +68,7 @@ test("V17 moment: one hour list, no Getting home chip", () => {
   assert.deepEqual([...l.tools], ["the_reservation", "timing_check", "budget", "checklist"]);
   // The 9 Nov ruling wins over the board: Getting home draws nothing until it is built.
   assert.ok(!l.tools.includes("getting_home"));
-  assert.deepEqual([...l.panels], [], "V17 draws no budget panel");
+  assert.deepEqual([...l.panels], ["checklist"], "PR C: V17 draws Checklist, no budget panel");
   assert.deepEqual([...l.views], []);
   assert.deepEqual([...l.footer], []);
 });
@@ -81,7 +81,7 @@ test("V18 celebration: one single column, no lodging / stay / pace / flight chro
   for (const absent of ["where_to_stay", "travel_party", "pace", "getting_there", "shared_lodging"] as const) {
     assert.ok(!l.tools.includes(absent as any), `${absent} is not celebration chrome`);
   }
-  assert.deepEqual([...l.panels], [], "V18 celebration draws no budget panel");
+  assert.deepEqual([...l.panels], ["checklist"], "PR C: V18 celebration draws Checklist, no budget panel");
   assert.deepEqual([...l.views], []);
   assert.deepEqual([...l.footer], []);
 });
@@ -91,7 +91,7 @@ test("V18 group getaway: day columns, Split activities and Who pays what as chip
   assert.equal(l.columns, "days");
   assert.equal(l.eyebrow, "Your plan \u00b7 Group getaway");
   assert.deepEqual([...l.tools], ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what"]);
-  assert.deepEqual([...l.panels], [], "V18 group draws no budget panel");
+  assert.deepEqual([...l.panels], [], "V18 group draws no checklist or budget panel");
   assert.deepEqual([...l.views], []);
   assert.deepEqual([...l.footer], []);
 });

@@ -97,6 +97,95 @@ export function r3SignedContracts(
   return signed;
 }
 
+// ── Traveler checklist (`GET /api/trips/:tripId/checklist`) ─────────────────────────────────────
+
+export interface PlanChecklistItemLike {
+  id?: string | null;
+  title?: string | null;
+  dueAt?: string | null;
+  completedAt?: string | null;
+  position?: number | null;
+}
+
+const CHECKLIST_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** D5: `2 Nov` / `9 Jan` — no weekday, year, comma or leading zero. */
+export function r3ChecklistDate(value: string | null | undefined): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ""));
+  if (!match) return "";
+  const day = Number(match[3]);
+  const month = CHECKLIST_MONTHS[Number(match[2]) - 1];
+  return month ? `${day} ${month}` : "";
+}
+
+/** D4: open items (`completedAt` null). Zero open items is the bare chip, so `null`. */
+export function r3ChecklistDue(
+  items: readonly PlanChecklistItemLike[] | null | undefined,
+): number | null {
+  if (!items?.length) return null;
+  const open = items.filter((item) => !item?.completedAt).length;
+  return open > 0 ? open : null;
+}
+
+/** UTC calendar-day difference, so a host timezone can never move a countdown. */
+function calendarDays(from: string, to: string): number | null {
+  const parse = (value: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  };
+  const a = parse(from);
+  const b = parse(to);
+  if (a === null || b === null) return null;
+  return Math.round((b - a) / 86_400_000);
+}
+
+export interface R3ChecklistRowModel {
+  id: string;
+  title: string;
+  done: boolean;
+  dueAt: string | null;
+  dueText: string | null;
+  doneText: string | null;
+}
+
+/**
+ * D3/D6: count down to the earliest OPEN due date only. Today or the past hides the countdown;
+ * ≥ 28 days prints whole weeks, otherwise days. `today` is caller-supplied (YYYY-MM-DD).
+ */
+export function r3ChecklistModel(
+  items: readonly PlanChecklistItemLike[] | null | undefined,
+  today: string,
+): { items: R3ChecklistRowModel[]; countdown: string | null } {
+  const rows: R3ChecklistRowModel[] = (items ?? []).map((item) => {
+    const done = !!item?.completedAt;
+    return {
+      id: String(item?.id ?? ""),
+      title: String(item?.title ?? "").trim(),
+      done,
+      dueAt: item?.dueAt ? String(item.dueAt).slice(0, 10) : null,
+      dueText: !done && item?.dueAt ? `due ${r3ChecklistDate(item.dueAt)}` : null,
+      doneText: done && item?.completedAt ? `done ${r3ChecklistDate(item.completedAt)}` : null,
+    };
+  });
+
+  let earliest: string | null = null;
+  for (const item of items ?? []) {
+    if (!item || item.completedAt || !item.dueAt) continue;
+    const date = String(item.dueAt).slice(0, 10);
+    if (calendarDays(today, date) === null) continue;
+    if (earliest === null || date < earliest) earliest = date;
+  }
+  if (!earliest) return { items: rows, countdown: null };
+
+  const days = calendarDays(today, earliest);
+  if (days === null || days <= 0) return { items: rows, countdown: null };
+  if (days >= 28) {
+    const weeks = Math.floor(days / 7);
+    return { items: rows, countdown: `${weeks} ${weeks === 1 ? "week" : "weeks"} to go` };
+  }
+  return { items: rows, countdown: `${days} ${days === 1 ? "day" : "days"} to go` };
+}
+
 // ── The plan's moment (`GET /api/trips/:tripId/anchors`) ────────────────────────────────────────
 
 export interface TemporalAnchorLike {
