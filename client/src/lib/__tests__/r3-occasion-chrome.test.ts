@@ -184,6 +184,14 @@ test("tool chips: board order, stamped suffixes, and coming-soon keys still appe
   assert.equal(chips.find((c) => c.key === "budget")?.live, false, "Budget is coming-soon but still drawn");
   assert.equal(chips.find((c) => c.key === "checklist")?.live, false, "Checklist is coming-soon but still drawn");
   assert.equal(chips.find((c) => c.key === "the_venue")?.live, true);
+  // D1: a panel-backed key is openable without changing TOOL_STATE.
+  const withPanel = r3ToolChips(["budget", "checklist"], facts, { panelKeys: ["budget"] });
+  assert.equal(withPanel[0].live, true);
+  assert.equal(withPanel[0].opensPanel, true);
+  assert.equal(withPanel[0].label, "Budget");
+  assert.equal(withPanel[1].live, false);
+  assert.equal(withPanel[1].opensPanel, undefined);
+  assert.equal(r3ToolChips(["budget"], facts).find((c) => c.key === "budget")?.live, false, "no panelKeys ⇒ PR A behavior");
   // Getting there is flag-gated in the manifest, but its existing sheet accepts a manual time — so
   // the R3 bar may open it even while the flight lookup is off.
   assert.equal(r3ToolChips(["getting_there"], {}).find((c) => c.key === "getting_there")?.live, true);

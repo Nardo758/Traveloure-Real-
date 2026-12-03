@@ -374,23 +374,37 @@ export interface R3ToolChip {
   key: ToolKey;
   label: string;
   state: ToolState;
-  /** Live chips may open the existing sheet; coming-soon chips appear and open nothing. */
+  /** Live chips may open the existing sheet (or, for a panel key, scroll to the panel). */
   live: boolean;
+  /** Set for a key that opens an on-board panel instead of a sheet (D1: V16's Budget). */
+  opensPanel?: boolean;
 }
 
-/** The bar's chips, in board order, with their state. Coming-soon keys are NOT filtered out. */
+/**
+ * The bar's chips, in board order, with their state. Coming-soon keys are NOT filtered out.
+ *
+ * `panelKeys` is the ONE exception to `TOOL_STATE`: a key backed by an on-board panel is openable
+ * even while its manifest state stays `coming_soon`, so the legacy tray still hides it and
+ * `toolContent` stays null (D1, ledger `2026-12-03-r3-occasion-layouts-pr-b`).
+ */
 export function r3ToolChips(
   tools: readonly ToolKey[],
   facts: R3ChromeFacts,
+  opts?: { panelKeys?: readonly ToolKey[] },
 ): R3ToolChip[] {
-  return tools.map((key) => ({
-    key,
-    label: r3ToolChipLabel(key, facts),
-    state: TOOL_STATE[key],
-    // A `flag` tool (Getting there) still has an existing sheet — manual entry works with the lookup
-    // off (the tray's own comment says so) — so it is openable here; only `coming_soon` is inert.
-    live: TOOL_STATE[key].kind !== "coming_soon",
-  }));
+  const panelKeys = opts?.panelKeys ?? [];
+  return tools.map((key) => {
+    const opensPanel = panelKeys.includes(key);
+    return {
+      key,
+      label: r3ToolChipLabel(key, facts),
+      state: TOOL_STATE[key],
+      // A `flag` tool (Getting there) still has an existing sheet — manual entry works with the lookup
+      // off (the tray's own comment says so) — so it is openable here; only `coming_soon` is inert.
+      live: opensPanel || TOOL_STATE[key].kind !== "coming_soon",
+      ...(opensPanel ? { opensPanel: true } : {}),
+    };
+  });
 }
 
 /**

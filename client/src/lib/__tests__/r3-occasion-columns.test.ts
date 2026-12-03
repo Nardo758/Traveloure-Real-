@@ -116,6 +116,22 @@ test("V17: the moment row, fixed reservation, transfers, getting home and Ends",
   assert.ok(lines.some((l) => l.id === "s1" && l.status === "fixed"));
 });
 
+test("V17: a timed moment sorts between the timed lines at its own clock", () => {
+  const lines = r3HourLines({
+    moment: { place: "Yasaka Pagoda viewpoint", time: "17:15", pinned: true },
+    items: [
+      { id: "walk", name: "Walk the Philosopher's Path", startTime: "16:00" },
+      { id: "dinner", name: "Kaiseki dinner", startTime: "18:00" },
+    ],
+  });
+  assert.deepEqual(lines.map((l) => [l.kind, l.time, l.label]), [
+    ["line", "16:00", "Walk the Philosopher's Path"],
+    ["moment", "17:15", "The moment \u00b7 Yasaka Pagoda viewpoint"],
+    ["line", "18:00", "Kaiseki dinner"],
+  ]);
+  assert.equal(lines[1].note, "Kept \u00b7 won't be moved");
+});
+
 test("V17: no backup / rain / surprise copy exists in the model", () => {
   const lines = r3HourLines({ items: [{ id: "a", name: "Dinner", startTime: "19:00" }] });
   const text = lines.map((l) => `${l.label} ${l.note ?? ""}`).join(" ");
