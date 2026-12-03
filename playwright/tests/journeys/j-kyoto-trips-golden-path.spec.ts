@@ -920,16 +920,16 @@ test.describe("4 · free draft around the set", () => {
     const drafted = await actAndAwait(
       page,
       async () => {
-        tripId = (await clickPlanStart(page)) ?? "";
-        // V24: the draft trigger (`?draft=ai`, `useSlipFreeDraft`) is mounted by the legacy slip
-        // rail, not the R3 board, so re-open the new plan on the legacy surface to fire the draft.
-        if (tripId) await page.goto(`/plans/${tripId}?surface=legacy&draft=ai`);
+        // V24: START through the flows helper, which never rewrites the URL — the mint lands on the R3 board with
+        // `?draft=ai` intact, and the board's own mount consumes it (no legacy `?surface=legacy&draft=ai` detour).
+        tripId = (await startPlanFromEntry(page)) ?? "";
       },
       { method: "POST", path: /^\/api\/ai\/generate-itinerary$/ },
       60_000,
     );
     expect(tripId).toBeTruthy();
     await expect(page).toHaveURL(new RegExp(`/plans/${tripId}`));
+    await expect(testid(page, "r3-surface")).toBeVisible({ timeout: 20_000 });
     await expect(page).not.toHaveURL(/itinerary-comparison/);
     await expectProductionModelFailure(page, drafted, tripId);
     expect(

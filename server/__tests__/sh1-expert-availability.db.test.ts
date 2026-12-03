@@ -36,6 +36,7 @@ const { expertHookForTrip, expertAvailabilityForMarket, anyMarketHasExperts } = 
 const { invalidatePlatformFlagCache } = await import("../services/platform-flags");
 const { EXPERT_HOOK_CITIES_SETTING } = await import("@shared/expert-hook");
 const { default: doorRouter, resetExpertAvailabilityCache } = await import("../routes/expert-door.routes");
+const { createClaim, submitClaim, markClaimScored, ratifyClaim } = await import("../services/neighborhood-claims.service");
 
 const RUN = crypto.randomUUID().slice(0, 8);
 const OWNER = `sh1ea-${RUN}-owner`;
@@ -49,6 +50,77 @@ async function setCities(value: string | null) {
       ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW()`);
   invalidatePlatformFlagCache(EXPERT_HOOK_CITIES_SETTING);
   resetExpertAvailabilityCache();
+}
+
+/**
+ * EA4's fixture: ONE qualifying Kyoto expert, written the way `scripts/seed-fixture-kyoto-expert.ts` writes it
+ * (approved application, handle, live storefront, verified neighbourhood through the ONE claim services). A yes
+ * cannot be produced any other way, and EA4 is about the cached YES going stale after an out-of-process write.
+ */
+async function seedQualifyingKyotoExpert(): Promise<{ expertId: string; adminId: string }> {
+  const run = crypto.randomUUID().slice(0, 6);
+  const expertId = `sh1cache-${run}-expert`;
+  const adminId = `sh1cache-${run}-admin`;
+  const handle = `sh1cache${run}`;
+  const hoods = await db.execute(sql`SELECT id FROM city_neighborhoods WHERE lower(city) = 'kyoto' ORDER BY slug LIMIT 1`);
+  const hood = (hoods.rows as Array<{ id: string }>)[0];
+  assert.ok(hood, "a Kyoto neighbourhood is seeded — the §7 fixture needs the same row");
+  await db.execute(sql`
+    INSERT INTO users (id, email, first_name, last_name, role, handle)
+    VALUES (${expertId}, ${`${expertId}@sh1cache.test`}, 'Cache', 'Fixture', 'local_expert', ${handle}),
+           (${adminId}, ${`${adminId}@sh1cache.test`}, 'Cache', 'Admin', 'admin', NULL)
+  `);
+  await db.execute(sql`
+    INSERT INTO local_expert_forms (id, user_id, first_name, last_name, email, city, country, status,
+                                    identity_verification_status, identity_verified_at, stripe_connect_status)
+    VALUES (${crypto.randomUUID()}, ${expertId}, 'Cache', 'Fixture', ${`${expertId}@sh1cache.test`}, 'Kyoto', 'Japan', 'approved', 'verified', now(), 'complete')
+  `);
+  await db.execute(sql`
+    INSERT INTO provider_services (id, user_id, service_name, short_description, price, city,
+                                   expert_offering_type_key, approval_status, status, delivery_method)
+    VALUES (${crypto.randomUUID()}, ${expertId}, 'A local checks your Kyoto plan',
+            'I read your days and tell you what to change.', 60.00, 'Kyoto',
+            'itinerary_2nd_opinion', 'approved', 'active', 'async_messaging')
+  `);
+  const created = await createClaim({ expertId, neighborhoodId: hood.id, actorType: "ops", actorId: adminId });
+  assert.ok(created.ok, `createClaim: ${(created as any).code}`);
+  const claimId = created.value.claim.id;
+  const submitted = await submitClaim({
+    claimId,
+    expertId: null,
+    actorType: "ops",
+    actorId: adminId,
+    consent: true,
+    consentVersion: "fixture",
+    capture: {
+      p1: [
+        { name: `Yasaka Shrine ${run}`, category: "shrine", doThis: "Use the south gate.", when: { hours: "from 18:00", days: "", season: "" }, watchOut: "The main gate queues.", priceBand: null, expertConfidence: "certain" },
+        { name: `Kagizen ${run}`, category: "tea house", doThis: "Order the kuzukiri.", when: { hours: "before 16:00", days: "", season: "" }, watchOut: "Last orders are early.", priceBand: "$$", expertConfidence: "usually_right" },
+      ],
+      p2: {
+        items: [
+          { name: `Yasaka Shrine ${run}`, durationMin: 40, transition: null },
+          { name: `Kagizen ${run}`, durationMin: 50, transition: { mode: "walk", minutes: 8 } },
+          { name: `Shirakawa canal ${run}`, durationMin: 60, transition: { mode: "walk", minutes: 10 } },
+        ],
+        orderReason: "Lanterns first, tea before it closes, the canal after dark.",
+        hardConstraints: [{ kind: "closure_day", detail: "Kagizen closes Monday." }],
+      },
+      p3: {
+        trigger: "rain",
+        replacesPosition: 3,
+        alternate: { name: `Nishiki arcade ${run}`, durationMin: 60, transition: { mode: "bus", minutes: 15 } },
+        reason: "The canal walk dies in rain; the arcade is covered.",
+      },
+      p4: [],
+    },
+  });
+  assert.ok(submitted.ok, `submitClaim: ${(submitted as any).code}`);
+  const scored = await markClaimScored({ claimId, version: submitted.value.version, scorerJson: { note: "fixture" } });
+  assert.ok(scored.ok, `markClaimScored: ${(scored as any).code}`);
+  const ratified = await ratifyClaim({ claimId, adminId });
+  assert.ok(ratified.ok, `ratifyClaim: ${(ratified as any).code}`);
+  return { expertId, adminId };
 }
 
 before(async () => {
@@ -104,6 +176,49 @@ test("EA2: the route answers a bare boolean, and no for an unknown, blank, uncon
     assert.deepEqual(await ask(""), { available: await anyMarketHasExperts() }, "no city = any live market");
   } finally {
     server.close();
+  }
+});
+
+test("EA4: an out-of-process expert_hook_cities write is visible on the next GET (no in-process reset)", async () => {
+  // The SQL writes the Playwright fixtures make (and the admin PATCH) advance `updated_at`; neither can call
+  // resetExpertAvailabilityCache() from this process. A cached YES must not outlive such a write, and a removed
+  // row must behave like switch-off.
+  const { expertId, adminId } = await seedQualifyingKyotoExpert();
+  const app = express();
+  app.use(doorRouter);
+  const server = app.listen(0);
+  try {
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const ask = async (q: string) => {
+      const res = await fetch(`${base}/api/expert-availability${q}`);
+      assert.equal(res.status, 200);
+      return res.json();
+    };
+
+    // 1. Switch on with a qualifying expert ⇒ yes, and that yes is cached.
+    await setCities('["kyoto"]');
+    assert.equal((await expertAvailabilityForMarket("kyoto")).canAsk, true, "the fixture qualifies in Kyoto's chooser");
+    assert.deepEqual(await ask("?city=Kyoto"), { available: true }, "the live answer is yes");
+
+    // 2. SQL the switch OFF, invalidate the 15s flag cache ONLY (all a different process can do), then ask again.
+    //    Today's 60s availability cache answers "yes" here; the fix must recompute.
+    await db.execute(sql`
+      INSERT INTO platform_settings (setting_key, setting_value, updated_at) VALUES (${EXPERT_HOOK_CITIES_SETTING}, '[]', NOW())
+      ON CONFLICT (setting_key) DO UPDATE SET setting_value = EXCLUDED.setting_value, updated_at = NOW()
+    `);
+    invalidatePlatformFlagCache(EXPERT_HOOK_CITIES_SETTING);
+    assert.deepEqual(await ask("?city=Kyoto"), { available: false }, "a newer updated_at is a cache miss, never a stale yes");
+
+    // 3. A REMOVED row is switch-off; it must not keep a cached yes either.
+    await setCities('["kyoto"]');
+    assert.deepEqual(await ask("?city=Kyoto"), { available: true }, "yes again once the switch is back on");
+    await db.execute(sql`DELETE FROM platform_settings WHERE setting_key = ${EXPERT_HOOK_CITIES_SETTING}`);
+    invalidatePlatformFlagCache(EXPERT_HOOK_CITIES_SETTING);
+    assert.deepEqual(await ask("?city=Kyoto"), { available: false }, "a missing row is switch-off, not a stale yes");
+  } finally {
+    server.close();
+    // users cascade → application, listings, claims and the verified neighbourhood.
+    await db.execute(sql`DELETE FROM users WHERE id IN (${expertId}, ${adminId})`);
   }
 });
 

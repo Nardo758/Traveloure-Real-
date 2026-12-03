@@ -10,12 +10,16 @@
  * funnel rows ride the ONE client event rail (`POST /api/trips/:tripId/slip-events`).
  */
 import { Router } from "express";
+import { sql } from "drizzle-orm";
 import { isAuthenticated } from "../replit_integrations/auth";
 import { getUserId } from "../utils/auth";
 import { isHelpLevel } from "@shared/expert-door";
+import { EXPERT_HOOK_CITIES_SETTING } from "@shared/expert-hook";
 import { ExpertDoorError, expertHelpOverview, expertPicker } from "../services/expert-door.service";
 import { anyMarketHasExperts, expertAvailabilityForMarket } from "../services/expert-hook.service";
 import { resolveMarketSlug } from "../services/trend-engine/operating-markets";
+import { invalidatePlatformFlagCache } from "../services/platform-flags";
+import { db } from "../db";
 
 const router = Router();
 
@@ -57,12 +61,56 @@ export function resetExpertAvailabilityCache() {
   availabilityCache.clear();
 }
 
+/**
+ * The `expert_hook_cities` row's own write instant, or null when the row is absent.
+ *
+ * The switch is written OUT OF PROCESS as well as by the admin PATCH: the Playwright/e2e fixtures UPSERT it by SQL
+ * (`updated_at = NOW()`) because they hold no admin session, and no other process can call the in-process reset.
+ * Comparing this instant with the cache entry's `at` is what makes such a write visible on the next GET.
+ */
+async function expertHookCitiesUpdatedAt(): Promise<number | null> {
+  const result = await db.execute(sql`
+    SELECT updated_at FROM platform_settings WHERE setting_key = ${EXPERT_HOOK_CITIES_SETTING} LIMIT 1
+  `);
+  const row = ((result as any).rows ?? [])[0] as { updated_at?: Date | string | null } | undefined;
+  if (!row?.updated_at) return null;
+  const at = new Date(row.updated_at).getTime();
+  return Number.isFinite(at) ? at : null;
+}
+
+/**
+ * A cached answer is current only while the setting has not been written since it was cached, and while a removed
+ * row's answer stays "no" (a missing row is switch-off; it must never keep a stale yes).
+ */
+function availabilityCacheHitIsCurrent(hit: { at: number; available: boolean }, settingAt: number | null): boolean {
+  if (settingAt === null) return hit.available === false;
+  return settingAt <= hit.at;
+}
+
 router.get("/api/expert-availability", async (req, res) => {
   const raw = typeof req.query.city === "string" ? req.query.city.trim().slice(0, 120) : "";
   const key = raw ? resolveMarketSlug(raw) : "*";
   if (!key) return res.json({ available: false });
   const hit = availabilityCache.get(key);
-  if (hit && Date.now() - hit.at < AVAILABILITY_TTL_MS) return res.json({ available: hit.available });
+  if (hit && Date.now() - hit.at < AVAILABILITY_TTL_MS) {
+    // One indexed PK lookup keeps the cached answer honest; the expensive chooser work stays behind the 60s TTL.
+    let settingAt: number | null | undefined;
+    try {
+      settingAt = await expertHookCitiesUpdatedAt();
+    } catch {
+      // Probe failed: serve the cached answer rather than break the door on a transient read error.
+      settingAt = undefined;
+    }
+    if (settingAt === undefined) return res.json({ available: hit.available });
+    if (availabilityCacheHitIsCurrent(hit, settingAt)) return res.json({ available: hit.available });
+    availabilityCache.delete(key);
+    // The answer also reads the 15s platform-flag cache. A write we just detected must not be masked by a flag value
+    // read before it — otherwise the recompute below could cache a stale "no" for a further 60s.
+    invalidatePlatformFlagCache(EXPERT_HOOK_CITIES_SETTING);
+  }
+  // `at` is taken before the compute: a setting write that lands mid-compute is then newer than this entry and the
+  // next GET recomputes, instead of the write being invisible for a full TTL.
+  const cachedAt = Date.now();
   let available = false;
   try {
     available = key === "*" ? await anyMarketHasExperts() : (await expertAvailabilityForMarket(key)).canAsk;
@@ -70,7 +118,7 @@ router.get("/api/expert-availability", async (req, res) => {
     console.warn(`[expert-availability] ${key}: answered no: ${String(err?.message ?? err).slice(0, 200)}`);
     return res.json({ available: false });
   }
-  availabilityCache.set(key, { at: Date.now(), available });
+  availabilityCache.set(key, { at: cachedAt, available });
   res.json({ available });
 });
 
