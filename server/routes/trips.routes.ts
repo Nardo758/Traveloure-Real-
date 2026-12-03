@@ -993,9 +993,22 @@ router.get("/api/trips/:tripId/participants/dietary", isAuthenticated, asyncHand
 
 
   // --- Vendor Contracts Routes ---
+  //
+  // SECURITY (§13 P0 trip-data IDOR cluster — contract reads): these four GETs used to run
+  // `isAuthenticated` alone, so any signed-in user could read another traveler's vendor
+  // contracts and payment schedule by naming their tripId. Contracts are financial/legal
+  // artifacts, so reads take the SAME L20 OWNER tier as contract creation and document
+  // writes (owner ‖ trip author ‖ audit-logged admin), never the broader logistics tier.
+  // The gate runs BEFORE the service read: a stranger learns nothing from the response and
+  // the same 403 answers an existing and a non-existent trip.
 
 router.get("/api/trips/:tripId/contracts", isAuthenticated, async (req, res) => {
     try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "GET /api/trips/:tripId/contracts",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
       const contracts = await vendorManagementService.getContracts(req.params.tripId);
       res.json(contracts);
     } catch (error) {
@@ -1006,6 +1019,11 @@ router.get("/api/trips/:tripId/contracts", isAuthenticated, async (req, res) => 
 
 router.get("/api/trips/:tripId/contracts/stats", isAuthenticated, async (req, res) => {
     try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "GET /api/trips/:tripId/contracts/stats",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
       const stats = await vendorManagementService.getContractStats(req.params.tripId);
       res.json(stats);
     } catch (error) {
@@ -1016,6 +1034,11 @@ router.get("/api/trips/:tripId/contracts/stats", isAuthenticated, async (req, re
 
 router.get("/api/trips/:tripId/contracts/upcoming-payments", isAuthenticated, async (req, res) => {
     try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "GET /api/trips/:tripId/contracts/upcoming-payments",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
       const days = parseInt(req.query.days as string) || 30;
       const payments = await vendorManagementService.getUpcomingPayments(req.params.tripId, days);
       res.json(payments);
@@ -1027,6 +1050,11 @@ router.get("/api/trips/:tripId/contracts/upcoming-payments", isAuthenticated, as
 
 router.get("/api/trips/:tripId/contracts/overdue", isAuthenticated, async (req, res) => {
     try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "GET /api/trips/:tripId/contracts/overdue",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
       const overdue = await vendorManagementService.getOverduePayments(req.params.tripId);
       res.json(overdue);
     } catch (error) {
