@@ -134,6 +134,9 @@ export function toolContent(key: ToolKey, p: ToolsTrayProps): ReactNode | null {
     case "split_activities":
     case "who_pays_what":
     case "getting_back_late":
+    // R3 occasion layouts (ledger `2026-12-02-r3-occasion-layouts-shell`): the checklist CHIP exists on
+    // the V16 board, but the checklist PANEL is a later migration — so the legacy tray still draws nothing.
+    case "checklist":
       return null;
   }
 }
