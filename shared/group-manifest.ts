@@ -39,7 +39,8 @@ export type ToolKey =
   | "split_activities"
   | "who_pays_what"
   | "the_show"
-  | "getting_back_late";
+  | "getting_back_late"
+  | "checklist";
 
 /** The chip label, verbatim from §4. */
 export const TOOL_LABEL: Readonly<Record<ToolKey, string>> = {
@@ -65,6 +66,8 @@ export const TOOL_LABEL: Readonly<Record<ToolKey, string>> = {
   who_pays_what: "Who pays what",
   the_show: "The show",
   getting_back_late: "Getting back late",
+  // R3 occasion layouts (ledger `2026-12-02-r3-occasion-layouts-shell`): the V16 board's last tool chip.
+  checklist: "Checklist",
 };
 
 /**
@@ -121,12 +124,16 @@ export const TOOL_STATE: Readonly<Record<ToolKey, ToolState>> = {
   who_pays_what: SOON,
   the_show: LIVE,
   getting_back_late: SOON,
+  // The R3 V16 chip exists (the board draws it); the checklist PANEL is a later migration and needs its own
+  // SQL stamp, so the tool itself is not built here (PR A, ledger `2026-12-02-r3-occasion-layouts-shell`).
+  checklist: SOON,
 };
 
 /**
  * PLAN-2 C2 (ledger `2026-11-06-plan2-c2-manifest-order`): the order the coming-soon tools are built in —
  * Budget, then Getting home, then the group package (Arrivals & split, Split activities, Who pays what), then
- * Getting back late. Every key here is `coming_soon` in `TOOL_STATE` and draws nothing until its own lane
+ * Getting back late, then Checklist (the R3 V16 chip, whose panel is a later migration). Every key here is
+ * `coming_soon` in `TOOL_STATE` and draws nothing until its own lane
  * flips it; this list orders the work, it does not render anything. Pinned by group-manifest.test.ts G6.
  */
 export const COMING_SOON_BUILD_ORDER: readonly ToolKey[] = [
@@ -137,6 +144,8 @@ export const COMING_SOON_BUILD_ORDER: readonly ToolKey[] = [
   "split_activities",
   "who_pays_what",
   "getting_back_late",
+  // R3 occasion layouts: the V16 chip ships before its panel, which is a later migration.
+  "checklist",
 ];
 
 /** The group package inside `COMING_SOON_BUILD_ORDER` — built and shipped together. */

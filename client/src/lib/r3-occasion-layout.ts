@@ -2,17 +2,26 @@
  * The R3 board's occasion layout. One config, keyed by the occasion picker group
  * (`OCCASION_GROUP_LABELS` / `planEyebrowLabel`). The page reads this instead of hard-coding a trip.
  *
- * ONLY the trip entry is filled. Every other group, and a plan whose group did not resolve, uses that
- * same entry, so a wedding or a proposal still draws the trip board. Later boards become entries here,
- * not a second page:
- *   · hosted_events — V16 wedding: `columns: "events"`, panels `checklist` and `budget`
- *   · moments — V17 proposal: `columns: "hours"`, the moment pinned, a backup spot
- *   · celebrations — V18: `columns: "single"` read in hours
- *   · group_travel — V18 getaway: `columns: "days"` plus who's going
- * Those entries stay absent until their copy is stamped. This file adds no traveler-facing sentence.
+ * ── WHICH KEY, AND WHY IT IS NOT THE SLUG (ledger `2026-12-02-r3-occasion-layouts-shell`) ──────
+ * The PAGE resolves the plan's occasion ROW (`useOccasionSwitches` → `resolveOccasionForPlan`), hands
+ * that row to `experienceGroupFor`, and asks this module for the group's entry. It does NOT call
+ * `occasionLayoutForSlug`, because that helper can only see a group's DEFAULT slug
+ * (`occasionGroupForDefaultSlug`: `travel` / `date-night` / `birthday` / `wedding` / `retreats`).
+ * Leon ruled the layout applies to the WHOLE resolved picker group: a `proposal` plan is a
+ * `moments` plan and draws V17, even though `proposal` is not the moments default.
+ *
+ * `occasionLayoutForGroup` is that key. A group with no entry, `plain_plan`, and null all use the
+ * trip entry — that is the whole fallback, and it is unchanged for trips. `occasionLayoutForSlug`
+ * survives only for callers/tests that hold a slug; the page must not use it as the source of truth.
+ *
+ * Only the trip entry is a complete board today: V23 / V1. V16 (hosted events), V17 (moments),
+ * V18 celebration (single) and V18 group getaway (days + who) are the shell this entry set describes:
+ * column model, stamped eyebrow, tool-chip order, and the empty view/next/footer/panel lists the
+ * page must honour (no fact strip, no view pills, no Next prompts, no map, no footer counts).
  */
 import { occasionGroupForDefaultSlug } from "@shared/plan-dates";
 import type { OccasionPickerGroup } from "@shared/experience-group";
+import type { ToolKey } from "@shared/group-manifest";
 import { SLIP_REFUSAL_MESSAGES } from "@/lib/trip-slip";
 import { NEXT_QUESTION_COPY, type NextQuestionKey } from "@/lib/next-question";
 
@@ -27,6 +36,17 @@ export interface R3OccasionLayout {
   /** The picker group this entry is for. Fallback callers still receive the trip entry. */
   group: OccasionPickerGroup;
   columns: R3ColumnModel;
+  /**
+   * The stamped board eyebrow, verbatim (`Your plan · Hosted event`). The page UPPERCASES it in the
+   * R3 frame, exactly as it already does for trips. The trip entry leaves it empty: the trip's own
+   * label still comes from `planEyebrowLabel`, never from here.
+   */
+  eyebrow: string;
+  /**
+   * The board's tool-chip row, in board order, using `shared/group-manifest` keys. This is NOT
+   * `chips` (the fact strip); the trip entry leaves it empty and keeps `chips` unchanged.
+   */
+  tools: readonly ToolKey[];
   chips: readonly R3ChipKey[];
   /** First unanswered key is the strip's Next prompt. Copy is looked up, never stored here. */
   next: readonly R3NextKey[];
@@ -48,6 +68,8 @@ export const R3_CHIP_LABEL: Readonly<Record<R3ChipKey, string>> = {
 export const TRIP_LAYOUT: R3OccasionLayout = {
   group: "trips",
   columns: "days",
+  eyebrow: "",
+  tools: [],
   chips: ["where", "when", "who", "staying", "pace"],
   next: ["where", "dates", "party", "stay", "flight"],
   panels: ["map"],
@@ -60,8 +82,75 @@ export const TRIP_LAYOUT: R3OccasionLayout = {
   footer: ["days", "stops", "ideas"],
 };
 
+/**
+ * V16 hosted event: event columns, the wedding board's tool order. `arrivals_split_groups` is
+ * deliberately absent (the board omits "Arrivals & split groups"); checklist is a chip here even
+ * though the checklist panel is not built.
+ */
+const HOSTED_EVENT_LAYOUT: R3OccasionLayout = {
+  group: "hosted_events",
+  columns: "events",
+  eyebrow: "Your plan · Hosted event",
+  tools: ["the_venue", "run_of_show", "guest_invites", "vendor_contracts", "budget", "checklist"],
+  chips: [],
+  next: [],
+  panels: [],
+  views: [],
+  footer: [],
+};
+
+/**
+ * V17 moment: one hour list. `getting_home` is deliberately absent: the 9 Nov ruling keeps it
+ * coming-soon and drawing nothing until it is actually built, even though the V17 board draws the
+ * chip. The chip is a leg line in the hour list when the plan has that leg — never a tool chip.
+ */
+const MOMENT_LAYOUT: R3OccasionLayout = {
+  group: "moments",
+  columns: "hours",
+  eyebrow: "Your plan · One evening",
+  tools: ["the_reservation", "timing_check", "budget", "checklist"],
+  chips: [],
+  next: [],
+  panels: [],
+  views: [],
+  footer: [],
+};
+
+/** V18 celebration: one column, read in hours. No lodging / stay / pace / flight chrome. */
+const CELEBRATION_LAYOUT: R3OccasionLayout = {
+  group: "celebrations",
+  columns: "single",
+  eyebrow: "Your plan · Celebration",
+  tools: ["the_venue", "guests", "vendors", "budget", "checklist"],
+  chips: [],
+  next: [],
+  panels: [],
+  views: [],
+  footer: [],
+};
+
+/**
+ * V18 group getaway: day columns like a trip, plus the who-is-going badge on a stop. Split
+ * activities and Who pays what are chips that open nothing — held for the group package (R860).
+ */
+const GROUP_TRAVEL_LAYOUT: R3OccasionLayout = {
+  group: "group_travel",
+  columns: "days",
+  eyebrow: "Your plan · Group getaway",
+  tools: ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what"],
+  chips: [],
+  next: [],
+  panels: [],
+  views: [],
+  footer: [],
+};
+
 const LAYOUTS: Partial<Record<OccasionPickerGroup, R3OccasionLayout>> = {
   trips: TRIP_LAYOUT,
+  hosted_events: HOSTED_EVENT_LAYOUT,
+  moments: MOMENT_LAYOUT,
+  celebrations: CELEBRATION_LAYOUT,
+  group_travel: GROUP_TRAVEL_LAYOUT,
 };
 
 /**
@@ -75,9 +164,21 @@ export function occasionLayoutForGroup(
   return TRIP_LAYOUT;
 }
 
-/** The layout for a plan's occasion slug. A slug that is not a group's default still falls back to trip. */
+/**
+ * The layout for a plan's occasion slug. Kept for tests and callers that only hold a slug.
+ *
+ * THE PAGE MUST NOT USE THIS as the source of truth (ledger `2026-12-02-r3-occasion-layouts-shell`):
+ * it resolves a slug to a group's DEFAULT only, so a `proposal` would fall back to trips after the
+ * moments entry shipped. The page hands a resolved occasion ROW to `experienceGroupFor` and calls
+ * `occasionLayoutForGroup` instead.
+ */
 export function occasionLayoutForSlug(slug: string | null | undefined): R3OccasionLayout {
   return occasionLayoutForGroup(occasionGroupForDefaultSlug(slug));
+}
+
+/** A non-trip entry: the page draws its own chrome and suppresses the trip strip/footer/views. */
+export function isOccasionLayout(layout: R3OccasionLayout): boolean {
+  return layout.group !== "trips";
 }
 
 /**

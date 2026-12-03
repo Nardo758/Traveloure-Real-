@@ -16,10 +16,37 @@ import { countOptimizableItems } from "@/lib/slip-plan-actions";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { NEXT_QUESTION_COPY, NEXT_QUESTION_SKIP, type NextQuestionFacts, type NextQuestionKey } from "@/lib/next-question";
-import { occasionLayoutForSlug, r3LayoutFooter, R3_CHIP_LABEL, type R3ChipKey } from "@/lib/r3-occasion-layout";
-import { OCCASION_GROUP_LABELS } from "@shared/experience-group";
+import {
+  isOccasionLayout,
+  occasionLayoutForGroup,
+  r3LayoutFooter,
+  R3_CHIP_LABEL,
+  type R3ChipKey,
+} from "@/lib/r3-occasion-layout";
+import { experienceGroupFor, OCCASION_GROUP_LABELS } from "@shared/experience-group";
+import type { ToolKey } from "@shared/group-manifest";
 import { planEyebrowLabel } from "@shared/plan-dates";
 import { DaysBoard } from "@/components/r3/DaysBoard";
+import { EventBoard } from "@/components/r3/EventBoard";
+import { HourBoard } from "@/components/r3/HourBoard";
+import { ToolChipBar } from "@/components/r3/ToolChipBar";
+import { EstimateStrip } from "@/components/r3/EstimateStrip";
+import { OccasionToolSheet } from "@/components/r3/OccasionToolSheet";
+import { useOccasionSwitches } from "@/hooks/use-occasion-switches";
+import {
+  r3EstimateLine,
+  r3HeaderSubline,
+  r3PaidTotal,
+  r3PricedCount,
+  r3SpentAndBudget,
+  r3ToolChips,
+  type R3ChromeFacts,
+  type R3ChromeItem,
+} from "@/lib/r3-occasion-chrome";
+import { r3EventColumns, r3HourLines } from "@/lib/r3-occasion-columns";
+import { useOptimizerLeadData } from "@/components/plan/use-optimizer-lead-data";
+import { optimizeCtaLabel } from "@/components/plan/OptimizerLead";
+import { Link } from "wouter";
 import { OptimizeCard } from "@/components/r3/OptimizeCard";
 import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -120,8 +147,73 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     stayChosen: !!lodging,
     flightKnown: stops.some((s) => /flight/i.test(String(s?.type ?? "")) || /flight/i.test(String(s?.name ?? ""))),
   };
-  // The board's shape is the occasion layout. A non-trip occasion still receives the trip entry.
-  const layout = occasionLayoutForSlug(trip?.occasionSlug ?? null);
+  // ── THE PAGE'S OCCASION GROUP (ledger `2026-12-02-r3-occasion-layouts-shell`) ────────────────
+  // The layout is resolved from the plan's occasion ROW, exactly as the slip resolves it, and then
+  // through `experienceGroupFor` — NEVER `occasionLayoutForSlug`, which only sees a group's default
+  // slug and would leave a proposal on the trip board. `plain_plan` / null fall back to trips.
+  const { occasion, isHidden: occasionHidden } = useOccasionSwitches(tripId, (data as any)?.events ?? null);
+  const layout = occasionLayoutForGroup(experienceGroupFor(occasion));
+  const occasionMode = isOccasionLayout(layout);
+  const planEvents = Array.isArray((data as any)?.events) ? ((data as any).events as any[]) : [];
+  const planItems: any[] = [
+    ...(((data as any)?.days ?? []) as any[]).flatMap((d: any) => (Array.isArray(d?.activities) ? d.activities : [])),
+    ...(((data as any)?.ideas ?? []) as any[]),
+  ];
+  const travelerCount = Number(trip?.numberOfTravelers ?? trip?.travelers ?? 0) || null;
+  const invitedFromEvents = planEvents.reduce(
+    (n: number | null, e: any) => (typeof e?.guestCount === "number" && Number.isFinite(e.guestCount) ? (n ?? 0) + e.guestCount : n),
+    null,
+  );
+  const chromeFacts: R3ChromeFacts = {
+    startDate: trip?.startDate ?? null,
+    endDate: trip?.endDate ?? null,
+    travelers: travelerCount,
+    events: planEvents as R3ChromeFacts["events"],
+    items: planItems as R3ChromeItem[],
+    guests: invitedFromEvents !== null ? { total: invitedFromEvents } : null,
+    budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"],
+  };
+  const eventColumns = layout.columns === "events" ? r3EventColumns(planEvents, planItems) : [];
+  const planLegs = (((data as any)?.days ?? []) as any[]).flatMap((d: any) => (Array.isArray(d?.transports) ? d.transports : []));
+  const hourLines =
+    layout.columns === "hours"
+      ? r3HourLines({
+          items: planItems,
+          legs: planLegs,
+          moment: planEvents[0]?.location ? { place: planEvents[0].location, pinned: false } : null,
+        })
+      : [];
+  const lastEndTime = planItems
+    .map((i: any) => (typeof i?.endTime === "string" ? i.endTime.slice(0, 5) : ""))
+    .filter((t: string) => /^\d{2}:\d{2}$/.test(t))
+    .sort()
+    .pop();
+  const singleLines =
+    layout.columns === "single"
+      ? r3HourLines({
+          items: planItems,
+          legs: planLegs,
+          endTime: lastEndTime ?? null,
+        })
+      : [];
+  const planPricing = r3PricedCount(planItems as R3ChromeItem[]);
+  const spentBudget = r3SpentAndBudget({ budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"] });
+  const estimate = occasionMode
+    ? r3EstimateLine(layout.group, {
+        pricedStops: planPricing.priced,
+        totalStops: planPricing.total,
+        pricedVendors: planPricing.priced,
+        totalVendors: planPricing.total,
+        paid: r3PaidTotal(planItems as R3ChromeItem[]),
+        spent: spentBudget.spent,
+        budget: spentBudget.budget,
+      })
+    : null;
+  const toolChips = occasionMode ? r3ToolChips(layout.tools, chromeFacts) : [];
+  const [openTool, setOpenTool] = useState<ToolKey | null>(null);
+  // The header's Optimize label is the app's own server-quoted CTA, never a fee literal here.
+  const { fee: headerFee } = useOptimizerLeadData(tripId, occasionMode);
+  const headerOptimize = optimizeCtaLabel(headerFee);
   const order: readonly NextQuestionKey[] = layout.next.filter((key): key is NextQuestionKey => key !== "where");
   const answered: Record<NextQuestionKey, boolean> = {
     dates: facts.datesConfirmed,
@@ -272,9 +364,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const question = order.find((k) => !answered[k] && !skipped.includes(k)) ?? null;
   const copy = question ? NEXT_QUESTION_COPY[question] : null;
 
-  // The eyebrow is the app's own label (shared/plan-dates.ts:222), never `trip.occasionLabel` and never a hard-coded
-  // "Your plan": a plan whose occasion did not resolve reads as the board's "YOUR PLAN · TRIP", anything else reads as
-  // the label it resolves to (a group's own label, or an occasion such as Proposal).
+  // A trip keeps the app's own label (shared/plan-dates.ts:222), never `trip.occasionLabel` and never a hard-coded
+  // "Your plan": a plan whose occasion did not resolve reads as the board's "YOUR PLAN · TRIP". An occasion board
+  // reads its own stamped eyebrow instead (V16–V18), uppercased in this frame exactly as the trip's already is.
   const eyebrowLabel = planEyebrowLabel({
     datesConfirmed: trip?.datesConfirmed,
     occasionName: trip?.occasionName ?? null,
@@ -283,7 +375,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // The suffix is the catalog's own word, never a literal: the last word of the trips label, so the guard that forbids
   // spelling a group label outside the catalog still passes and no new string is added.
   const tripWord = OCCASION_GROUP_LABELS.trips.split(/\s+/).pop() ?? "";
-  const eyebrow = (eyebrowLabel === "Your plan" ? `${eyebrowLabel} \u00b7 ${tripWord}` : eyebrowLabel).toUpperCase();
+  const tripEyebrow = (eyebrowLabel === "Your plan" ? `${eyebrowLabel} \u00b7 ${tripWord}` : eyebrowLabel).toUpperCase();
+  const eyebrow = occasionMode ? layout.eyebrow.toUpperCase() : tripEyebrow;
+  // The stamped subline under an occasion board's title; a trip draws none (its own no-dates line stays).
+  const headerSubline = occasionMode ? r3HeaderSubline(layout.group, chromeFacts) : null;
 
   const stayingArea = String(lodging?.neighbourhood ?? lodging?.area ?? lodging?.city ?? "");
   const when = datesConfirmed ? whenLine(trip?.startDate, trip?.endDate) : "";
@@ -319,7 +414,69 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   );
 
   return (
-    <div className="mx-auto max-w-[1152px] px-4 py-6 pb-24" data-testid="r3-surface" data-removing={pendingRemoval ? "true" : undefined} data-r3-part="p0">
+    <div
+      className="mx-auto max-w-[1152px] px-4 py-6 pb-24"
+      data-testid="r3-surface"
+      data-removing={pendingRemoval ? "true" : undefined}
+      data-r3-part="p0"
+      data-occasion-group={layout.group}
+      data-occasion-resolved={occasion ? "true" : "false"}
+    >
+      {occasionMode ? (
+        <header className="space-y-2" data-testid="r3-occasion-header">
+          {desktop ? null : (
+            <div className="flex items-center justify-between">
+              <button type="button" aria-label="Back" className="p-1 text-foreground" data-testid="r3-back"><ArrowLeft className="h-5 w-5" /></button>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
+              <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+            </div>
+          )}
+          {desktop ? (
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">
+              {eyebrow}
+            </p>
+          ) : null}
+          <div className={desktop ? "flex items-end justify-between gap-4" : ""}>
+            <div className="min-w-0">
+              <h1 className={desktop ? "mt-1 text-[34px] font-bold leading-[1.1] text-foreground" : "text-[26px] font-bold leading-[1.15] text-foreground"} data-testid="r3-title">
+                {trip?.title ?? "Your plan"}
+              </h1>
+              {headerSubline ? (
+                <p className="mt-0.5 text-[13px] text-muted-foreground" data-testid="r3-header-subline">
+                  {headerSubline}
+                </p>
+              ) : null}
+            </div>
+            <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
+              <button
+                type="button"
+                className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
+                style={{ backgroundColor: BOARD.ink }}
+                data-testid="r3-header-optimize"
+              >
+                {headerOptimize}
+              </button>
+              <Link
+                href="/experts"
+                className="h-11 whitespace-nowrap rounded-lg border bg-card px-4 text-[13px] font-medium leading-[44px]"
+                style={{ borderColor: BOARD.line, color: BOARD.ink }}
+                data-testid="r3-header-expert"
+              >
+                Get help from a local expert
+              </Link>
+              <button
+                type="button"
+                className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
+                style={{ backgroundColor: BOARD.ink }}
+                data-testid="r3-header-finalize"
+                disabled={noDates}
+              >
+                Finalize plan
+              </button>
+            </div>
+          </div>
+        </header>
+      ) : (
       <header className={desktop ? "flex items-start justify-between gap-4" : "space-y-2"}>
         {desktop ? (
           <>
@@ -358,10 +515,18 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           </>
         )}
       </header>
+      )}
 
-      {desktop ? null : <PhoneTabs tab={phoneTab} onChange={setPhoneTab} />}
+      {occasionMode ? (
+        <>
+          <ToolChipBar chips={toolChips} onOpen={setOpenTool} />
+          <EstimateStrip line={estimate} />
+        </>
+      ) : null}
 
-      {desktop || phoneTab === "days" ? (
+      {desktop || occasionMode ? null : <PhoneTabs tab={phoneTab} onChange={setPhoneTab} />}
+
+      {!occasionMode && (desktop || phoneTab === "days") ? (
 <section className="mt-5 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
         <div className="flex items-start justify-between gap-3">
           <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-testid="r3-strip-title">What you've told us</p>
@@ -419,8 +584,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       </section>
       ) : null}
 
-      <section className="mt-4" data-testid="r3-days" data-day-count={dayCount} data-stop-count={stops.length}>
-        {desktop ? null : phoneTab === "days" ? (
+      <section className="mt-4" data-testid="r3-days" data-day-count={dayCount} data-stop-count={stops.length} data-column-model={layout.columns}>
+        {desktop || occasionMode ? null : phoneTab === "days" ? (
           <>
             <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
             {/* NEXT belongs to TODAY only (board V25): a plan off its dates draws no NEXT card at all. */}
@@ -441,8 +606,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         />
           </>
         ) : null}
-        <div className={desktop ? "flex items-start gap-3" : "mt-3 flex flex-col gap-3"}>
-          {layout.columns === "days" && desktop ? (
+        <div className={occasionMode ? "mt-0" : desktop ? "flex items-start gap-3" : "mt-3 flex flex-col gap-3"}>
+          {layout.columns === "events" ? <EventBoard columns={eventColumns} /> : null}
+          {layout.columns === "hours" ? <HourBoard lines={hourLines} mode="hours" /> : null}
+          {layout.columns === "single" ? <HourBoard lines={singleLines} mode="single" /> : null}
+          {layout.columns === "days" && (desktop || occasionMode) ? (
         <DaysBoard
           data={data}
           role={role}
@@ -452,9 +620,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           onRemove={requestRemoval}
           onMoveRequested={handleMove}
           noDates={noDates}
+          whoBadges={layout.group === "group_travel"}
+          partySize={travelerCount}
         />
       ) : null}
-          {layout.panels.includes("map") && (desktop || phoneTab === "map") ? (
+          {!occasionMode && layout.panels.includes("map") && (desktop || phoneTab === "map") ? (
           <div className="min-w-0 flex-1" data-testid="r3-map">
             {/* ONE chrome row (board V1): All days, the weekdays, then Browse nearby. */}
             <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="r3-map-chips">
@@ -521,7 +691,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       ) : null}
       {/* V34: the ready-made plan's Optimize card is hidden until dates are saved (its own dates gate stays for
           ordinary undated plans - see `hideOptimize`). */}
-      {!hideOptimize && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
+      {!occasionMode && !hideOptimize && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <OptimizeCard
                 trip={{
                   id: tripId,
@@ -538,6 +708,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               />
       ) : null}
 
+      {occasionMode ? null : (
       <footer
         className={desktop ? "mt-6 flex items-center justify-between rounded-xl border border-border bg-card p-4" : "mt-6 flex items-center justify-between gap-2 rounded-xl border border-border bg-card p-3"}
         data-testid="r3-footer"
@@ -562,6 +733,19 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           Finalize plan
         </button>
       </footer>
+      )}
+      {occasionMode ? (
+        <OccasionToolSheet
+          tool={openTool}
+          onClose={() => setOpenTool(null)}
+          tripId={tripId}
+          group={layout.group}
+          occasionSlug={occasion?.slug ?? null}
+          planEvents={planEvents}
+          trip={{ destination: trip?.destination ?? null, startDate: trip?.startDate ?? null, endDate: trip?.endDate ?? null }}
+          isHidden={occasionHidden}
+        />
+      ) : null}
       {sheetFor ? (
         <StopSheet
           open

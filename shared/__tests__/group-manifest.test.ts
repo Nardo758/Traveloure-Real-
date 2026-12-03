@@ -109,7 +109,8 @@ test("G5: absorbedTravelItemId — first arrival, last departure, else none", ()
 test("G6: PLAN-2 C2 — the coming-soon build order, all still coming soon", () => {
   assert.deepEqual(
     COMING_SOON_BUILD_ORDER.map((k) => TOOL_LABEL[k]),
-    ["Budget", "Getting home", "Arrivals & split groups", "Split activities", "Who pays what", "Getting back late"],
+    // R3 occasion layouts adds Checklist (the V16 chip; its panel is a later migration).
+    ["Budget", "Getting home", "Arrivals & split groups", "Split activities", "Who pays what", "Getting back late", "Checklist"],
   );
   assert.deepEqual(GROUP_PACKAGE_TOOLS, ["arrivals_split_groups", "split_activities", "who_pays_what"]);
   const at = COMING_SOON_BUILD_ORDER.indexOf(GROUP_PACKAGE_TOOLS[0]);
@@ -124,6 +125,15 @@ test("G6: PLAN-2 C2 — the coming-soon build order, all still coming soon", () 
   assert.equal(new Set(COMING_SOON_BUILD_ORDER).size, COMING_SOON_BUILD_ORDER.length);
 });
 
+test("G8 (R3 occasion layouts): Checklist is a key and a coming-soon chip, not a manifest row rewrite", () => {
+  assert.equal(TOOL_LABEL.checklist, "Checklist");
+  assert.deepEqual(TOOL_STATE.checklist, { kind: "coming_soon" });
+  assert.equal(toolIsLive("checklist", { FLIGHT_LOOKUP_ENABLED: true }), false);
+  // The legacy §4 rows keep their pinned tool lists (G2/G7); the R3 bar reads its own layout.tools.
+  assert.ok(!(GROUP_MANIFEST.hosted_event.tools as readonly ToolKey[]).includes("checklist"));
+  assert.ok(!(GROUP_MANIFEST.celebration.tools as readonly ToolKey[]).includes("checklist"));
+});
+
 test("G7: QW-1's row order and C2's build order coexist on different keys", () => {
   // Row order within an occasion (QW-1): GROUP_MANIFEST[group].tools.
   const labels = (g: keyof typeof GROUP_MANIFEST) => GROUP_MANIFEST[g].tools.map((k) => TOOL_LABEL[k]);
@@ -133,7 +143,7 @@ test("G7: QW-1's row order and C2's build order coexist on different keys", () =
   assert.deepEqual(labels("hosted_event"), ["The venue", "Run of show", "Guest invites", "Arrivals & split groups", "Vendor contracts"]);
   assert.deepEqual(labels("group_travel"), ["Shared lodging", "Who's coming", "Split activities", "Who pays what", "Getting there"]);
   // Ship order of the coming-soon tools (C2): COMING_SOON_BUILD_ORDER — unchanged by QW-1.
-  assert.deepEqual(COMING_SOON_BUILD_ORDER.map((k) => TOOL_LABEL[k]), ["Budget", "Getting home", "Arrivals & split groups", "Split activities", "Who pays what", "Getting back late"]);
+  assert.deepEqual(COMING_SOON_BUILD_ORDER.map((k) => TOOL_LABEL[k]), ["Budget", "Getting home", "Arrivals & split groups", "Split activities", "Who pays what", "Getting back late", "Checklist"]);
   // Different keys: no row IS the build order, and the build order is not read off any row.
   for (const row of Object.values(GROUP_MANIFEST)) assert.notEqual(row.tools, COMING_SOON_BUILD_ORDER);
   // The two orders are allowed to disagree: a row places a coming-soon tool by need-for-supply, not by ship date.
