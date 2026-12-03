@@ -3,13 +3,19 @@
  * header subline, estimate strip, tool-chip labels and the group who-badge.
  *
  * Every pattern is the brief's, verbatim. A missing fact OMITS its segment — there is no
- * placeholder and no zero standing in for "not stated".
+ * placeholder and no zero standing in for "not stated". REVIEW 1 fixes are pinned here: invited
+ * counts take the largest event (never a sum), the moment clause is fact-gated, the single date is
+ * "Sat 12 Dec", and listed prices have their own sum + currency formatter.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   r3EstimateLine,
+  r3FormatMoney,
+  r3HasReservation,
   r3HeaderSubline,
+  r3InvitedCount,
+  r3ListedPrices,
   r3OccasionEyebrow,
   r3PaidTotal,
   r3PricedCount,
@@ -55,27 +61,47 @@ test("hosted event subline: dates · traveling · invited · venue", () => {
   assert.equal(r3HeaderSubline("hosted_events", {}), null);
 });
 
-test("moment subline: date · people · built around your reservation", () => {
+test("the invited count is the plan's guest list, else the LARGEST event — never a sum", () => {
+  // 22 + 48 + 48 + 22 = 140; the same 48 guests attend both the ceremony and the dinner.
+  const events = [{ guestCount: 22 }, { guestCount: 48 }, { guestCount: 48 }, { guestCount: 22 }];
+  assert.equal(r3InvitedCount({ events }), 48);
+  assert.equal(r3InvitedCount({ events, planGuestCount: 60 }), 60, "a plan guest list wins");
+  assert.equal(r3InvitedCount({ events: [] }), null);
+  assert.equal(
+    r3HeaderSubline("hosted_events", { events }),
+    "48 invited",
+    "the subline prints the max, never 140",
+  );
+});
+
+test("moment subline: date · people · the reservation clause only when the plan has an anchor", () => {
+  assert.equal(
+    r3HeaderSubline("moments", { startDate: "2027-04-10", travelers: 2, events: [EVENT] }),
+    "Sat 10 Apr \u00b7 2 people \u00b7 built around your reservation",
+  );
+  assert.equal(
+    r3HeaderSubline("moments", { startDate: "2027-04-10", travelers: 1, events: [{ id: "e", title: "Dinner" }] }),
+    "Sat 10 Apr \u00b7 1 person \u00b7 built around your reservation",
+  );
+  // No event, time or venue ⇒ the clause is not claimed (RULING on #2174).
   assert.equal(
     r3HeaderSubline("moments", { startDate: "2027-04-10", travelers: 2 }),
-    "Sat, Apr 10 \u00b7 2 people \u00b7 built around your reservation",
+    "Sat 10 Apr \u00b7 2 people",
   );
-  assert.equal(
-    r3HeaderSubline("moments", { startDate: "2027-04-10", travelers: 1 }),
-    "Sat, Apr 10 \u00b7 1 person \u00b7 built around your reservation",
-  );
-  assert.equal(r3HeaderSubline("moments", {}), "built around your reservation");
+  assert.equal(r3HeaderSubline("moments", {}), null);
+  assert.equal(r3HasReservation({ events: [] }), false);
+  assert.equal(r3HasReservation({ events: [{ location: "Gion Karyo" }] }), true);
 });
 
 test("celebration subline: date · one day · invited · coming", () => {
   assert.equal(
     r3HeaderSubline("celebrations", { startDate: "2027-04-10", events: [{ guestCount: 60 }], guests: { coming: 51 } }),
-    "Sat, Apr 10 \u00b7 one day \u00b7 60 invited \u00b7 51 coming",
+    "Sat 10 Apr \u00b7 one day \u00b7 60 invited \u00b7 51 coming",
   );
   // "coming" is a fact only when the plan states it; otherwise it is omitted, never 0.
   assert.equal(
     r3HeaderSubline("celebrations", { startDate: "2027-04-10", events: [{ guestCount: 60 }] }),
-    "Sat, Apr 10 \u00b7 one day \u00b7 60 invited",
+    "Sat 10 Apr \u00b7 one day \u00b7 60 invited",
   );
 });
 
@@ -87,27 +113,43 @@ test("group getaway subline: dates · coming · not replied", () => {
   assert.equal(r3HeaderSubline("group_travel", {}), null);
 });
 
-test("the estimate strip is the stamped pattern, and 0 of 0 draws nothing", () => {
+test("the estimate strip uses honest stops wording for hosted events and celebrations", () => {
   assert.equal(
-    r3EstimateLine("hosted_events", { pricedStops: 4, totalStops: 6, pricedVendors: 4, totalVendors: 6, paid: 2400, spent: null, budget: null }),
-    "Estimate from listed prices and accepted quotes \u00b7 4 of 6 vendors priced \u00b7 $2,400 paid",
+    r3EstimateLine("hosted_events", { pricedStops: 4, totalStops: 6, paid: 2400, spent: null, budget: null }),
+    "Estimate from listed prices and accepted quotes \u00b7 4 of 6 stops have a price \u00b7 $2,400 paid",
   );
   assert.equal(
-    r3EstimateLine("moments", { pricedStops: 2, totalStops: 3, pricedVendors: 0, totalVendors: 0, paid: 0, spent: null, budget: null }),
+    r3EstimateLine("moments", { pricedStops: 2, totalStops: 3, paid: 0, spent: null, budget: null }),
     "Estimate from listed prices \u00b7 2 of 3 stops have a price",
   );
   assert.equal(
-    r3EstimateLine("celebrations", { pricedStops: 3, totalStops: 4, pricedVendors: 3, totalVendors: 4, paid: 0, spent: 1200, budget: 3000 }),
-    "Estimate from listed prices \u00b7 3 of 4 vendors priced \u00b7 $1,200 of $3,000",
+    r3EstimateLine("celebrations", { pricedStops: 3, totalStops: 4, paid: 0, spent: 1200, budget: 3000 }),
+    "Estimate from listed prices \u00b7 3 of 4 stops have a price \u00b7 $1,200 of $3,000",
   );
   assert.equal(
-    r3EstimateLine("group_travel", { pricedStops: 5, totalStops: 9, pricedVendors: 0, totalVendors: 0, paid: 0, spent: null, budget: null }),
+    r3EstimateLine("group_travel", { pricedStops: 5, totalStops: 9, paid: 0, spent: null, budget: null }),
     "Estimate from listed prices \u00b7 whole group \u00b7 5 of 9 stops priced",
   );
   assert.equal(
-    r3EstimateLine("moments", { pricedStops: 0, totalStops: 0, pricedVendors: 0, totalVendors: 0, paid: 0, spent: null, budget: null }),
+    r3EstimateLine("moments", { pricedStops: 0, totalStops: 0, paid: 0, spent: null, budget: null }),
     null,
   );
+});
+
+test("the listed-price total is summed and formatted in the plan's currency", () => {
+  const rows = [
+    { id: "a", cost: 800 },
+    { id: "b", cost: 2400 },
+    { id: "c", cost: 0 },
+    { id: "d", booking: { totalAmount: "250.50" } },
+  ];
+  assert.deepEqual(r3ListedPrices(rows as any), { total: 3200, priced: 2 });
+  assert.equal(r3ListedPrices([{ cost: 0 }, {}] as any), null, "no listed price ⇒ no figure");
+  assert.equal(r3FormatMoney(3200, "USD"), "$3,200");
+  assert.equal(r3FormatMoney(3200.5, "USD"), "$3,200.50");
+  assert.equal(r3FormatMoney(3200, "EUR"), "\u20ac3,200");
+  // A code Intl does not know falls back to the app's USD formatter, never a guessed symbol.
+  assert.match(r3FormatMoney(3200, "NOT_A_CURRENCY"), /\$3,200|3,200/);
 });
 
 test("tool chips: board order, stamped suffixes, and coming-soon keys still appear", () => {
@@ -183,6 +225,7 @@ test("role lines and single dates use the board's grammar", () => {
   assert.equal(r3RoleLine("Caterer", "not hired"), "Caterer: not hired");
   assert.equal(r3RoleLine("Officiant", "hired"), "Officiant: hired");
   assert.equal(r3RoleLine("Photographer", "quote received"), "Photographer: quote received");
-  assert.equal(r3SingleDate("2027-04-10"), "Sat, Apr 10");
+  assert.equal(r3SingleDate("2027-04-10"), "Sat 10 Apr");
+  assert.equal(r3SingleDate("2027-12-12"), "Sun 12 Dec");
   assert.equal(r3SingleDate("not-a-date"), "");
 });

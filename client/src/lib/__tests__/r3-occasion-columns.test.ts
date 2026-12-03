@@ -25,9 +25,9 @@ test("V16: one column per event, with the meta line built from the facts it has"
     [],
   );
   assert.equal(columns.length, 2);
-  assert.equal(columns[0].meta, "Sat, Apr 10 \u00b7 15:00 \u00b7 Nanzen-ji \u00b7 42 invited");
+  assert.equal(columns[0].meta, "Sat 10 Apr \u00b7 15:00 \u00b7 Nanzen-ji \u00b7 42 invited");
   assert.equal(columns[0].noVenue, false);
-  assert.equal(columns[1].meta, "Sat, Apr 10");
+  assert.equal(columns[1].meta, "Sat 10 Apr");
   assert.equal(columns[1].noVenue, true);
 });
 

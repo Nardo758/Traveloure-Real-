@@ -29,10 +29,13 @@ function dayOf(value: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-/** "Sat, Oct 3" — the single-day form the moment and celebration sublines use. */
+/**
+ * "Sat 12 Dec" — the single-day form the canonical boards and `r3WhenLine` use: weekday, day, month,
+ * with no comma and the day before the month (RULING on #2174).
+ */
 export function r3SingleDate(value: string | null | undefined): string {
   const d = dayOf(value);
-  return d ? `${WEEKDAY[d.getDay()]}, ${MONTH[d.getMonth()]} ${d.getDate()}` : "";
+  return d ? `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}` : "";
 }
 
 const num = (n: unknown): number | null =>
@@ -78,7 +81,13 @@ export interface R3ChromeFacts {
   checklistDue?: number | null;
   timingClear?: boolean | null;
   lodgingRoomsShort?: number | null;
-  budget?: { planned?: number | null; spentBreakdown?: ReadonlyArray<{ amount?: number | null }> | null } | null;
+  budget?: {
+    planned?: number | null;
+    currency?: string | null;
+    spentBreakdown?: ReadonlyArray<{ amount?: number | null }> | null;
+  } | null;
+  /** The plan's own guest-list count, when a reader has one; otherwise events' largest count is used. */
+  planGuestCount?: number | null;
 }
 
 /** The stamped eyebrows, uppercased in the R3 frame exactly as the trip's own eyebrow already is. */
@@ -86,15 +95,21 @@ export function r3OccasionEyebrow(eyebrow: string): string {
   return eyebrow.toUpperCase();
 }
 
-/** Every event's stated guest count, summed. `null` when no event states one (never 0). */
-function invitedTotal(events: readonly R3ChromeEvent[] | null | undefined): number | null {
-  let total: number | null = null;
-  for (const e of events ?? []) {
+/**
+ * The plan's invited count (RULING on #2174): the plan's own guest-list count when one is present,
+ * otherwise the LARGEST single event's `guestCount`. Events are not summed — the same guests attend
+ * the ceremony and the dinner, so a sum double-counts them (22 + 48 must read 48, never 70).
+ */
+export function r3InvitedCount(facts: R3ChromeFacts): number | null {
+  const stated = num(facts.planGuestCount);
+  if (stated !== null) return stated;
+  let largest: number | null = null;
+  for (const e of facts.events ?? []) {
     const n = num(e?.guestCount);
     if (n === null) continue;
-    total = (total ?? 0) + n;
+    largest = largest === null ? n : Math.max(largest, n);
   }
-  return total;
+  return largest;
 }
 
 /** The first event venue the plan states, or "" — never a nearest-looking place. */
@@ -104,6 +119,21 @@ export function r3VenueName(facts: R3ChromeFacts): string {
     if (place) return place;
   }
   return "";
+}
+
+/**
+ * Does the plan carry a reservation / anchor event at all? A moment subline only claims it is
+ * "built around your reservation" when there is an event row with a title, a time or a venue
+ * (RULING on #2174 — the module's omit-when-missing rule).
+ */
+export function r3HasReservation(facts: R3ChromeFacts): boolean {
+  return (facts.events ?? []).some((e) => {
+    if (!e) return false;
+    const title = typeof e.title === "string" ? e.title.trim() : "";
+    const location = typeof e.location === "string" ? e.location.trim() : "";
+    const time = typeof e.startTime === "string" ? e.startTime.trim() : "";
+    return title !== "" || location !== "" || /^\d{2}:\d{2}$/.test(time);
+  });
 }
 
 /** The first stated wall clock ("HH:MM") on any event, or "" — never midnight, never "all day". */
@@ -133,7 +163,7 @@ export function r3HeaderSubline(
     if (dates) parts.push(dates);
     const traveling = num(facts.travelers);
     if (traveling !== null && traveling > 0) parts.push(`${traveling} traveling`);
-    const invited = invitedTotal(facts.events);
+    const invited = r3InvitedCount(facts);
     if (invited !== null) parts.push(`${invited} invited`);
     const venue = r3VenueName(facts);
     if (venue) parts.push(`venue: ${venue}`);
@@ -146,8 +176,10 @@ export function r3HeaderSubline(
     if (date) parts.push(date);
     const people = num(facts.travelers);
     if (people !== null && people > 0) parts.push(`${people} ${people === 1 ? "person" : "people"}`);
-    parts.push("built around your reservation");
-    return parts.join(" \u00b7 ");
+    // The reservation clause is a FACT, not decoration: a moment plan with no anchor event, time or
+    // venue omits it rather than claiming one exists (RULING on #2174).
+    if (r3HasReservation(facts)) parts.push("built around your reservation");
+    return parts.length ? parts.join(" \u00b7 ") : null;
   }
 
   if (group === "celebrations") {
@@ -155,7 +187,7 @@ export function r3HeaderSubline(
     const date = r3SingleDate(facts.startDate);
     if (date) parts.push(date);
     parts.push("one day");
-    const invited = invitedTotal(facts.events);
+    const invited = r3InvitedCount(facts);
     if (invited !== null) parts.push(`${invited} invited`);
     const coming = num(facts.guests?.coming);
     if (coming !== null) parts.push(`${coming} coming`);
@@ -201,11 +233,43 @@ export function r3PaidTotal(items: readonly R3ChromeItem[] | null | undefined): 
   return Math.round(total * 100) / 100;
 }
 
+/** The sum of the rows' LISTED prices (never bookings), and how many rows state one. */
+export function r3ListedPrices(
+  items: readonly R3ChromeItem[] | null | undefined,
+): { total: number; priced: number } | null {
+  let total = 0;
+  let priced = 0;
+  for (const row of items ?? []) {
+    const cost = num(row?.cost);
+    if (cost === null || cost <= 0) continue;
+    total += cost;
+    priced += 1;
+  }
+  return priced > 0 ? { total: Math.round(total * 100) / 100, priced } : null;
+}
+
+/**
+ * A clean amount in the plan's currency. `Intl` may throw for an unknown code, so the fallback is
+ * the app's own USD formatter — never a guessed symbol for a code the runtime does not know.
+ */
+export function r3FormatMoney(amount: number, currency?: string | null): string {
+  const code = (currency ?? "USD").trim().toUpperCase() || "USD";
+  const digits = Math.round(amount * 100) % 100 === 0 ? 0 : 2;
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(amount);
+  } catch {
+    return formatPlanBudget(amount);
+  }
+}
+
 export interface R3EstimateNumbers {
   pricedStops: number;
   totalStops: number;
-  pricedVendors: number;
-  totalVendors: number;
   paid: number;
   spent: number | null;
   budget: number | null;
@@ -222,10 +286,11 @@ export function r3EstimateLine(
   n: R3EstimateNumbers,
 ): string | null {
   if (group === "hosted_events") {
-    if (n.totalVendors === 0) return null;
+    if (n.totalStops === 0) return null;
+    // Until vendor rows exist (PR B), the plan's rows are STOPS, never "vendors" (RULING on #2174).
     const parts = [
       `Estimate from listed prices and accepted quotes`,
-      `${n.pricedVendors} of ${n.totalVendors} vendors priced`,
+      `${n.pricedStops} of ${n.totalStops} stops have a price`,
     ];
     if (n.paid > 0) parts.push(`${formatPlanBudget(n.paid)} paid`);
     return parts.join(" \u00b7 ");
@@ -237,8 +302,9 @@ export function r3EstimateLine(
   }
 
   if (group === "celebrations") {
-    if (n.totalVendors === 0) return null;
-    const line = `Estimate from listed prices \u00b7 ${n.pricedVendors} of ${n.totalVendors} vendors priced`;
+    if (n.totalStops === 0) return null;
+    // Same ruling: the plan's rows are stops until vendor rows exist.
+    const line = `Estimate from listed prices \u00b7 ${n.pricedStops} of ${n.totalStops} stops have a price`;
     if (n.budget !== null && n.budget > 0 && n.spent !== null) {
       return `${line} \u00b7 ${formatPlanBudget(n.spent)} of ${formatPlanBudget(n.budget)}`;
     }

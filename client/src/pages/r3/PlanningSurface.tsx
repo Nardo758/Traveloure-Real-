@@ -12,7 +12,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMinWidth } from "@/hooks/use-min-width";
-import { countOptimizableItems } from "@/lib/slip-plan-actions";
+import { countOptimizableItems, slipOptimizeDisabledReason } from "@/lib/slip-plan-actions";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { NEXT_QUESTION_COPY, NEXT_QUESTION_SKIP, type NextQuestionFacts, type NextQuestionKey } from "@/lib/next-question";
@@ -35,9 +35,10 @@ import { OccasionToolSheet } from "@/components/r3/OccasionToolSheet";
 import { useOccasionSwitches } from "@/hooks/use-occasion-switches";
 import {
   r3EstimateLine,
+  r3FormatMoney,
   r3HeaderSubline,
+  r3ListedPrices,
   r3PaidTotal,
-  r3PricedCount,
   r3SpentAndBudget,
   r3ToolChips,
   type R3ChromeFacts,
@@ -48,6 +49,7 @@ import { useOptimizerLeadData } from "@/components/plan/use-optimizer-lead-data"
 import { optimizeCtaLabel } from "@/components/plan/OptimizerLead";
 import { Link } from "wouter";
 import { OptimizeCard } from "@/components/r3/OptimizeCard";
+import { OptimizePayPanel, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
 import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clockIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
@@ -151,7 +153,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // The layout is resolved from the plan's occasion ROW, exactly as the slip resolves it, and then
   // through `experienceGroupFor` — NEVER `occasionLayoutForSlug`, which only sees a group's default
   // slug and would leave a proposal on the trip board. `plain_plan` / null fall back to trips.
-  const { occasion, isHidden: occasionHidden } = useOccasionSwitches(tripId, (data as any)?.events ?? null);
+  const { occasion, isHidden: occasionHidden, isResolved } = useOccasionSwitches(tripId, (data as any)?.events ?? null);
   const layout = occasionLayoutForGroup(experienceGroupFor(occasion));
   const occasionMode = isOccasionLayout(layout);
   const planEvents = Array.isArray((data as any)?.events) ? ((data as any).events as any[]) : [];
@@ -159,18 +161,33 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     ...(((data as any)?.days ?? []) as any[]).flatMap((d: any) => (Array.isArray(d?.activities) ? d.activities : [])),
     ...(((data as any)?.ideas ?? []) as any[]),
   ];
+  // A plan with ANY occasion/event signal must not draw the trip board while its occasion row is
+  // still resolving (REVIEW 1). A plain trip (no events, no occasion slug, no non-trip event type)
+  // skips the wait, so trips keep their timing.
+  const planEventType = String(trip?.eventType ?? "").toLowerCase();
+  const occasionSignal =
+    planEvents.length > 0 ||
+    !!(trip as any)?.occasionSlug ||
+    (planEventType !== "" && planEventType !== "vacation" && planEventType !== "other");
   const travelerCount = Number(trip?.numberOfTravelers ?? trip?.travelers ?? 0) || null;
-  const invitedFromEvents = planEvents.reduce(
-    (n: number | null, e: any) => (typeof e?.guestCount === "number" && Number.isFinite(e.guestCount) ? (n ?? 0) + e.guestCount : n),
-    null,
-  );
+  const planGuestCount = (() => {
+    const n = Number(
+      (trip as any)?.guestCount ??
+        (trip as any)?.invitedCount ??
+        (data as any)?.guestCount ??
+        (data as any)?.guests?.total ??
+        0,
+    );
+    return Number.isFinite(n) && n > 0 ? n : null;
+  })();
   const chromeFacts: R3ChromeFacts = {
     startDate: trip?.startDate ?? null,
     endDate: trip?.endDate ?? null,
     travelers: travelerCount,
     events: planEvents as R3ChromeFacts["events"],
     items: planItems as R3ChromeItem[],
-    guests: invitedFromEvents !== null ? { total: invitedFromEvents } : null,
+    guests: planGuestCount !== null ? { total: planGuestCount } : null,
+    planGuestCount,
     budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"],
   };
   const eventColumns = layout.columns === "events" ? r3EventColumns(planEvents, planItems) : [];
@@ -196,14 +213,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           endTime: lastEndTime ?? null,
         })
       : [];
-  const planPricing = r3PricedCount(planItems as R3ChromeItem[]);
+  const listedPrices = r3ListedPrices(planItems as R3ChromeItem[]);
+  const estimateAmount = listedPrices
+    ? r3FormatMoney(listedPrices.total, ((data as any)?.budget?.currency as string | null | undefined) ?? null)
+    : null;
   const spentBudget = r3SpentAndBudget({ budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"] });
   const estimate = occasionMode
     ? r3EstimateLine(layout.group, {
-        pricedStops: planPricing.priced,
-        totalStops: planPricing.total,
-        pricedVendors: planPricing.priced,
-        totalVendors: planPricing.total,
+        pricedStops: listedPrices?.priced ?? 0,
+        totalStops: planItems.length,
         paid: r3PaidTotal(planItems as R3ChromeItem[]),
         spent: spentBudget.spent,
         budget: spentBudget.budget,
@@ -211,8 +229,50 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     : null;
   const toolChips = occasionMode ? r3ToolChips(layout.tools, chromeFacts) : [];
   const [openTool, setOpenTool] = useState<ToolKey | null>(null);
-  // The header's Optimize label is the app's own server-quoted CTA, never a fee literal here.
-  const { fee: headerFee } = useOptimizerLeadData(tripId, occasionMode);
+  // ── THE HEADER'S OPTIMIZE (REVIEW 2) ─────────────────────────────────────────────────────────
+  // The occasion header owns the only Optimize control (the OptimizeCard is not drawn on these
+  // boards), so its press opens the SAME `OptimizePayPanel` the card opens, with the same server
+  // fee and the same state cells. No price-labelled dead button.
+  const {
+    findings: headerFindings,
+    fee: headerFee,
+    feeFetching: headerFeeFetching,
+    refetchFee: refetchHeaderFee,
+  } = useOptimizerLeadData(tripId, occasionMode);
+  const [headerPayOpen, setHeaderPayOpen] = useState(false);
+  const [headerPayWindow, setHeaderPayWindow] = useState<PayPanelWindow | null>(null);
+  const [headerPayBusy, setHeaderPayBusy] = useState(false);
+  const [headerFeeError, setHeaderFeeError] = useState(false);
+  const headerOpenSeq = useRef(0);
+  const headerOptimizeDisabled = slipOptimizeDisabledReason({
+    optimizableCount,
+    destination: trip?.destination,
+    startDate: trip?.startDate,
+    endDate: trip?.endDate,
+  });
+  const headerPayState: PayState = headerFeeError
+    ? "fee_error"
+    : headerFeeFetching
+      ? "price_pending"
+      : !headerFee
+        ? "price_pending"
+        : headerFee.aiDisabled
+          ? "disabled"
+          : headerFee.coveredByTripPass
+            ? "covered"
+            : "paid";
+  const openHeaderOptimize = () => {
+    if (headerPayBusy || noDates || headerOptimizeDisabled) return;
+    setHeaderFeeError(false);
+    setHeaderPayWindow(
+      trip?.startDate && trip?.endDate ? { startDate: trip.startDate, endDate: trip.endDate } : null,
+    );
+    setHeaderPayOpen(true);
+    const seq = ++headerOpenSeq.current;
+    void refetchHeaderFee().then((ok) => {
+      if (seq === headerOpenSeq.current) setHeaderFeeError(!ok);
+    });
+  };
   const headerOptimize = optimizeCtaLabel(headerFee);
   const order: readonly NextQuestionKey[] = layout.next.filter((key): key is NextQuestionKey => key !== "where");
   const answered: Record<NextQuestionKey, boolean> = {
@@ -413,6 +473,22 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     </button>
   );
 
+  // REVIEW 1: never flash the trip board while a plan with an occasion/event signal resolves. The
+  // frame still mounts (`r3-surface`) so the page does not jump; only the board's chrome waits.
+  if (occasionSignal && !isResolved) {
+    return (
+      <div
+        className="mx-auto max-w-[1152px] px-4 py-6 pb-24"
+        data-testid="r3-surface"
+        data-r3-part="p0"
+        data-occasion-pending="true"
+        data-occasion-resolved="false"
+      >
+        <div className="h-24 rounded-xl border border-border bg-card" aria-hidden="true" />
+      </div>
+    );
+  }
+
   return (
     <div
       className="mx-auto max-w-[1152px] px-4 py-6 pb-24"
@@ -420,7 +496,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       data-removing={pendingRemoval ? "true" : undefined}
       data-r3-part="p0"
       data-occasion-group={layout.group}
-      data-occasion-resolved={occasion ? "true" : "false"}
+      data-occasion-resolved={isResolved ? "true" : "false"}
     >
       {occasionMode ? (
         <header className="space-y-2" data-testid="r3-occasion-header">
@@ -450,9 +526,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
               <button
                 type="button"
-                className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
+                className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
                 style={{ backgroundColor: BOARD.ink }}
                 data-testid="r3-header-optimize"
+                onClick={openHeaderOptimize}
+                disabled={noDates || !!headerOptimizeDisabled}
+                title={headerOptimizeDisabled ?? undefined}
               >
                 {headerOptimize}
               </button>
@@ -517,12 +596,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       </header>
       )}
 
-      {occasionMode ? (
-        <>
-          <ToolChipBar chips={toolChips} onOpen={setOpenTool} />
-          <EstimateStrip line={estimate} />
-        </>
-      ) : null}
+      {occasionMode ? <ToolChipBar chips={toolChips} onOpen={setOpenTool} /> : null}
+      {/* RULING on #2174: V17 draws its estimate UNDER the hour list; V16/V18 keep it under the bar. */}
+      {occasionMode && layout.columns !== "hours" ? <EstimateStrip line={estimate} amount={estimateAmount} /> : null}
 
       {desktop || occasionMode ? null : <PhoneTabs tab={phoneTab} onChange={setPhoneTab} />}
 
@@ -608,7 +684,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         ) : null}
         <div className={occasionMode ? "mt-0" : desktop ? "flex items-start gap-3" : "mt-3 flex flex-col gap-3"}>
           {layout.columns === "events" ? <EventBoard columns={eventColumns} /> : null}
-          {layout.columns === "hours" ? <HourBoard lines={hourLines} mode="hours" /> : null}
+          {layout.columns === "hours" ? (
+            <>
+              <HourBoard lines={hourLines} mode="hours" />
+              <EstimateStrip line={estimate} amount={estimateAmount} />
+            </>
+          ) : null}
           {layout.columns === "single" ? <HourBoard lines={singleLines} mode="single" /> : null}
           {layout.columns === "days" && (desktop || occasionMode) ? (
         <DaysBoard
@@ -744,6 +825,26 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           planEvents={planEvents}
           trip={{ destination: trip?.destination ?? null, startDate: trip?.startDate ?? null, endDate: trip?.endDate ?? null }}
           isHidden={occasionHidden}
+        />
+      ) : null}
+      {/* The header's Optimize press opens the SAME panel OptimizeCard opens (REVIEW 2). */}
+      {occasionMode ? (
+        <OptimizePayPanel
+          open={headerPayOpen}
+          onClose={() => setHeaderPayOpen(false)}
+          trip={{
+            id: tripId,
+            title: trip?.title ?? null,
+            destination: trip?.destination ?? null,
+            startDate: trip?.startDate ?? null,
+            endDate: trip?.endDate ?? null,
+            travelers: travelerCount,
+          }}
+          window={headerPayWindow}
+          findings={headerFindings}
+          fee={headerFee}
+          state={headerPayState}
+          onBusyChange={setHeaderPayBusy}
         />
       ) : null}
       {sheetFor ? (

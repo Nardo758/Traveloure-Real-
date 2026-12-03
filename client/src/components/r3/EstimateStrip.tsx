@@ -7,7 +7,14 @@
  */
 import { BOARD_LINE } from "@/components/r3/tokens";
 
-export function EstimateStrip({ line }: { line: string | null }) {
+export function EstimateStrip({
+  line,
+  amount,
+}: {
+  line: string | null;
+  /** The summed listed prices, already formatted in the plan's currency; null when nothing is priced. */
+  amount?: string | null;
+}) {
   if (!line) return null;
   return (
     <div
@@ -16,6 +23,14 @@ export function EstimateStrip({ line }: { line: string | null }) {
       data-testid="r3-estimate-strip"
     >
       <span className="min-w-0 text-muted-foreground">{line}</span>
+      {amount ? (
+        <span
+          className="ml-auto shrink-0 text-right font-semibold tabular-nums text-foreground"
+          data-testid="r3-estimate-amount"
+        >
+          {amount}
+        </span>
+      ) : null}
     </div>
   );
 }

@@ -184,6 +184,15 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await expect(page.getByTestId("r3-event-no-venue")).toHaveCount(1);
   await expect(page.getByTestId("r3-event-add")).toHaveCount(2);
   await expect(page.getByTestId("r3-event-line")).toHaveCount(2);
+  // REVIEW 4: the strip's right slot is the summed listed prices, and hosted rows are stops.
+  await expect(page.getByTestId("r3-estimate-strip")).toContainText("3 of 3 stops have a price");
+  await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$3,500");
+  // REVIEW 2: the header's price-labelled Optimize opens the SAME pay panel the card opens.
+  await expect(page.getByTestId("r3-header-optimize")).toBeEnabled();
+  await page.getByTestId("r3-header-optimize").click();
+  await expect(page.getByTestId("r3-pay-panel")).toBeVisible();
+  await page.getByTestId("r3-pay-close").click();
+  await expect(page.getByTestId("r3-pay-panel")).toHaveCount(0);
   await shoot(page, "v16-wedding-1280.png");
 });
 
@@ -224,6 +233,15 @@ test("V17 proposal: one hour list, no Getting home chip, ONE EVENING", async ({ 
   await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist");
   await expect(page.getByTestId("r3-tool-chip-getting_home")).toHaveCount(0);
   await expect(page.getByTestId("r3-estimate-strip")).toContainText("1 of 2 stops have a price");
+  await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$240");
+  // RULING: V17 draws the estimate UNDER the hour list (matching the V17 board).
+  expect(
+    await page.evaluate(() => {
+      const hour = document.querySelector('[data-testid="r3-hour-board"]');
+      const estimate = document.querySelector('[data-testid="r3-estimate-strip"]');
+      return !!hour && !!estimate && !!(hour.compareDocumentPosition(estimate) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+  ).toBe(true);
   await shoot(page, "v17-proposal-1280.png");
 });
 
@@ -264,6 +282,8 @@ test("V18 celebration: one column, The day in hours, CELEBRATION", async ({ page
   await expect(page.getByTestId("r3-tool-chip-vendors")).toContainText("Vendors");
   await expect(page.getByTestId("r3-tool-chip-budget")).toContainText("Budget");
   await expect(page.getByTestId("r3-tool-chip-checklist")).toContainText("Checklist");
+  await expect(page.getByTestId("r3-estimate-strip")).toContainText("2 of 2 stops have a price");
+  await expect(page.getByTestId("r3-estimate-amount")).toHaveText("$2,200");
   await shoot(page, "v18-celebration-1280.png");
 });
 
@@ -295,6 +315,8 @@ test("V18 group getaway: day columns, who badges, GROUP GETAWAY, held chips open
   await expect(page.getByTestId("r3-tool-chip-whos_coming")).toContainText("Who's coming");
   await expect(page.getByTestId("r3-tool-chip-split_activities")).toContainText("Split activities");
   await expect(page.getByTestId("r3-tool-chip-who_pays_what")).toContainText("Who pays what");
+  await expect(page.getByTestId("r3-estimate-strip")).toContainText("whole group \u00b7 0 of 2 stops priced");
+  await expect(page.getByTestId("r3-estimate-amount")).toHaveCount(0);
 
   // The held chips are drawn, marked coming-soon/disabled, and open nothing. `dispatchEvent` bypasses
   // Playwright's actionability check deliberately: the point is that even a forced press mounts no sheet.
