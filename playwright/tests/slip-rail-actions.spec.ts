@@ -274,7 +274,7 @@ async function switchKyotoExpertsOn(page: Page): Promise<() => void> {
     )
     .toBe(true);
   return () => {
-    if (prior) psql(`UPDATE platform_settings SET setting_value = '${prior.replace(/'/g, "''")}' WHERE setting_key = 'expert_hook_cities'`);
+    if (prior) psql(`UPDATE platform_settings SET setting_value = '${prior.replace(/'/g, "''")}', updated_at = NOW() WHERE setting_key = 'expert_hook_cities'`);
     else psql(`DELETE FROM platform_settings WHERE setting_key = 'expert_hook_cities'`);
   };
 }
@@ -562,26 +562,35 @@ test("A13: Withdraw shows 'Request withdrawn — hold released' and the finding 
 test("A14: Finalize's expert lane opens the HandoffChooser on 'book' and sends no expert request (LD 62)", async ({
   page,
 }) => {
+  // A14 arranges its OWN Kyoto availability instead of relying on A4's leftover 60s cache: CI does
+  // not seed `expert_hook_cities`, and #2173's honest cache invalidates the delete A4's restore does.
+  test.setTimeout(180_000);
   const tripId = await registerAndCreateTrip(page, "fin-expert");
   await addItem(page, tripId);
-  await openSlip(page, tripId);
+  // ORDER MATTERS: `useExpertAvailability` caches for 60s, so the switch must be on before openSlip.
+  const restore = await switchKyotoExpertsOn(page);
+  try {
+    await openSlip(page, tripId);
 
-  const expertRequests: string[] = [];
-  page.on("request", (r) => {
-    if (r.method() === "POST" && /\/api\/expert-requests\b/.test(r.url())) expertRequests.push(r.url());
-  });
+    const expertRequests: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "POST" && /\/api\/expert-requests\b/.test(r.url())) expertRequests.push(r.url());
+    });
 
-  await page.getByTestId("slip-action-finalize-plan").click();
-  await expect(page.getByTestId("finalize-modal")).toBeVisible({ timeout: 15_000 });
-  await page.getByTestId("finalize-option-expert").click();
-  await page.getByTestId("finalize-continue").click();
+    await page.getByTestId("slip-action-finalize-plan").click();
+    await expect(page.getByTestId("finalize-modal")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("finalize-option-expert").click();
+    await page.getByTestId("finalize-continue").click();
 
-  await expect(page.getByTestId("finalize-modal")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByTestId("handoff-chooser")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("handoff-kind-polish")).toHaveAttribute("aria-checked", "true");
-  // Nothing is sent by opening the chooser; its confirm is the request.
-  await page.waitForTimeout(1_000);
-  expect(expertRequests, "Finalize's expert lane must not POST /api/expert-requests").toEqual([]);
+    await expect(page.getByTestId("finalize-modal")).toHaveCount(0, { timeout: 10_000 });
+    await expect(page.getByTestId("handoff-chooser")).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("handoff-kind-polish")).toHaveAttribute("aria-checked", "true");
+    // Nothing is sent by opening the chooser; its confirm is the request.
+    await page.waitForTimeout(1_000);
+    expect(expertRequests, "Finalize's expert lane must not POST /api/expert-requests").toEqual([]);
+  } finally {
+    restore();
+  }
 });
 
 

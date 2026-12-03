@@ -62,6 +62,7 @@ import { DaysMapPanel } from "@/components/plan/DaysMapPanel";
 import { r3Columns, r3IdeaCount, r3MapCounts, r3Stops } from "@/lib/r3-surface";
 import { daysMapCountLine } from "@/lib/days-map";
 import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
+import { useSlipFreeDraft } from "@/components/plan/useSlipFreeDraft";
 import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -139,6 +140,19 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // U12 (V34): "no dates yet" is the confirmed-date predicate, never the placeholder window on the row. A plan with
   // no dates draws Day 1..N, no WHEN chip, no Today/NEXT, no Optimize, and Book/Finalize off with one line each.
   const datesConfirmed = trip?.datesConfirmed === true;
+  // V24: `?draft=ai` must be consumed on the R3 board too, not only by the legacy slip rail. The hook owns the
+  // one free-draft action (dates ask, POST, refetch, toasts); this page only mounts its two existing nodes.
+  const draft = useSlipFreeDraft(
+    {
+      id: tripId,
+      destination: trip?.destination,
+      startDate: trip?.startDate,
+      endDate: trip?.endDate,
+      travelers: trip?.numberOfTravelers ?? trip?.travelers ?? null,
+      datesConfirmed: trip?.datesConfirmed ?? null,
+    },
+    tripId,
+  );
   const noDates = !datesConfirmed;
   const readyMade = !!data.readyMadeSource;
   // V34 draws the ready-made plan's Optimize card away until dates are saved. Scoped to that clone deliberately: an
@@ -888,7 +902,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           onClose={() => setDatesOpen(false)}
         />
       ) : null}
-
+      {/* The one free-draft action's own nodes: the inline dates ask and the existing failure alert. No new copy. */}
+      {draft.datesPanel}
+      {draft.failureAlert}
 
     </div>
   );

@@ -3254,6 +3254,10 @@ jobs:
       # HO-1: expert-page render tests (react-dom/server, no jsdom), same harness as above.
       - name: client/src/pages/expert/__tests__ (all)
         run: npx tsx --test client/src/pages/expert/__tests__/*.test.ts*
+      # V24 `?draft=ai` (PR #2173): the R3 planning surface mounts the ONE free-draft action.
+      # A whole-directory glob, so a new r3 page test is reached the day it is added.
+      - name: client/src/pages/r3/__tests__ (all)
+        run: npx tsx --test client/src/pages/r3/__tests__/*.test.ts*
 
   # ---------------------------------------------------------------------------
   # 2026-09-15-orphans-t1-t3-green-directories — T-1/T-2/T-3 of the orphan plan

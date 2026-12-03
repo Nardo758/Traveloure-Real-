@@ -204,10 +204,8 @@ test("stub — a plan started to be built with AI drafts into itself and starts 
   const drafted = await actAndAwait(
     page,
     async () => {
+      // V24: Start lands on the R3 board with `?draft=ai` intact and the board consumes it — no legacy detour.
       tripId = (await clickPlanStart(page)) ?? "";
-      // V24: the draft trigger (`?draft=ai`, `useSlipFreeDraft`) is mounted by the legacy slip rail,
-      // not the R3 board, so re-open the new plan on the legacy surface to fire the draft.
-      if (tripId) await page.goto(`/plans/${tripId}?surface=legacy&draft=ai`);
     },
     { method: "POST", path: /^\/api\/ai\/generate-itinerary$/ },
     60_000,
@@ -215,6 +213,7 @@ test("stub — a plan started to be built with AI drafts into itself and starts 
   expect(ok2xx(drafted), `draft answered ${drafted}`).toBe(true);
   expect(tripId).toBeTruthy();
   await expect(page).toHaveURL(new RegExp(`/plans/${tripId}`));
+  await expect(testid(page, "r3-surface")).toBeVisible({ timeout: 20_000 });
   await expect(page).not.toHaveURL(/itinerary-comparison/);
   await expect(page.getByText("Explore Kyoto").first()).toBeVisible({ timeout: 20_000 });
   expect(
