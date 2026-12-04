@@ -320,8 +320,8 @@ export async function setupAuth(app: Express) {
       }
       if (!user) return res.redirect("/api/login");
       // Read the stashed return path BEFORE req.logIn regenerates the session.
-      // safeReturnPath is the open-redirect gate: a same-site path is honoured, anything else is /dashboard.
-      const returnTo = safeReturnPath(takeStashedReturnTo(req), "/dashboard");
+      // safeReturnPath is the open-redirect gate: a same-site path is honoured, anything else is /.
+      const returnTo = safeReturnPath(takeStashedReturnTo(req), "/");
       req.logIn(user, (loginErr) => {
         if (loginErr) return next(loginErr);
         const userId = user?.claims?.sub ?? user?.id;

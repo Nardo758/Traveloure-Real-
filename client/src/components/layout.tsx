@@ -938,7 +938,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Button
                     size="sm"
                     className="text-sm text-white bg-[color:var(--coral-fill)] hover:bg-[color:var(--coral-fill)]/90"
-                    onClick={() => openSignInModal()}
+                    onClick={() => openSignInModal({ returnTo: `${window.location.pathname}${window.location.search}` })}
                     data-testid="button-sign-in"
                   >
                     {t("signIn")}
@@ -1045,7 +1045,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     className="w-full text-white bg-[color:var(--coral-fill)] hover:bg-[color:var(--coral-fill)]/90"
                     onClick={() => {
                       setIsMobileMenuOpen(false);
-                      openSignInModal();
+                      openSignInModal({ returnTo: `${window.location.pathname}${window.location.search}` });
                     }}
                     data-testid="button-mobile-sign-in-top"
                   >
@@ -1170,7 +1170,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       className="w-full mt-1 text-white bg-[color:var(--coral-fill)] hover:bg-[color:var(--coral-fill)]/90"
                       onClick={() => {
                         setIsMobileMenuOpen(false);
-                        openSignInModal();
+                        openSignInModal({ returnTo: `${window.location.pathname}${window.location.search}` });
                       }}
                       data-testid="button-mobile-sign-in"
                     >
