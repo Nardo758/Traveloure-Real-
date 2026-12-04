@@ -1,0 +1,112 @@
+/**
+ * Batch 4 — the PAGE-LEVEL bento render.
+ *
+ * Renders the real `BentoArea` the discover-location page uses, with a fixture of 1 expert, 2 gems,
+ * 1 ready-made and 1 event, and asserts what a traveler actually sees:
+ *   B1 every non-anchor tile draws Add to plan + Book (or Get tickets) + Details;
+ *   B2 the event tile's badge is EVENT and no event shows a READY-MADE badge;
+ *   B3 Book is never filtered out: the very same action component is used for S, W and F.
+ *
+ * Run: npx tsx --test client/src/components/bento/__tests__/bento-area-render.test.tsx
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Router } from "wouter";
+// tsconfig keeps `jsx: preserve`; under tsx the classic runtime needs React in scope.
+(globalThis as any).React = React;
+import { BentoArea } from "../BentoArea";
+import { BentoCardActions } from "../BentoCardActions";
+import { layoutBento } from "../../../lib/bento-spans";
+
+const expert = {
+  kind: "expert",
+  id: "expert-aiko",
+  data: { id: "expert-aiko", firstName: "Aiko", lastName: "Fixture", bio: "Kyoto-born food guide.", profileImageUrl: "https://example.test/aiko.jpg" },
+};
+const gem1 = { kind: "loose-gem", id: "gem-1", data: { id: "gem-1", placeName: "Fushimi Inari Torii Tunnel", imageUrl: "https://example.test/torii.jpg" } };
+const gem2 = { kind: "loose-gem", id: "gem-2", data: { id: "gem-2", placeName: "Tofuku-ji Temple", imageUrl: "https://example.test/tofukuji.jpg" } };
+const readyMade = { kind: "package", id: "package-1", data: { id: "package-1", title: "Temples and tea in three days", imageUrl: "https://example.test/package.jpg", nights: 3 } };
+const event = { kind: "event", id: "event-1", data: { id: "event-1", title: "Autumn evenings at Kodai-ji", imageUrl: "https://example.test/kodaiji.jpg", date: "2026-11-01" } };
+
+const fixtures = [expert, gem1, gem2, readyMade, event].map((item) => ({
+  item,
+  readyMade: item.kind === "package",
+  hasPhoto: Boolean((item.data as any).imageUrl),
+}));
+
+function renderArea(): string {
+  const placements = layoutBento(fixtures as any);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  qc.setQueryData(["/api/public/signup-mode"], { mode: "open" });
+  qc.setQueryData(["/api/auth/user"], null);
+  return renderToString(
+    <QueryClientProvider client={qc}>
+      <Router ssrPath="/discover/location/Kyoto">
+        <BentoArea
+          area="Fushimi"
+          slug="fushimi"
+          title="Southern Kyoto"
+          count={fixtures.length}
+          placements={placements as any}
+          actionsFor={(item, kind) => (
+            <BentoCardActions item={item} kind={kind} city="Kyoto" areaName="Fushimi" onAdd={() => {}} onDetails={() => {}} />
+          )}
+        />
+      </Router>
+    </QueryClientProvider>,
+  );
+}
+
+/** Split the rendered grid into one string per placed tile (each tile is one `bento-cell`). */
+function tileChunks(html: string): string[] {
+  return html.split('<div class="bento-cell"').slice(1);
+}
+
+describe("B4 bento area render", () => {
+  const html = renderArea();
+  const chunks = tileChunks(html);
+  const nonAnchor = chunks.filter((chunk) => !chunk.includes('data-bento-container="A"'));
+  const eventChunk = chunks.find((chunk) => chunk.includes("Autumn evenings at Kodai-ji")) ?? "";
+  const readyChunk = chunks.find((chunk) => chunk.includes("Temples and tea in three days")) ?? "";
+
+  it("B0 places the five fixture tiles (one 2x2 anchor, no dropped tile)", () => {
+    assert.equal(chunks.length, 5, "every placement renders — no hole in the grid");
+    assert.equal(chunks.filter((chunk) => chunk.includes('data-bento-container="A"')).length, 1);
+    assert.equal(nonAnchor.length, 4);
+  });
+
+  it("B1 every non-anchor tile draws Add to plan + Book (or Get tickets) + Details", () => {
+    for (let index = 0; index < nonAnchor.length; index++) {
+      const chunk = nonAnchor[index];
+      assert.match(chunk, /Add to plan/, `tile ${index}: Add to plan`);
+      assert.ok(
+        /(^|[^a-z])Book([^a-z]|$)/.test(chunk) || chunk.includes("Get tickets"),
+        `tile ${index}: Book or Get tickets`,
+      );
+      assert.match(chunk, /Details/, `tile ${index}: Details`);
+    }
+    // The two gems and the ready-made say "Book"; the event says "Get tickets".
+    assert.equal((html.match(/>Book</g) ?? []).length, 3, "Book on the gems and the ready-made");
+    assert.equal((html.match(/>Get tickets</g) ?? []).length, 1, "Get tickets on the event");
+  });
+
+  it("B2 the event badge reads EVENT and no event shows READY-MADE", () => {
+    assert.ok(eventChunk.length > 0, "the event tile rendered");
+    assert.match(eventChunk, /EVENT/);
+    assert.doesNotMatch(eventChunk, /READY-MADE/);
+    assert.doesNotMatch(eventChunk, />Book</, "an event books through Get tickets");
+    // Exactly one READY-MADE badge on the page: the ready-made tile's.
+    assert.equal((html.match(/READY-MADE/g) ?? []).length, 1);
+    assert.match(readyChunk, /READY-MADE/);
+  });
+
+  it("B3 Book is drawn by the shared three-slot row, not by the engine's mode filter", () => {
+    assert.match(html, /data-testid="bento-book-gem-1"/);
+    assert.match(html, /data-testid="bento-book-gem-2"/);
+    assert.match(html, /data-testid="bento-book-package-1"/);
+    assert.match(html, /data-testid="bento-event-tickets-event-1"/);
+  });
+});

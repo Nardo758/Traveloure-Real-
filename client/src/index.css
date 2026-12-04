@@ -754,3 +754,32 @@
 [data-r3-map] .leaflet-marker-pane,
 [data-r3-map] .leaflet-tooltip-pane,
 [data-r3-map] .leaflet-popup-pane { z-index: 700; }
+
+/* ─── Bento grid (batch 4) ──────────────────────────────────────────────────
+   The GRID owns the geometry, not the tile content: one column below the desktop
+   breakpoint (the anchor first, full width), then four equal columns with a fixed
+   auto-row. Every tile's placement arrives from `layoutBento` as the four custom
+   properties below, so a 2x2 anchor and the 1x1s + 2x1 beside it share one height. */
+@layer components {
+  .bento-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 16px;
+  }
+  .bento-cell {
+    min-width: 0;
+    grid-column: 1 / -1;
+  }
+  @media (min-width: 1024px) {
+    .bento-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-auto-rows: 256px;
+    }
+    .bento-cell {
+      grid-column: var(--bento-col, 1) / span var(--bento-col-span, 1);
+      grid-row: var(--bento-row, auto) / span var(--bento-row-span, 1);
+    }
+  }
+}
+

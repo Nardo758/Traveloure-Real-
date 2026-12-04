@@ -1,13 +1,13 @@
 /**
- * "Get tickets" — the event card's Book slot (Leon, Dec 3 2026).
+ * "Get tickets" — the event card's Book slot (Leon, Dec 3 2026; batch 4 amendment).
  *
- * It opens the EXISTING Booking Concierge rail (`/services?serviceType=concierge`, catalog key
- * `booking_concierge`). The event facts are carried in the query so the concierge page can adopt
- * them once it accepts a prefill; today no existing door consumes them, so this is a filtered
- * listing, never a new route.
+ * The slot is UNCONDITIONAL: an event never hides its tickets action because a city has no
+ * available expert. When the event carries its own `ticketUrl` the action opens that link;
+ * otherwise it opens the EXISTING Booking Concierge rail (`/services?serviceType=concierge`,
+ * catalog key `booking_concierge`) with the event's facts on the query. Today no existing door
+ * consumes those query facts, so this is a filtered listing, never a new route.
  */
 import { Link } from "wouter";
-import { useExpertAvailability } from "@/lib/expert-availability";
 
 export interface EventTicketFacts {
   id?: string | null;
@@ -31,6 +31,13 @@ export function getTicketsHref(event: EventTicketFacts): string {
   return `/services?${params.toString()}`;
 }
 
+/** The event's own ticket link, only when it is a real absolute URL. */
+export function eventTicketUrl(event: EventTicketFacts): string | null {
+  return typeof event.ticketUrl === "string" && /^https?:\/\//i.test(event.ticketUrl.trim())
+    ? event.ticketUrl.trim()
+    : null;
+}
+
 export function EventGetTicketsButton({
   event,
   testIdPrefix,
@@ -40,14 +47,31 @@ export function EventGetTicketsButton({
   testIdPrefix: string;
   className?: string;
 }) {
-  const expertAvailable = useExpertAvailability({ city: event.city });
-  if (!expertAvailable) return null;
+  const ticketUrl = eventTicketUrl(event);
+  const testId = `${testIdPrefix}-${event.id ?? "event"}`;
+
+  if (ticketUrl) {
+    return (
+      <a
+        href={ticketUrl}
+        target="_blank"
+        rel="sponsored noopener noreferrer"
+        onClick={(e) => e.stopPropagation()}
+        className={className}
+        data-testid={testId}
+        data-ticket-rail="external"
+      >
+        {GET_TICKETS_LABEL}
+      </a>
+    );
+  }
+
   return (
     <Link
       href={getTicketsHref(event)}
       onClick={(e) => e.stopPropagation()}
       className={className}
-      data-testid={`${testIdPrefix}-${event.id ?? "event"}`}
+      data-testid={testId}
       data-ticket-rail="booking_concierge"
     >
       {GET_TICKETS_LABEL}

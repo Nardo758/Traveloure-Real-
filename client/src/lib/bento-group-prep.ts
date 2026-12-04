@@ -1,0 +1,73 @@
+/**
+ * The ONE preparation step for an area's bento (batch 4): which tiles it has, in which order, and
+ * the header it shows. `layoutBento` then packs those items into A/S/W/F placements.
+ *
+ * Extracted from `pages/discover-location.tsx` so the page can prepare EVERY area before it
+ * renders any of them — that is what lets photo dedupe run across the whole page rather than
+ * inside one section.
+ */
+import type { FeedItem } from "./feed-stream";
+import { neighbourhoodIsUnstocked, neighbourhoodSectionNeedsWantedTile } from "./feed-stream";
+import { buildBentoTiles } from "./bento-spans";
+import type { BentoPlacement } from "./bento-spans";
+
+export interface BentoTileInput {
+  item: FeedItem;
+  readyMade: boolean;
+  hasPhoto: boolean;
+}
+
+export interface BentoGroupPrep {
+  areaName: string;
+  areaTitle: string;
+  areaSlug: string;
+  /** Ordered tiles; the first one is what `layoutBento` treats as the anchor slot. */
+  layoutItems: BentoTileInput[];
+}
+
+/** A prepared group plus its packed placements (the page packs every area before it renders). */
+export interface BentoGroupModel extends BentoGroupPrep {
+  placements: BentoPlacement<FeedItem>[];
+}
+
+/**
+ * A neighbourhood with nothing of its own is not a section at all; a section whose area name is the
+ * city is the city-feed intro and is not rendered as an area. Both return null.
+ */
+export function prepareBentoGroup(
+  taggedRun: { item: FeedItem; order: number }[],
+  neighbourhood: any | null,
+  city: string,
+  floatAnchor: boolean = true,
+): BentoGroupPrep | null {
+  if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood)) return null;
+  const runItems = taggedRun.map((entry) => entry.item);
+  const needsWanted = neighbourhoodSectionNeedsWantedTile(neighbourhood, runItems);
+  const placed = buildBentoTiles(
+    needsWanted ? [] : taggedRun,
+    needsWanted || floatAnchor,
+    neighbourhood,
+    city,
+  );
+  if (placed.length === 0) return null;
+
+  const areaName: string = neighbourhood?.name ?? neighbourhood?.neighborhood_name ?? city;
+  if (areaName === city) return null;
+  const rawAreaTitle = neighbourhood?.description ?? neighbourhood?.tagline ?? areaName;
+  // A placeholder seed description is never a headline: the area's own name stands in.
+  const areaTitle = /confirm centroid|placeholder|SEED_DATA|⚠/i.test(String(rawAreaTitle))
+    ? areaName
+    : String(rawAreaTitle);
+  const areaSlug = String(neighbourhood?.slug ?? neighbourhood?.id ?? "");
+
+  const tiles: BentoTileInput[] = placed.map((tile) => ({
+    item: tile.item,
+    readyMade: tile.item.kind === "package",
+    hasPhoto: Boolean((tile.item.data as any)?.imageUrl || (tile.item.data as any)?.imagePath),
+  }));
+  // The lead expert heads the grid when the section has one; every other tile keeps its run order.
+  const expertItem = tiles.find((tile) => tile.item.kind === "expert" || tile.item.kind === "lead-expert");
+  const layoutItems = expertItem ? [expertItem, ...tiles.filter((tile) => tile !== expertItem)] : tiles;
+
+  return { areaName, areaTitle, areaSlug, layoutItems };
+}

@@ -8,7 +8,7 @@ import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
 import { SEOHead } from "@/components/seo-head";
 import { SEASONAL_WRITER_LIVE } from "@/lib/season-line";
 import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price";
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import { useMarketStatusSettings } from "@/lib/signup-mode";
@@ -45,13 +45,11 @@ import { collectTileActions, opensTileDetail, tileDisplayName, tileOpensDetailPa
 import {
   buildFeedStream,
   filterFeedStream,
-  neighbourhoodIsUnstocked,
   neighbourhoodSectionNeedsWantedTile,
   withoutUnstockedNeighbourhoods,
   type FeedItem,
 } from "@/lib/feed-stream";
 import { appendCityWideReadyMadeFill } from "@/lib/feed-composition";
-import { buildBentoTiles } from "@/lib/bento-spans";
 import {
   resolveBentoCompactActionState,
   type BentoCompactActionState,
@@ -101,11 +99,10 @@ const MONTH_NAMES = ["January","February","March","April","May","June","July","A
 // ─── Earn-grammar header tokens (per-page pattern) ─────────────────────────────
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { BentoArea } from "@/components/bento/BentoArea";
+import { BentoCardActions } from "@/components/bento/BentoCardActions";
 import { layoutBento } from "@/lib/bento-spans";
-import { CardActions } from "@/components/plan/CardActions";
-import { PlanActions } from "@/components/plan/PlanActions";
-import { cardContentItem } from "@/lib/card-actions";
-import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
+import { prepareBentoGroup, type BentoGroupModel } from "@/lib/bento-group-prep";
+import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
@@ -263,19 +260,22 @@ const SORT_OPTIONS: { id: string; label: string }[] = [
 ];
 
 /**
- * The Filters popover now holds ONLY price and sort (Phase 2c) — the gem-type
- * spine chips moved out to the always-visible `spine-filter-bar` rail.
+ * The Filters + panel (batch 4). It is CLOSED by default and holds every filter that used to sit
+ * in the page body: the listing type (All listings / Trip planning / Local concierge), the theme
+ * chips, then price and sort. The gem/kind chips stay outside, on the always-visible rail.
  */
 function FiltersPopover({
   price,
   onPrice,
   sort,
   onSort,
+  children,
 }: {
   price: string;
   onPrice: (id: string) => void;
   sort: string;
   onSort: (id: string) => void;
+  children?: ReactNode;
 }) {
   return (
     <Popover>
@@ -292,9 +292,10 @@ function FiltersPopover({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[min(20rem,calc(100vw-2rem))] space-y-3"
+        className="max-h-[min(80vh,44rem)] w-[min(24rem,calc(100vw-2rem))] space-y-4 overflow-y-auto"
         data-testid="popover-filters"
       >
+        {children}
         <div>
           <p className="font-medium text-sm mb-2">Price</p>
           <div className="flex flex-wrap gap-2">
@@ -448,78 +449,62 @@ interface OpenTileDetail {
 const FILLER_KINDS = new Set<FeedItem["kind"]>(["loose-gem","expert","event","supply-hotel","supply-activity","vendor-service","recommendation","wanted-slot","lead-expert","earn-card","package","external-stub"]);
 
 function BentoGroup({
-  taggedRun,
-  neighbourhood,
+  model,
+  photoFor,
   city,
-  scheduledDate,
-  floatAnchor = true,
   seeAllHref,
   onSeeAll,
   onAdd,
-  onBookRec,
-  recLabels,
 }: {
-  taggedRun: { item: FeedItem; order: number }[];
-  neighbourhood: any | null;
+  /** The prepared, packed area (built by `prepareBentoGroup` + `layoutBento` above). */
+  model: BentoGroupModel;
+  /** Page-level photo answer: deduped across EVERY area, first tile to claim a URL keeps it. */
+  photoFor: (item: FeedItem) => string | null;
   city: string;
-  scheduledDate: string | null;
-  floatAnchor?: boolean;
   /** Real URL for the See-all link (middle-click / gate-friendly); onSeeAll does the SPA nav. */
   seeAllHref?: (slug: string) => string;
   onSeeAll?: (slug: string) => void;
   onAdd: (item: any) => void;
-  onBookRec?: (c: { offeringId: string; categoryKey: string }) => void;
-  recLabels?: RecLabels;
 }) {
   const [detail, setDetail] = useState<OpenTileDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const runItems = taggedRun.map((entry) => entry.item);
-  // Unstocked neighbourhood: heading plus one Wanted tile. Filler that is not
-  // a gem, service, expert or ready-made does not share this section — the
-  // stream places those with the stocked neighbourhoods.
-  const needsWanted = neighbourhoodSectionNeedsWantedTile(neighbourhood, runItems);
-  // QA3 ruling 2 (c): an unstocked neighbourhood is no longer a section at all — no heading, no
-  // Wanted tile. Dropped HERE and not only at stream placement, because a FILTERED view passes the
-  // stream through unfiltered and would otherwise re-home one.
-  if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood)) return null;
-  // An unstocked neighbourhood shows only its Wanted hero. Every other section,
-  // including the city-feed intro, floats expert → ready-made → Wanted.
-  const placed = buildBentoTiles(
-    needsWanted ? [] : taggedRun,
-    needsWanted || floatAnchor,
-    neighbourhood,
-    city,
+  const { areaName, areaTitle, areaSlug, placements } = model;
+  const actionsFor = (item: any, kind: string) => (
+    <BentoCardActions
+      item={item}
+      kind={kind}
+      city={city}
+      areaName={areaName}
+      onAdd={onAdd}
+      onDetails={(tile) => {
+        setDetail({ item: tile, actions: [], returnFocusTo: null } as any);
+        setDetailOpen(true);
+      }}
+    />
   );
-  if (placed.length === 0) return null;
-  const areaName = neighbourhood?.name ?? neighbourhood?.neighborhood_name ?? city;
-  if (areaName === city) return null;
-  const rawAreaTitle = neighbourhood?.description ?? neighbourhood?.tagline ?? areaName;
-  const areaTitle = /confirm centroid|placeholder|SEED_DATA|⚠/i.test(String(rawAreaTitle)) ? areaName : String(rawAreaTitle);
-  const areaSlug = String(neighbourhood?.slug ?? neighbourhood?.id ?? "");
-  const feedItems = placed.map((t) => ({ item: t.item, readyMade: t.item.kind === "package", hasPhoto: Boolean((t.item.data as any)?.imageUrl || (t.item.data as any)?.imagePath) }));
-  const expertItem = feedItems.find((x) => x.item.kind === "expert" || x.item.kind === "lead-expert");
-  const layoutItems = expertItem ? [expertItem, ...feedItems.filter((x) => x !== expertItem)] : feedItems;
-  const placements = layoutBento(layoutItems, new Set<string>());
-  const actionsFor = (item: any, kind: string) => {
-    const d: any = item?.data ?? {};
-    const title = d.placeName || d.title || d.name || d.serviceName || "Untitled";
-    return (
-      <CardActions
-        item={cardContentItem({ type: kind === "event" ? "event" : "gem", id: item?.id ?? title, title, city: areaName, placeable: true, bookable: kind === "event" || Boolean(d.bookable), hasExpert: true, detailSheet: true })}
-        add={<PlanActions site="bento" city={city} save={{ placeable: true, testId: "bento-add-" + (item?.id ?? title), className: "h-8 rounded-md border px-2.5 text-[11.5px] font-semibold", onClick: () => onAdd?.(d) }} />}
-        book={kind === "event" ? <EventGetTicketsButton event={d as any} testIdPrefix="bento-event-tickets" className="h-8 rounded-md border px-2.5 text-[11.5px] font-semibold" /> : undefined}
-        details={{ testId: "bento-details-" + (item?.id ?? title), className: "h-8 rounded-md border px-2.5 text-[11.5px] font-semibold", onClick: () => { setDetail({ item, actions: [], returnFocusTo: null } as any); setDetailOpen(true); } }}
-      />
-    );
-  };
   return (
     <>
-      <BentoArea area={areaName} title={areaTitle} count={placed.length} placements={placements} actionsFor={actionsFor} seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined} onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined} />
-      <TileDetailPanel open={detailOpen} onOpenChange={setDetailOpen} tileId={detail?.item.id ?? null} title={detail ? tileDisplayName((detail as any).item.data) : null} actions={detail?.actions ?? []} returnFocusTo={detail?.returnFocusTo ?? null} />
+      <BentoArea
+        area={areaName}
+        slug={areaSlug}
+        title={areaTitle}
+        count={placements.length}
+        placements={placements}
+        actionsFor={actionsFor}
+        photoFor={photoFor}
+        seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined}
+        onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined}
+      />
+      <TileDetailPanel
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        tileId={detail?.item.id ?? null}
+        title={detail ? tileDisplayName((detail as any).item.data) : null}
+        actions={detail?.actions ?? []}
+        returnFocusTo={detail?.returnFocusTo ?? null}
+      />
     </>
   );
-
-
 }
 
 // ─── Bento feed renderer ──────────────────────────────────────────────────────
@@ -735,9 +720,8 @@ function FeedRenderer({
       return neighbourhoodSectionNeedsWantedTile(s.neighbourhood, run.map((entry) => entry.item));
     });
 
-  // Mono jump list — the neighbourhoods that render under the gem/price filters
-  // (drop-out aware), computed BEFORE the neighbourhood-only narrowing so a
-  // filtered view can still list — and switch between — every neighbourhood.
+  // The neighbourhoods that render under the gem/price filters (drop-out aware), computed BEFORE
+  // the neighbourhood-only narrowing so a filtered view can still list every neighbourhood.
   const jumpTargets = renderedSections
     .filter((s): s is GroupSection & { taggedRun: any[] } => s.type === "group" && !!s.neighbourhood)
     .map((s) => ({
@@ -748,7 +732,7 @@ function FeedRenderer({
 
   // See-all-as-filter: when ?neighborhood=<slug> is set, render ONLY that
   // section (and no separators). Gem/price filters still apply within it; the
-  // jump list stays visible so `All neighbourhoods` restores.
+  // area chips stay visible so the whole city is one tap away.
   const nbFilterActive = !!neighbourhoodFilter && jumpTargets.some((t) => t.slug === neighbourhoodFilter);
   const displaySections = nbFilterActive
     ? renderedSections.filter(
@@ -758,69 +742,83 @@ function FeedRenderer({
 
   const anyGroupRendered = displaySections.some((s) => s.type === "group");
 
-  const jumpNav = jumpTargets.length > 0 && (
+  // ── Prepare + pack EVERY area before rendering any of them ────────────────
+  // The photo dedupe below has to see the whole page, not one section at a time, so the model
+  // (tiles + layoutBento placements) is built once here and handed to the renderer.
+  const floatAnchor = sortMode === "recommended";
+  const prepareSection = (s: Section): BentoGroupModel | null => {
+    if (s.type !== "group") return null;
+    const prep = prepareBentoGroup((s as any).taggedRun ?? [], s.neighbourhood, city, floatAnchor);
+    return prep ? { ...prep, placements: layoutBento(prep.layoutItems, new Set<string>()) } : null;
+  };
+  const allModels = renderedSections.map(prepareSection);
+  const displayModels = displaySections.map(prepareSection);
+
+  // No photo may appear twice on the page: first tile to claim a URL keeps it, later tiles fall
+  // back to the navy title panel. The order is the page's own render order.
+  const photoEntries: { key: string; url: string | null }[] = [];
+  for (const model of displayModels) {
+    if (!model) continue;
+    for (const placement of model.placements) {
+      photoEntries.push({ key: bentoPhotoKey(model.areaSlug, placement.item), url: bentoPhotoUrl(placement.item) });
+    }
+  }
+  const photoByKey = dedupeBentoPhotos(photoEntries);
+
+  // ── Area chip row: "All {City} {n}", then one chip per area with its count ──
+  const areaChips = allModels.flatMap((model) =>
+    model ? [{ slug: model.areaSlug, name: model.areaName, count: model.placements.length }] : [],
+  );
+  const areaTotal = areaChips.reduce((sum, chip) => sum + chip.count, 0);
+  const chipBase =
+    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap";
+  const chipIdle = "bg-[var(--earn-card)] border-[color:var(--earn-border)] text-[color:var(--earn-muted)] hover:bg-[var(--earn-chip)]";
+  const chipActive = "border-transparent font-semibold bg-[var(--earn-teal-wash)] text-[color:var(--earn-teal-ink)]";
+  const areaChipRow = areaChips.length > 0 && (
     <nav
-      className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]"
-      style={{ fontFamily: EARN_MONO, color: "var(--earn-muted)" }}
-      aria-label="Jump to neighborhood"
+      className="mb-4 flex flex-wrap items-center gap-2"
+      aria-label="Jump to area"
       data-testid="neighbourhood-jump-list"
       data-nb-filter={neighbourhoodFilter ?? ""}
     >
-      {nbFilterActive && (
-        <span className="inline-flex items-center gap-1.5">
-          <a
-            href={neighbourhoodHref ? neighbourhoodHref(null) : `/discover/location/${encodeURIComponent(city)}`}
-            onClick={(e) => {
-              if (onNeighbourhoodFilter) {
-                e.preventDefault();
-                onNeighbourhoodFilter(null);
-              }
-            }}
-            className="font-semibold hover:underline hover:text-[color:var(--earn-ink)]"
-            data-testid="jump-all-neighbourhoods"
-          >
-            All neighborhoods
-          </a>
-          <span aria-hidden>·</span>
+      <a
+        href={neighbourhoodHref ? neighbourhoodHref(null) : "#city-feed"}
+        onClick={(e) => {
+          if (!onNeighbourhoodFilter) return;
+          e.preventDefault();
+          onNeighbourhoodFilter(null);
+        }}
+        className={cn(chipBase, nbFilterActive ? chipIdle : chipActive)}
+        data-testid="jump-all-neighbourhoods"
+        data-active={nbFilterActive ? "false" : "true"}
+      >
+        All {toTitleCase(city)}
+        <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-black/5 px-1 text-[10.5px] font-semibold leading-none" style={{ fontFamily: EARN_MONO }}>
+          {areaTotal}
         </span>
-      )}
-      {jumpTargets.map((t, i) => {
-        const isActive = neighbourhoodFilter === t.slug;
-        // Under a filter each item is itself a filter link (switch sections);
-        // with no filter it is an in-page anchor scroll (Phase 2d behaviour).
+      </a>
+      {areaChips.map((chip) => {
+        const isActive = neighbourhoodFilter === chip.slug;
+        const switchesFilter = nbFilterActive && !!onNeighbourhoodFilter;
         return (
-          <span key={t.slug} className="inline-flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden>·</span>}
-            {nbFilterActive ? (
-              <a
-                href={neighbourhoodHref ? neighbourhoodHref(t.slug) : `#bento-nb-${t.slug}`}
-                onClick={(e) => {
-                  if (onNeighbourhoodFilter) {
-                    e.preventDefault();
-                    onNeighbourhoodFilter(t.slug);
-                  }
-                }}
-                aria-current={isActive ? "true" : undefined}
-                className={cn(
-                  "hover:underline hover:text-[color:var(--earn-ink)]",
-                  isActive && "font-semibold text-[color:var(--earn-teal-ink)]",
-                )}
-                data-testid={`jump-${t.slug}`}
-                data-active={isActive ? "true" : "false"}
-              >
-                {t.name}
-              </a>
-            ) : (
-              <a
-                href={`#bento-nb-${t.slug}`}
-                className="hover:underline hover:text-[color:var(--earn-ink)]"
-                data-testid={`jump-${t.slug}`}
-                data-active="false"
-              >
-                {t.name}
-              </a>
-            )}
-          </span>
+          <a
+            key={chip.slug}
+            href={`#bento-nb-${chip.slug}`}
+            onClick={(e) => {
+              if (!switchesFilter) return;
+              e.preventDefault();
+              onNeighbourhoodFilter?.(chip.slug);
+            }}
+            className={cn(chipBase, isActive ? chipActive : chipIdle)}
+            aria-current={isActive ? "true" : undefined}
+            data-testid={`jump-${chip.slug}`}
+            data-active={isActive ? "true" : "false"}
+          >
+            {chip.name}
+            <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-black/5 px-1 text-[10.5px] font-semibold leading-none" style={{ fontFamily: EARN_MONO }}>
+              {chip.count}
+            </span>
+          </a>
         );
       })}
     </nav>
@@ -829,7 +827,7 @@ function FeedRenderer({
   if (!anyGroupRendered) {
     return (
       <div data-testid="city-feed">
-        {jumpNav}
+        {areaChipRow}
         <p className="text-sm text-muted-foreground py-8 text-center" data-testid="feed-empty-filtered">
           {nbFilterActive
             ? `No ${activeFilter === "all" ? "" : activeFilter.replace("_", " ") + " "}matches in this neighborhood.`
@@ -840,45 +838,40 @@ function FeedRenderer({
   }
 
   return (
-    // The jump list sits tight above the first section (the first eyebrow lands
-    // within ~one search-row height of the chip rail — Phase 2d); sections keep
-    // their own rhythm in the inner wrapper.
     <div data-testid="city-feed">
-      {jumpNav}
-      <div className="space-y-6">
-      {displaySections.map((section, si) => {
-        if (section.type === "city-separator") {
-          return (
-            <div
-              key={section.item.id}
-              className="flex items-center gap-3 py-2"
-              data-testid={`separator-${section.item.id}`}
-            >
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-xs text-muted-foreground whitespace-nowrap px-2">
-                More in {section.item.data.cityName}
-              </span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
-          );
-        }
+      {areaChipRow}
+      <div className="space-y-8">
+        {displaySections.map((section, si) => {
+          if (section.type === "city-separator") {
+            return (
+              <div
+                key={section.item.id}
+                className="flex items-center gap-3 py-2"
+                data-testid={`separator-${section.item.id}`}
+              >
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-xs text-muted-foreground whitespace-nowrap px-2">
+                  More in {section.item.data.cityName}
+                </span>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+            );
+          }
 
-        return (
-          <BentoGroup
-            key={`group-${si}`}
-            taggedRun={(section as any).taggedRun}
-            neighbourhood={section.neighbourhood}
-            city={city}
-            scheduledDate={scheduledDate}
-            floatAnchor={sortMode === "recommended"}
-            seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
-            onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
-            onAdd={onAdd}
-            onBookRec={onBookRec}
-            recLabels={recLabels}
-          />
-        );
-      })}
+          const model = displayModels[si];
+          if (!model) return null;
+          return (
+            <BentoGroup
+              key={`group-${si}`}
+              model={model}
+              photoFor={(item: FeedItem) => photoByKey.get(bentoPhotoKey(model.areaSlug, item)) ?? null}
+              city={city}
+              seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
+              onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
+              onAdd={onAdd}
+            />
+          );
+        })}
       </div>
     </div>
   );
@@ -1559,10 +1552,8 @@ export default function DiscoverLocationPage() {
           </div>
         )}
 
-        {error && serviceType ? (
-          // CN-1c-UI: a refused type keeps the filter on screen with the server's message, so it can be cleared.
-          <ServiceTypeFilter value={serviceType} onChange={setServiceType} error={(error as Error).message} />
-        ) : error ? (
+        {error ? (
+          // CN-1c-UI: a refused type keeps its message on screen; the filter itself is in Filters +.
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
@@ -1610,7 +1601,29 @@ export default function DiscoverLocationPage() {
                 onPrice={setPriceFilter}
                 sort={sortMode}
                 onSort={setSortMode}
-              />
+              >
+                {/* Batch 4: both filters live ONLY here, inside Filters +, closed by default. */}
+                <div>
+                  <p className="font-medium text-sm mb-2">Listing type</p>
+                  <ServiceTypeFilter
+                    value={serviceType}
+                    onChange={setServiceType}
+                    error={error && serviceType ? (error as Error).message : null}
+                  />
+                </div>
+                <div>
+                  <DiscoverThemeFilter
+                    themes={experienceThemeCatalog?.themes ?? []}
+                    selected={selectedThemeSlugs}
+                    onChange={setThemeSlugs}
+                  />
+                  {(!themeParsed.ok || themedDiscoverError) && (
+                    <p className="text-sm text-destructive" data-testid="text-theme-filter-error">
+                      {themedDiscoverQueryError instanceof Error ? themedDiscoverQueryError.message : "Unknown theme."}
+                    </p>
+                  )}
+                </div>
+              </FiltersPopover>
             </div>
 
             {/* Row 305 (CS-3 brief 8, D): the same box searches the catalogue — one action per result. */}
@@ -1619,22 +1632,10 @@ export default function DiscoverLocationPage() {
             {/* ── Spine chip rail (Phase 2c — the visible gem-type filter) ── */}
             <SpineChipRail active={spineFilter} counts={chipCounts} onSelect={setActiveFilter} />
 
-            <ServiceTypeFilter value={serviceType} onChange={setServiceType} />
             {/* TB2.7: any selected type with no listings here says so (the concierge line, generalised). */}
             {serviceType !== "" && servicesForFeed.length === 0 && !(selectedThemeSlugs.length > 0 && !themedDiscover) && emptyServiceTypeLine(serviceType, displayCity) && (
               <p className="text-sm text-muted-foreground -mt-2 mb-4" data-testid={serviceType === "concierge" ? "text-concierge-empty" : `text-service-type-empty-${serviceType}`}>
                 {emptyServiceTypeLine(serviceType, displayCity)}
-              </p>
-            )}
-
-            <DiscoverThemeFilter
-              themes={experienceThemeCatalog?.themes ?? []}
-              selected={selectedThemeSlugs}
-              onChange={setThemeSlugs}
-            />
-            {( !themeParsed.ok || themedDiscoverError) && (
-              <p className="text-sm text-destructive mb-3" data-testid="text-theme-filter-error">
-                {themedDiscoverQueryError instanceof Error ? themedDiscoverQueryError.message : "Unknown theme."}
               </p>
             )}
 

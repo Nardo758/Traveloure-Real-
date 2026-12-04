@@ -131,9 +131,11 @@ test("L4: an empty neighbourhood is OMITTED, and the page keeps no inline card m
   const page = fs.readFileSync("client/src/pages/discover-location.tsx", "utf8");
   // RULING (Leon, Nov 12 2026): no recruit card reaches this page — the Wanted hero included — so
   // the family card is not rendered here at all, and an unstocked neighbourhood is omitted whole.
+  // Batch 4 moved the guard into the ONE group-preparation module the page calls.
+  const prep = fs.readFileSync("client/src/lib/bento-group-prep.ts", "utf8");
   assert.equal(page.includes("<FeedNeighbourhoodWantedCard"), false, "no Wanted hero is rendered");
   assert.match(
-    page,
+    prep,
     /if \(neighbourhood && neighbourhoodIsUnstocked\(neighbourhood\)\) return null;/,
     "an unstocked neighbourhood is omitted instead of filled",
   );

@@ -1,90 +1,135 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BentoSection } from "./BentoSection";
 import { BentoAnchor } from "./BentoAnchor";
 import { BentoTile, type TileView } from "./BentoTile";
 import { BentoWideTile } from "./BentoWideTile";
 import { BentoPanel } from "./BentoPanel";
 import type { BentoPlacement } from "@/lib/bento-spans";
+import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
 
 /** Renders explicit layoutBento placements. No span maths here. */
 export function BentoArea({
   area,
+  slug,
   title,
   count,
   placements,
   actionsFor,
+  photoFor,
   seeAllHref,
   onSeeAll,
 }: {
   area: string;
+  slug?: string;
   title: string;
   count: number;
   placements: BentoPlacement[];
   actionsFor: (item: any, kind: string) => ReactNode;
+  /** Page-level photo answer (already deduped across every area). Absent ⇒ the item's own photo. */
+  photoFor?: (item: any) => string | null;
   seeAllHref?: string;
   onSeeAll?: () => void;
 }) {
+  const photoOf = (item: any) => (photoFor ? photoFor(item) : bentoPhotoUrl(item));
+
+  // The anchor is the section's cover. An expert with no portrait of their own borrows the first
+  // tile's photo — and that tile drops to the navy fallback, so the photo still appears ONCE.
+  const anchorPlacement = placements.find((p) => p.container === "A");
+  const anchorIsExpert = anchorPlacement
+    ? anchorPlacement.item?.kind === "expert" || anchorPlacement.item?.kind === "lead-expert"
+    : false;
+  const anchorOwnPhoto = anchorPlacement
+    ? anchorIsExpert
+      ? (anchorPlacement.item?.data as any)?.profileImageUrl || photoOf(anchorPlacement.item)
+      : photoOf(anchorPlacement.item)
+    : null;
+  let anchorPhoto: string | null = anchorOwnPhoto;
+  let photoDonor: any = null;
+  if (anchorPlacement && anchorIsExpert && !anchorOwnPhoto) {
+    const donor = placements.find((p) => p.container !== "A" && photoOf(p.item));
+    if (donor) {
+      anchorPhoto = photoOf(donor.item);
+      photoDonor = donor.item;
+    }
+  }
+
   return (
-    <BentoSection area={area} count={count} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
-      {placements.map((p) => {
+    <BentoSection area={area} slug={slug} count={count} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
+      {placements.map((p, index) => {
         const d: any = p.item?.data ?? {};
         const kind: string = p.item?.kind ?? "gem";
-        const titleText = d.placeName || d.title || d.name || d.serviceName || "";
-        if (!titleText && p.container !== "A") return null;
+        // Never drop a placement: a missing title falls back to the item's own label, so the grid
+        // has no hole where a tile should be.
+        const titleText = bentoDisplayTitle(p.item);
+        // A tile that LENT its photo to the cover keeps no photo of its own.
+        const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
         const actions = actionsFor(p.item, kind);
         const style = {
-          gridColumn: `${p.col} / span ${p.colSpan}`,
-          gridRow: `${p.row} / span ${p.rowSpan}`,
-        };
+          "--bento-col": String(p.col),
+          "--bento-row": String(p.row),
+          "--bento-col-span": String(p.colSpan),
+          "--bento-row-span": String(p.rowSpan),
+        } as CSSProperties;
+        const key = `${kind}-${p.item?.id ?? index}-${p.container}-${index}`;
+        // Diagnostic only: the tile's OWN photo, before the page-level dedupe. The capture audit
+        // reads it to tell "no photo in the source" apart from "same photo already shown".
+        const ownPhoto = bentoPhotoUrl(p.item) ?? "";
+        const donatedPhoto = p.item === photoDonor ? "true" : undefined;
+
         if (p.container === "A") {
           const isExpert = kind === "expert" || kind === "lead-expert";
           return (
-            <div key={`${kind}-${p.item?.id}-A`} style={style}>
-              <BentoAnchor
-                area={area}
-                expert={isExpert ? d : null}
-                packageItem={d}
-                recruit={!isExpert}
-                recruitPhoto={d.imageUrl || d.imagePath || null}
-              />
+            <div key={key} className="bento-cell" style={style} data-bento-container="A" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
+              <BentoAnchor area={area} expert={isExpert ? d : null} photo={anchorPhoto} />
             </div>
           );
         }
+
+        const isEvent = kind === "event";
+        const badge = isEvent ? "EVENT" : kind === "package" ? "READY-MADE" : d.category ? String(d.category).toUpperCase() : "DO";
+        const wideMeta = isEvent
+          ? d.date || d.venueName || ""
+          : kind === "package"
+            ? `Built by @${d.handle || "local"} \u00B7 ${d.nights ?? 1} nights in ${area}`
+            : d.category || d.area || d.location || "";
+
         if (p.container === "W" || p.container === "F") {
           return (
-            <div key={`${kind}-${p.item?.id}-${p.container}`} style={style}>
+            <div key={key} className="bento-cell" style={style} data-bento-container={p.container} data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
               <BentoWideTile
                 title={titleText}
-                imageUrl={d.imageUrl || d.imagePath || null}
-                eyebrow={kind === "event" ? "EVENT" : d.occasion || d.category || "READY-MADE"}
-                meta={kind === "event" ? d.date || d.venueName || "" : `Built by @${d.handle || "local"} · ${d.nights ?? 1} nights in ${area}`}
+                imageUrl={imageUrl}
+                badge={badge}
+                kind={kind}
+                meta={wideMeta}
                 price={d.price ? String(d.price) : null}
                 actions={actions}
-                feature={p.container === "F"}
               />
             </div>
           );
         }
+
         if (p.container === "P") {
           return (
-            <div key={`${kind}-${p.item?.id}-P`} style={style}>
+            <div key={key} className="bento-cell" style={style} data-bento-container="P" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
               <BentoPanel title={titleText} line={d.description || ""} />
             </div>
           );
         }
+
         // S container: the default 1x1 tile.
         const view: TileView = {
           kind,
           title: titleText,
-          imageUrl: d.imageUrl || d.imagePath || null,
-          chip: kind === "event" ? "EVENT" : d.category ? String(d.category).toUpperCase() : "DO",
+          imageUrl,
+          chip: badge,
           price: d.price ? String(d.price) : null,
-          meta: kind === "event" ? d.date || d.venueName || "" : d.duration || d.area || "",
+          meta: isEvent ? d.date || d.venueName || "" : d.duration || d.area || "",
           primaryLabel: "",
           actions,
         };
         return (
-          <div key={`${kind}-${p.item?.id}-S`} style={style}>
+          <div key={key} className="bento-cell" style={style} data-bento-container="S" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
             <BentoTile view={view} />
           </div>
         );

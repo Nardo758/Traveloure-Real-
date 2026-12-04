@@ -40,3 +40,29 @@ test("events-only group packs without holes", () => {
   const grid = cells(placed as any);
   for (let r = 0; r < grid.length; r++) assert.equal(grid[r].every(Boolean), true, "events row " + (r + 1));
 });
+
+/**
+ * Batch 4: an area with too few tiles for the 2x2-anchor block takes a SMALLER single-row
+ * pattern instead of leaving cells empty beside the anchor. 4+ tiles keep the target look:
+ * 2x2 anchor + two 1x1s + the 2x1 photo-left tile.
+ */
+test("a small area takes the smaller pattern, with no empty cells", () => {
+  const shape = (n: number) =>
+    layoutBento(Array.from({ length: n }, (_, i) => ({ item: `i${i}`, readyMade: i === 1 })))
+      .map((p) => [p.container, p.col, p.row, p.colSpan, p.rowSpan, p.item]);
+
+  assert.deepEqual(shape(1), [["A", 1, 1, 4, 1, "i0"]], "one tile: the anchor is one full row");
+  assert.deepEqual(shape(2), [["A", 1, 1, 2, 1, "i0"], ["W", 3, 1, 2, 1, "i1"]], "anchor + one 2x1");
+  assert.deepEqual(shape(3), [["A", 1, 1, 2, 1, "i0"], ["S", 3, 1, 1, 1, "i1"], ["S", 4, 1, 1, 1, "i2"]], "anchor + two 1x1s");
+  assert.deepEqual(
+    shape(4),
+    [["A", 1, 1, 2, 2, "i0"], ["S", 3, 1, 1, 1, "i1"], ["S", 4, 1, 1, 1, "i2"], ["W", 3, 2, 2, 1, "i3"]],
+    "the target look: 2x2 anchor beside two 1x1s and a 2x1",
+  );
+
+  for (let n = 1; n <= 4; n++) {
+    const items = Array.from({ length: n }, (_, i) => ({ item: `i${i}`, readyMade: i === 1 }));
+    const grid = cells(layoutBento(items));
+    for (let r = 0; r < grid.length; r++) assert.equal(grid[r].every(Boolean), true, `small area ${n} row ${r + 1}`);
+  }
+});

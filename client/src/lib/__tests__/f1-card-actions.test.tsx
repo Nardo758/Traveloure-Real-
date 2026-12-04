@@ -192,11 +192,17 @@ describe("F1 - card actions from the action engine", () => {
     const area = read("client/src/components/bento/BentoArea.tsx");
     for (const c of ['"A"', '"W"', '"F"']) assert.ok(area.includes("p.container === " + c), c + " container drawn");
     assert.ok(area.includes("S container"), "S container drawn");
+    // Batch 4: the tile's three-slot row lives in ONE component beside the containers, and the
+    // page uses that component for every S/W/F placement.
+    const actions = read("client/src/components/bento/BentoCardActions.tsx");
+    assert.match(actions, /<CardActions/);
+    assert.match(actions, /add=/);
+    assert.match(actions, /details=/);
+    assert.match(actions, /EventGetTicketsButton/);
+    assert.match(actions, /bento-event-tickets/);
+    // Book is named in the slot list, so the engine can never filter it out of a bento tile.
+    assert.match(actions, /slots=\{\["add", "book", "details"\]\}/);
     const discover = read("client/src/pages/discover-location.tsx");
-    assert.match(discover, /<CardActions/);
-    assert.match(discover, /add=/);
-    assert.match(discover, /details=/);
-    assert.match(discover, /EventGetTicketsButton/);
-    assert.match(discover, /bento-event-tickets/);
+    assert.match(discover, /<BentoCardActions/);
   });
 });

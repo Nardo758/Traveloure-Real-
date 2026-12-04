@@ -193,27 +193,30 @@ export function layoutBento<T>(areaItems: readonly BentoLayoutItem<T>[], _usedEx
   if (items.length === 0) return out;
   const take = () => items.shift()!;
   const anchorItem = take();
+
+  // SMALL AREAS take a SMALLER PATTERN — one row of the same four-column grid, never a 2x2
+  // anchor with a hole beside it. The four-item case is the target look (2x2 anchor + two 1x1s
+  // + the 2x1 photo-left tile); five and up add full rows of 1x1s below it.
   if (items.length === 0) {
-    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 4, rowSpan: 2 });
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 4, rowSpan: 1 });
+    return out;
+  }
+  if (items.length === 1) {
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 1 });
+    out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 1 });
+    return out;
+  }
+  if (items.length === 2) {
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 1 });
+    out.push({ container: "S", item: take().item, col: 3, row: 1, colSpan: 1, rowSpan: 1 });
+    out.push({ container: "S", item: take().item, col: 4, row: 1, colSpan: 1, rowSpan: 1 });
     return out;
   }
   out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
-  // Right block beside A: four cells.
-  if (items.length > 0) {
-    const readyIdx = items.findIndex((i) => i.readyMade);
-    if (items.length === 1) {
-      const only = take();
-      out.push({ container: "W", item: only.item, col: 3, row: 1, colSpan: 2, rowSpan: 2 });
-    } else if (items.length === 2) {
-      out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 1 });
-      out.push({ container: "W", item: take().item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
-    } else {
-      out.push({ container: "S", item: take().item, col: 3, row: 1, colSpan: 1, rowSpan: 1 });
-      out.push({ container: "S", item: take().item, col: 4, row: 1, colSpan: 1, rowSpan: 1 });
-      const wideItem = readyIdx >= 0 ? take() : take();
-      out.push({ container: "W", item: wideItem.item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
-    }
-  }
+  // Right block beside the 2x2 anchor: two 1x1 tiles on row 1, the 2x1 photo-left tile on row 2.
+  out.push({ container: "S", item: take().item, col: 3, row: 1, colSpan: 1, rowSpan: 1 });
+  out.push({ container: "S", item: take().item, col: 4, row: 1, colSpan: 1, rowSpan: 1 });
+  out.push({ container: "W", item: take().item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
   let row = 3;
   while (items.length > 0) {
     const n = items.length;
