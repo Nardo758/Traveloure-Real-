@@ -39,14 +39,14 @@ const FIXTURES: Record<string, { tagged: any[]; floatAnchor: boolean; neighbourh
 
 // Captured from the page's span code before row 301 moved it: [id, colSpan, rowSpan, isAnchor].
 const BEFORE: Record<string, [string, number, number, boolean][]> = {
-  expertAnchor: [["e1", 2, 2, true], ["g1", 1, 1, false], ["p1", 2, 1, false], ["g2", 1, 1, false], ["ev1", 1, 1, false], ["v1", 1, 1, false], ["g3", 1, 1, false], ["x1", 1, 1, false], ["g4", 1, 1, false]],
+  expertAnchor: [["e1", 2, 2, true], ["g1", 2, 1, false], ["p1", 2, 1, false], ["g2", 1, 1, false], ["ev1", 1, 1, false], ["v1", 1, 1, false], ["g3", 1, 1, false], ["x1", 1, 1, false], ["g4", 1, 1, false]],
   readyMadeAnchor: [["p1", 2, 1, true], ["g1", 1, 1, false], ["g2", 1, 1, false], ["ev1", 1, 1, false], ["g3", 1, 1, false], ["x1", 1, 1, false]],
   wantedAnchor: [["w1", 2, 1, true], ["g1", 1, 1, false], ["g2", 1, 1, false], ["ev1", 2, 1, false]],
   // R973: a hero-less section's first platform gem becomes the 2x2 anchor; it is not a Wanted card.
   noAnchorCandidate: [["g1", 2, 1, true], ["g2", 1, 1, false], ["ev1", 1, 1, false]],
   emptyUnstocked: [],
   priceSorted: [["p1", 2, 1, false], ["g1", 1, 1, false], ["e1", 1, 1, false], ["g2", 1, 1, false], ["g3", 1, 1, false]],
-  partnerHeavy: [["e1", 2, 2, true], ["x1", 1, 1, false], ["x2", 1, 1, false], ["x3", 1, 1, false], ["g1", 2, 1, false], ["p1", 2, 1, false], ["p2", 2, 1, false], ["g2", 2, 1, false]],
+  partnerHeavy: [["e1", 2, 2, true], ["x1", 1, 1, false], ["x2", 1, 1, false], ["x3", 1, 1, false], ["g1", 1, 1, false], ["p1", 2, 1, false], ["p2", 2, 1, false], ["g2", 2, 1, false]],
 };
 
 const place = (key: string, config: BentoLayoutConfig = BENTO_LAYOUT_CONFIG): PlacedTile[] => {
@@ -104,9 +104,6 @@ test("L2: expert anchor 2x2, ready-mades 2 wide, nothing past 2, no hole before 
       if (t.item.kind === "package") assert.equal(t.colSpan, 2, `${key} ready-made ${t.item.id}`);
       if (t.item.kind === "external-stub") assert.equal(t.colSpan, 1, `${key} partner ${t.item.id}`);
     }
-    // R973: recruit/partner cards are removed from the feed by the hygiene pass, so the
-    // partner-heavy fixture has no live rendering case; 2-wide tiles cannot fill its 1-col gap.
-    if (key === "partnerHeavy") continue;
     const cells = gridCells(tiles, BENTO_LAYOUT_CONFIG.gridColumns);
     for (let r = 0; r < cells.length - 1; r++) {
       assert.ok(cells[r].every(Boolean), `${key} row ${r + 1} has an empty cell: ${cells[r]}`);
