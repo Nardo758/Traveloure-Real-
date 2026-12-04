@@ -11,6 +11,8 @@ export interface TileView {
   onPrimary?: () => void;
   onAdd?: () => void;
   partner?: string | null;
+  /** The shared three-slot CardActions row: Add · Book/Get tickets · Details. */
+  actions?: ReactNode;
 }
 
 /** One 1x1 tile: 40%-ish photo, chip, price, one-line title, one meta, two solid buttons. */
@@ -31,24 +33,11 @@ export function BentoTile({ view, onOpen }: { view: TileView; onOpen?: () => voi
           {view.title}
         </button>
         {view.meta ? <p className="truncate text-[11.5px] text-[var(--earn-muted)]">{view.meta}</p> : null}
-        <div className="mt-auto grid grid-cols-2 gap-1.5 pt-2">
-          <button
-            type="button"
-            onClick={view.onPrimary}
-            className="w-full rounded-md px-2 py-2 text-[11.5px] font-semibold text-white"
-            style={{ background: "var(--earn-teal-ink)" }}
-          >
-            {view.primaryLabel}
-          </button>
-          <button
-            type="button"
-            onClick={view.onAdd}
-            className="w-full rounded-md px-2 py-2 text-[11.5px] font-semibold text-white"
-            style={{ background: "var(--earn-navy)" }}
-          >
-            Add to plan
-          </button>
-        </div>
+        {view.actions ? (
+          <div className="mt-auto grid grid-cols-2 gap-1.5 pt-2 [&>*:last-child]:col-span-2 [&>*:last-child]:w-full [&>button]:w-full [&>a]:w-full">
+            {view.actions}
+          </div>
+        ) : null}
       </div>
     </article>
   );

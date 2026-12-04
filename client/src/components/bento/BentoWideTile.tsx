@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 
 /** The 2x1 ready-made slot: photo left, text right. */
@@ -8,6 +9,7 @@ export function BentoWideTile({
   meta,
   price,
   onGet,
+  actions,
 }: {
   title: string;
   imageUrl: string | null;
@@ -15,6 +17,7 @@ export function BentoWideTile({
   meta: string;
   price?: string | null;
   onGet?: () => void;
+  actions?: ReactNode;
 }) {
   return (
     <article className="col-span-2 flex min-h-[220px] overflow-hidden rounded-xl border bg-white" style={{ borderColor: "var(--earn-border)" }} data-testid="bento-wide-tile">
@@ -29,9 +32,7 @@ export function BentoWideTile({
         <div className="text-[10px] font-bold uppercase tracking-[0.12em]" style={{ color: "var(--earn-coral-ink)" }}>{eyebrow}</div>
         <h4 className="line-clamp-2 text-[20px] font-semibold leading-tight" style={{ fontFamily: FRAUNCES, color: "var(--earn-navy)" }}>{title}</h4>
         <p className="line-clamp-1 text-[11.5px] text-[var(--earn-muted)]">{meta}</p>
-        <button type="button" onClick={onGet} className="mt-auto w-fit rounded-md px-3 py-2 text-[12px] font-semibold text-white" style={{ background: "var(--earn-teal-ink)" }}>
-          Get this trip
-        </button>
+        {actions ? <div className="mt-auto flex flex-wrap gap-1.5">{actions}</div> : null}
       </div>
     </article>
   );
