@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Action engine rev 3 (Nov 13) — one case per rule the spec states.
  *
  * The engine carries no copy: every action reports a labelKey, so the assertions are about KEYS, order and

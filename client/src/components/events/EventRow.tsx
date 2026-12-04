@@ -60,14 +60,16 @@ export function EventRow({ id, testIdPrefix, firstDate, countdown, tag, title, l
   const inner = (
     <>
       {photo && !photoFailed && (
-        <div className="relative h-[130px]">
-          <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={() => setPhotoFailed(true)} />
+        <>
+          <div className="relative h-[130px]">
+            <img src={photo.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" loading="lazy" onError={() => setPhotoFailed(true)} />
+          </div>
           {photo.credit && (
-            <span className="absolute bottom-1.5 right-2 text-[9px] text-white/90" style={{ fontFamily: MONO }} data-testid={`${testIdPrefix}-credit-${id}`}>
+            <p className="px-3 pt-1 text-[9px] text-muted-foreground" style={{ fontFamily: MONO }} data-testid={`${testIdPrefix}-credit-${id}`}>
               {photo.credit}
-            </span>
+            </p>
           )}
-        </div>
+        </>
       )}
       <div className={`flex gap-3 p-3${fill ? " flex-1" : ""}`}>
         <DateBlock date={firstDate} testId={`${testIdPrefix}-date-${id}`} />

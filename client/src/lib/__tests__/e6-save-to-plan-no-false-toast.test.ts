@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E6: a press with no write must never claim a save.
  *
  * The defect was one line in `SaveToPlanButton`: with no `onSave` it toasted "Saved to plan" — a claim that

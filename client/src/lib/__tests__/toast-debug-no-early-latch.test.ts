@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Toast-debug latch (Leon, Nov 15): an early call must not latch the answer.
  *
  * `toastDebugEnabled()` memoises on purpose, so a mid-session query-string change cannot flip the logger

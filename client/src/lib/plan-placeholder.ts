@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Row 326 (M2) — a stop that names no place is a SLOT TO FILL, not a place.
  *
  * The named-place gate already decides this (`shared/place-name-gate.ts:194`, `unnamedPlaceReason`): a title

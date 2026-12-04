@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E6 follow-up (Leon, Nov 15): an in-plan "Save to plan" press opens the item's Details.
  *
  * One of the five in-plan rows has a Details opener in scope — SlipView's item sheet, whose `setSheetOpen`

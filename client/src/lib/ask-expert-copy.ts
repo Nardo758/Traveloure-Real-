@@ -1,4 +1,4 @@
-﻿/**
+/**
  * THE ASK CHOOSER'S COPY — final.
  *
  * Wording approved — Leon, Nov 13, 2026: "Ask an expert", "Ask a local", "Ask a trip planner",
