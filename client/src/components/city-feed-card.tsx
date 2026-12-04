@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PlanActions } from "@/components/plan/PlanActions";
 import { AskExpertButton } from "@/components/ask-expert-button";
+import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
 import { parseStoredCredit, type DetailsActionKey } from "@/lib/details";
 import type { ReactNode } from "react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
@@ -1768,6 +1769,13 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
                 onResult={(ok) => setPriceOpenFailed(!ok)}
               />
             )}
+            {expertAvailable ? (
+              <EventGetTicketsButton
+                event={event as any}
+                testIdPrefix="btn-tickets-event"
+                className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+              />
+            ) : null}
             <CardActions
               item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: false, hasExpert: expertAvailable, detailSheet: true })}
               add={
