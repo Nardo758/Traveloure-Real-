@@ -486,7 +486,8 @@ function BentoTile({
           city={city}
           scheduledDate={scheduledDate}
           onAdd={onAdd}
-          layout={isMarquee ? "row" : "column"}
+          layout="column"
+          isMarquee={isMarquee}
           cardPosition={cardPosition}
           density="compact"
           compactActionState={compactActionState}
@@ -660,6 +661,7 @@ function BentoGroup({
   city,
   scheduledDate,
   floatAnchor = true,
+  showExpertAnchor = true,
   seeAllHref,
   onSeeAll,
   onAdd,
@@ -671,6 +673,8 @@ function BentoGroup({
   city: string;
   scheduledDate: string | null;
   floatAnchor?: boolean;
+  /** R972: the local-expert banner heads the city feed once, not every neighbourhood. */
+  showExpertAnchor?: boolean;
   /** Real URL for the See-all link (middle-click / gate-friendly); onSeeAll does the SPA nav. */
   seeAllHref?: (slug: string) => string;
   onSeeAll?: (slug: string) => void;
@@ -691,8 +695,14 @@ function BentoGroup({
   if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood)) return null;
   // An unstocked neighbourhood shows only its Wanted hero. Every other section,
   // including the city-feed intro, floats expert → ready-made → Wanted.
+  // R972: recruit/partner tiles stay off the traveler feed, and the expert banner is once per city.
+  const liveRun = taggedRun.filter((entry) => {
+    if (entry.item.kind === "external-stub" || entry.item.kind === "recommendation") return false;
+    if (!showExpertAnchor && entry.item.kind === "lead-expert") return false;
+    return true;
+  });
   const placed = buildBentoTiles(
-    needsWanted ? [] : taggedRun,
+    needsWanted ? [] : liveRun,
     needsWanted || floatAnchor,
     neighbourhood,
     city,
@@ -707,9 +717,12 @@ function BentoGroup({
     : null;
   // Phase 2c: the bento section is the ONE rendering per neighbourhood, so the
   // legacy header card's tagline (description) joins the heading fallback chain.
-  const heading: string | null = neighbourhood
+  const rawHeading: string | null = neighbourhood
     ? (neighbourhood.editorialTitle ?? neighbourhood.headline ?? neighbourhood.tagline ?? neighbourhood.description ?? nbName ?? null)
     : null;
+  // R972: no debug/placeholder note ever reaches a section intro; fall back to the area name.
+  const heading =
+    rawHeading && !/(⚠|placeholder|SEED_DATA|confirm centroid)/i.test(rawHeading) ? rawHeading : nbName;
 
   return (
     <section
@@ -762,7 +775,7 @@ function BentoGroup({
           originated in ace946d9 and can crop an action row once a compact card
           grows. Only the tall lead-expert anchor spans two content-sized rows. */}
       <div
-        className="grid grid-cols-1 min-[560px]:grid-cols-2 auto-rows-[minmax(0,auto)] gap-[14px]"
+        className="grid grid-flow-row-dense grid-cols-1 min-[560px]:grid-cols-2 auto-rows-[minmax(0,auto)] gap-[14px]"
         data-testid={nbSlug ? `bento-grid-${nbSlug}` : "bento-grid-intro"}
       >
         {placed.map((tile) => (
@@ -1166,6 +1179,7 @@ function FeedRenderer({
             city={city}
             scheduledDate={scheduledDate}
             floatAnchor={sortMode === "recommended"}
+            showExpertAnchor={si === 0}
             seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
             onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
             onAdd={onAdd}

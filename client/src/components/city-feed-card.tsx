@@ -1077,6 +1077,8 @@ interface CityFeedCardGemProps {
    *  tighter ~200px bento tile; "full" (default) is byte-identical to today. */
   density?: "full" | "compact";
   compactActionState?: BentoCompactActionState;
+  /** A 2-wide bento tile: full-width 16:9 photo, not the row's thin strip. */
+  isMarquee?: boolean;
 }
 
 export function CityFeedCardGem({
@@ -1092,6 +1094,7 @@ export function CityFeedCardGem({
   topPick = false,
   density = "full",
   compactActionState: _compactActionState,
+  isMarquee = false,
 }: CityFeedCardGemProps) {
   // GATE-1: waitlist + signed out ⇒ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
   const browseSave = useBrowseSaveToPlan();
@@ -1192,7 +1195,11 @@ export function CityFeedCardGem({
         "relative overflow-hidden flex-shrink-0 flex items-center justify-center",
         typeMeta.phGrad,
         typeMeta.phText,
-        isRow ? "w-36 self-stretch" : "h-[104px] w-full",
+        isRow
+          ? "w-36 self-stretch"
+          : isMarquee
+            ? "aspect-[16/9] w-full"
+            : "aspect-[4/3] w-full",
       )}
     >
       <GemPhotoMedia
