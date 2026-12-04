@@ -1497,7 +1497,7 @@ export function CityFeedCardGem({
         aria-label={`${gem.placeName} details`}
         {...cardLinkProps(() => setSheetOpen(true))}
       >
-        {photoArea}
+        {photoUrl && !imgFailed ? photoArea : null}
         {cardBody}
       </div>
       <GemDetails
