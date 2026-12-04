@@ -698,7 +698,7 @@ function BentoGroup({
   // R972: recruit/partner tiles stay off the traveler feed, and the expert banner is once per city.
   const liveRun = taggedRun.filter((entry) => {
     if (entry.item.kind === "external-stub" || entry.item.kind === "recommendation") return false;
-    if (!showExpertAnchor && entry.item.kind === "lead-expert") return false;
+    if (!showExpertAnchor && (entry.item.kind === "lead-expert" || entry.item.kind === "expert")) return false;
     return true;
   });
   const placed = buildBentoTiles(
