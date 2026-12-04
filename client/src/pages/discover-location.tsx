@@ -745,8 +745,11 @@ function BentoGroup({
               style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}
               data-testid={`bento-heading-${nbSlug}`}
             >
-              {heading}
+              {nbName}
             </h3>
+            {heading && heading !== nbName ? (
+              <p className="mt-1 max-w-[70ch] text-[13px] leading-snug text-[var(--earn-muted)]">{heading}</p>
+            ) : null}
           </div>
           {/* See-all FILTERS the feed to this section (2026-08-26-see-all-is-filter):
               it sets ?neighborhood=<slug> on the SAME route (no new route/query key).
@@ -1179,7 +1182,7 @@ function FeedRenderer({
             city={city}
             scheduledDate={scheduledDate}
             floatAnchor={sortMode === "recommended"}
-            showExpertAnchor={true}
+            showExpertAnchor={si === 0}
             seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
             onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
             onAdd={onAdd}

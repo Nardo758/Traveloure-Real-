@@ -1437,7 +1437,7 @@ export function CityFeedCardGem({
               {gem.placeName}
             </h3>
             <GemImageCredit gem={gem} photoUrl={showGemPhoto ? photoUrl : null} stockCredit={stockCredit} />
-            <GemOfficialFacts gem={gem} />
+            {/* R976: no hours/source text on a compact bento tile. */}
             <CompactMetaLine text={metaText} testid={`gem-facts-${gem.id}`} />
             {/* C1 (cosmetic-public-surfaces dispatch): the compact action row had no `flex-wrap`
                 (unlike the non-compact row above, which already carries it), so at a 4-col grid
@@ -1498,7 +1498,7 @@ export function CityFeedCardGem({
         aria-label={`${gem.placeName} details`}
         {...cardLinkProps(() => setSheetOpen(true))}
       >
-        {photoUrl && !imgFailed ? photoArea : null}
+        {showGemPhoto && !imgFailed ? photoArea : null}
         {cardBody}
       </div>
       <GemDetails
