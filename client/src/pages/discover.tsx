@@ -1075,6 +1075,15 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   const expertHandoffTripId = urlParams.get("tripId") || "";
   // SH-1 item 11: the "Experts for {city}" section (its Connect, Browse All and View All CTAs, and
   // the AI-matched cards inside it) draws only when that city has an expert to ask.
+  // Get tickets (Leon, Dec 3 2026): the event card carries its own facts in the query.
+  const eventTitle = (urlParams.get("event") || "").trim();
+  const eventCity = (urlParams.get("eventCity") || "").trim();
+  const eventDate = urlParams.get("eventDate") || "";
+  const eventEndDate = urlParams.get("eventEndDate") || "";
+  const eventVenue = urlParams.get("eventVenue") || "";
+  const ticketsFor = eventTitle
+    ? { title: eventTitle, city: eventCity, dates: eventDate ? (eventEndDate && eventEndDate !== eventDate ? `${eventDate} – ${eventEndDate}` : eventDate) : "", venue: eventVenue }
+    : null;
   const handoffExpertsAvailable = useExpertAvailability({ city: expertHandoffDestination });
   // SH-1 item 11 (Q11.3): the page-foot "Talk to an Expert" names no city.
   const anyExpertAvailable = useExpertAvailability("any");
@@ -1100,6 +1109,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   // survives untouched for an ordinary, plan-less visit to `/services`, which is what it is for.
   const initialLocation =
     urlParams.get("location") ||
+    eventCity ||
     expertHandoffDestination ||
     (expertHandoffTripId ? "" : tripDestination);
   const readNumberParam = (name: string) => {
@@ -1120,7 +1130,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   const [selectedThemes, setSelectedThemes] = useState<string[]>(initialThemes.ok ? initialThemes.slugs : []);
   const [themeParamError, setThemeParamError] = useState(!initialThemes.ok);
   // CN-1c-UI: the listing-type filter. "" = no filter (no param sent); the server refuses an unknown value.
-  const [serviceType, setServiceType] = useState(() => serviceTypeFromUrl(urlParams));
+  const [serviceType, setServiceType] = useState(() => serviceTypeFromUrl(urlParams) || (eventTitle ? "concierge" : ""));
   const hasMountedSearch = useRef(false);
   const hasMountedThemes = useRef(false);
   const limit = 12;
@@ -1746,6 +1756,20 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                 </div>
               </nav>
             </motion.div>
+            {ticketsFor && surface === "services" ? (
+              <div
+                className="mb-4 rounded-xl border px-4 py-3"
+                style={{ borderColor: "var(--earn-border)", background: "var(--earn-card)" }}
+                data-testid="tickets-for-banner"
+              >
+                <p className="text-[13px] font-semibold text-[var(--earn-navy)]">
+                  Getting tickets for {ticketsFor.title}
+                </p>
+                <p className="mt-0.5 text-[12px] text-[var(--earn-muted)]" data-testid="tickets-for-context">
+                  {[ticketsFor.dates, ticketsFor.venue, ticketsFor.city].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+            ) : null}
             {/* L11: which plan this browse is filling, and the roles its occasions ask for.
                 Renders NOTHING without a `?tripId=` — an ordinary browse is not a plan (§13). */}
             {expertHandoffTripId && <PlanBrowseContext tripId={expertHandoffTripId} />}
