@@ -170,3 +170,69 @@ export function buildBentoTiles(
   }
   return assignBentoSpans(withAnchor, config);
 }
+
+
+/** R976/RADD-A: the ONE container packer. A 2x2 anchor + W 2x1 / S 1x1 / F 4x1 cells. */
+export type BentoContainer = "A" | "W" | "S" | "P" | "F";
+export interface BentoPlacement<T = any> {
+  container: BentoContainer;
+  item: T;
+  col: number;
+  row: number;
+  colSpan: number;
+  rowSpan: number;
+}
+export interface BentoLayoutItem<T = any> {
+  item: T;
+  readyMade?: boolean;
+  hasPhoto?: boolean;
+}
+export function layoutBento<T>(areaItems: readonly BentoLayoutItem<T>[], _usedExpertIds?: Set<string> | string[]): BentoPlacement<T>[] {
+  const items = [...areaItems];
+  const out: BentoPlacement<T>[] = [];
+  if (items.length === 0) return out;
+  const take = () => items.shift()!;
+  const anchorItem = take();
+  if (items.length === 0) {
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 4, rowSpan: 2 });
+    return out;
+  }
+  out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+  // Right block beside A: four cells.
+  if (items.length > 0) {
+    const readyIdx = items.findIndex((i) => i.readyMade);
+    if (items.length === 1) {
+      const only = take();
+      out.push({ container: "W", item: only.item, col: 3, row: 1, colSpan: 2, rowSpan: 2 });
+    } else if (items.length === 2) {
+      out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 1 });
+      out.push({ container: "W", item: take().item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
+    } else {
+      out.push({ container: "S", item: take().item, col: 3, row: 1, colSpan: 1, rowSpan: 1 });
+      out.push({ container: "S", item: take().item, col: 4, row: 1, colSpan: 1, rowSpan: 1 });
+      const wideItem = readyIdx >= 0 ? take() : take();
+      out.push({ container: "W", item: wideItem.item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
+    }
+  }
+  let row = 3;
+  while (items.length > 0) {
+    const n = items.length;
+    if (n === 1) {
+      out.push({ container: "F", item: take().item, col: 1, row, colSpan: 4, rowSpan: 1 });
+      row += 1;
+    } else if (n === 2) {
+      out.push({ container: "W", item: take().item, col: 1, row, colSpan: 2, rowSpan: 1 });
+      out.push({ container: "W", item: take().item, col: 3, row, colSpan: 2, rowSpan: 1 });
+      row += 1;
+    } else if (n === 3) {
+      out.push({ container: "W", item: take().item, col: 1, row, colSpan: 2, rowSpan: 1 });
+      out.push({ container: "S", item: take().item, col: 3, row, colSpan: 1, rowSpan: 1 });
+      out.push({ container: "S", item: take().item, col: 4, row, colSpan: 1, rowSpan: 1 });
+      row += 1;
+    } else {
+      for (let c = 1; c <= 4; c++) out.push({ container: "S", item: take().item, col: c, row, colSpan: 1, rowSpan: 1 });
+      row += 1;
+    }
+  }
+  return out;
+}
