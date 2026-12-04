@@ -762,7 +762,7 @@ function BentoGroup({
           originated in ace946d9 and can crop an action row once a compact card
           grows. Only the tall lead-expert anchor spans two content-sized rows. */}
       <div
-        className="grid grid-cols-1 min-[560px]:grid-cols-2 min-[1000px]:grid-cols-4 min-[1000px]:auto-rows-[minmax(0,auto)] gap-[14px]"
+        className="grid grid-cols-1 min-[560px]:grid-cols-2 auto-rows-[minmax(0,auto)] gap-[14px]"
         data-testid={nbSlug ? `bento-grid-${nbSlug}` : "bento-grid-intro"}
       >
         {placed.map((tile) => (

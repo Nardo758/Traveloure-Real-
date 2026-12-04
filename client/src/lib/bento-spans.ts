@@ -88,7 +88,12 @@ export function assignBentoSpans(
     used += s;
     if (used === capacityOf(rowNumber)) closeRow(0);
   }
-  // The FINAL row stays as-is — a short last row is fine (Phase 2d).
+  // R973: a LONE last tile is promoted to the full row (span 2 of 2), never left as a short
+  // half-row. A last row with two normal tiles already fills the grid and stays.
+  if (rowTiles.length === 1) {
+    const last = rowTiles[0];
+    if (widenable(last)) base[last] = maxCol;
+  }
 
   return tiles.map((t, i) => ({
     item: t.item,
@@ -148,6 +153,19 @@ export function buildBentoTiles(
     withAnchor[hero.index].isAnchor = true;
     const anchor = withAnchor[hero.index];
     const rest = withAnchor.filter((_, i) => i !== hero.index);
+    return assignBentoSpans([anchor, ...rest], config);
+  }
+  // R973: with neither an expert nor a ready-made, the first platform gem/place heads the
+  // section in the same 2x2 anchor frame. Partner cards never head it.
+  const gemIndex = withAnchor.findIndex(
+    (entry) =>
+      (entry.item.kind === "loose-gem" || entry.item.kind === "event") &&
+      !isPartnerOrThirdPartyFeedItem(entry.item),
+  );
+  if (gemIndex >= 0) {
+    withAnchor[gemIndex].isAnchor = true;
+    const anchor = withAnchor[gemIndex];
+    const rest = withAnchor.filter((_, i) => i !== gemIndex);
     return assignBentoSpans([anchor, ...rest], config);
   }
   return assignBentoSpans(withAnchor, config);

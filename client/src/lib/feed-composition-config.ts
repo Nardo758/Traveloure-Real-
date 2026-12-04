@@ -46,7 +46,8 @@ export interface BentoLayoutConfig {
 }
 
 export const BENTO_LAYOUT_CONFIG: BentoLayoutConfig = {
-  gridColumns: 4,
+  // R973 (Leon, Dec 3 2026, 10:32 PM ET): two columns at desktop as well as phone.
+  gridColumns: 2,
   maxColSpan: 2,
   anchorPriorityOrder: ["neighborhood-local", "city-local", "planner"],
   heroOrder: ["expert", "ready-made", "wanted"],
