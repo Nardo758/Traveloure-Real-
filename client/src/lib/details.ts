@@ -18,10 +18,10 @@ export type DetailsPhoto = {
 
 export type DetailsFact = { label: string; value: string; source: string };
 
-export type DetailsActionKey = "add" | "ask" | "book" | "save" | "share" | "officialSite";
+export type DetailsActionKey = "add" | "ask" | "book" | "tickets" | "plan" | "save" | "share" | "officialSite";
 
 /** V27's action order, once. A surface passes only the actions its type actually has. */
-export const DETAILS_ACTION_ORDER: DetailsActionKey[] = ["add", "ask", "book", "save", "share", "officialSite"];
+export const DETAILS_ACTION_ORDER: DetailsActionKey[] = ["add", "book", "tickets", "plan", "ask", "save", "share", "officialSite"];
 
 export const DETAILS_MAX_PHOTOS = 8;
 

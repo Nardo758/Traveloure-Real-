@@ -13,6 +13,9 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
 import { EventAddButton } from "@/components/events/EventAddButton";
+import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
+import { AskExpertButton } from "@/components/ask-expert-button";
+import { useExpertAvailability } from "@/lib/expert-availability";
 import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
 import { eventWhen, type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
@@ -66,7 +69,10 @@ export function EventDetails({
       ? { name: fallbackHost, url: ticketUrl }
       : null;
   const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
-  const pinnedKeys: DetailsActionKey[] = ["add", "book"];
+  const expertAvailable = useExpertAvailability({ city: event.city });
+  const pinnedKeys: DetailsActionKey[] = expertAvailable
+    ? ["add", "book", "plan", "ask"]
+    : ["add", "plan"];
 
   const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
     ...(sourceId && !partner
@@ -80,18 +86,42 @@ export function EventDetails({
           ),
         }
       : {}),
-    ...(onPlanAround
+    ...(sourceId && !partner && expertAvailable
       ? {
           book: (
+            <EventGetTicketsButton
+              event={event}
+              testIdPrefix="event-details-tickets"
+              className="inline-flex h-9 items-center whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold"
+            />
+          ),
+        }
+      : {}),
+    ...(onPlanAround
+      ? {
+          plan: (
             <button
               type="button"
               data-testid="event-details-plan"
-              className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold"
-              style={ACTION_INK}
+              className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+              style={ACTION_LINE}
               onClick={onPlanAround}
             >
               Plan around it
             </button>
+          ),
+        }
+      : {}),
+    ...(expertAvailable
+      ? {
+          ask: (
+            <AskExpertButton
+              testId="event-details-ask"
+              city={event.city}
+              subject={event.title}
+              className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+              style={ACTION_LINE}
+            />
           ),
         }
       : {}),
