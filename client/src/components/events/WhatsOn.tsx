@@ -27,6 +27,7 @@ import type { PlanningSource } from "@/contexts/PlanningContext";
 import { MONO } from "./MonthGrid";
 import { EventRow } from "./EventRow";
 import { EventAddButton } from "./EventAddButton";
+import { EventGetTicketsButton } from "./EventGetTicketsButton";
 import { EventDetails } from "@/components/details/EventDetails";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
@@ -34,23 +35,6 @@ import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 const EVENT_ADD_CLASS = "inline-flex min-h-[36px] items-center self-start rounded-[8px] border border-border px-3 text-[13px] font-semibold";
 
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
-function PlanButton({ event, filled, onPlanAround }: { event: CalendarEvent; filled: boolean; onPlanAround: (s: PlanningSource) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onPlanAround(planAroundSource(event, "events_page"))}
-      className={
-        filled
-          ? "inline-flex min-h-[36px] items-center self-start rounded-[8px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground"
-          : "inline-flex min-h-[36px] items-center self-start rounded-[8px] border px-3 text-[13px] font-semibold"
-      }
-      style={filled ? undefined : { borderColor: "var(--earn-coral-ink)", color: "var(--earn-coral-ink)" }}
-      data-testid={`events-plan-${event.id}`}
-    >
-      Plan around it
-    </button>
-  );
-}
 
 function DetailsButton({ event, onOpen }: { event: CalendarEvent; onOpen: () => void }) {
   return (
@@ -88,9 +72,12 @@ function WhatsOnRow({ event, isNext, onPlanAround, onDetails }: { event: Calenda
       ]}
       actions={
         <>
-          <PlanButton event={event} filled={isNext} onPlanAround={onPlanAround} />
-          {/* F2 (Leon, Nov 19): the event's own add, beside the start-a-plan door. A partner row names no row of ours. */}
           {event.partner ? null : <EventAddButton event={event} testIdPrefix="events-add" className={EVENT_ADD_CLASS} />}
+          <EventGetTicketsButton
+            event={event}
+            testIdPrefix="events-tickets"
+            className={EVENT_ADD_CLASS}
+          />
           <DetailsButton event={event} onOpen={() => onDetails(event)} />
         </>
       }

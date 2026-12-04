@@ -12,7 +12,7 @@ import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useSignupMode } from "@/lib/signup-mode";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
-import { cardActionSlots } from "@/lib/card-actions";
+import { cardActionSlots, cardFaceSlots } from "@/lib/card-actions";
 import type { ActionSurface, ContentItem } from "@/lib/action-engine";
 import { AskExpertButton, type AskExpertButtonProps } from "@/components/ask-expert-button";
 
@@ -33,7 +33,10 @@ export function CardActions({ item, surface = "card", book, add, ask, details }:
   const { user } = useAuth();
   // Fail-closed: an unread mode is waitlist (`useSignupMode`).
   const { mode } = useSignupMode();
-  const slots = cardActionSlots(item, { mode: mode === "open" ? "open" : "waitlist", signedIn: !!user, surface, density: "full" });
+  const ctx = { mode: mode === "open" ? "open" : "waitlist", signedIn: !!user, surface, density: "full" } as const;
+  // R972 amendment: the CARD face is Add, Book, Details. A sheet keeps the engine's full order
+  // (Ask, Share and Official site are Details-only).
+  const slots = surface === "card" ? cardFaceSlots(item, ctx) : cardActionSlots(item, ctx);
   const openDetails = details?.onClick;
   return (
     <>
