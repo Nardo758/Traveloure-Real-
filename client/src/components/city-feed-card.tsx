@@ -1258,7 +1258,7 @@ export function CityFeedCardGem({
         <p className="text-[12px] text-muted-foreground line-clamp-2">{bodyText}</p>
       )}
       {!compact && <GemImageCredit gem={gem} photoUrl={showGemPhoto ? photoUrl : null} stockCredit={stockCredit} />}
-      {!compact && <GemOfficialFacts gem={gem} />}
+      {/* R976: no raw hours/source on a bento tile; Details carries facts. */}
 
       {/* Row layout body copy */}
       {isRow && bodyText && (
@@ -2521,4 +2521,5 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
     </>
   );
 }
+
 
