@@ -189,7 +189,7 @@ function HeroBand({
               >
                 {eyebrowFragments.map((frag, i) => (
                   <span key={i}>
-                    {i > 0 && " ÃƒÆ’Ã¢â‚¬Å¡Ã‚· "}
+                    {i > 0 && " ÃƒÆ’Ã¢â‚¬Å¡· "}
                     {frag}
                   </span>
                 ))}
@@ -746,7 +746,7 @@ function BentoGroup({
               style={{ color: "var(--earn-coral-ink)", fontFamily: EARN_MONO }}
               data-testid={`bento-eyebrow-${nbSlug}`}
             >
-              {nbName.toUpperCase()} ÃƒÆ’Ã¢â‚¬Å¡Ã‚· {placed.length}
+              {nbName.toUpperCase()} ÃƒÆ’Ã¢â‚¬Å¡· {placed.length}
             </div>
             <h3
               className="text-[22px] font-semibold leading-tight"
@@ -806,7 +806,7 @@ function BentoGroup({
             const price = d.priceRange || d.price || d.fromPrice || null;
             const meta =
               kind === "event" ? (d.date || d.venueName || "") :
-              kind === "package" ? `Built by @${d.handle || "local"} Ã‚· ${d.nights ?? 1} nights` :
+              kind === "package" ? `Built by @${d.handle || "local"} · ${d.nights ?? 1} nights` :
               d.duration || d.sourceName || d.area || "";
             if (tile.isAnchor && (kind === "lead-expert" || kind === "expert")) {
               return <div key={tile.item.id} className="contents"><BentoAnchor area={nbName ?? city} expert={d as any} /></div>;
@@ -821,7 +821,7 @@ function BentoGroup({
                     title={title}
                     imageUrl={imageUrl}
                     eyebrow={d.occasion || d.category || "READY-MADE"}
-                    meta={`Built by @${d.handle || "local"} Ã‚· ${d.nights ?? 1} nights in ${nbName ?? city}`}
+                    meta={`Built by @${d.handle || "local"} · ${d.nights ?? 1} nights in ${nbName ?? city}`}
                     price={price ? String(price) : null}
                     onGet={() => onAdd?.(d)}
                   />
@@ -860,7 +860,8 @@ function BentoGroup({
                   onClick: () => { setDetail({ item: tile.item, actions: [], returnFocusTo: null } as any); setDetailOpen(true); },
                 }}
               />
-            );            const view: TileView = {
+            );
+            const view: TileView = {
               kind,
               title,
               imageUrl,
@@ -871,6 +872,7 @@ function BentoGroup({
               onPrimary: () => onAdd?.(d),
               onAdd: () => onAdd?.(d),
               partner: d.partnerName ?? null,
+              actions,
             };
             return <div key={tile.item.id} className="contents"><BentoFeedTile view={view} /></div>;
           });
@@ -1147,7 +1149,7 @@ function FeedRenderer({
           >
             All neighborhoods
           </a>
-          <span aria-hidden>ÃƒÆ’Ã¢â‚¬Å¡Ã‚·</span>
+          <span aria-hidden>ÃƒÆ’Ã¢â‚¬Å¡·</span>
         </span>
       )}
       {jumpTargets.map((t, i) => {
@@ -1156,7 +1158,7 @@ function FeedRenderer({
         // with no filter it is an in-page anchor scroll (Phase 2d behaviour).
         return (
           <span key={t.slug} className="inline-flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden>ÃƒÆ’Ã¢â‚¬Å¡Ã‚·</span>}
+            {i > 0 && <span aria-hidden>ÃƒÆ’Ã¢â‚¬Å¡·</span>}
             {nbFilterActive ? (
               <a
                 href={neighbourhoodHref ? neighbourhoodHref(t.slug) : `#bento-nb-${t.slug}`}
@@ -1410,10 +1412,10 @@ function TripComplementsStrip({
   return (
     <div data-testid="trip-complements-strip">
       <div className="text-[11px] text-muted-foreground font-semibold uppercase tracking-widest mb-2.5 px-0.5">
-        COMPLETE YOUR {city.toUpperCase()} TRIP ÃƒÆ’Ã¢â‚¬Å¡Ã‚· complements any itinerary
+        COMPLETE YOUR {city.toUpperCase()} TRIP ÃƒÆ’Ã¢â‚¬Å¡· complements any itinerary
       </div>
       <div className="flex gap-2.5 flex-wrap">
-        {/* SH-1 item 10: no "Airport transfer ÃƒÆ’Ã¢â‚¬Å¡Ã‚· Book via agent" card ÃƒÆ’Ã‚¢Ãƒ¢Ã¢â‚¬Å¡Ã‚¬Ã¢â‚¬ nothing in this strip can reach the
+        {/* SH-1 item 10: no "Airport transfer ÃƒÆ’Ã¢â‚¬Å¡· Book via agent" card ÃƒÆ’Ã‚¢Ãƒ¢Ã¢â‚¬Å¡Ã‚¬Ã¢â‚¬ nothing in this strip can reach the
             booking-agent rail. */}
         {addOns.map((addon) => (
             <a
@@ -1843,7 +1845,7 @@ export default function DiscoverLocationPage() {
     const market = exactOperatingMarket(displayCity);
     const dates = browseDatesFromPen(tripCtx, marketToday(market?.marketKey ?? null));
     const range = dates ? formatTripDates(dates.startDate, dates.endDate ?? undefined) : null;
-    return range ? `${displayCity} ÃƒÆ’Ã¢â‚¬Å¡Ã‚· ${range}` : displayCity;
+    return range ? `${displayCity} ÃƒÆ’Ã¢â‚¬Å¡· ${range}` : displayCity;
   })();
 
 
