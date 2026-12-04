@@ -43,7 +43,7 @@ export function BentoSection({
           See all in {area} →
         </a>
       </div>
-      <div className="grid grid-flow-row-dense grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
+      <div data-testid="bento-grid" className="grid grid-flow-row-dense grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-4">
         {children}
       </div>
     </section>

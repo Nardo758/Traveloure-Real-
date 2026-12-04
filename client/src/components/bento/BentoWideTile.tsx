@@ -10,6 +10,7 @@ export function BentoWideTile({
   price,
   onGet,
   actions,
+  feature = false,
 }: {
   title: string;
   imageUrl: string | null;
@@ -18,9 +19,10 @@ export function BentoWideTile({
   price?: string | null;
   onGet?: () => void;
   actions?: ReactNode;
+  feature?: boolean;
 }) {
   return (
-    <article className="col-span-2 flex min-h-[220px] overflow-hidden rounded-xl border bg-white" style={{ borderColor: "var(--earn-border)" }} data-testid="bento-wide-tile">
+    <article className={`${feature ? "col-span-4" : "col-span-2"} flex min-h-[220px] overflow-hidden rounded-xl border bg-white`} style={{ borderColor: "var(--earn-border)" }} data-testid="bento-wide-tile">
       <div className="relative w-1/2 shrink-0 bg-neutral-100">
         {imageUrl ? <img src={imageUrl} alt="" className="h-full w-full object-cover" loading="lazy" /> : null}
         <span className="absolute left-2 top-2 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-neutral-800">

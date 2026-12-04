@@ -21,14 +21,18 @@ export function BentoAnchor({
   area,
   expert,
   packageItem,
+  recruit = false,
+  recruitPhoto = null,
 }: {
   area: string;
   expert?: AnchorExpert | null;
   packageItem?: { title?: string | null; imageUrl?: string | null; price?: number | string | null; nights?: number | null } | null;
+  recruit?: boolean;
+  recruitPhoto?: string | null;
 }) {
   const firstName = expert?.firstName?.trim() || "your local";
   const fullName = `${expert?.firstName ?? ""} ${expert?.lastName ?? ""}`.trim();
-  const image = expert?.profileImageUrl || packageItem?.imageUrl || LOCAL_TEST_COVER;
+  const image = expert?.profileImageUrl || recruitPhoto || packageItem?.imageUrl || LOCAL_TEST_COVER;
   const price = expert?.price ?? packageItem?.price ?? null;
   const isExpert = Boolean(expert);
   const title = isExpert ? `${area}, the way ${firstName} walks it` : (packageItem?.title ?? area);
@@ -43,7 +47,7 @@ export function BentoAnchor({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
       <div className="relative z-10">
         <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/80">
-          {isExpert ? "NEIGHBOURHOOD LEAD · LOCAL EXPERT" : `READY-MADE · ${packageItem?.nights ?? 0} DAYS`}
+          {recruit ? "NEIGHBOURHOOD LEAD · OPEN" : isExpert ? "NEIGHBOURHOOD LEAD · LOCAL EXPERT" : `READY-MADE · ${packageItem?.nights ?? 0} DAYS`}
         </div>
         <h4 className="mt-1 text-[28px] font-semibold leading-tight" style={{ fontFamily: FRAUNCES }}>
           {title}

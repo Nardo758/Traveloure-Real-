@@ -106,6 +106,12 @@ const MONTH_NAMES = ["January","February","March","April","May","June","July","A
 
 // ─── Earn-grammar header tokens (per-page pattern) ─────────────────────────────
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
+import { BentoArea } from "@/components/bento/BentoArea";
+import { layoutBento } from "@/lib/bento-spans";
+import { CardActions } from "@/components/plan/CardActions";
+import { PlanActions } from "@/components/plan/PlanActions";
+import { cardContentItem } from "@/lib/card-actions";
+import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
@@ -698,6 +704,32 @@ function BentoGroup({
     city,
   );
   if (placed.length === 0) return null;
+  const areaName = neighbourhood?.name ?? neighbourhood?.neighborhood_name ?? city;
+  const areaTitle = neighbourhood?.description ?? neighbourhood?.tagline ?? areaName;
+  const areaSlug = String(neighbourhood?.slug ?? neighbourhood?.id ?? "");
+  const feedItems = placed.map((t) => ({ item: t.item, readyMade: t.item.kind === "package", hasPhoto: Boolean((t.item.data as any)?.imageUrl || (t.item.data as any)?.imagePath) }));
+  const expertItem = feedItems.find((x) => x.item.kind === "expert" || x.item.kind === "lead-expert");
+  const layoutItems = expertItem ? [expertItem, ...feedItems.filter((x) => x !== expertItem)] : feedItems;
+  const placements = layoutBento(layoutItems, new Set<string>());
+  const actionsFor = (item: any, kind: string) => {
+    const d: any = item?.data ?? {};
+    const title = d.placeName || d.title || d.name || d.serviceName || "Untitled";
+    return (
+      <CardActions
+        item={cardContentItem({ type: kind === "event" ? "event" : "gem", id: item?.id ?? title, title, city: areaName, placeable: true, bookable: kind === "event" || Boolean(d.bookable), hasExpert: true, detailSheet: true })}
+        add={<PlanActions site="bento" city={city} save={{ placeable: true, testId: "bento-add-" + (item?.id ?? title), className: "h-8 rounded-md border px-2.5 text-[11.5px] font-semibold", onClick: () => onAdd?.(d) }} />}
+        book={kind === "event" ? <EventGetTicketsButton event={d as any} testIdPrefix="bento-event-tickets" className="h-8 rounded-md border px-2.5 text-[11.5px] font-semibold" /> : undefined}
+        details={{ testId: "bento-details-" + (item?.id ?? title), className: "h-8 rounded-md border px-2.5 text-[11.5px] font-semibold", onClick: () => { setDetail({ item, actions: [], returnFocusTo: null } as any); setDetailOpen(true); } }}
+      />
+    );
+  };
+  return (
+    <>
+      <BentoArea area={areaName} title={areaTitle} count={placed.length} placements={placements} actionsFor={actionsFor} seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined} onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined} />
+      <TileDetailPanel open={detailOpen} onOpenChange={setDetailOpen} tileId={detail?.item.id ?? null} title={detail ? tileDisplayName((detail as any).item.data) : null} actions={detail?.actions ?? []} returnFocusTo={detail?.returnFocusTo ?? null} />
+    </>
+  );
+
 
   const nbName: string | null = neighbourhood
     ? (neighbourhood.name ?? neighbourhood.neighborhood_name ?? neighbourhood.neighborhoodName ?? null)
@@ -725,7 +757,7 @@ function BentoGroup({
               style={{ color: "var(--earn-coral-ink)", fontFamily: EARN_MONO }}
               data-testid={`bento-eyebrow-${nbSlug}`}
             >
-              {nbName.toUpperCase()} · {placed.length}
+              {nbName!.toUpperCase()} · {placed.length}
             </div>
             <h3
               className="text-[22px] font-semibold leading-tight"
@@ -741,11 +773,11 @@ function BentoGroup({
               the SPA nav so browser-back clears the filter. */}
           {nbSlug && (
             <a
-              href={seeAllHref ? seeAllHref(nbSlug) : `/discover/location/${encodeURIComponent(city)}`}
+              href={seeAllHref ? seeAllHref!(nbSlug!) : `/discover/location/${encodeURIComponent(city)}`}
               onClick={(e) => {
                 if (onSeeAll) {
                   e.preventDefault();
-                  onSeeAll(nbSlug);
+                  onSeeAll(nbSlug!);
                 }
               }}
               className="shrink-0 whitespace-nowrap text-[12px] font-semibold hover:underline"
@@ -809,7 +841,7 @@ function BentoGroup({
         open={detailOpen}
         onOpenChange={setDetailOpen}
         tileId={detail?.item.id ?? null}
-        title={detail ? tileDisplayName(detail.item.data) : null}
+        title={detail ? tileDisplayName((detail as any).item.data) : null}
         actions={detail?.actions ?? []}
         returnFocusTo={detail?.returnFocusTo ?? null}
       />
