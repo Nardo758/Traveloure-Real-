@@ -1004,7 +1004,21 @@ router.get("/api/trips/:tripId/participants/dietary", isAuthenticated, asyncHand
   // planning data; an assigned expert and every other signed-in user are refused. The gate runs
   // before the row read, so a foreign item id and a missing one both answer the same 404.
 
-const CHECKLIST_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// The form alone admits `2026-02-31`; Postgres does not. Verify the calendar day before the
+// service call so an impossible date is the same 400 as a malformed one, never a 500.
+function isValidChecklistDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
 router.get("/api/trips/:tripId/checklist", isAuthenticated, async (req, res) => {
     try {
@@ -1031,7 +1045,7 @@ router.post("/api/trips/:tripId/checklist", isAuthenticated, async (req, res) =>
       const title = typeof body.title === "string" ? body.title.trim() : "";
       if (!title) return res.status(400).json({ message: "Title is required" });
       const dueAt = body.dueAt;
-      if (dueAt !== undefined && dueAt !== null && (typeof dueAt !== "string" || !CHECKLIST_DATE.test(dueAt))) {
+      if (dueAt !== undefined && dueAt !== null && (typeof dueAt !== "string" || !isValidChecklistDate(dueAt))) {
         return res.status(400).json({ message: "Invalid due date" });
       }
 
@@ -1057,7 +1071,7 @@ router.patch("/api/trips/:tripId/checklist/:itemId", isAuthenticated, async (req
         patch.title = title;
       }
       if (body.dueAt !== undefined) {
-        if (body.dueAt !== null && (typeof body.dueAt !== "string" || !CHECKLIST_DATE.test(body.dueAt))) {
+        if (body.dueAt !== null && (typeof body.dueAt !== "string" || !isValidChecklistDate(body.dueAt))) {
           return res.status(400).json({ message: "Invalid due date" });
         }
         patch.dueAt = body.dueAt;

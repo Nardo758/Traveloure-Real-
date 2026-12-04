@@ -5,7 +5,7 @@
  * Unlike Budget-by-event it renders for an empty list — the owner needs a way to add the first
  * item (D8). The empty/add copy is DRAFT until Leon stamps it.
  */
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { BOARD_BORDER, BOARD_INK, BOARD_LINE, BOARD_SLATE } from "@/components/r3/tokens";
 import type { R3ChecklistRowModel } from "@/lib/r3-occasion-facts";
@@ -15,6 +15,7 @@ export const R3_CHECKLIST_EMPTY = "Add what you still need to do.";
 export const R3_CHECKLIST_ADD = "Add an item";
 export const R3_CHECKLIST_PLACEHOLDER = "What do you need to do?";
 export const R3_CHECKLIST_DUE_LABEL = "Due date";
+export const R3_CHECKLIST_ERROR = "Couldn't save. Try again.";
 
 export function ChecklistPanel({
   tripId,
@@ -31,15 +32,23 @@ export function ChecklistPanel({
   const [editing, setEditing] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const cancelEditRef = useRef(false);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/checklist`] });
 
-  async function send(method: string, path: string, body?: unknown) {
+  async function send(method: string, path: string, body?: unknown): Promise<boolean> {
+    setError(null);
     setBusy(true);
     try {
       await apiRequest(method, path, body);
       await invalidate();
+      setError(null);
+      return true;
+    } catch {
+      setError(R3_CHECKLIST_ERROR);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -49,20 +58,27 @@ export function ChecklistPanel({
     event.preventDefault();
     const title = newTitle.trim();
     if (!title) return;
-    await send("POST", `/api/trips/${tripId}/checklist`, {
+    const saved = await send("POST", `/api/trips/${tripId}/checklist`, {
       title,
       dueAt: newDue || null,
     });
-    setNewTitle("");
-    setNewDue("");
+    if (saved) {
+      setNewTitle("");
+      setNewDue("");
+    }
   }
 
   function beginEdit(row: R3ChecklistRowModel) {
+    cancelEditRef.current = false;
     setEditing(row.id);
     setEditTitle(row.title);
   }
 
   async function commitEdit(row: R3ChecklistRowModel) {
+    if (cancelEditRef.current) {
+      cancelEditRef.current = false;
+      return;
+    }
     const title = editTitle.trim();
     setEditing(null);
     if (!title || title === row.title) return;
@@ -123,10 +139,24 @@ export function ChecklistPanel({
                     value={editTitle}
                     aria-label={`Edit ${row.title}`}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    onBlur={() => commitEdit(row)}
+                    onBlur={() => {
+                      if (cancelEditRef.current) {
+                        cancelEditRef.current = false;
+                        setEditing(null);
+                        return;
+                      }
+                      void commitEdit(row);
+                    }}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") void commitEdit(row);
-                      if (e.key === "Escape") setEditing(null);
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        cancelEditRef.current = true;
+                        e.currentTarget.blur();
+                      }
                     }}
                   />
                 ) : (
@@ -152,20 +182,22 @@ export function ChecklistPanel({
                 </button>
               </div>
               <div className="mt-1 flex items-center justify-between gap-2">
-                <input
-                  type="date"
-                  className="min-w-0 rounded border px-1 text-[10.5px]"
-                  style={{ borderColor: BOARD_LINE, color: BOARD_SLATE }}
-                  value={row.dueAt ?? ""}
-                  aria-label={`Due date for ${row.title}`}
-                  disabled={busy}
-                  onChange={(e) =>
-                    send("PATCH", `/api/trips/${tripId}/checklist/${row.id}`, {
-                      dueAt: e.target.value || null,
-                    })
-                  }
-                />
-                <span className="shrink-0 text-[10.5px] tabular-nums" style={{ color: BOARD_SLATE }}>
+                {editing === row.id ? (
+                  <input
+                    type="date"
+                    className="min-w-0 rounded border px-1 text-[10.5px]"
+                    style={{ borderColor: BOARD_LINE, color: BOARD_SLATE }}
+                    value={row.dueAt ?? ""}
+                    aria-label={`Due date for ${row.title}`}
+                    disabled={busy}
+                    onChange={(e) =>
+                      send("PATCH", `/api/trips/${tripId}/checklist/${row.id}`, {
+                        dueAt: e.target.value || null,
+                      })
+                    }
+                  />
+                ) : null}
+                <span className="ml-auto shrink-0 text-[10.5px] tabular-nums" style={{ color: BOARD_SLATE }}>
                   {row.doneText ?? row.dueText}
                 </span>
               </div>
@@ -205,6 +237,11 @@ export function ChecklistPanel({
           </button>
         </div>
       </form>
+      {error ? (
+        <p className="mt-2 text-[11px]" style={{ color: BOARD_INK }} role="alert" data-testid="r3-checklist-error">
+          {error}
+        </p>
+      ) : null}
     </section>
   );
 }

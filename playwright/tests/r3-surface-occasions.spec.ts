@@ -3,12 +3,12 @@
  *
  * Four plans, one in each resolved picker group, opened at 1280:
  *   V16 wedding        event columns + YOUR PLAN · HOSTED EVENT + Checklist/Budget rails
- *   V17 moments        one hour list + YOUR PLAN · ONE EVENING (no Getting home chip)
+ *   V17 proposal       one hour list + YOUR PLAN · ONE EVENING (no Getting home chip)
  *   V18 celebration    one hour column + YOUR PLAN · CELEBRATION + Checklist rail
  *   V18 group getaway  day columns + who badges + YOUR PLAN · GROUP GETAWAY
  *
  * PR C adds the owner-only Checklist panel and its `Checklist · {n} due` chip on V16/V17/V18
- * celebration. A hidden proposal plan draws no panel and fires no checklist request.
+ * celebration. A hidden proposal still shows the panel to its owner (owner-only, never shared).
  *
  * Also pins the two non-occasion shapes: a trip still draws today's strip/footer, and a plan whose
  * occasion does not resolve (`plain_plan`) still draws the trip board.
@@ -377,22 +377,20 @@ test("V16 wedding: event columns, the hosted-event bar, Finalize in the header",
   await shoot390(page, "v16-wedding-pr-c-390.png");
 });
 
-test("V17 moments: one hour list, Checklist beside it, no Getting home chip, ONE EVENING", async ({ page }) => {
+test("V17 proposal: one hour list, Checklist beside it, no Getting home chip, ONE EVENING", async ({ page }) => {
   await signIn(page);
   const types = await experienceTypes(page);
-  // `proposal` is the hidden moments occasion; the checklist panel is owner-only and hidden
-  // occasions never fetch it (D7). Use the shown day/no-guest occasion for the V17 panel/capture.
-  const dateNight = types.find((t) => t.slug === "date-night");
-  expect(dateNight, "the date-night moments occasion row is seeded").toBeTruthy();
+  const proposal = types.find((t) => t.slug === "proposal");
+  expect(proposal, "the proposal occasion row is seeded").toBeTruthy();
   const tripId = await createPlan(page, {
     title: "A proposal in Kyoto",
     startDate: "2027-04-10",
     endDate: "2027-04-10",
     travelers: 2,
-    occasionSlug: "date-night",
+    occasionSlug: "proposal",
   });
   // The plan's anchor is its dinner RESERVATION. It is not the moment (RULING 2 on #2174).
-  const reservation = await addEvent(page, tripId, dateNight!.id, {
+  const reservation = await addEvent(page, tripId, proposal!.id, {
     title: "Dinner reservation",
     eventDate: "2027-04-10",
     startTime: "18:00",
@@ -479,19 +477,13 @@ test("V17 moments: one hour list, Checklist beside it, no Getting home chip, ONE
   await page.setViewportSize({ width: 1280, height: 900 });
 
   // RULING 2 stays pinned: a second proposal plan with only a dinner reservation draws NO moment.
-  // Proposal is a HIDDEN occasion (D7): no checklist fetch and no panel.
+  // The owner still gets the Checklist on a HIDDEN proposal plan (owner-only, never shared).
   const bareTripId = await createPlan(page, {
     title: "A proposal with only a reservation",
     startDate: "2027-04-10",
     endDate: "2027-04-10",
     travelers: 2,
     occasionSlug: "proposal",
-  });
-  const proposal = types.find((t) => t.slug === "proposal");
-  expect(proposal, "the proposal occasion row is seeded").toBeTruthy();
-  const hiddenChecklistCalls: string[] = [];
-  page.on("request", (r) => {
-    if (r.url().includes(`/api/trips/${bareTripId}/checklist`)) hiddenChecklistCalls.push(r.url());
   });
   const bareReservation = await addEvent(page, bareTripId, proposal!.id, {
     title: "Dinner reservation",
@@ -512,8 +504,9 @@ test("V17 moments: one hour list, Checklist beside it, no Getting home chip, ONE
   await expect(page.getByTestId("r3-eyebrow")).toHaveText("YOUR PLAN \u00b7 ONE EVENING", { timeout: 30_000 });
   await expect(page.getByTestId("r3-moment-row")).toHaveCount(0);
   await expect(page.getByTestId("r3-hour-board")).not.toContainText("The moment");
-  await expect(page.getByTestId("r3-panel-checklist")).toHaveCount(0);
-  expect(hiddenChecklistCalls, "hidden V17 must not GET /checklist").toEqual([]);
+  await expect(page.getByTestId("r3-panel-checklist")).toBeVisible();
+  await expect(page.getByTestId("r3-checklist-empty")).toHaveText("Add what you still need to do.");
+  await expect(page.getByTestId("r3-checklist-countdown")).toHaveCount(0);
 });
 
 test("V18 celebration: one column, The day in hours, CELEBRATION", async ({ page }) => {

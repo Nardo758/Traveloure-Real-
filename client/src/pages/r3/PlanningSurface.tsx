@@ -219,10 +219,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const partyEnabled = occasionMode && isOwner && layout.group === "group_travel" && !occasionHidden;
   const contractsEnabled = occasionMode && isOwner && layout.group === "hosted_events";
   const anchorsEnabled = occasionMode && isOwner && layout.group === "moments";
+  // The checklist is owner-only and never shared, e-mailed or shown to guests, so a hidden
+  // occasion (the proposal) still shows it to its owner. The hidden-occasion gate stays on the
+  // guest roster, travel party, contracts and invites above.
   const checklistEnabled =
     occasionMode &&
     isOwner &&
-    !occasionHidden &&
     (layout.group === "hosted_events" || layout.group === "moments" || layout.group === "celebrations");
   const { data: guestRoster } = useQuery<PlanGuestRosterLike>({
     queryKey: [`/api/trips/${tripId}/guests`],
@@ -308,12 +310,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         budget: spentBudget.budget,
       })
     : null;
-  const panelKeys = (["checklist", "budget"] as ToolKey[]).filter((key) =>
-    layout.panels.includes(key as any),
-  );
-  const toolChips = occasionMode
-    ? r3ToolChips(layout.tools, chromeFacts, { panelKeys })
-    : [];
   const budgetModel = layout.panels.includes("budget")
     ? r3BudgetByEvent(planEvents, planItems as R3ChromeItem[], planCurrency)
     : null;
@@ -321,6 +317,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     checklistEnabled && checklistItems
       ? r3ChecklistModel(checklistItems, new Date().toISOString().slice(0, 10))
       : null;
+  // A checklist chip is openable ONLY once its model exists. While the owner's fetch is loading,
+  // a non-owner, or an error, the chip stays inert (PR #2177 follow-up).
+  const panelKeys = (["budget", ...(checklistModel ? ["checklist"] : [])] as ToolKey[]).filter((key) =>
+    layout.panels.includes(key as any),
+  );
+  const toolChips = occasionMode
+    ? r3ToolChips(layout.tools, chromeFacts, { panelKeys })
+    : [];
   const [openTool, setOpenTool] = useState<ToolKey | null>(null);
   // D1: an on-board panel chip scrolls to and focuses the panel. Every other live chip opens its
   // existing sheet; a coming-soon chip never reaches here.
