@@ -34,3 +34,9 @@ test("an expert anchors at most once", () => {
   const placed = layoutBento([{ item: "e", hasPhoto: true }, { item: "a" }, { item: "b" }]);
   assert.equal(placed.filter((p) => p.container === "A").length, 1);
 });
+
+test("events-only group packs without holes", () => {
+  const placed = layoutBento(Array.from({ length: 7 }, (_, i) => ({ item: { kind: "event", id: "e" + i }, hasPhoto: true })));
+  const grid = cells(placed as any);
+  for (let r = 0; r < grid.length; r++) assert.equal(grid[r].every(Boolean), true, "events row " + (r + 1));
+});

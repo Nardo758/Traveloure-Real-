@@ -39,12 +39,6 @@ import { browseDatesFromPen } from "@/lib/plan-entry";
 import { exactOperatingMarket } from "@/lib/experiences-entry";
 import { marketToday } from "@shared/market-today";
 import { cn } from "@/lib/utils";
-import { CityFeedCardGem, CityFeedCardEvent, CityFeedCardSupply, CityFeedCardVendorService } from "@/components/city-feed-card";
-import { CityFeedCardExternalStub } from "@/components/city-feed-card-external-stub";
-import { CityFeedCardExpert } from "@/components/city-feed-card-expert";
-import { CityFeedCardRecommendation } from "@/components/city-feed-card-recommendation";
-import { ExpertCard } from "@/components/expert-card";
-import { FeedReadyMadeCard } from "@/components/feed/ready-made-card";
 import { SharedGemDetails } from "@/components/details/SharedGemDetails";
 import { TileDetailPanel } from "@/components/feed/tile-detail-panel";
 import { collectTileActions, opensTileDetail, tileDisplayName, tileOpensDetailPanel, type TilePanelAction } from "@/lib/tile-detail";
@@ -431,10 +425,7 @@ function SpineChipRail({
 }
 
 // ─── Injected cards ─────────────────────────────────────────────────────────
-// The former inline LeadExpertCard / WantedSlotCard / EarnCard / PackageCard /
 // RecommendationCard have been converged onto the card family + feed/* panels
-// (city-feed bento, Phase 2): recommendation → CityFeedCardRecommendation,
-// package → FeedReadyMadeCard, lead-expert → ExpertCard variant="anchor". (QA3 ruling 2:
 // wanted-slot and earn are off this page; their components are kept, unmounted.) BentoTile below
 // dispatches to them; the anchor treatment is chosen by the bento renderer.
 // ─── Filler card (non-neighborhood) ──────────────────────────────────────────
@@ -447,219 +438,15 @@ interface RecLabels {
 /**
  * Renders ONE bento tile. Dispatches by feed kind onto the converged card
  * family + feed/* panels. `isAnchor` renders the lead treatment for the tile
- * that heads a neighbourhood bento (an expert → the dark-gradient ExpertCard
  * anchor; anything else → its normal family card, span-emphasised by the grid).
  */
-function BentoTile({
-  item,
-  city,
-  scheduledDate,
-  onAdd,
-  isAnchor,
-  isMarquee,
-  cardPosition,
-  onBookRec,
-  recLabels,
-}: {
-  item: FeedItem;
-  city: string;
-  scheduledDate: string | null;
-  onAdd: (item: any) => void;
-  isAnchor?: boolean;
-  isMarquee?: boolean;
-  cardPosition?: number;
-  onBookRec?: (c: { offeringId: string; categoryKey: string }) => void;
-  recLabels?: RecLabels;
-}) {
-  // Every compact tile passes through this resolver before it reaches a card.
-  // Card components receive the semantic state rather than inferring colors
-  // from their own position in the grid.
-  const compactActionState = resolveBentoCompactActionState(item);
-
-  // Anchor expert → the dark-gradient ExpertCard anchor treatment (col-span-2
-  // row-span-2 lead of the neighbourhood bento) — unchanged geometry, full
-  // density. Every OTHER bento tile renders its family card at compact density
-  // (2026-08-26-bento-compact-density).
-  if (isAnchor && (item.kind === "lead-expert" || item.kind === "expert")) {
-    return <ExpertCard expert={item.data} variant="anchor" />;
-  }
-
-  switch (item.kind) {
-    case "loose-gem":
-      return (
-        <CityFeedCardGem
-          gem={item.data}
-          city={city}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          layout={isMarquee ? "row" : "column"}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "expert":
-    case "lead-expert":
-      return (
-        <CityFeedCardExpert
-          expert={item.data}
-          city={city}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "event":
-      return (
-        <CityFeedCardEvent
-          event={item.data}
-          city={city}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "supply-hotel":
-    case "supply-activity":
-      return (
-        <CityFeedCardSupply
-          item={item.data}
-          kind={item.kind}
-          city={city}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "vendor-service":
-      return (
-        <CityFeedCardVendorService
-          service={item.data}
-          city={city}
-          cardPosition={cardPosition}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "recommendation":
-      return (
-        <CityFeedCardRecommendation
-          candidate={item.data.candidate}
-          city={city}
-          position={item.data.recIndex}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          onBook={onBookRec ? (c) => onBookRec(c) : undefined}
-          recommendedLabel={recLabels?.recommendedLabel}
-          affiliateLabel={recLabels?.affiliateLabel}
-          layout={isMarquee ? "row" : "column"}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    // RULING (Leon, Nov 12 2026): ALL FOUR recruit cards are off the traveler feed, the stocked
-    // "Wanted" hero included. `bento-spans` no longer mints it and nothing composes a wanted slot,
-    // so neither case is reachable here any more. The two components are KEPT, unmounted, for an
-    // /earn lane; the `/earn` card is gone for the same reason.
-    case "package":
-      return (
-        <FeedReadyMadeCard
-          template={item.data}
-          layout={isMarquee ? "row" : "column"}
-          density="compact"
-          embedded
-        />
-      );
-    case "external-stub":
-      return <CityFeedCardExternalStub stub={item.data} city={city} density="compact" />;
-    default:
-      return null;
-  }
-}
-
-/** The kinds a bento tile can actually render — grid math must only see these (F1: no empty cells). */
-const FILLER_KINDS = new Set<FeedItem["kind"]>([
-  "loose-gem",
-  "expert",
-  "event",
-  "supply-hotel",
-  "supply-activity",
-  "vendor-service",
-  "recommendation",
-  "wanted-slot",
-  "lead-expert",
-  "earn-card",
-  "package",
-  "external-stub",
-]);
-
-// ─── Bento span algorithm ─────────────────────────────────────────────────────
-
-// Which desktop col-span class a tile carries (the desktop min-width variant = the
-// 4-col bento). These MUST be complete literal strings — Tailwind's JIT scans source text and
-// cannot see a class assembled from a template literal (a `${BP}:col-span-2`
-// build produced the right DOM attribute but NO generated CSS, collapsing the
-// anchor to one column). The pixel value is a CSS breakpoint, not a fee.
-const COL_SPAN_CLASS: Record<number, string> = {
-  1: "",
-  2: "min-[900px]:col-span-2", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-  3: "min-[900px]:col-span-3", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-  4: "min-[900px]:col-span-4", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-};
-
-// ─── Tile detail panel (row 303b) ─────────────────────────────────────────────
-
 interface OpenTileDetail {
   item: FeedItem;
   actions: TilePanelAction[];
   returnFocusTo: HTMLElement;
 }
+const FILLER_KINDS = new Set<FeedItem["kind"]>(["loose-gem","expert","event","supply-hotel","supply-activity","vendor-service","recommendation","wanted-slot","lead-expert","earn-card","package","external-stub"]);
 
-/**
- * Opening a tile opens the detail panel: a click on the tile body, or Enter on the tile. The tile's
- * own controls (its action button, a save toggle, a credit link) keep their own click. Only tiles
- * with no body-click detail path of their own get these handlers (`tileOpensDetailPanel`); every
- * other tile keeps its existing body click, untouched.
- */
-function tileDetailHandlers(item: FeedItem, open: (o: OpenTileDetail) => void) {
-  const openFrom = (tile: HTMLElement) => {
-    const active = typeof document !== "undefined" ? document.activeElement : null;
-    const returnFocusTo = active instanceof HTMLElement && tile.contains(active) ? active : tile;
-    open({ item, actions: collectTileActions(tile), returnFocusTo });
-  };
-  return {
-    onClickCapture: (e: ReactMouseEvent<HTMLDivElement>) => {
-      if (!opensTileDetail(e.target as Element, e.currentTarget)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      openFrom(e.currentTarget);
-    },
-    onKeyDownCapture: (e: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      if (!opensTileDetail(e.target as Element, e.currentTarget)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      openFrom(e.currentTarget);
-    },
-  };
-}
-
-// ─── Neighbourhood bento group ────────────────────────────────────────────────
-
-/**
- * One bento group: the coral eyebrow / editorial Fraunces heading / "See all"
- * link (when the group belongs to a neighbourhood), then the bento grid
- * (four columns on desktop, two on tablet, one on mobile).
- * Membership and order come straight from the composed stream — the
- * grid only assigns spans and floats the anchor.
- */
 function BentoGroup({
   taggedRun,
   neighbourhood,
@@ -705,7 +492,9 @@ function BentoGroup({
   );
   if (placed.length === 0) return null;
   const areaName = neighbourhood?.name ?? neighbourhood?.neighborhood_name ?? city;
-  const areaTitle = neighbourhood?.description ?? neighbourhood?.tagline ?? areaName;
+  if (areaName === city) return null;
+  const rawAreaTitle = neighbourhood?.description ?? neighbourhood?.tagline ?? areaName;
+  const areaTitle = /confirm centroid|placeholder|SEED_DATA|⚠/i.test(String(rawAreaTitle)) ? areaName : String(rawAreaTitle);
   const areaSlug = String(neighbourhood?.slug ?? neighbourhood?.id ?? "");
   const feedItems = placed.map((t) => ({ item: t.item, readyMade: t.item.kind === "package", hasPhoto: Boolean((t.item.data as any)?.imageUrl || (t.item.data as any)?.imagePath) }));
   const expertItem = feedItems.find((x) => x.item.kind === "expert" || x.item.kind === "lead-expert");
@@ -731,122 +520,6 @@ function BentoGroup({
   );
 
 
-  const nbName: string | null = neighbourhood
-    ? (neighbourhood.name ?? neighbourhood.neighborhood_name ?? neighbourhood.neighborhoodName ?? null)
-    : null;
-  const nbSlug: string | null = neighbourhood
-    ? String(neighbourhood.slug ?? neighbourhood.id ?? nbName ?? "")
-    : null;
-  // Phase 2c: the bento section is the ONE rendering per neighbourhood, so the
-  // legacy header card's tagline (description) joins the heading fallback chain.
-  const heading: string | null = neighbourhood
-    ? (neighbourhood.editorialTitle ?? neighbourhood.headline ?? neighbourhood.tagline ?? neighbourhood.description ?? nbName ?? null)
-    : null;
-
-  return (
-    <section
-      id={nbSlug ? `bento-nb-${nbSlug}` : undefined}
-      data-testid={nbSlug ? `bento-section-${nbSlug}` : "bento-intro"}
-      data-bento-neighbourhood={nbSlug ?? ""}
-    >
-      {neighbourhood && nbName && (
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <div
-              className="text-[10.5px] font-semibold uppercase tracking-[0.12em]"
-              style={{ color: "var(--earn-coral-ink)", fontFamily: EARN_MONO }}
-              data-testid={`bento-eyebrow-${nbSlug}`}
-            >
-              {nbName!.toUpperCase()} · {placed.length}
-            </div>
-            <h3
-              className="text-[22px] font-semibold leading-tight"
-              style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}
-              data-testid={`bento-heading-${nbSlug}`}
-            >
-              {heading}
-            </h3>
-          </div>
-          {/* See-all FILTERS the feed to this section (2026-08-26-see-all-is-filter):
-              it sets ?neighborhood=<slug> on the SAME route (no new route/query key).
-              A real href backs middle-click + the hardcoded-links gate; onClick does
-              the SPA nav so browser-back clears the filter. */}
-          {nbSlug && (
-            <a
-              href={seeAllHref ? seeAllHref!(nbSlug!) : `/discover/location/${encodeURIComponent(city)}`}
-              onClick={(e) => {
-                if (onSeeAll) {
-                  e.preventDefault();
-                  onSeeAll(nbSlug!);
-                }
-              }}
-              className="shrink-0 whitespace-nowrap text-[12px] font-semibold hover:underline"
-              style={{ color: "var(--earn-navy)" }}
-              data-testid={`bento-see-all-${nbSlug}`}
-            >
-              See all in {nbName} →
-            </a>
-          )}
-        </div>
-      )}
-
-      {/* §3: rows follow their content. The prior minmax(172px,auto) track
-          originated in ace946d9 and can crop an action row once a compact card
-          grows. Only the tall lead-expert anchor spans two content-sized rows. */}
-      <div
-        className="grid grid-cols-1 min-[560px]:grid-cols-2 min-[1000px]:grid-cols-4 min-[1000px]:auto-rows-[minmax(0,auto)] gap-[14px]"
-        data-testid={nbSlug ? `bento-grid-${nbSlug}` : "bento-grid-intro"}
-      >
-        {placed.map((tile) => (
-          <div
-            key={tile.item.id}
-            className={cn(
-              "h-full min-w-0 overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              tile.item.kind === "package" && "rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md",
-              tile.rowSpan === 2 && "min-[900px]:row-span-2", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-              COL_SPAN_CLASS[tile.colSpan] ?? "",
-            )}
-            data-testid={`bento-tile-${tile.item.id}`}
-            data-bento-role={tile.isAnchor ? "anchor" : "tile"}
-            data-order={tile.order}
-            data-col-span={tile.colSpan}
-            data-row-span={tile.rowSpan}
-            data-bento-action-state={resolveBentoCompactActionState(tile.item)}
-            {...(tileOpensDetailPanel(tile.item.kind, tile.isAnchor)
-              ? {
-                  tabIndex: 0,
-                  "aria-haspopup": "dialog" as const,
-                  ...tileDetailHandlers(tile.item, (o) => {
-                    setDetail(o);
-                    setDetailOpen(true);
-                  }),
-                }
-              : {})}
-          >
-            <BentoTile
-              item={tile.item}
-              city={city}
-              scheduledDate={scheduledDate}
-              onAdd={onAdd}
-              isAnchor={tile.isAnchor}
-              isMarquee={tile.colSpan >= 2}
-              cardPosition={tile.order}
-              onBookRec={onBookRec}
-              recLabels={recLabels}
-            />
-          </div>
-        ))}
-      </div>
-      <TileDetailPanel
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        tileId={detail?.item.id ?? null}
-        title={detail ? tileDisplayName((detail as any).item.data) : null}
-        actions={detail?.actions ?? []}
-        returnFocusTo={detail?.returnFocusTo ?? null}
-      />
-    </section>
-  );
 }
 
 // ─── Bento feed renderer ──────────────────────────────────────────────────────
@@ -1783,7 +1456,6 @@ export default function DiscoverLocationPage() {
 
   // QA3 ruling 2: the `/earn` card that used to sit near position 9 is gone from the traveler feed.
   // External stubs are woven in AFTER it (append — they never displace a native card or the rec
-  // cadence). Distinct card treatment (CityFeedCardExternalStub) keeps them visibly separate from
   // bookable listings.
   const filteredItems: FeedItem[] = (() => {
     if (spineFilter !== "all") return retagged;

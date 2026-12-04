@@ -72,6 +72,7 @@ export function BentoArea({
             </div>
           );
         }
+        // S container: the default 1x1 tile.
         const view: TileView = {
           kind,
           title: titleText,

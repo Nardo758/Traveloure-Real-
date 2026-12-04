@@ -187,4 +187,16 @@ describe("F1 - card actions from the action engine", () => {
     }
     assert.equal(PLAN_ACTIONS_COPY.details, "Details");
   });
+
+  it("T7 the bento A/S/W/F containers use the same three-slot CardActions row", () => {
+    const area = read("client/src/components/bento/BentoArea.tsx");
+    for (const c of ['"A"', '"W"', '"F"']) assert.ok(area.includes("p.container === " + c), c + " container drawn");
+    assert.ok(area.includes("S container"), "S container drawn");
+    const discover = read("client/src/pages/discover-location.tsx");
+    assert.match(discover, /<CardActions/);
+    assert.match(discover, /add=/);
+    assert.match(discover, /details=/);
+    assert.match(discover, /EventGetTicketsButton/);
+    assert.match(discover, /bento-event-tickets/);
+  });
 });
