@@ -17,9 +17,20 @@ import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton
 import { AskExpertButton } from "@/components/ask-expert-button";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
-import { eventWhen, type CalendarEvent } from "@shared/events-calendar";
+import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import type { DetailsActionKey } from "@/lib/details";
+
+const eventWhenUs = (first: string, last: string): string => {
+  const fmt = (d: string) =>
+    new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    });
+  return first === last ? fmt(first) : `${fmt(first)} – ${fmt(last)}`;
+};
 
 const ACTION_INK = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
 const ACTION_LINE = { borderColor: "var(--earn-border, #DAD9D1)" } as const;
@@ -197,7 +208,7 @@ export function EventDetails({
       menuKeysOverride={["share", "officialSite"]}
       actions={actions}
       facts={[
-        { label: "When", value: eventWhen(event), source: "" },
+        { label: "When", value: eventWhenUs(event.firstDate, event.lastDate), source: "" },
         ...(area ? [{ label: "Area", value: area, source: "" }] : []),
       ]}
     />
