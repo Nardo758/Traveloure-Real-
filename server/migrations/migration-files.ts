@@ -2359,4 +2359,7 @@ export const MIGRATION_FILES = [
   // 457 — plan_checklist_items for the traveler Checklist panel (PR C, ledger
   // 2026-12-03-r3-occasion-layouts-pr-c). Additive, idempotent, no CHECK, no backfill.
   "457_plan_checklist_items.sql",
+  // 458 — city_events card line and photo credit fields. Additive, nullable, no CHECK, no backfill.
+  // Ledger 2026-12-03-unsplash-photos; local only until Leon approves the SQL.
+  "458_city_events_photo_credit.sql",
 ] as const;

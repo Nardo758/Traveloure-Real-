@@ -60,7 +60,18 @@ export function EventDetails({
   // V31 rule 1: a Commons photo carries an author AND a licence; the card's stored credit is the source only, so an
   // event image is drawn as the organizer's own and a credited Commons image with no licence draws NO photo block.
   const cover = cityEventPhoto(event.imagePath);
-  const photos = cover && !cover.credit ? [{ url: cover.src, creditRequired: false }] : [];
+  const photos =
+    cover && event.imageAuthor && event.imageLicense
+      ? [
+          {
+            url: cover.src,
+            author: event.imageAuthor,
+            licence: event.imageLicense,
+            source: event.imageSource ?? "Wikimedia Commons",
+            creditRequired: true,
+          },
+        ]
+      : [];
   const ticketUrl = typeof event.ticketUrl === "string" && /^https?:\/\//i.test(event.ticketUrl) ? event.ticketUrl : null;
   const fallbackHost = ticketUrl && !ticketUrlRefusal(ticketUrl, []) ? organizerHost(ticketUrl) : null;
   const organizer = page?.organizer
@@ -92,7 +103,7 @@ export function EventDetails({
             <EventGetTicketsButton
               event={event}
               testIdPrefix="event-details-tickets"
-              className="inline-flex h-9 items-center whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold"
+              className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
             />
           ),
         }

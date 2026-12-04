@@ -293,6 +293,14 @@ export interface CityEventCard {
   ticketUrl: string | null;
   blurb: string | null;
   imagePath: string | null;
+  /** Migration 458: the <=90-character card line; null = draw no line. */
+  cardLine?: string | null;
+  /** Migration 458: author AND licence are both required before a photo is drawn. */
+  imageAuthor?: string | null;
+  imageAuthorUrl?: string | null;
+  imageLicense?: string | null;
+  imageSource?: string | null;
+  imageDownloadLocation?: string | null;
   /** One of CITY_EVENT_VERTICALS; null = not stated (migration 335), never guessed from a title. */
   vertical: CityEventVertical | null;
   /**

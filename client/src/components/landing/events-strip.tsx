@@ -126,7 +126,14 @@ function EventCard({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const photo = cityEventPhoto(event.imagePath);
   // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
-  const shown = photo ? { src: photo.src, credit: photo.credit } : null;
+  const eventCredit =
+    event.imageAuthor && event.imageLicense
+      ? `${event.imageAuthor} · ${event.imageLicense}`
+      : photo?.credit;
+  // LOCAL TEST ONLY until Leon picks the real event photos.
+  const shown = photo
+    ? { src: photo.src, credit: eventCredit ? `Photo: ${eventCredit} · LOCAL TEST ONLY` : undefined }
+    : null;
   // SH-1 item 4: an event outside the market city names its venue city and no neighbourhood.
   const place = venueCityLabel(event) ?? `${event.city}${event.neighbourhood ? ` · ${event.neighbourhood}` : ""}`;
   return (
@@ -143,7 +150,7 @@ function EventCard({
       lines={[
         { text: place, tone: "muted" },
         { text: `${formatEventDates(event.firstDate, event.lastDate, event.nights)} · ${event.venue}` },
-        ...(event.blurb ? [{ text: event.blurb, tone: "muted" as const }] : []),
+        ...((event.cardLine ?? "").trim() ? [{ text: (event.cardLine ?? "").slice(0, 90), tone: "muted" as const }] : []),
       ]}
       actions={
         <div className="flex flex-wrap items-center gap-1.5" data-testid={`city-event-actions-${event.id}`}>

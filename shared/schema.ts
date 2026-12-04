@@ -10834,7 +10834,15 @@ export const cityEvents = pgTable("city_events", {
   ticketUrl: text("ticket_url"),
   billedArtists: text("billed_artists"),
   blurb: text("blurb"),
+  /** R975 (migration 458): the card line, <=90 characters; NULL means draw no line. */
+  cardLine: text("card_line"),
   imagePath: text("image_path"),
+  // Migration 458: photo credit fields. All NULLABLE, no DEFAULT, no CHECK, no index.
+  imageAuthor: text("image_author"),
+  imageAuthorUrl: text("image_author_url"),
+  imageLicense: text("image_license"),
+  imageSource: text("image_source"),
+  imageDownloadLocation: text("image_download_location"),
   // Migration 335 (ledger `2026-09-30-city-events-vertical-series`). Both NULLABLE, no default, no
   // CHECK, no index. `vertical` ∈ CITY_EVENT_VERTICALS (shared/city-events.ts, app-enforced); NULL =
   // not stated. `series_key` groups one recurring series across years and cities (distinct from the
