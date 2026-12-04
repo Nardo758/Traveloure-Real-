@@ -198,7 +198,7 @@ export function CityCard(props: CityCardProps) {
       data-testid={testId}
     >
       {/* ── Photo (whole card is the click target; photo is presentational) ── */}
-      <div className="relative h-40 w-full overflow-hidden group">
+      <div className="relative h-44 w-full overflow-hidden group">
         {imageUrl ? (
           <img
             src={optimizeUnsplashUrl(imageUrl, { q: 60 })}
@@ -212,7 +212,7 @@ export function CityCard(props: CityCardProps) {
             <MapPin className="h-10 w-10 text-[color:var(--earn-teal)]/40" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(20,32,45,0.62)] via-[rgba(20,32,45,0.12)] to-transparent" />
+        {/* R972 (Leon, Dec 3 2026): saturated photo, NO dark wash. The name/country live in the body. */}
         {/* Tier-1 reference-photo chip (2026-09-01-photo-tiers) — see compact-variant note above. */}
         {imageUrl && isReferencePhoto({ url: imageUrl }) && (
           <ReferencePhotoChip testId={testId ? `${testId}-reference-photo` : undefined} />
@@ -245,14 +245,19 @@ export function CityCard(props: CityCardProps) {
           <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-[var(--earn-green)] text-[color:var(--earn-ink)] text-[11px] font-bold flex items-center gap-1"><Check className="w-3 h-3" />In Trip</span>
         )}
 
-        <div className="absolute bottom-2 left-3 right-14 z-[1]">
-          <h3 className="text-lg font-bold text-white leading-tight [text-shadow:0_1px_6px_rgba(0,0,0,0.35)]">{cityName}</h3>
-          <span className="text-xs text-white/85 flex items-center gap-1"><MapPin className="w-3 h-3" />{country}</span>
-        </div>
       </div>
 
       {/* ── Body ── */}
       <div className="p-3.5 flex flex-col flex-1">
+        <div className="mb-2">
+          <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--earn-teal-ink)]">
+            {variant === "season" ? "By date" : "Destination"}
+          </span>
+          <h3 className="mt-0.5 text-[18px] font-bold leading-tight text-[var(--earn-navy)]">{cityName}</h3>
+          <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[var(--earn-muted)]">
+            <MapPin className="w-3 h-3" />{country}
+          </span>
+        </div>
         {highlight && (
           <p className="text-[12.5px] leading-snug text-[var(--earn-teal-ink)] font-semibold mb-2 flex items-start gap-1.5">
             <Sparkles className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
@@ -337,7 +342,7 @@ export function CityCard(props: CityCardProps) {
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onPrimary?.(); }}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 text-[13px] font-semibold text-primary bg-primary/15 hover:bg-primary/25 rounded-lg px-3 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[var(--earn-teal-ink)] px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
             data-testid={primaryTestId || (testId ? `${testId}-primary` : undefined)}
           >
             <MapPin className="w-4 h-4" />
