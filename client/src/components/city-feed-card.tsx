@@ -1777,7 +1777,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
               />
             )}
             <CardActions
-              item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: false, hasExpert: expertAvailable, detailSheet: true })}
+              item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: expertAvailable, hasExpert: expertAvailable, detailSheet: true })}
               add={
                 <PlanActions
                   site="bento"

@@ -182,15 +182,18 @@ function ExpertAnchorCard({
       data-testid={`card-expert-${expert.id}`}
       data-expert-variant="anchor"
     >
-      {expert.profileImageUrl && (
-        <img
-          src={expert.profileImageUrl}
-          alt=""
-          aria-hidden
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          loading="lazy"
-        />
-      )}
+      {/* LOCAL TEST ONLY: a licensed Commons Kyoto cover stands in until the expert has a profile
+          photo; the real rule is expert photo first, then the area's top ready-made cover. */}
+      <img
+        src={
+          expert.profileImageUrl ??
+          "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Wooden_and_bamboo_facades_of_dwellings_with_sudare_in_a_cobbled_street_of_Gion%2C_perspective_effect_with_vanishing_point%2C_Kyoto%2C_Japan.jpg/960px-Wooden_and_bamboo_facades_of_dwellings_with_sudare_in_a_cobbled_street_of_Gion%2C_perspective_effect_with_vanishing_point%2C_Kyoto%2C_Japan.jpg"
+        }
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        loading="lazy"
+      />
       {/* R976: full-bleed photo with a bottom-only gradient; never a plain navy block. */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
       {/* Bottom-aligned content block (Phase 2d): the article is justify-end and
