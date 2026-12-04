@@ -170,7 +170,7 @@ describe("F1 - card actions from the action engine", () => {
   it("T6 the feed cards, the compact tiles and the sheet", () => {
     const feed = read("client/src/components/city-feed-card.tsx");
     assert.equal((feed.match(/<CardActions\b/g) ?? []).length, 5, "four full-size rows and the sheet");
-    for (const id of ["btn-ask-gem-", "btn-ask-event-", "btn-ask-svc-", "btn-ask-supply-", "btn-details-gem-", "btn-details-event-", "btn-details-svc-", "btn-details-supply-", "btn-ask-sheet-"]) {
+    for (const id of ["btn-ask-gem-", "btn-tickets-event", "btn-ask-svc-", "btn-ask-supply-", "btn-details-gem-", "btn-details-event-", "btn-details-svc-", "btn-details-supply-", "btn-ask-sheet-"]) {
       assert.ok(feed.includes(id), `${id} is drawn`);
     }
     // V31: back to four - the Details view draws its own filled add button, not a PlanActions primary.
