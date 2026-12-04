@@ -14,10 +14,10 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 | routes with a photo surface | **80** |
 | off the photo rule (the site map's `(off-rule)` rows) | **14** |
 | surfaces drawing a credited Wikimedia Commons file | **11** |
-| literal Unsplash addresses in the scanned trees | **98** |
-| …of those, in production code | **53** |
+| literal Unsplash addresses in the scanned trees | **102** |
+| …of those, in production code | **55** |
 | …of those, under the approved momentum exception (Leon, Nov 29 2026) | **64** |
-| …of those, outside the exception | **34** |
+| …of those, outside the exception | **38** |
 
 By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **64** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
 
@@ -153,6 +153,8 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `server/migrations/449_momentum_unsplash_photos.sql:83` | `https://images.unsplash.com/photo-1759375352933-c96abe2e4be7?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
 | `server/migrations/449_momentum_unsplash_photos.sql:87` | `https://images.unsplash.com/photo-1614932750312-440cdfc45fea?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
 | `server/migrations/449_momentum_unsplash_photos.sql:91` | `https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
+| `shared/__tests__/city-events-photo-gate.test.ts:11` | `https://images.unsplash.com/photo-1?w=600` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-events-photo-gate.test.ts:32` | `https://images.unsplash.com/photo-1637679105331-abc` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/city-events.test.ts:164` | `https://images.unsplash.com/photo-1?auto=format&fit=crop&w=1280&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/city-events.test.ts:180` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/city-photos.test.ts:4` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
@@ -160,7 +162,9 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `shared/__tests__/kyoto-1796-followups.test.ts:30` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `shared/city-events.ts:266` | `https://images.unsplash.com/` | production | the momentum exception's gate (isAllowedMomentumPhoto) — not a photo |
+| `shared/city-events.ts:267` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
+| `shared/city-events.ts:291` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
+| `shared/city-events.ts:302` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
 | `shared/city-photos.ts:14` | `https://images.unsplash.com/…` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:27` | `https://images.unsplash.com/photo-1624935851312-845758a99160?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:28` | `https://images.unsplash.com/photo-1624935851312-845758a99160?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
