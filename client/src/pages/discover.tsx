@@ -93,6 +93,7 @@ import { useAddPlanResolution } from "@/hooks/use-open-plans";
 import { SERVICES_BROWSE_CATEGORY_PARAM, SERVICES_BROWSE_THEME_PARAM } from "@/lib/services-browse";
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
 import { ServiceTypeFilter } from "@/components/service-type-filter";
+import { AskExpertButton } from "@/components/ask-expert-button";
 import { SERVICE_TYPE_FILTER_PARAM, emptyConciergeLine, readFailureMessage, serviceTypeFromUrl } from "@/lib/service-type-filter";
 import { SERVICES_PROVIDER_INVITE_CTA, SERVICES_PROVIDER_INVITE_LINE } from "@/lib/for-providers-copy";
 import { parseDiscoverThemeParam } from "@shared/experience-themes";
@@ -1081,8 +1082,24 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   const eventDate = urlParams.get("eventDate") || "";
   const eventEndDate = urlParams.get("eventEndDate") || "";
   const eventVenue = urlParams.get("eventVenue") || "";
+  const eventDay = (value: string) => {
+    const d = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  };
+  const eventYear = (value: string) => {
+    const d = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { year: "numeric", timeZone: "UTC" });
+  };
+  const ticketDates =
+    eventDate && eventEndDate && eventEndDate !== eventDate
+      ? eventYear(eventDate) === eventYear(eventEndDate)
+        ? `${eventDay(eventDate)} – ${eventDay(eventEndDate)}, ${eventYear(eventEndDate)}`
+        : `${eventDay(eventDate)}, ${eventYear(eventDate)} – ${eventDay(eventEndDate)}, ${eventYear(eventEndDate)}`
+      : eventDate
+        ? `${eventDay(eventDate)}, ${eventYear(eventDate)}`
+        : "";
   const ticketsFor = eventTitle
-    ? { title: eventTitle, city: eventCity, dates: eventDate ? (eventEndDate && eventEndDate !== eventDate ? `${eventDate} – ${eventEndDate}` : eventDate) : "", venue: eventVenue }
+    ? { title: eventTitle, city: eventCity, dates: ticketDates, venue: eventVenue }
     : null;
   const handoffExpertsAvailable = useExpertAvailability({ city: expertHandoffDestination });
   // SH-1 item 11 (Q11.3): the page-foot "Talk to an Expert" names no city.
@@ -2135,9 +2152,26 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                             ?
                           </p>
                         ) : serviceType === "concierge" && locationFilter ? (
-                          <p className="text-muted-foreground mb-4" data-testid="text-concierge-empty">
-                            {emptyConciergeLine(locationFilter)}
-                          </p>
+                          <>
+                            <p className="text-muted-foreground mb-4" data-testid="text-concierge-empty">
+                              {emptyConciergeLine(locationFilter)}
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                              <AskExpertButton
+                                testId="tickets-empty-ask"
+                                city={locationFilter}
+                                subject={ticketsFor?.title ?? null}
+                                className="inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-semibold"
+                              />
+                              <Link
+                                href={`/services?location=${encodeURIComponent(locationFilter)}`}
+                                className="inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-semibold"
+                                data-testid="tickets-browse-all"
+                              >
+                                Browse all {locationFilter} services
+                              </Link>
+                            </div>
+                          </>
                         ) : (
                           <p className="text-muted-foreground mb-4">
                             Try adjusting your search or filters
