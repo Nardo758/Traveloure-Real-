@@ -163,9 +163,10 @@ export function DetailsView({
           </button>
         </div>
 
-        {/* 1280: one large photo, two thumbnails, then "+N". 390: the single photo with arrows and the counter. */}
-        <div data-testid="details-photo-block">
-          {hero ? (
+        {/* 1280: one large photo, two thumbnails, then "+N". 390: the single photo with arrows and the counter.
+            No usable photo => NO block at all (never an empty frame). */}
+        {hero ? (
+          <div data-testid="details-photo-block">
             <>
               {wide ? (
               <div className="relative" data-testid="details-gallery-desktop" style={heroFailed ? { display: "none" } : undefined}>
@@ -243,8 +244,8 @@ export function DetailsView({
                 </p>
               ) : null}
             </>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
 
         <div className="space-y-3 p-4 pb-24 md:pb-4">
           {place ? (

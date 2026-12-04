@@ -13,9 +13,9 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
 import { EventAddButton } from "@/components/events/EventAddButton";
-import { cityEventPhoto, type CityEventCard } from "@shared/city-events";
-import { eventTag, eventWhen, type CalendarEvent } from "@shared/events-calendar";
-import type { EventPagePayload } from "@shared/event-page";
+import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
+import { eventWhen, type CalendarEvent } from "@shared/events-calendar";
+import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import type { DetailsActionKey } from "@/lib/details";
 
 const ACTION_INK = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
@@ -58,8 +58,14 @@ export function EventDetails({
   // event image is drawn as the organizer's own and a credited Commons image with no licence draws NO photo block.
   const cover = cityEventPhoto(event.imagePath);
   const photos = cover && !cover.credit ? [{ url: cover.src, creditRequired: false }] : [];
-  const organizer = page?.organizer ?? null;
   const ticketUrl = typeof event.ticketUrl === "string" && /^https?:\/\//i.test(event.ticketUrl) ? event.ticketUrl : null;
+  const fallbackHost = ticketUrl && !ticketUrlRefusal(ticketUrl, []) ? organizerHost(ticketUrl) : null;
+  const organizer = page?.organizer
+    ? { name: page.organizer.host, url: page.organizer.url }
+    : fallbackHost && ticketUrl
+      ? { name: fallbackHost, url: ticketUrl }
+      : null;
+  const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
   const pinnedKeys: DetailsActionKey[] = ["add", "book"];
 
   const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
@@ -140,16 +146,19 @@ export function EventDetails({
       open={open}
       onClose={onClose}
       title={event.title}
-      type={eventTag(event)}
+      type={cityEventTag(event.nights ?? 1)}
       neighbourhood={event.venue}
       city={event.city}
       text={event.blurb}
       photos={photos}
-      organizer={organizer ? { name: organizer.host, url: organizer.url } : null}
+      organizer={organizer}
       pinnedKeys={pinnedKeys}
       menuKeysOverride={["share", "officialSite"]}
       actions={actions}
-      facts={[{ label: "When", value: eventWhen(event), source: "" }]}
+      facts={[
+        { label: "When", value: eventWhen(event), source: "" },
+        ...(area ? [{ label: "Area", value: area, source: "" }] : []),
+      ]}
     />
   );
 }
