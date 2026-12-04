@@ -93,6 +93,7 @@ import { useAddPlanResolution } from "@/hooks/use-open-plans";
 import { SERVICES_BROWSE_CATEGORY_PARAM, SERVICES_BROWSE_THEME_PARAM } from "@/lib/services-browse";
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
 import { ServiceTypeFilter } from "@/components/service-type-filter";
+import { AskExpertButton } from "@/components/ask-expert-button";
 import { SERVICE_TYPE_FILTER_PARAM, emptyConciergeLine, readFailureMessage, serviceTypeFromUrl } from "@/lib/service-type-filter";
 import { SERVICES_PROVIDER_INVITE_CTA, SERVICES_PROVIDER_INVITE_LINE } from "@/lib/for-providers-copy";
 import { parseDiscoverThemeParam } from "@shared/experience-themes";
@@ -1075,6 +1076,31 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   const expertHandoffTripId = urlParams.get("tripId") || "";
   // SH-1 item 11: the "Experts for {city}" section (its Connect, Browse All and View All CTAs, and
   // the AI-matched cards inside it) draws only when that city has an expert to ask.
+  // Get tickets (Leon, Dec 3 2026): the event card carries its own facts in the query.
+  const eventTitle = (urlParams.get("event") || "").trim();
+  const eventCity = (urlParams.get("eventCity") || "").trim();
+  const eventDate = urlParams.get("eventDate") || "";
+  const eventEndDate = urlParams.get("eventEndDate") || "";
+  const eventVenue = urlParams.get("eventVenue") || "";
+  const eventDay = (value: string) => {
+    const d = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  };
+  const eventYear = (value: string) => {
+    const d = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { year: "numeric", timeZone: "UTC" });
+  };
+  const ticketDates =
+    eventDate && eventEndDate && eventEndDate !== eventDate
+      ? eventYear(eventDate) === eventYear(eventEndDate)
+        ? `${eventDay(eventDate)} – ${eventDay(eventEndDate)}, ${eventYear(eventEndDate)}`
+        : `${eventDay(eventDate)}, ${eventYear(eventDate)} – ${eventDay(eventEndDate)}, ${eventYear(eventEndDate)}`
+      : eventDate
+        ? `${eventDay(eventDate)}, ${eventYear(eventDate)}`
+        : "";
+  const ticketsFor = eventTitle
+    ? { title: eventTitle, city: eventCity, dates: ticketDates, venue: eventVenue }
+    : null;
   const handoffExpertsAvailable = useExpertAvailability({ city: expertHandoffDestination });
   // SH-1 item 11 (Q11.3): the page-foot "Talk to an Expert" names no city.
   const anyExpertAvailable = useExpertAvailability("any");
@@ -1100,6 +1126,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   // survives untouched for an ordinary, plan-less visit to `/services`, which is what it is for.
   const initialLocation =
     urlParams.get("location") ||
+    eventCity ||
     expertHandoffDestination ||
     (expertHandoffTripId ? "" : tripDestination);
   const readNumberParam = (name: string) => {
@@ -1120,7 +1147,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   const [selectedThemes, setSelectedThemes] = useState<string[]>(initialThemes.ok ? initialThemes.slugs : []);
   const [themeParamError, setThemeParamError] = useState(!initialThemes.ok);
   // CN-1c-UI: the listing-type filter. "" = no filter (no param sent); the server refuses an unknown value.
-  const [serviceType, setServiceType] = useState(() => serviceTypeFromUrl(urlParams));
+  const [serviceType, setServiceType] = useState(() => serviceTypeFromUrl(urlParams) || (eventTitle ? "concierge" : ""));
   const hasMountedSearch = useRef(false);
   const hasMountedThemes = useRef(false);
   const limit = 12;
@@ -1746,6 +1773,20 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                 </div>
               </nav>
             </motion.div>
+            {ticketsFor && surface === "services" ? (
+              <div
+                className="mb-4 rounded-xl border px-4 py-3"
+                style={{ borderColor: "var(--earn-border)", background: "var(--earn-card)" }}
+                data-testid="tickets-for-banner"
+              >
+                <p className="text-[13px] font-semibold text-[var(--earn-navy)]">
+                  Getting tickets for {ticketsFor.title}
+                </p>
+                <p className="mt-0.5 text-[12px] text-[var(--earn-muted)]" data-testid="tickets-for-context">
+                  {[ticketsFor.dates, ticketsFor.venue, ticketsFor.city].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+            ) : null}
             {/* L11: which plan this browse is filling, and the roles its occasions ask for.
                 Renders NOTHING without a `?tripId=` — an ordinary browse is not a plan (§13). */}
             {expertHandoffTripId && <PlanBrowseContext tripId={expertHandoffTripId} />}
@@ -2111,9 +2152,26 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                             ?
                           </p>
                         ) : serviceType === "concierge" && locationFilter ? (
-                          <p className="text-muted-foreground mb-4" data-testid="text-concierge-empty">
-                            {emptyConciergeLine(locationFilter)}
-                          </p>
+                          <>
+                            <p className="text-muted-foreground mb-4" data-testid="text-concierge-empty">
+                              {emptyConciergeLine(locationFilter)}
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                              <AskExpertButton
+                                testId="tickets-empty-ask"
+                                city={locationFilter}
+                                subject={ticketsFor?.title ?? null}
+                                className="inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-semibold"
+                              />
+                              <Link
+                                href={`/services?location=${encodeURIComponent(locationFilter)}`}
+                                className="inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-semibold"
+                                data-testid="tickets-browse-all"
+                              >
+                                Browse all {locationFilter} services
+                              </Link>
+                            </div>
+                          </>
                         ) : (
                           <p className="text-muted-foreground mb-4">
                             Try adjusting your search or filters

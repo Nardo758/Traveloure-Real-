@@ -10,8 +10,7 @@
  * The /events "Coming up" block that shared these cards is retired (ledger
  * `2026-10-06-events-calendar`): /events lists "What's on" from its own calendar read.
  */
-import { PLAN_START_HREF, planStartClick, whatsOnEvents } from "@/lib/plan-entry";
-import { Link } from "wouter";
+import { whatsOnEvents } from "@/lib/plan-entry";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -31,6 +30,7 @@ import { EVENT_OCCASION_SLUG } from "@/lib/plan-entry";
 import { isShowSeries } from "@shared/event-page";
 import { EventRow } from "@/components/events/EventRow";
 import { EventAddButton } from "@/components/events/EventAddButton";
+import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
 import { EventDetails } from "@/components/details/EventDetails";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { SectionHeader, OpenSection } from "./section-header";
@@ -126,7 +126,14 @@ function EventCard({
   const [detailsOpen, setDetailsOpen] = useState(false);
   const photo = cityEventPhoto(event.imagePath);
   // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
-  const shown = photo ? { src: photo.src, credit: photo.credit } : null;
+  const eventCredit =
+    event.imageAuthor && event.imageLicense
+      ? `${event.imageAuthor} · ${event.imageLicense}`
+      : photo?.credit;
+  // LOCAL TEST ONLY until Leon picks the real event photos.
+  const shown = photo
+    ? { src: photo.src, credit: eventCredit ? `Photo: ${eventCredit} · LOCAL TEST ONLY` : undefined }
+    : null;
   // SH-1 item 4: an event outside the market city names its venue city and no neighbourhood.
   const place = venueCityLabel(event) ?? `${event.city}${event.neighbourhood ? ` · ${event.neighbourhood}` : ""}`;
   return (
@@ -143,23 +150,20 @@ function EventCard({
       lines={[
         { text: place, tone: "muted" },
         { text: `${formatEventDates(event.firstDate, event.lastDate, event.nights)} · ${event.venue}` },
-        ...(event.blurb ? [{ text: event.blurb, tone: "muted" as const }] : []),
+        ...((event.cardLine ?? "").trim() ? [{ text: (event.cardLine ?? "").slice(0, 90), tone: "muted" as const }] : []),
       ]}
       actions={
-        <div className="flex items-center gap-1.5">
-        <Link href={PLAN_START_HREF}
-          onClick={planStartClick(() => onPlanAround(planAroundSource(event, door)))}
-          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border px-2 text-[13px] font-semibold"
-          style={{ borderColor: "var(--earn-coral-ink)", color: "var(--earn-coral-ink)" }}
-          data-testid={`city-event-plan-${event.id}`}
-        >
-          Plan around it
-        </Link>
-        {/* F2 (Leon, Nov 19): the event's own add, beside the start-a-plan door. */}
+        <div className="flex flex-wrap items-center gap-1.5" data-testid={`city-event-actions-${event.id}`}>
+        {/* Add, Book (Get tickets), Details — exactly the three default slots. */}
         <EventAddButton
           event={event}
           testIdPrefix="city-event-add"
           className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border border-border px-2 text-[13px] font-semibold"
+        />
+        <EventGetTicketsButton
+          event={event}
+          testIdPrefix="city-event-tickets"
+          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border px-2 text-[13px] font-semibold"
         />
         {/* V31 2b: the card's Details opens the shared DetailsView here, never a navigation away. */}
         <button

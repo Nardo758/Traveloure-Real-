@@ -428,7 +428,13 @@ export function toCityEventCard(row: CityEvent, neighbourhood: string | null, no
     sourceId: row.sourceId,
     ticketUrl: row.ticketUrl,
     blurb: row.blurb,
+    cardLine: row.cardLine ?? null,
     imagePath: row.imagePath,
+    imageAuthor: row.imageAuthor ?? null,
+    imageAuthorUrl: row.imageAuthorUrl ?? null,
+    imageLicense: row.imageLicense ?? null,
+    imageSource: row.imageSource ?? null,
+    imageDownloadLocation: row.imageDownloadLocation ?? null,
   };
 }
 

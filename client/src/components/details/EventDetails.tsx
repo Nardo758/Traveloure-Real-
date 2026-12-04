@@ -13,9 +13,12 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
 import { EventAddButton } from "@/components/events/EventAddButton";
-import { cityEventPhoto, type CityEventCard } from "@shared/city-events";
-import { eventTag, eventWhen, type CalendarEvent } from "@shared/events-calendar";
-import type { EventPagePayload } from "@shared/event-page";
+import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
+import { AskExpertButton } from "@/components/ask-expert-button";
+import { useExpertAvailability } from "@/lib/expert-availability";
+import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
+import { eventWhen, type CalendarEvent } from "@shared/events-calendar";
+import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import type { DetailsActionKey } from "@/lib/details";
 
 const ACTION_INK = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
@@ -57,10 +60,30 @@ export function EventDetails({
   // V31 rule 1: a Commons photo carries an author AND a licence; the card's stored credit is the source only, so an
   // event image is drawn as the organizer's own and a credited Commons image with no licence draws NO photo block.
   const cover = cityEventPhoto(event.imagePath);
-  const photos = cover && !cover.credit ? [{ url: cover.src, creditRequired: false }] : [];
-  const organizer = page?.organizer ?? null;
+  const photos =
+    cover && event.imageAuthor && event.imageLicense
+      ? [
+          {
+            url: cover.src,
+            author: event.imageAuthor,
+            licence: event.imageLicense,
+            source: event.imageSource ?? "Wikimedia Commons",
+            creditRequired: true,
+          },
+        ]
+      : [];
   const ticketUrl = typeof event.ticketUrl === "string" && /^https?:\/\//i.test(event.ticketUrl) ? event.ticketUrl : null;
-  const pinnedKeys: DetailsActionKey[] = ["add", "book"];
+  const fallbackHost = ticketUrl && !ticketUrlRefusal(ticketUrl, []) ? organizerHost(ticketUrl) : null;
+  const organizer = page?.organizer
+    ? { name: page.organizer.host, url: page.organizer.url }
+    : fallbackHost && ticketUrl
+      ? { name: fallbackHost, url: ticketUrl }
+      : null;
+  const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
+  const expertAvailable = useExpertAvailability({ city: event.city });
+  const pinnedKeys: DetailsActionKey[] = expertAvailable
+    ? ["add", "book", "plan", "ask"]
+    : ["add", "plan"];
 
   const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
     ...(sourceId && !partner
@@ -74,18 +97,42 @@ export function EventDetails({
           ),
         }
       : {}),
-    ...(onPlanAround
+    ...(sourceId && !partner && expertAvailable
       ? {
           book: (
+            <EventGetTicketsButton
+              event={event}
+              testIdPrefix="event-details-tickets"
+              className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+            />
+          ),
+        }
+      : {}),
+    ...(onPlanAround
+      ? {
+          plan: (
             <button
               type="button"
               data-testid="event-details-plan"
-              className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold"
-              style={ACTION_INK}
+              className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+              style={ACTION_LINE}
               onClick={onPlanAround}
             >
               Plan around it
             </button>
+          ),
+        }
+      : {}),
+    ...(expertAvailable
+      ? {
+          ask: (
+            <AskExpertButton
+              testId="event-details-ask"
+              city={event.city}
+              subject={event.title}
+              className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+              style={ACTION_LINE}
+            />
           ),
         }
       : {}),
@@ -140,16 +187,19 @@ export function EventDetails({
       open={open}
       onClose={onClose}
       title={event.title}
-      type={eventTag(event)}
+      type={cityEventTag(event.nights ?? 1)}
       neighbourhood={event.venue}
       city={event.city}
       text={event.blurb}
       photos={photos}
-      organizer={organizer ? { name: organizer.host, url: organizer.url } : null}
+      organizer={organizer}
       pinnedKeys={pinnedKeys}
       menuKeysOverride={["share", "officialSite"]}
       actions={actions}
-      facts={[{ label: "When", value: eventWhen(event), source: "" }]}
+      facts={[
+        { label: "When", value: eventWhen(event), source: "" },
+        ...(area ? [{ label: "Area", value: area, source: "" }] : []),
+      ]}
     />
   );
 }
