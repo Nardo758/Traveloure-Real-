@@ -6,6 +6,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  r3ChecklistDate,
+  r3ChecklistDue,
+  r3ChecklistModel,
   r3MomentFromAnchors,
   r3OwnerFactGate,
   r3PartyFacts,
@@ -83,4 +86,64 @@ test("owner fact gate: ownership alone; waitlist is not an input (RULING 1 on #2
   assert.equal(r3OwnerFactGate("expert"), false);
   assert.equal(r3OwnerFactGate("viewer"), false);
   assert.equal(r3OwnerFactGate(null), false);
+});
+
+test("checklist due: open items only; no list, empty or all done → null", () => {
+  assert.equal(r3ChecklistDue(null), null);
+  assert.equal(r3ChecklistDue([]), null);
+  assert.equal(r3ChecklistDue([{ completedAt: "2026-11-02T10:00:00.000Z" }]), null);
+  assert.equal(
+    r3ChecklistDue([
+      { completedAt: null },
+      { completedAt: null },
+      { completedAt: null },
+      { completedAt: "2026-11-02T10:00:00.000Z" },
+      { completedAt: "2026-11-03T10:00:00.000Z" },
+    ]),
+    3,
+  );
+});
+
+test("checklist date: D5 forms, no weekday/year/leading zero", () => {
+  assert.equal(r3ChecklistDate("2026-11-02"), "2 Nov");
+  assert.equal(r3ChecklistDate("2027-01-09"), "9 Jan");
+  assert.equal(r3ChecklistDate("2026-11-21T10:00:00.000Z"), "21 Nov");
+  assert.equal(r3ChecklistDate(null), "");
+});
+
+test("checklist countdown: D3/D6 to the earliest OPEN due, hidden today/past", () => {
+  const today = "2026-11-01";
+  assert.equal(r3ChecklistModel([], today).countdown, null);
+  assert.equal(
+    r3ChecklistModel([{ title: "No due", completedAt: null }], today).countdown,
+    null,
+  );
+  assert.equal(
+    r3ChecklistModel([
+      { title: "Done earlier", dueAt: "2026-11-02", completedAt: "2026-11-01T10:00:00.000Z" },
+      { title: "Still open", dueAt: "2026-11-26", completedAt: null },
+    ], today).countdown,
+    "25 days to go",
+  );
+  assert.equal(r3ChecklistModel([{ title: "Today", dueAt: "2026-11-01" }], today).countdown, null);
+  assert.equal(r3ChecklistModel([{ title: "Past", dueAt: "2026-10-31" }], today).countdown, null);
+  assert.equal(r3ChecklistModel([{ title: "D", dueAt: "2026-11-02" }], today).countdown, "1 day to go");
+  // D6: weeks start at 28 days, so 7 days is still printed in days.
+  assert.equal(r3ChecklistModel([{ title: "W", dueAt: "2026-11-08" }], today).countdown, "7 days to go");
+  assert.equal(r3ChecklistModel([{ title: "W", dueAt: "2026-11-29" }], today).countdown, "4 weeks to go");
+  assert.equal(r3ChecklistModel([{ title: "W", dueAt: "2027-03-21" }], today).countdown, "20 weeks to go");
+});
+
+test("checklist model: server order, done/due suffixes, title only when open and undated", () => {
+  const model = r3ChecklistModel([
+    { id: "a", title: " Book the venue ", dueAt: "2026-11-21", completedAt: null },
+    { id: "b", title: "Choose a caterer", dueAt: null, completedAt: null },
+    { id: "c", title: "Send invitations", dueAt: "2026-11-02", completedAt: "2026-11-02T09:00:00.000Z" },
+  ], "2026-11-01");
+  assert.deepEqual(model.items.map((i) => [i.id, i.done, i.dueText, i.doneText]), [
+    ["a", false, "due 21 Nov", null],
+    ["b", false, null, null],
+    ["c", true, null, "done 2 Nov"],
+  ]);
+  assert.deepEqual(model.items.map((i) => i.title), ["Book the venue", "Choose a caterer", "Send invitations"]);
 });

@@ -2356,4 +2356,7 @@ export const MIGRATION_FILES = [
   // No CHECK and no index on the column (verified against pg_constraint / pg_indexes). DROP NOT NULL
   // is idempotent. No backfill. Declared nullable in shared/schema.ts.
   "456_itinerary_items_day_number_nullable.sql",
+  // 457 — plan_checklist_items for the traveler Checklist panel (PR C, ledger
+  // 2026-12-03-r3-occasion-layouts-pr-c). Additive, idempotent, no CHECK, no backfill.
+  "457_plan_checklist_items.sql",
 ] as const;

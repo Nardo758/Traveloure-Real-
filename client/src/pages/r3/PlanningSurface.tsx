@@ -46,16 +46,20 @@ import {
 } from "@/lib/r3-occasion-chrome";
 import { r3EventColumns, r3HourLines } from "@/lib/r3-occasion-columns";
 import {
+  r3ChecklistDue,
+  r3ChecklistModel,
   r3MomentFromAnchors,
   r3OwnerFactGate,
   r3PartyFacts,
   r3RosterFacts,
   r3SignedContracts,
+  type PlanChecklistItemLike,
   type PlanGuestRosterLike,
   type TemporalAnchorLike,
   type TripParticipantLike,
   type VendorContractLike,
 } from "@/lib/r3-occasion-facts";
+import { ChecklistPanel } from "@/components/r3/ChecklistPanel";
 import { r3BudgetByEvent } from "@/lib/r3-budget-by-event";
 import { BudgetByEventPanel } from "@/components/r3/BudgetByEventPanel";
 import { useOptimizerLeadData } from "@/components/plan/use-optimizer-lead-data";
@@ -215,6 +219,13 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const partyEnabled = occasionMode && isOwner && layout.group === "group_travel" && !occasionHidden;
   const contractsEnabled = occasionMode && isOwner && layout.group === "hosted_events";
   const anchorsEnabled = occasionMode && isOwner && layout.group === "moments";
+  // The checklist is owner-only and never shared, e-mailed or shown to guests, so a hidden
+  // occasion (the proposal) still shows it to its owner. The hidden-occasion gate stays on the
+  // guest roster, travel party, contracts and invites above.
+  const checklistEnabled =
+    occasionMode &&
+    isOwner &&
+    (layout.group === "hosted_events" || layout.group === "moments" || layout.group === "celebrations");
   const { data: guestRoster } = useQuery<PlanGuestRosterLike>({
     queryKey: [`/api/trips/${tripId}/guests`],
     enabled: rosterEnabled,
@@ -231,6 +242,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     queryKey: [`/api/trips/${tripId}/anchors`],
     enabled: anchorsEnabled,
   });
+  const { data: checklistData } = useQuery<{ items?: PlanChecklistItemLike[] }>({
+    queryKey: [`/api/trips/${tripId}/checklist`],
+    enabled: checklistEnabled,
+  });
+  const checklistItems = checklistData?.items ?? null;
+  const checklistDue = r3ChecklistDue(checklistItems);
   const rosterFacts =
     layout.group === "hosted_events" || layout.group === "celebrations" ? r3RosterFacts(guestRoster) : null;
   const partyFacts = layout.group === "group_travel" ? r3PartyFacts(participants) : null;
@@ -252,6 +269,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       layout.group === "hosted_events"
         ? { signed: r3SignedContracts(contracts) }
         : null,
+    checklistDue,
     budget: ((data as any)?.budget ?? null) as R3ChromeFacts["budget"],
   };
   const eventColumns = layout.columns === "events" ? r3EventColumns(planEvents, planItems) : [];
@@ -292,22 +310,31 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         budget: spentBudget.budget,
       })
     : null;
-  const toolChips = occasionMode
-    ? r3ToolChips(layout.tools, chromeFacts, {
-        panelKeys: layout.panels.includes("budget") ? (["budget"] as ToolKey[]) : [],
-      })
-    : [];
   const budgetModel = layout.panels.includes("budget")
     ? r3BudgetByEvent(planEvents, planItems as R3ChromeItem[], planCurrency)
     : null;
+  const checklistModel =
+    checklistEnabled && checklistItems
+      ? r3ChecklistModel(checklistItems, new Date().toISOString().slice(0, 10))
+      : null;
+  // A checklist chip is openable ONLY once its model exists. While the owner's fetch is loading,
+  // a non-owner, or an error, the chip stays inert (PR #2177 follow-up).
+  const panelKeys = (["budget", ...(checklistModel ? ["checklist"] : [])] as ToolKey[]).filter((key) =>
+    layout.panels.includes(key as any),
+  );
+  const toolChips = occasionMode
+    ? r3ToolChips(layout.tools, chromeFacts, { panelKeys })
+    : [];
   const [openTool, setOpenTool] = useState<ToolKey | null>(null);
-  // D1: V16's Budget chip scrolls to and focuses the on-board panel. Every other live chip opens
-  // its existing sheet; a coming-soon chip never reaches here.
+  // D1: an on-board panel chip scrolls to and focuses the panel. Every other live chip opens its
+  // existing sheet; a coming-soon chip never reaches here.
   const openToolChip = (key: ToolKey) => {
-    if (key === "budget" && layout.panels.includes("budget")) {
-      const panel = document.querySelector('[data-testid="r3-panel-budget"]');
+    if ((key === "budget" || key === "checklist") && layout.panels.includes(key as any)) {
+      const testId = key === "budget" ? "r3-panel-budget" : "r3-panel-checklist";
+      const panel = document.querySelector(`[data-testid="${testId}"]`);
       panel?.scrollIntoView({ behavior: "smooth", block: "start" });
-      (document.getElementById("r3-budget-heading") as HTMLElement | null)?.focus({ preventScroll: true });
+      (document.getElementById(key === "budget" ? "r3-budget-heading" : "r3-checklist-heading") as HTMLElement | null)
+        ?.focus({ preventScroll: true });
       return;
     }
     setOpenTool(key);
@@ -770,18 +797,37 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <div className="min-w-0 flex-1">
                 <EventBoard columns={eventColumns} />
               </div>
-              {budgetModel ? <BudgetByEventPanel model={budgetModel} /> : null}
+              {checklistModel || budgetModel ? (
+                <div className="flex w-[280px] shrink-0 flex-col gap-3 max-lg:w-full">
+                  {checklistModel ? (
+                    <ChecklistPanel tripId={tripId} items={checklistModel.items} countdown={checklistModel.countdown} />
+                  ) : null}
+                  {budgetModel ? <BudgetByEventPanel model={budgetModel} /> : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
           {layout.columns === "hours" ? (
-            <>
-              <HourBoard lines={hourLines} mode="hours" />
-              <div className={R3_HOUR_BOARD_MAX}>
+            <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
+              <div className={`min-w-0 flex-1 ${R3_HOUR_BOARD_MAX}`}>
+                <HourBoard lines={hourLines} mode="hours" />
                 <EstimateStrip line={estimate} amount={estimateAmount} />
               </div>
-            </>
+              {checklistModel ? (
+                <ChecklistPanel tripId={tripId} items={checklistModel.items} countdown={checklistModel.countdown} />
+              ) : null}
+            </div>
           ) : null}
-          {layout.columns === "single" ? <HourBoard lines={singleLines} mode="single" /> : null}
+          {layout.columns === "single" ? (
+            <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
+              <div className="min-w-0 flex-1">
+                <HourBoard lines={singleLines} mode="single" />
+              </div>
+              {checklistModel ? (
+                <ChecklistPanel tripId={tripId} items={checklistModel.items} countdown={checklistModel.countdown} />
+              ) : null}
+            </div>
+          ) : null}
           {layout.columns === "days" && (desktop || occasionMode) ? (
         <DaysBoard
           data={data}

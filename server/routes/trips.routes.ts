@@ -21,6 +21,12 @@ import { zodErrorBody } from "../utils/zod-error-body";
 import { getUserId } from "../utils/auth";
 import { refuseUnverifiedTravelerContact } from "../services/verified-email-action-gate";
 import { authorizeTripLogistics, authorizeTripOwnerTier } from '../utils/trip-logistics-auth';
+import {
+  createChecklistItem,
+  deleteChecklistItem,
+  listChecklistItems,
+  updateChecklistItem,
+} from "../services/plan-checklist.service";
 import { createRateLimiter } from "../infrastructure/rate-limiter";
 import { withQueryTimer } from '../utils/queryTimer';
 import path from "path";
@@ -991,6 +997,112 @@ router.get("/api/trips/:tripId/participants/dietary", isAuthenticated, asyncHand
 
 
 
+
+  // --- Plan checklist Routes ---
+  //
+  // PR C (ledger `2026-12-03-r3-occasion-layouts-pr-c`). A traveler checklist is the owner's
+  // planning data; an assigned expert and every other signed-in user are refused. The gate runs
+  // before the row read, so a foreign item id and a missing one both answer the same 404.
+
+// The form alone admits `2026-02-31`; Postgres does not. Verify the calendar day before the
+// service call so an impossible date is the same 400 as a malformed one, never a 500.
+function isValidChecklistDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+router.get("/api/trips/:tripId/checklist", isAuthenticated, async (req, res) => {
+    try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "GET /api/trips/:tripId/checklist",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
+      const items = await listChecklistItems(req.params.tripId);
+      res.json({ items });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch checklist" });
+    }
+  });
+
+router.post("/api/trips/:tripId/checklist", isAuthenticated, async (req, res) => {
+    try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "POST /api/trips/:tripId/checklist",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
+      const body = req.body ?? {};
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (!title) return res.status(400).json({ message: "Title is required" });
+      const dueAt = body.dueAt;
+      if (dueAt !== undefined && dueAt !== null && (typeof dueAt !== "string" || !isValidChecklistDate(dueAt))) {
+        return res.status(400).json({ message: "Invalid due date" });
+      }
+
+      const item = await createChecklistItem(req.params.tripId, title, dueAt ?? null);
+      res.status(201).json(item);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to create checklist item" });
+    }
+  });
+
+router.patch("/api/trips/:tripId/checklist/:itemId", isAuthenticated, async (req, res) => {
+    try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "PATCH /api/trips/:tripId/checklist/:itemId",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
+      const body = req.body ?? {};
+      const patch: { title?: string; dueAt?: string | null; completed?: boolean } = {};
+      if (body.title !== undefined) {
+        const title = typeof body.title === "string" ? body.title.trim() : "";
+        if (!title) return res.status(400).json({ message: "Title is required" });
+        patch.title = title;
+      }
+      if (body.dueAt !== undefined) {
+        if (body.dueAt !== null && (typeof body.dueAt !== "string" || !isValidChecklistDate(body.dueAt))) {
+          return res.status(400).json({ message: "Invalid due date" });
+        }
+        patch.dueAt = body.dueAt;
+      }
+      if (body.completed !== undefined) {
+        if (typeof body.completed !== "boolean") return res.status(400).json({ message: "Invalid completed value" });
+        patch.completed = body.completed;
+      }
+
+      const item = await updateChecklistItem(req.params.tripId, req.params.itemId, patch);
+      if (!item) return res.status(404).json({ message: "Checklist item not found" });
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update checklist item" });
+    }
+  });
+
+router.delete("/api/trips/:tripId/checklist/:itemId", isAuthenticated, async (req, res) => {
+    try {
+      const denied = await authorizeTripOwnerTier(
+        req.params.tripId, getReqUserId(req), "DELETE /api/trips/:tripId/checklist/:itemId",
+      );
+      if (denied) return res.status(denied.status).json({ message: denied.message });
+
+      const removed = await deleteChecklistItem(req.params.tripId, req.params.itemId);
+      if (!removed) return res.status(404).json({ message: "Checklist item not found" });
+      res.status(204).end();
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete checklist item" });
+    }
+  });
 
   // --- Vendor Contracts Routes ---
   //
