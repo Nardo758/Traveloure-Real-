@@ -251,12 +251,37 @@ export function nearestNeighbourhoodId(
  *  Pexels/Unsplash stock, so they are deliberately absent and fail. */
 const OWN_IMAGE_ALLOWLIST = new Set<string>([]);
 
-/** F5/G1: the only city/event photos a card may draw — an allowlisted own file, our storage, or a
- *  Wikimedia Commons original. */
+/**
+ * F5/G1, amended by R975 (Leon, Dec 3 2026): own storage, Wikimedia Commons, or Unsplash with the
+ * attribution fields the ingestion rail records (photographer, profile URL, download_location).
+ * Commons stays the fallback. A bare Unsplash hotlink still needs those fields; this URL gate can
+ * only accept the host, so the ingestion gate is `unsplashAttributionComplete` below.
+ */
 export function isAllowedOwnOrCommonsPhoto(value: string | null | undefined): boolean {
   const src = value?.trim();
   if (!src) return false;
-  return OWN_IMAGE_ALLOWLIST.has(src) || src.startsWith("https://storage.googleapis.com/") || src.startsWith("https://upload.wikimedia.org/");
+  return (
+    OWN_IMAGE_ALLOWLIST.has(src) ||
+    src.startsWith("https://storage.googleapis.com/") ||
+    src.startsWith("https://upload.wikimedia.org/") ||
+    src.startsWith("https://images.unsplash.com/")
+  );
+}
+
+export interface UnsplashAttribution {
+  photographer?: string | null;
+  profileUrl?: string | null;
+  downloadLocation?: string | null;
+}
+
+/** R975: Unsplash is allowed only with all three attribution fields. */
+export function unsplashAttributionComplete(a: UnsplashAttribution | null | undefined): boolean {
+  return Boolean(
+    a &&
+      (a.photographer ?? "").trim() &&
+      /^https:\/\/(unsplash\.com\/@|www\.unsplash\.com\/@)/i.test((a.profileUrl ?? "").trim()) &&
+      /^https:\/\/api\.unsplash\.com\/photos\/[^/]+\/download/i.test((a.downloadLocation ?? "").trim()),
+  );
 }
 
 /** Momentum tiles are the one rail allowed to draw Unsplash; event cards still use the own/Commons gate. */
@@ -269,7 +294,15 @@ export function isAllowedMomentumPhoto(value: string | null | undefined): boolea
 export function cityEventPhoto(imagePath: string | null): { src: string; fallback: false; credit?: string } | null {
   const src = imagePath?.trim();
   if (!src || !isAllowedOwnOrCommonsPhoto(src)) return null;
-  return { src, fallback: false, ...(src.startsWith("https://upload.wikimedia.org/") ? { credit: "Wikimedia Commons" } : {}) };
+  return {
+    src,
+    fallback: false,
+    ...(src.startsWith("https://upload.wikimedia.org/")
+      ? { credit: "Wikimedia Commons" }
+      : src.startsWith("https://images.unsplash.com/")
+        ? { credit: "Unsplash" }
+        : {}),
+  };
 }
 
 /** One card as the API sends it — every value rendered from a row, nothing typed on the page. */
