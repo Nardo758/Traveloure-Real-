@@ -1,4 +1,4 @@
-﻿import { useFeedAddDay } from "@/lib/feed-add-day";
+import { useFeedAddDay } from "@/lib/feed-add-day";
 import React, { useEffect, useState } from "react";
 import { eventPlacementHints } from "@shared/plan-item-ref";
 import { useImpressionTracker } from "@/hooks/use-impression-tracker";
@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PlanActions } from "@/components/plan/PlanActions";
 import { AskExpertButton } from "@/components/ask-expert-button";
+import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
 import { parseStoredCredit, type DetailsActionKey } from "@/lib/details";
 import type { ReactNode } from "react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
@@ -46,14 +47,14 @@ import { GemPhotoMedia } from "@/components/gem-photo-band";
 import { formatCalendarDate } from "@/lib/calendar-date";
 
 // Bookability (native | deeplink | info_only) is DERIVED, never stored. The single
-// source of truth is `resolveBookability` in @shared/bookability â€” both this client
+// source of truth is `resolveBookability` in @shared/bookability — both this client
 // and the server (location-view payload) read it.
 
 /**
  * Build srcSet + sizes for retina delivery.
  *
- * R2-3: the Wikimedia branch is what the probe found missing â€” every Commons URL fell through with
- * no srcSet, so the browser fetched the 9â€“16 MB original. `wikimediaSrcSet` asks only for
+ * R2-3: the Wikimedia branch is what the probe found missing — every Commons URL fell through with
+ * no srcSet, so the browser fetched the 9–16 MB original. `wikimediaSrcSet` asks only for
  * MediaWiki's standard thumb steps and never wider than `maxWidth`; the original stays the `src`
  * fallback, so a browser (or a failed thumb) still shows the photograph.
  */
@@ -77,8 +78,8 @@ function buildSrcSet(url: string | null | undefined): { srcSet?: string; sizes: 
   return { sizes };
 }
 
-// â”€â”€â”€ Family-card grammar helpers (2026-08-25-card-family) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Mono face for the facts row / source row / count badges â€” same per-file local
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Family-card grammar helpers (2026-08-25-card-family) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
+// Mono face for the facts row / source row / count badges — same per-file local
 // const pattern as expert-card.tsx and the feed/* panels.
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -90,8 +91,8 @@ interface CardFact {
 }
 
 /**
- * Three-column mono facts row (family grammar). Â§13: only REAL facts render â€”
- * an absent fact is omitted, never placeholdered â€” so the row can carry fewer
+ * Three-column mono facts row (family grammar). §13: only REAL facts render —
+ * an absent fact is omitted, never placeholdered — so the row can carry fewer
  * than three columns, and disappears entirely when the record has none.
  */
 function FactsRow({ facts, testid }: { facts: CardFact[]; testid?: string }) {
@@ -123,8 +124,8 @@ function FactsRow({ facts, testid }: { facts: CardFact[]; testid?: string }) {
 /**
  * Mono source row (2026-08-25-card-source-link): an in-platform id link when the
  * card resolves to a Traveloure entity, a plain partner LABEL when the source is
- * affiliate/external (never a raw partner URL on the face â€” Â§16), and nothing at
- * all when the card has no real source (Â§13).
+ * affiliate/external (never a raw partner URL on the face — §16), and nothing at
+ * all when the card has no real source (§13).
  */
 function SourceRow({
   href,
@@ -163,19 +164,19 @@ function SourceRow({
   );
 }
 
-// â”€â”€â”€ Compact-density helpers (2026-08-26-bento-compact-density) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact-density helpers (2026-08-26-bento-compact-density) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 // Phase 2e Part A: the "compact" bento layout replaces the 3-column FactsRow with
 // ONE mono meta line, truncates the title to a single line, and drops the photo
-// band to 84px. Â§13 is unchanged â€” every meta fragment is omitted when its field
+// band to 84px. §13 is unchanged — every meta fragment is omitted when its field
 // is absent (joinMeta drops empty/whitespace parts), never placeholdered.
 function joinMeta(...parts: Array<string | null | undefined>): string {
   return parts
     .filter((p) => p && String(p).trim().length > 0)
     .map((p) => String(p))
-    .join(" Â· ");
+    .join(" · ");
 }
 
-/** Single mono meta line for compact cards. Renders nothing when empty (Â§13). */
+/** Single mono meta line for compact cards. Renders nothing when empty (§13). */
 function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
   if (!text) return null;
   return (
@@ -189,8 +190,8 @@ function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
   );
 }
 
-/** A gem's area DISPLAY name â€” a real display field only (Â§13): `gem.neighborhood`
- *  is the slug and is never rendered; no display name â‡’ the area is omitted. */
+/** A gem's area DISPLAY name — a real display field only (§13): `gem.neighborhood`
+ *  is the slug and is never rendered; no display name ⇒ the area is omitted. */
 export function gemAreaName(gem: any): string | null {
   const v = gem?.neighborhoodName ?? gem?.neighborhood_name ?? gem?.areaName ?? null;
   return typeof v === "string" && v.trim().length > 0 ? v : null;
@@ -198,10 +199,10 @@ export function gemAreaName(gem: any): string | null {
 
 /**
  * CC BY-SA credit. Absent (including a CC0 photo) renders nothing. CMS-1 (ledger `2026-11-04-cms1-launch-screens`): a
- * stock fallback photo renders its own credit here â€” the photographer (linked to the photo page) and the source (linked
- * to its licence) â€” and the record's stored credit wins when both exist.
+ * stock fallback photo renders its own credit here — the photographer (linked to the photo page) and the source (linked
+ * to its licence) — and the record's stored credit wins when both exist.
  */
-/** C-1 (round 2): one compact credit line â€” "Author / Site, Licence", linked; nothing when the credit is empty. */
+/** C-1 (round 2): one compact credit line — "Author / Site, Licence", linked; nothing when the credit is empty. */
 function CompactCreditLine({ credit, className, testId }: { credit: string; className: string; testId: string }) {
   const compact = compactCredit(credit);
   if (!compact) return null;
@@ -224,7 +225,7 @@ function CompactCreditLine({ credit, className, testId }: { credit: string; clas
 export function GemImageCredit({ gem, photoUrl, stockCredit = null }: { gem: any; photoUrl: string | null; stockCredit?: StockPhotoCredit | null }) {
   const credit = typeof gem?.imageCredit === "string" ? gem.imageCredit.trim() : "";
   if (!photoUrl) return null;
-  // C-1 (round 2): the stored credit, compact â€” attribution and licence as links, no raw URL on the card.
+  // C-1 (round 2): the stored credit, compact — attribution and licence as links, no raw URL on the card.
   if (compactCredit(credit)) {
     return <CompactCreditLine credit={credit} className="text-[10px] leading-snug text-muted-foreground" testId={`gem-image-credit-${gem.id}`} />;
   }
@@ -234,7 +235,7 @@ export function GemImageCredit({ gem, photoUrl, stockCredit = null }: { gem: any
       <a href={stockCredit.link} target="_blank" rel="noopener noreferrer" className="underline">
         {stockCredit.name}
       </a>
-      {" Â· "}
+      {" · "}
       <a href={stockCredit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">
         {stockCredit.source}
       </a>
@@ -242,7 +243,7 @@ export function GemImageCredit({ gem, photoUrl, stockCredit = null }: { gem: any
   );
 }
 
-/** Hours and admission, then "Checked â€¦ Â· Source: <link>". No hours and no admission â†’ nothing. */
+/** Hours and admission, then "Checked … · Source: <link>". No hours and no admission → nothing. */
 function GemOfficialFacts({ gem }: { gem: any }) {
   const line = composeGemFactLine({
     hours: gem?.hours,
@@ -258,7 +259,7 @@ function GemOfficialFacts({ gem }: { gem: any }) {
       {line.lead && ending ? ". " : null}
       {ending ? (
         <>
-          Checked {line.checkedLabel} Â· Source:{" "}
+          Checked {line.checkedLabel} · Source:{" "}
           <a
             href={line.sourceUrl}
             target="_blank"
@@ -275,8 +276,8 @@ function GemOfficialFacts({ gem }: { gem: any }) {
 }
 
 /** Gem attribution (2026-08-29 Replit-audit rulings 1+2): the server resolves
- *  `curated_by_expert_id` into `gem.curatedBy` â€” a REAL user row or null, never
- *  a fabricated name (Â§13). These read only that resolved shape. */
+ *  `curated_by_expert_id` into `gem.curatedBy` — a REAL user row or null, never
+ *  a fabricated name (§13). These read only that resolved shape. */
 function gemCurator(gem: any): { id: string; firstName: string | null; lastName: string | null; profileImageUrl?: string | null } | null {
   const c = gem?.curatedBy;
   return c && typeof c.id === "string" && c.id.length > 0 ? c : null;
@@ -302,7 +303,7 @@ export function gemCuratorFullName(gem: any): string | null {
 }
 
 /** Compact duration label (Phase 2f): whole hours read "{n} hr(s)", anything else
- *  "{n} min". Â§13: no duration field â‡’ null (the fragment is omitted, not zeroed). */
+ *  "{n} min". §13: no duration field ⇒ null (the fragment is omitted, not zeroed). */
 function compactDuration(mins: unknown): string | null {
   const n = typeof mins === "number" ? mins : Number(mins);
   if (!Number.isFinite(n) || n <= 0) return null;
@@ -316,8 +317,8 @@ function compactDuration(mins: unknown): string | null {
 /**
  * The compact meta line's SOURCE fragment (Phase 2f + 2026-08-25-card-source-link):
  * a provider HANDLE resolves to an in-platform storefront link (`/s/:handle`); a
- * provider NAME with no handle is a plain label (no link â€” there is no id to key on);
- * affiliate supply is a partner LABEL ("via {Partner}", never a raw URL â€” Â§16). Â§13:
+ * provider NAME with no handle is a plain label (no link — there is no id to key on);
+ * affiliate supply is a partner LABEL ("via {Partner}", never a raw URL — §16). §13:
  * a row with no attributable source returns null and the fragment is omitted.
  */
 function compactSource(item: any): { label: string; href: string | null } | null {
@@ -339,7 +340,7 @@ function compactSource(item: any): { label: string; href: string | null } | null
 
 /** Compact meta line carrying an optional LINKED source fragment (Phase 2f). The
  *  duration is plain mono text; the source is a storefront link when it has an href,
- *  a plain label otherwise. Renders nothing when both are absent (Â§13). */
+ *  a plain label otherwise. Renders nothing when both are absent (§13). */
 function CompactSourceMetaLine({
   duration,
   source,
@@ -357,7 +358,7 @@ function CompactSourceMetaLine({
       data-testid={testid}
     >
       {duration && <span>{duration}</span>}
-      {duration && source && <span> Â· </span>}
+      {duration && source && <span> · </span>}
       {source &&
         (source.href ? (
           <a href={source.href} className="hover:underline" onClick={(e) => e.stopPropagation()}>
@@ -385,7 +386,7 @@ function cardLinkProps(onActivate: () => void) {
   };
 }
 
-/** Â§4a: a passive cue that makes the card-body detail path discoverable. */
+/** §4a: a passive cue that makes the card-body detail path discoverable. */
 function CompactInfoCue({ testid }: { testid: string }) {
   return (
     <Info
@@ -397,7 +398,7 @@ function CompactInfoCue({ testid }: { testid: string }) {
   );
 }
 
-// â”€â”€â”€ Type metadata â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Type metadata Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface TypeMeta {
   label: string;
@@ -415,14 +416,14 @@ export function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
   const t = (placeType ?? "").toLowerCase();
 
   if (cat === "photo_spots") {
-    return { label: "Photo spot", emoji: "ðŸ“·", tagBg: "bg-teal-50", tagText: "text-teal-700", phBg: "bg-teal-50", phText: "text-teal-600", phGrad: "bg-gradient-to-br from-teal-50 via-teal-100 to-teal-200/70" };
+    return { label: "Photo spot", emoji: "Ãƒ°Ã…¸“·", tagBg: "bg-teal-50", tagText: "text-teal-700", phBg: "bg-teal-50", phText: "text-teal-600", phGrad: "bg-gradient-to-br from-teal-50 via-teal-100 to-teal-200/70" };
   }
   if (cat === "stay") {
     const isMarquee = ["ryokan", "resort", "boutique"].some((k) => t.includes(k));
     return {
       // SH-1 item 1: the card shows one of five labels; a marquee stay still reads "Stay".
       label: "Stay",
-      emoji: isMarquee ? "ðŸ¯" : "ðŸ¨",
+      emoji: isMarquee ? "Ãƒ°Ã…¸¯" : "Ãƒ°Ã…¸¨",
       tagBg: "bg-blue-50",
       tagText: "text-blue-700",
       phBg: "bg-blue-50",
@@ -431,32 +432,32 @@ export function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
     };
   }
   if (cat === "eat") {
-    return { label: "Eat", emoji: "ðŸµ", tagBg: "bg-pink-50", tagText: "text-pink-700", phBg: "bg-pink-50", phText: "text-pink-600", phGrad: "bg-gradient-to-br from-pink-50 via-pink-100 to-pink-200/70" };
+    return { label: "Eat", emoji: "Ãƒ°Ã…¸µ", tagBg: "bg-pink-50", tagText: "text-pink-700", phBg: "bg-pink-50", phText: "text-pink-600", phGrad: "bg-gradient-to-br from-pink-50 via-pink-100 to-pink-200/70" };
   }
 
-  // "do" â€” distinguish landmark, day-trip, and general attraction
+  // "do" — distinguish landmark, day-trip, and general attraction
   const isLandmark = ["temple", "shrine", "palace", "castle", "landmark", "monument"].some((k) => t.includes(k));
   const isDayTrip = ["day trip", "day-trip", "daytrip"].some((k) => t.includes(k));
   if (isDayTrip) {
-    return { label: "Do", emoji: "ðŸšŒ", tagBg: "bg-indigo-50", tagText: "text-indigo-700", phBg: "bg-indigo-50", phText: "text-indigo-600", phGrad: "bg-gradient-to-br from-indigo-50 via-indigo-100 to-indigo-200/70" };
+    return { label: "Do", emoji: "Ãƒ°Ã…¸Ã…¡Ã…’", tagBg: "bg-indigo-50", tagText: "text-indigo-700", phBg: "bg-indigo-50", phText: "text-indigo-600", phGrad: "bg-gradient-to-br from-indigo-50 via-indigo-100 to-indigo-200/70" };
   }
   if (isLandmark) {
-    return { label: "Do", emoji: "ðŸŒ‰", tagBg: "bg-stone-100", tagText: "text-stone-700", phBg: "bg-stone-100", phText: "text-stone-600", phGrad: "bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300/70" };
+    return { label: "Do", emoji: "Ãƒ°Ã…¸Ã…’Ã¢â‚¬°", tagBg: "bg-stone-100", tagText: "text-stone-700", phBg: "bg-stone-100", phText: "text-stone-600", phGrad: "bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300/70" };
   }
-  return { label: "Do", emoji: "â›©", tagBg: "bg-amber-50", tagText: "text-amber-800", phBg: "bg-amber-50", phText: "text-amber-700", phGrad: "bg-gradient-to-br from-amber-50 via-amber-100 to-amber-200/70" };
+  return { label: "Do", emoji: "Ãƒ¢Ã¢â‚¬º©", tagBg: "bg-amber-50", tagText: "text-amber-800", phBg: "bg-amber-50", phText: "text-amber-700", phGrad: "bg-gradient-to-br from-amber-50 via-amber-100 to-amber-200/70" };
 }
 
-// â”€â”€â”€ Three-state action row (family grammar) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Three-state action row (family grammar) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 // Book now (teal) / Add to trip (navy) / Ask an expert (outline). The teal and
 // navy fills come from the earn tokens; every handler stops propagation so the
 // card-as-link container never double-fires.
 const BOOK_BTN_STYLE = { background: "var(--earn-teal)", color: "#fff", border: "none" } as const;
 const ADD_BTN_STYLE = { background: "transparent", color: "var(--earn-navy)", border: "1px solid var(--earn-navy)" } as const;
 
-// â”€â”€â”€ Booking badge â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Booking badge Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 function BookingBadge({ level }: { level: Bookability }) {
-  // Lane 2 (A-3): a booking badge is booking copy â€” not drawn in waitlist mode.
+  // Lane 2 (A-3): a booking badge is booking copy — not drawn in waitlist mode.
   const shown = useBookingActionsShown();
   if (!shown) return null;
   if (level === "native") {
@@ -480,7 +481,7 @@ function BookingBadge({ level }: { level: Bookability }) {
   );
 }
 
-// â”€â”€â”€ Match strip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Match strip Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 function MatchedServiceStrip({
   suggestion,
@@ -491,14 +492,14 @@ function MatchedServiceStrip({
   id: string;
   city?: string;
 }) {
-  // Lane 2 (A-3): the strip's actions are bookings ("Book both", "Reserve") â€” not drawn in waitlist mode.
+  // Lane 2 (A-3): the strip's actions are bookings ("Book both", "Reserve") — not drawn in waitlist mode.
   const bookingShown = useBookingActionsShown();
   const { toast } = useToast();
   const [requested, setRequested] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const isRequest = suggestion.isRequest === true;
   // SH-1 item 11: a suggestion that sends the traveler to the expert directory (the "do" gem's
-  // "local guide Â· Book guide") is an expert CTA â€” it draws only when this city has an expert to ask.
+  // "local guide · Book guide") is an expert CTA — it draws only when this city has an expert to ask.
   const isExpertSuggestion = !isRequest && /^\/(local-)?experts(\/|\?|$)/.test(suggestion.href ?? "");
   const expertAvailable = useExpertAvailability({ city });
 
@@ -515,7 +516,7 @@ function MatchedServiceStrip({
           guestSessionId: getOrCreateGuestSessionId(),
         }),
       });
-      // Dead endpoints return 200-HTML via the Vite catch-all (CLAUDE.md Â§9), so resp.ok
+      // Dead endpoints return 200-HTML via the Vite catch-all (CLAUDE.md §9), so resp.ok
       // alone would show a FALSE "Request recorded" success. Require a real JSON response.
       const isJson = (resp.headers.get("content-type") ?? "").includes("application/json");
       if (!resp.ok || !isJson) throw new Error(`Request failed: ${resp.status}`);
@@ -591,7 +592,7 @@ function MatchedServiceStrip({
   );
 }
 
-// â”€â”€â”€ More Info Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ More Info Sheet Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 type MoreInfoCardType = "gem" | "event" | "vendor-service" | "supply";
 
@@ -686,7 +687,7 @@ export function EventSheetBody({ data, action }: { data: any; action?: MoreInfoS
       </div>
     ) : null}
 
-    {/* PARTNER-1: the description is our own reviewed text only (the server sends nothing else); no text â‡’ no
+    {/* PARTNER-1: the description is our own reviewed text only (the server sends nothing else); no text ⇒ no
         "About" heading, never a placeholder. */}
     {typeof data.description === "string" && data.description.trim() ? (
       <div data-testid={`event-about-${data.id}`}>
@@ -776,7 +777,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
   const sheetAdd = cardType !== "event" && action?.onAdd ? action : null;
   // Thin gem detail (2026-08-29 Replit-audit ruling 3): the sheet renders the
   // ruled TEASER set only. Address, the locals-vs-tourists popularity ratio,
-  // the "goes mainstream" forecast and the discovery status were REMOVED â€”
+  // the "goes mainstream" forecast and the discovery status were REMOVED —
   // the server no longer ships them (shared/gem-teaser.ts) and this render
   // must not resurrect them from a stale or hand-built payload.
   const renderGemContent = () => (
@@ -784,8 +785,8 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
       {saveItem?.contentName && (
         <SaveToggle item={saveItem} showLabel testId={`btn-save-gem-sheet-${data.id}`} className="self-start" />
       )}
-      {/* Byline (2026-08-29 Replit-audit ruling 1): server-resolved curator only â€”
-          no curatedBy â‡’ no byline, never a fabricated attribution (Â§13). */}
+      {/* Byline (2026-08-29 Replit-audit ruling 1): server-resolved curator only —
+          no curatedBy ⇒ no byline, never a fabricated attribution (§13). */}
       {gemCuratorFullName(data) && (
         <p
           className="text-[12px] text-muted-foreground"
@@ -800,7 +801,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
           `whyLocalsLoveIt || description` (see the compact gem card render, ~line 851 below),
           but this sheet rendered both sections unconditionally, so a gem whose two fields are
           identical printed the same sentence twice under "About" and "Why locals love it".
-          Render "About" only when the two differ â€” never when whyLocalsLoveIt is absent, since
+          Render "About" only when the two differ — never when whyLocalsLoveIt is absent, since
           then description IS the only copy. Gem card rows themselves are untouched. */}
       {data.description && data.description !== data.whyLocalsLoveIt && (
         <div>
@@ -873,7 +874,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
           {data.meetingPoint && <p className="text-[13px] text-muted-foreground">{data.meetingPoint}</p>}
           {data.pickupAvailable != null && (
             <p className="text-[12px] text-muted-foreground mt-0.5">
-              {data.pickupAvailable ? "âœ“ Hotel pickup available" : "No pickup â€” self-arrival"}
+              {data.pickupAvailable ? "Ãƒ¢Ã…““ Hotel pickup available" : "No pickup — self-arrival"}
             </p>
           )}
         </div>
@@ -943,7 +944,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
                 </div>
               )}
               {data.reviewCount && (
-                <span className="text-[12px] text-muted-foreground">Â· {Number(data.reviewCount).toLocaleString()} reviews</span>
+                <span className="text-[12px] text-muted-foreground">· {Number(data.reviewCount).toLocaleString()} reviews</span>
               )}
             </div>
           </div>
@@ -959,7 +960,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
           </div>
         )}
 
-        {/* Secondary outbound link (F6): bookings stay on-site â€” the external partner
+        {/* Secondary outbound link (F6): bookings stay on-site — the external partner
             link is available here, not on the card face. Keeps the affiliate track. */}
         {(data.bookingLink || data.externalUrl || data.url) && (
           <a
@@ -1003,7 +1004,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
         }
         // TB2.8 (round 2, Leon Nov 10, 2026): the drawer's body IS its description (the gem / event / listing content
         // below the title); Radix warns when a dialog names neither a Description nor `aria-describedby`. An explicit
-        // `undefined` is Radix's own way to say "no separate description" â€” no sentence is invented for it.
+        // `undefined` is Radix's own way to say "no separate description" — no sentence is invented for it.
         aria-describedby={undefined}
         data-testid={`city-feed-card-sheet-${cardType}`}
       >
@@ -1059,7 +1060,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
   );
 }
 
-// â”€â”€â”€ Gem card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Gem card Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardGemProps {
   gem: any;
@@ -1071,7 +1072,7 @@ interface CityFeedCardGemProps {
   layout?: "column" | "row";
   className?: string;
   cardPosition?: number;
-  /** Marquee gem inside a neighborhood container â€” renders a "Top pick" chip on the image. */
+  /** Marquee gem inside a neighborhood container — renders a "Top pick" chip on the image. */
   topPick?: boolean;
   /** Phase 2e Part A (2026-08-26-bento-compact-density): "compact" renders the
    *  tighter ~200px bento tile; "full" (default) is byte-identical to today. */
@@ -1096,7 +1097,7 @@ export function CityFeedCardGem({
   compactActionState: _compactActionState,
   isMarquee = false,
 }: CityFeedCardGemProps) {
-  // GATE-1: waitlist + signed out â‡’ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
+  // GATE-1: waitlist + signed out ⇒ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
   const browseSave = useBrowseSaveToPlan();
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -1130,7 +1131,7 @@ export function CityFeedCardGem({
   const gemSaveItem = buildSaveItem({ contentType: "gem", contentId: gem.id, name: gem.placeName, image: showGemPhoto ? photoUrl : null, city });
 
   const resolvedBookability: Bookability = bookability ?? resolveBookability(gem);
-  // DISABLED: GET /api/gems/:id/matched-service has no server implementation â€” every gem
+  // DISABLED: GET /api/gems/:id/matched-service has no server implementation — every gem
   // card was firing a dead fetch (200-HTML via the Vite catch-all) per render. Re-enable
   // when the matched-service endpoint ships; the strip + suggestion-first Book href below
   // are already wired for it.
@@ -1140,15 +1141,15 @@ export function CityFeedCardGem({
     enabled: false,
   });
 
-  // Book/Reserve destination â€” Â§16 sanitized at the read layer.
+  // Book/Reserve destination — §16 sanitized at the read layer.
   //
   // This used to fall through to the gem record's OWN partner-URL fields
   // (affiliateUrl / affiliateLink / bookingUrl / externalUrl), which are free-shape values
   // carried on gem-ish feed records: an off-site partner booking CTA rendered straight from
-  // stored data, exactly what Â§16 forbids. Only IN-PLATFORM destinations are accepted now
+  // stored data, exactly what §16 forbids. Only IN-PLATFORM destinations are accepted now
   // (a matched platform service, the gem's provider service, or a relative platform path);
   // any absolute off-site URL is dropped. Historical stored rows are NOT rewritten (no data
-  // migration) â€” the client simply stops reading the partner-URL fields. Without an
+  // migration) — the client simply stops reading the partner-URL fields. Without an
   // in-platform destination the Book button doesn't render at all (honest no-link state);
   // the card keeps its informational body, "Ask" and "More info" actions. Never "#", never
   // a fabricated link.
@@ -1184,10 +1185,10 @@ export function CityFeedCardGem({
   // Body copy: prefer whyLocalsLoveIt, fall back to description
   const bodyText = gem.whyLocalsLoveIt || "";
 
-  // bestFor chips â€” show first 2 on card face
+  // bestFor chips — show first 2 on card face
   const bestForFace: string[] = Array.isArray(gem.bestFor) ? (gem.bestFor as string[]).slice(0, 2) : [];
 
-  // Photo / placeholder area â€” family grammar: the no-photo fallback is the
+  // Photo / placeholder area — family grammar: the no-photo fallback is the
   // kind-tinted GRADIENT carrying the kind tag, never a grey box.
   const photoArea = (
     <div
@@ -1214,7 +1215,7 @@ export function CityFeedCardGem({
         onLoad={() => setImgLoaded(true)}
         onError={() => setImgFailed(true)}
       />
-      {/* No-photo fallback is the place name on the kind gradient â€” no empty box, no emoji glyph. */}
+      {/* No-photo fallback is the place name on the kind gradient — no empty box, no emoji glyph. */}
       {/* SH-1 item 1: the tile carries its card type (Eat, Do, Stay, Photo spot), never a "Hidden gem" claim. */}
       <span
         className={cn("absolute top-2 left-2 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide", typeMeta.tagBg, typeMeta.tagText)}
@@ -1230,7 +1231,7 @@ export function CityFeedCardGem({
       {showGemPhoto && photoUrl && isReferencePhoto({ url: photoUrl }) && (
         <ReferencePhotoChip testId={`gem-reference-photo-${gem.id}`} />
       )}
-      {/* #330: save this place to Saved places. Bottom-left â€” the reference chip holds bottom-right. */}
+      {/* #330: save this place to Saved places. Bottom-left — the reference chip holds bottom-right. */}
       {gemSaveItem && <SaveToggle item={gemSaveItem} className="absolute bottom-2 left-2 z-10" testId={`btn-save-gem-${gem.id}`} />}
     </div>
   );
@@ -1253,7 +1254,7 @@ export function CityFeedCardGem({
         {gem.placeName}
       </h3>
 
-      {/* Body copy: whyLocalsLoveIt or description â€” column layout */}
+      {/* Body copy: whyLocalsLoveIt or description — column layout */}
       {!compact && !isRow && bodyText && (
         <p className="text-[12px] text-muted-foreground line-clamp-2">{bodyText}</p>
       )}
@@ -1276,7 +1277,7 @@ export function CityFeedCardGem({
         </div>
       )}
 
-      {/* Neighborhood tag â€” display name only, never the slug (Â§13 / Phase 2d) */}
+      {/* Neighborhood tag — display name only, never the slug (§13 / Phase 2d) */}
       {gemAreaName(gem) && !isRow && (
         <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
           <MapPin className="w-3 h-3" />
@@ -1287,7 +1288,7 @@ export function CityFeedCardGem({
       {/* Matched-service suggestion strip */}
       {!compact && suggestion && <MatchedServiceStrip suggestion={suggestion} id={gem.id} city={city} />}
 
-      {/* Facts row (family grammar) â€” real record fields only, Â§13 */}
+      {/* Facts row (family grammar) — real record fields only, §13 */}
       {!compact && (
         <FactsRow
           facts={[
@@ -1299,7 +1300,7 @@ export function CityFeedCardGem({
       )}
 
       {/* Three-state action row (family grammar): Book now teal / Add to trip
-          navy / Ask an expert outline. No "More info" text link â€” the CARD is
+          navy / Ask an expert outline. No "More info" text link — the CARD is
           the link (it opens the details sheet). */}
       {!compact && (
         <div className="flex gap-1.5 pt-0.5 flex-wrap items-center">
@@ -1372,13 +1373,13 @@ export function CityFeedCardGem({
     </div>
   );
 
-  // â”€â”€â”€ Compact density (2026-08-26-bento-compact-density) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
   // One mono meta line stands in for the facts row / body / chips; the card stays
-  // the link (opens the same details sheet). Â§13: score/best-for/area each omitted
+  // the link (opens the same details sheet). §13: score/best-for/area each omitted
   // when absent.
   if (density === "compact") {
     // Byline fragment (rulings 1+2): only a server-resolved curator renders;
-    // no attribution â‡’ the fragment is omitted (Â§13), never placeholdered.
+    // no attribution ⇒ the fragment is omitted (§13), never placeholdered.
     const curatorName = gemCuratorShortName(gem);
     const metaText = joinMeta(
       bestForFace[0] ? `good for ${bestForFace[0]}` : null,
@@ -1397,7 +1398,7 @@ export function CityFeedCardGem({
           aria-label={`${gem.placeName} details`}
           {...cardLinkProps(() => setSheetOpen(true))}
         >
-          {/* Â§4a: the card body is the detail path; this passive cue makes it discoverable. */}
+          {/* §4a: the card body is the detail path; this passive cue makes it discoverable. */}
           <div
             className={cn(
               "relative overflow-hidden flex-shrink-0 flex items-center justify-center h-[84px] w-full",
@@ -1426,7 +1427,7 @@ export function CityFeedCardGem({
             </span>
             <CompactInfoCue testid={`info-cue-gem-${gem.id}`} />
             {/* Row P-6: the "Top pick" badge is removed (no ranking claims). */}
-            {/* Tier-1 reference-photo chip (2026-09-01-photo-tiers) â€” see full-density note above. */}
+            {/* Tier-1 reference-photo chip (2026-09-01-photo-tiers) — see full-density note above. */}
             {showGemPhoto && photoUrl && isReferencePhoto({ url: photoUrl }) && (
               <ReferencePhotoChip testId={`gem-reference-photo-${gem.id}`} />
             )}
@@ -1436,7 +1437,7 @@ export function CityFeedCardGem({
               {gem.placeName}
             </h3>
             <GemImageCredit gem={gem} photoUrl={showGemPhoto ? photoUrl : null} stockCredit={stockCredit} />
-            <GemOfficialFacts gem={gem} />
+            {/* R976: no hours/source text on a compact bento tile. */}
             <CompactMetaLine text={metaText} testid={`gem-facts-${gem.id}`} />
             {/* C1 (cosmetic-public-surfaces dispatch): the compact action row had no `flex-wrap`
                 (unlike the non-compact row above, which already carries it), so at a 4-col grid
@@ -1497,7 +1498,18 @@ export function CityFeedCardGem({
         aria-label={`${gem.placeName} details`}
         {...cardLinkProps(() => setSheetOpen(true))}
       >
-        {photoUrl && !imgFailed ? photoArea : null}
+        {showGemPhoto && !imgFailed ? (
+          photoArea
+        ) : (
+          <div className="relative aspect-[4/3] w-full bg-neutral-100" data-testid={`gem-neutral-photo-${gem.id}`}>
+            <span
+              className={cn("absolute top-2 left-2 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide", typeMeta.tagBg, typeMeta.tagText)}
+              style={{ fontFamily: EARN_MONO }}
+            >
+              {typeMeta.label}
+            </span>
+          </div>
+        )}
         {cardBody}
       </div>
       <GemDetails
@@ -1516,7 +1528,7 @@ export function CityFeedCardGem({
   );
 }
 
-// â”€â”€â”€ Event card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Event card Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardEventProps {
   event: any;
@@ -1532,7 +1544,7 @@ interface CityFeedCardEventProps {
 }
 
 export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp, className, cardPosition, density = "full", compactActionState: _compactActionState }: CityFeedCardEventProps) {
-  // GATE-1: waitlist + signed out â‡’ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
+  // GATE-1: waitlist + signed out ⇒ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
   const browseSave = useBrowseSaveToPlan();
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -1545,7 +1557,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
   const photoUrl = dbImageUrl ?? null;
   const loading = false;
 
-  // SH-1 item 7: a Fever event carries no amount and no partner URL â€” only an opaque token that the tracked redirect
+  // SH-1 item 7: a Fever event carries no amount and no partner URL — only an opaque token that the tracked redirect
   // resolves. The token stands for the partner link here (deeplink bookability); the URL never reaches the client.
   const partnerPriced = isPartnerPriced(event);
   const partnerPlace = feverCardPlace(event);
@@ -1560,7 +1572,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
     cardPosition,
   );
   const eventSuggestion: MatchSuggestion = {
-    icon: "ðŸŽ«",
+    icon: "Ãƒ°Ã…¸Ã…½«",
     matchText: "tickets available",
     actionLabel: "Tickets",
     actionVariant: "affiliate",
@@ -1600,8 +1612,8 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
       ? <span className="text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide bg-gray-100 text-gray-600" data-testid={`event-price-${event.id}`}>{event.priceRange ?? `From $${event.minPrice}`}</span>
       : null;
 
-  // â”€â”€â”€ Compact density (2026-08-26-bento-compact-density) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Â§13: date short (e.g. "Mar 12"); second fragment is venue when present, else
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
+  // §13: date short (e.g. "Mar 12"); second fragment is venue when present, else
   // price; each omitted when absent. Keeps the Tickets/Add/Ask action row.
   if (density === "compact") {
     const dateStr = event.date
@@ -1709,13 +1721,13 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
               className={cn("absolute inset-0 w-full h-full object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0")}
             />
           )}
-          {/* No-photo fallback is the gradient alone â€” no glyph (Phase 2d). */}
+          {/* No-photo fallback is the gradient alone — no glyph (Phase 2d). */}
         </div>
 
         <div className="p-3 flex flex-col gap-1.5 flex-1">
           <div className="flex items-center gap-1.5 flex-wrap">
             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide uppercase bg-pink-50 text-pink-700">
-              Event{event.date ? ` Â· ${formatCalendarDate(event.date, { month: "short" })}` : ""}
+              Event{event.date ? ` · ${formatCalendarDate(event.date, { month: "short" })}` : ""}
             </span>
             <BookingBadge level={bookability} />
             {priceChip}
@@ -1727,7 +1739,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
           )}
 
           {/* 2-line description */}
-          {/* PARTNER-1: reviewed text only â€” the server no longer sends a supplier's short description. */}
+          {/* PARTNER-1: reviewed text only — the server no longer sends a supplier's short description. */}
           {event.description && (
             <p className="text-[12px] text-muted-foreground line-clamp-2" data-testid={`event-description-${event.id}`}>
               {event.description}
@@ -1736,7 +1748,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
 
           <MatchedServiceStrip suggestion={eventSuggestion} id={`event-${event.id ?? event.eventId}`} />
 
-          {/* Facts row (family grammar) â€” date / venue / price, Â§13 omitted when absent */}
+          {/* Facts row (family grammar) — date / venue / price, §13 omitted when absent */}
           <FactsRow
             facts={[
               {
@@ -1761,8 +1773,8 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
             <p className="text-[10px] text-muted-foreground" data-testid={`event-osm-credit-${event.id}`}>{partnerPlace.credit}</p>
           )}
 
-          {/* Source row â€” an event with an off-site ticketing URL is partner-fulfilled:
-              a partner LABEL only, never the raw URL on the face (Â§16 /
+          {/* Source row — an event with an off-site ticketing URL is partner-fulfilled:
+              a partner LABEL only, never the raw URL on the face (§16 /
               2026-08-25-card-source-link). Omitted when there is no source. */}
           {priceToken && <SourceRow label={partnerName ?? "Partner ticketing"} testid={`event-source-${event.id}`} />}
 
@@ -1775,6 +1787,13 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
                 onResult={(ok) => setPriceOpenFailed(!ok)}
               />
             )}
+            {expertAvailable ? (
+              <EventGetTicketsButton
+                event={event as any}
+                testIdPrefix="btn-tickets-event"
+                className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+              />
+            ) : null}
             <CardActions
               item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: false, hasExpert: expertAvailable, detailSheet: true })}
               add={
@@ -1791,7 +1810,6 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
                   }}
                 />
               }
-              ask={{ testId: `btn-ask-event-${event.id}`, subject: eventName, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5") }}
               details={{ testId: `btn-details-event-${event.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"), onClick: () => setSheetOpen(true) }}
             />
           </div>
@@ -1816,7 +1834,7 @@ function trackEventPriceOpen(eventId: string, city: string, impressionId: string
   }).catch(() => {});
 }
 
-/** SH-1 Q7.1/Q7.2: "See current price" â€” the partner shows the amount; the tracked redirect records the click. */
+/** SH-1 Q7.1/Q7.2: "See current price" — the partner shows the amount; the tracked redirect records the click. */
 function PartnerPriceButton({ token, testid, onOpen, onResult }: { token: string; testid: string; onOpen: () => void; onResult: (ok: boolean) => void }) {
   return (
     <Button
@@ -1836,7 +1854,7 @@ function PartnerPriceButton({ token, testid, onOpen, onResult }: { token: string
   );
 }
 
-// â”€â”€â”€ Vendor Service card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Vendor Service card Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardVendorServiceProps {
   service: any;
@@ -1852,7 +1870,7 @@ interface CityFeedCardVendorServiceProps {
 }
 
 export function CityFeedCardVendorService({ service, city, className, cardPosition, scheduledDate, onAdd: onAddProp, density = "full", compactActionState }: CityFeedCardVendorServiceProps) {
-  // GATE-1: waitlist + signed out â‡’ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
+  // GATE-1: waitlist + signed out ⇒ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
   const browseSave = useBrowseSaveToPlan();
   const onAdd = browseSave.wrapAdd(onAddProp);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -1886,10 +1904,10 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
   // A vendor-service is a real provider_services row: it books in-app on
   // /services/:id through the audited /api/checkout rail, so its native booking
   // signal is its own id. resolveBookability (@shared/bookability) is the single
-  // source of truth â€” native for a platform service, deeplink only when it is
+  // source of truth — native for a platform service, deeplink only when it is
   // affiliate-sourced supply carrying an off-site link. This ONE value drives the
   // badge AND the action row, so a "Not bookable" badge can never sit beside a live
-  // "Book" button (Â§13). The earlier `resolveBookability({ externalUrl })` badge
+  // "Book" button (§13). The earlier `resolveBookability({ externalUrl })` badge
   // ignored the native id and mislabelled every link-less platform service.
   const resolvedBookability: Bookability = resolveBookability({
     ...service,
@@ -1914,15 +1932,15 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
 
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 
-  // whatIncluded chips â€” first 2 on card face
+  // whatIncluded chips — first 2 on card face
   const includedFace: string[] = Array.isArray(service.whatIncluded)
     ? (service.whatIncluded as string[]).slice(0, 2)
     : [];
 
-  // â”€â”€â”€ Compact density (2026-08-26-bento-compact-density; Phase 2f) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density; Phase 2f) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
   // The price rides the photo band as a pill (mock detail); the ONE mono meta line
-  // now carries {duration Â· source} â€” the source LINKED per 2026-08-25-card-source-link
-  // (handle â†’ /s/:handle, name â†’ plain, affiliate â†’ "via {Partner}"). Â§13: price,
+  // now carries {duration · source} — the source LINKED per 2026-08-25-card-source-link
+  // (handle → /s/:handle, name → plain, affiliate → "via {Partner}"). §13: price,
   // duration and source each omitted when absent. Two buttons only (Book + Add).
   if (density === "compact") {
     const durationLabel = compactDuration(service.durationMinutes);
@@ -1958,7 +1976,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
               {tag}
             </span>
             <CompactInfoCue testid={`info-cue-vendor-svc-${service.id}`} />
-            {/* Price pill on the band (Phase 2f, Â§13: omitted when absent). */}
+            {/* Price pill on the band (Phase 2f, §13: omitted when absent). */}
             {priceDisplay && (
               <span
                 className="absolute bottom-2 right-2 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-white/95 text-foreground shadow-sm"
@@ -1978,7 +1996,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
             <h3 className="font-semibold text-[15px] leading-tight truncate tracking-tight">{service.serviceName}</h3>
             <CompactSourceMetaLine duration={durationLabel} source={source} testid={`svc-facts-${service.id}`} />
             <div className="flex gap-1.5 pt-0.5 flex-wrap items-center mt-auto">
-              {/* CAP-2 Phase 3: one primary through PlanActions â€” Book (open mode, platform rail) else Save. */}
+              {/* CAP-2 Phase 3: one primary through PlanActions — Book (open mode, platform rail) else Save. */}
               <PlanActions
                 site="bento"
                 city={city}
@@ -2051,7 +2069,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
               className={cn("absolute inset-0 w-full h-full object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0")}
             />
           )}
-          {/* No-photo fallback is the gradient alone â€” no glyph (Phase 2d). */}
+          {/* No-photo fallback is the gradient alone — no glyph (Phase 2d). */}
           {service.isFeatured && (
             <span className="absolute top-2 left-2 bg-amber-500/90 text-white text-[10px] font-medium rounded-full px-2 py-0.5">
               Featured
@@ -2085,12 +2103,12 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
             </div>
           )}
 
-          {/* Facts row (family grammar) â€” price / rating / delivery, Â§13 */}
+          {/* Facts row (family grammar) — price / rating / delivery, §13 */}
           <FactsRow
             facts={[
               { value: priceDisplay ?? "", label: "price" },
               {
-                value: service.averageRating ? `â˜… ${Number(service.averageRating).toFixed(1)}` : "",
+                value: service.averageRating ? `Ãƒ¢Ã‹Å“… ${Number(service.averageRating).toFixed(1)}` : "",
                 label: "rating",
               },
               { value: service.deliveryTimeframe ? String(service.deliveryTimeframe) : "", label: "delivery", testid: `svc-delivery-${service.id}` },
@@ -2098,16 +2116,16 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
             testid={`svc-facts-${service.id}`}
           />
 
-          {/* Source row â€” a vendor service is a Traveloure listing; id-based link
+          {/* Source row — a vendor service is a Traveloure listing; id-based link
               (2026-08-25-card-source-link fallback: /services/:id). */}
           <SourceRow href={`/services/${service.id}`} label="Traveloure listing" testid={`svc-source-${service.id}`} />
 
           <div className="flex gap-1.5 pt-0.5 flex-wrap items-center">
-            {/* Three-state action row (Â§13, card-family grammar): the Book CTA renders
-                only when the resolved bookability is bookable â€” native â†’ "Book now"
-                (teal), deeplink â†’ "Reserve". The CTA always lands on the in-app service
-                detail page (date/time picker â†’ cart â†’ the audited /api/checkout rail);
-                it never hops off-site (Â§16). info_only shows no Book at all. */}
+            {/* Three-state action row (§13, card-family grammar): the Book CTA renders
+                only when the resolved bookability is bookable — native → "Book now"
+                (teal), deeplink → "Reserve". The CTA always lands on the in-app service
+                detail page (date/time picker → cart → the audited /api/checkout rail);
+                it never hops off-site (§16). info_only shows no Book at all. */}
             {/* CAP-2 Phase 3: Book (open mode only) and Save through PlanActions. */}
             <CardActions
               item={cardContentItem({
@@ -2188,7 +2206,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
   );
 }
 
-// â”€â”€â”€ Supply card (hotel / activity) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Supply card (hotel / activity) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardSupplyProps {
   item: any;
@@ -2205,7 +2223,7 @@ interface CityFeedCardSupplyProps {
 }
 
 export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onAddProp, className, cardPosition, density = "full", compactActionState: _compactActionState }: CityFeedCardSupplyProps) {
-  // GATE-1: waitlist + signed out â‡’ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
+  // GATE-1: waitlist + signed out ⇒ the add press is "Save to plan" (a toast, no dialog, no sign-in wall).
   const browseSave = useBrowseSaveToPlan();
   const onAdd = browseSave.wrapAdd(onAddProp);
   const isActivity = kind === "supply-activity";
@@ -2241,7 +2259,7 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
   if (isActivity && !itemName) return null;
   // #330: a stay or an activity is saved from its detail sheet. The compact tile's one
   // primary action is Add, so Save stays on that sheet. Keyed on the same id the impression
-  // uses; no id and no name â‡’ nothing to save.
+  // uses; no id and no name ⇒ nothing to save.
   const supplySaveItem = buildSaveItem({
     contentType: isHotel ? "hotel" : "activity",
     contentId: item.id,
@@ -2262,7 +2280,7 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
   const supplySave = { ...feedSaveIntent({ type: isHotel ? "hotel" : "activity", sourceContentId: String(item.id ?? "") }, city), dayNumber: supplyAddDay };
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 
-  // Partner amounts render in the source currency. No currency â‡’ "See current price", never a "$" prefix (LC-1).
+  // Partner amounts render in the source currency. No currency ⇒ "See current price", never a "$" prefix (LC-1).
   const priceText =
     partnerActivityPriceLabel(item.price, item.currency, PARTNER_PRICE_LINK_LABEL) ?? item.priceRange ?? null;
 
@@ -2275,14 +2293,14 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
 
   // reviewCount: show alongside star rating
   const reviewCountLabel = item.reviewCount
-    ? ` Â· ${Number(item.reviewCount).toLocaleString()} reviews`
+    ? ` · ${Number(item.reviewCount).toLocaleString()} reviews`
     : "";
 
-  // â”€â”€â”€ Compact density (2026-08-26-bento-compact-density; Phase 2f) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Price rides the band as a pill; the ONE meta line carries {duration Â· source}
-  // â€” supply is affiliate, so the source is a partner LABEL ("via {Partner}", never
-  // a raw URL â€” Â§16). Card opens the details sheet (where the tracked partner
-  // outbound lives â€” F6/Â§16). Â§13: each fragment omitted when absent. Add + Ask.
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density; Phase 2f) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
+  // Price rides the band as a pill; the ONE meta line carries {duration · source}
+  // — supply is affiliate, so the source is a partner LABEL ("via {Partner}", never
+  // a raw URL — §16). Card opens the details sheet (where the tracked partner
+  // outbound lives — F6/§16). §13: each fragment omitted when absent. Add + Ask.
   if (density === "compact") {
     const compactDur = compactDuration(item.durationMinutes);
     const source = compactSource(item);
@@ -2327,7 +2345,7 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
               {isHotel ? "Hotel" : "Activity"}
             </span>
             <CompactInfoCue testid={`info-cue-${kind}-${item.id}`} />
-            {/* Price pill on the band (Phase 2f, Â§13: omitted when absent). */}
+            {/* Price pill on the band (Phase 2f, §13: omitted when absent). */}
             {priceText && (
               <span
                 className="absolute bottom-2 right-2 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-white/95 text-foreground shadow-sm"
@@ -2413,7 +2431,7 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
               className={cn("absolute inset-0 w-full h-full object-cover transition-opacity duration-300", imgLoaded ? "opacity-100" : "opacity-0")}
             />
           )}
-          {/* No-photo fallback is the gradient alone â€” no glyph (Phase 2d). */}
+          {/* No-photo fallback is the gradient alone — no glyph (Phase 2d). */}
         </div>
 
         <div className="p-3 flex flex-col gap-1.5 flex-1">
@@ -2425,7 +2443,7 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
               {isHotel ? "Hotel" : "Activity"}
             </span>
             {/* No BookingBadge on the supply card face: no native vendor-inventory booking
-                rail exists yet (filed) â€” the badge returns when it does. The partner link
+                rail exists yet (filed) — the badge returns when it does. The partner link
                 lives inside the Details sheet as a secondary outbound action. */}
             {priceText && (
               <span
@@ -2457,18 +2475,18 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
             </div>
           )}
 
-          {/* Facts row (family grammar) â€” price / rating / duration, Â§13 */}
+          {/* Facts row (family grammar) — price / rating / duration, §13 */}
           <FactsRow
             facts={[
               { value: priceText ?? "", label: "price" },
-              { value: item.rating ? `â˜… ${item.rating}${reviewCountLabel}` : "", label: "rating", testid: `supply-rating-${item.id}` },
+              { value: item.rating ? `Ãƒ¢Ã‹Å“… ${item.rating}${reviewCountLabel}` : "", label: "rating", testid: `supply-rating-${item.id}` },
               { value: durationLabel ?? "", label: "duration", testid: `supply-duration-${item.id}` },
             ]}
             testid={`supply-facts-${item.id}`}
           />
 
-          {/* Source row â€” partner-fed supply: a partner LABEL only on the face; the
-              tracked outbound link stays inside the details sheet (F6 / Â§16). */}
+          {/* Source row — partner-fed supply: a partner LABEL only on the face; the
+              tracked outbound link stays inside the details sheet (F6 / §16). */}
           <SourceRow label="Partner supply" testid={`supply-source-${item.id}`} />
 
           <div className="flex gap-1.5 pt-0.5 flex-wrap items-center">

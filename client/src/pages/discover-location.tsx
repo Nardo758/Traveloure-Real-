@@ -1,4 +1,4 @@
-﻿import { useDebouncedValue, DISCOVER_THEME_DEBOUNCE_MS } from "@/hooks/use-debounced-value";
+import { useDebouncedValue, DISCOVER_THEME_DEBOUNCE_MS } from "@/hooks/use-debounced-value";
 import { SPINE_CHIPS, effectiveSpineFilter, shownSpineChips } from "@/lib/spine-chips";
 import { DISCOVER_HEADLINE_COPY } from "@shared/copy-2026-10-31";
 import { neighbourhoodHomeKey } from "@/lib/wanted-slot-link";
@@ -19,7 +19,7 @@ import { trackCityView } from "@/hooks/use-recently-viewed";
 import { useQuery } from "@tanstack/react-query";
 import { NAV_LEAF_ICONS } from "@/components/layout";
 // L1 / LD 45 (7): the page's chrome is the console shell for a signed-in
-// traveler, the public Layout for a guest â€” one chooser, never per-page.
+// traveler, the public Layout for a guest — one chooser, never per-page.
 import { BrowseShell } from "@/components/browse-shell";
 import { buildServicesBrowseHref, SERVICES_BROWSE_THEME_PARAM } from "@/lib/services-browse";
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
@@ -73,7 +73,7 @@ import {
 import { useUpsellSlot } from "@/components/UpsellSlot";
 import { EMPTY_STATE_COPY } from "@/lib/empty-state-copy";
 
-// â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Types Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 interface SectionResult<T> {
   data: T | null;
@@ -93,22 +93,22 @@ interface LocationViewPayload {
   services?: SectionResult<any[]>;
   // Trailhead T4.3: published scraped/DMO stubs for this market + render-time trend headline.
   externalStubs?: SectionResult<{ trendContext: string | null; stubs: any[] }>;
-  /** CITY-1: the operating market, and whether it is open (the marquee or live). Closed â‡’ the reduced page. */
+  /** CITY-1: the operating market, and whether it is open (the marquee or live). Closed ⇒ the reduced page. */
   market?: string | null;
   marketOpen?: boolean;
 }
 
 
 
-// â”€â”€â”€ Teal gradient hero â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Teal gradient hero Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 const MONTH_NAMES = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 
-// â”€â”€â”€ Earn-grammar header tokens (per-page pattern) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Earn-grammar header tokens (per-page pattern) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
-// Marketplace rail â€” Destinations (travelpulse) is the current surface here.
+// Marketplace rail — Destinations (travelpulse) is the current surface here.
 const MARKETPLACE_RAIL: { key: string; label: string; url: string }[] = [
   { key: "travelpulse", label: "Destinations", url: "/destinations" },
   { key: "packages", label: "Ready-Made", url: "/ready-made" },
@@ -173,7 +173,7 @@ function HeroBand({
               <Tile className="w-[22px] h-[22px]" />
             </span>
             <div>
-              {/* Coral-ink TEXT eyebrow â€” the mock's treatment (Phase 2d reversal:
+              {/* Coral-ink TEXT eyebrow — the mock's treatment (Phase 2d reversal:
                   the coral-only rule governs BUTTONS; text eyebrows stay coral). */}
               <div
                 className="text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--earn-coral-ink)] mb-1"
@@ -181,7 +181,7 @@ function HeroBand({
               >
                 {eyebrowFragments.map((frag, i) => (
                   <span key={i}>
-                    {i > 0 && " Â· "}
+                    {i > 0 && " · "}
                     {frag}
                   </span>
                 ))}
@@ -199,7 +199,7 @@ function HeroBand({
               )}
               {datePillLabel && (
                 <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-0.5 rounded-full text-[12px] bg-[var(--earn-teal-wash)] text-[color:var(--earn-teal-ink)]">
-                  ðŸ“… {datePillLabel}
+                  Ã°Å¸“… {datePillLabel}
                   <a
                     href="/events"
                     className="ml-1 underline underline-offset-2 opacity-80 hover:opacity-100 transition-opacity"
@@ -213,7 +213,7 @@ function HeroBand({
                     data-testid="button-dismiss-date"
                     aria-label="Clear date"
                   >
-                    âœ•
+                    Ã¢Å“â€¢
                   </button>
                 </div>
               )}
@@ -254,7 +254,7 @@ function HeroBand({
   );
 }
 
-// â”€â”€â”€ Filters popover (price + sort ONLY â€” Phase 2c) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Filters popover (price + sort ONLY — Phase 2c) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 const SORT_OPTIONS: { id: string; label: string }[] = [
   { id: "recommended", label: "For your days" },
@@ -263,7 +263,7 @@ const SORT_OPTIONS: { id: string; label: string }[] = [
 ];
 
 /**
- * The Filters popover now holds ONLY price and sort (Phase 2c) â€” the gem-type
+ * The Filters popover now holds ONLY price and sort (Phase 2c) — the gem-type
  * spine chips moved out to the always-visible `spine-filter-bar` rail.
  */
 function FiltersPopover({
@@ -340,14 +340,14 @@ function FiltersPopover({
   );
 }
 
-// â”€â”€â”€ Spine filter chips (rendered inside FiltersPopover above) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Spine filter chips (rendered inside FiltersPopover above) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 
 /**
  * Does one tile match a spine chip? DELEGATES to the canonical
  * `filterFeedStream` predicate (feed-stream.ts) on a single-item stream so the
  * category mapping (incl. the FP-1/B4b accommodation-shape rule) is never
- * re-implemented here â€” restating it would be Â§18-rule-1 derivation drift.
+ * re-implemented here — restating it would be §18-rule-1 derivation drift.
  * `lead-expert` is the same person as an expert, so it tests as one.
  */
 function chipMatches(item: FeedItem, chipId: string): boolean {
@@ -356,7 +356,7 @@ function chipMatches(item: FeedItem, chipId: string): boolean {
   return filterFeedStream([probe], chipId).length > 0;
 }
 
-/** Stable price sort over a tagged run â€” priced tiles ordered, unpriced keep stream order after them. */
+/** Stable price sort over a tagged run — priced tiles ordered, unpriced keep stream order after them. */
 function sortTaggedRunByPrice<T extends { item: FeedItem }>(run: T[], dir: "asc" | "desc"): T[] {
   return run
     .map((entry, i) => ({ entry, i, p: extractTilePrice(entry.item) }))
@@ -371,9 +371,9 @@ function sortTaggedRunByPrice<T extends { item: FeedItem }>(run: T[], dir: "asc"
 }
 
 /**
- * The always-visible spine chip rail (Phase 2c â€” moved out of the Filters
+ * The always-visible spine chip rail (Phase 2c — moved out of the Filters
  * popover). Earn-tokened: teal fill on the active chip, a mono live-stock count
- * badge per chip (Â§13: the badge renders only when the count is > 0 â€” an absent
+ * badge per chip (§13: the badge renders only when the count is > 0 — an absent
  * badge is honest zero, never a fabricated number). "All gems" is the default.
  */
 function SpineChipRail({
@@ -424,14 +424,14 @@ function SpineChipRail({
   );
 }
 
-// â”€â”€â”€ Injected cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Injected cards Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 // The former inline LeadExpertCard / WantedSlotCard / EarnCard / PackageCard /
 // RecommendationCard have been converged onto the card family + feed/* panels
-// (city-feed bento, Phase 2): recommendation â†’ CityFeedCardRecommendation,
-// package â†’ FeedReadyMadeCard, lead-expert â†’ ExpertCard variant="anchor". (QA3 ruling 2:
+// (city-feed bento, Phase 2): recommendation → CityFeedCardRecommendation,
+// package → FeedReadyMadeCard, lead-expert → ExpertCard variant="anchor". (QA3 ruling 2:
 // wanted-slot and earn are off this page; their components are kept, unmounted.) BentoTile below
 // dispatches to them; the anchor treatment is chosen by the bento renderer.
-// â”€â”€â”€ Filler card (non-neighborhood) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Filler card (non-neighborhood) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 interface RecLabels {
   recommendedLabel: string;
@@ -441,8 +441,8 @@ interface RecLabels {
 /**
  * Renders ONE bento tile. Dispatches by feed kind onto the converged card
  * family + feed/* panels. `isAnchor` renders the lead treatment for the tile
- * that heads a neighbourhood bento (an expert â†’ the dark-gradient ExpertCard
- * anchor; anything else â†’ its normal family card, span-emphasised by the grid).
+ * that heads a neighbourhood bento (an expert → the dark-gradient ExpertCard
+ * anchor; anything else → its normal family card, span-emphasised by the grid).
  */
 function BentoTile({
   item,
@@ -470,8 +470,8 @@ function BentoTile({
   // from their own position in the grid.
   const compactActionState = resolveBentoCompactActionState(item);
 
-  // Anchor expert â†’ the dark-gradient ExpertCard anchor treatment (col-span-2
-  // row-span-2 lead of the neighbourhood bento) â€” unchanged geometry, full
+  // Anchor expert → the dark-gradient ExpertCard anchor treatment (col-span-2
+  // row-span-2 lead of the neighbourhood bento) — unchanged geometry, full
   // density. Every OTHER bento tile renders its family card at compact density
   // (2026-08-26-bento-compact-density).
   if (isAnchor && (item.kind === "lead-expert" || item.kind === "expert")) {
@@ -579,7 +579,7 @@ function BentoTile({
   }
 }
 
-/** The kinds a bento tile can actually render â€” grid math must only see these (F1: no empty cells). */
+/** The kinds a bento tile can actually render — grid math must only see these (F1: no empty cells). */
 const FILLER_KINDS = new Set<FeedItem["kind"]>([
   "loose-gem",
   "expert",
@@ -595,10 +595,10 @@ const FILLER_KINDS = new Set<FeedItem["kind"]>([
   "external-stub",
 ]);
 
-// â”€â”€â”€ Bento span algorithm â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Bento span algorithm Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 // Which desktop col-span class a tile carries (the desktop min-width variant = the
-// 4-col bento). These MUST be complete literal strings â€” Tailwind's JIT scans source text and
+// 4-col bento). These MUST be complete literal strings — Tailwind's JIT scans source text and
 // cannot see a class assembled from a template literal (a `${BP}:col-span-2`
 // build produced the right DOM attribute but NO generated CSS, collapsing the
 // anchor to one column). The pixel value is a CSS breakpoint, not a fee.
@@ -609,7 +609,7 @@ const COL_SPAN_CLASS: Record<number, string> = {
   4: "min-[900px]:col-span-4", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
 };
 
-// â”€â”€â”€ Tile detail panel (row 303b) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Tile detail panel (row 303b) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 interface OpenTileDetail {
   item: FeedItem;
@@ -646,13 +646,13 @@ function tileDetailHandlers(item: FeedItem, open: (o: OpenTileDetail) => void) {
   };
 }
 
-// â”€â”€â”€ Neighbourhood bento group â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Neighbourhood bento group Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 /**
  * One bento group: the coral eyebrow / editorial Fraunces heading / "See all"
  * link (when the group belongs to a neighbourhood), then the bento grid
  * (four columns on desktop, two on tablet, one on mobile).
- * Membership and order come straight from the composed stream â€” the
+ * Membership and order come straight from the composed stream — the
  * grid only assigns spans and floats the anchor.
  */
 function BentoGroup({
@@ -686,15 +686,15 @@ function BentoGroup({
   const [detailOpen, setDetailOpen] = useState(false);
   const runItems = taggedRun.map((entry) => entry.item);
   // Unstocked neighbourhood: heading plus one Wanted tile. Filler that is not
-  // a gem, service, expert or ready-made does not share this section â€” the
+  // a gem, service, expert or ready-made does not share this section — the
   // stream places those with the stocked neighbourhoods.
   const needsWanted = neighbourhoodSectionNeedsWantedTile(neighbourhood, runItems);
-  // QA3 ruling 2 (c): an unstocked neighbourhood is no longer a section at all â€” no heading, no
+  // QA3 ruling 2 (c): an unstocked neighbourhood is no longer a section at all — no heading, no
   // Wanted tile. Dropped HERE and not only at stream placement, because a FILTERED view passes the
   // stream through unfiltered and would otherwise re-home one.
   if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood)) return null;
   // An unstocked neighbourhood shows only its Wanted hero. Every other section,
-  // including the city-feed intro, floats expert â†’ ready-made â†’ Wanted.
+  // including the city-feed intro, floats expert → ready-made → Wanted.
   // R972: recruit/partner tiles stay off the traveler feed, and the expert banner is once per city.
   const liveRun = taggedRun.filter((entry) => {
     if (entry.item.kind === "external-stub" || entry.item.kind === "recommendation") return false;
@@ -722,7 +722,7 @@ function BentoGroup({
     : null;
   // R972: no debug/placeholder note ever reaches a section intro; fall back to the area name.
   const heading =
-    rawHeading && !/(âš |placeholder|SEED_DATA|confirm centroid)/i.test(rawHeading) ? rawHeading : nbName;
+    rawHeading && !/(Ã¢Å¡ |placeholder|SEED_DATA|confirm centroid)/i.test(rawHeading) ? rawHeading : nbName;
 
   return (
     <section
@@ -738,15 +738,18 @@ function BentoGroup({
               style={{ color: "var(--earn-coral-ink)", fontFamily: EARN_MONO }}
               data-testid={`bento-eyebrow-${nbSlug}`}
             >
-              {nbName.toUpperCase()} Â· {placed.length}
+              {nbName.toUpperCase()} · {placed.length}
             </div>
             <h3
               className="text-[22px] font-semibold leading-tight"
               style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}
               data-testid={`bento-heading-${nbSlug}`}
             >
-              {heading}
+              {nbName}
             </h3>
+            {heading && heading !== nbName ? (
+              <p className="mt-1 max-w-[70ch] text-[13px] leading-snug text-[var(--earn-muted)]">{heading}</p>
+            ) : null}
           </div>
           {/* See-all FILTERS the feed to this section (2026-08-26-see-all-is-filter):
               it sets ?neighborhood=<slug> on the SAME route (no new route/query key).
@@ -765,13 +768,13 @@ function BentoGroup({
               style={{ color: "var(--earn-navy)" }}
               data-testid={`bento-see-all-${nbSlug}`}
             >
-              See all in {nbName} â†’
+              See all in {nbName} →
             </a>
           )}
         </div>
       )}
 
-      {/* Â§3: rows follow their content. The prior minmax(172px,auto) track
+      {/* §3: rows follow their content. The prior minmax(172px,auto) track
           originated in ace946d9 and can crop an action row once a compact card
           grows. Only the tall lead-expert anchor spans two content-sized rows. */}
       <div
@@ -830,9 +833,9 @@ function BentoGroup({
   );
 }
 
-// â”€â”€â”€ Bento feed renderer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Bento feed renderer Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
-/** A neighbourhood's nested gems as loose-gem tiles â€” the bento section is the
+/** A neighbourhood's nested gems as loose-gem tiles — the bento section is the
  *  ONE rendering per neighbourhood (Phase 2c), so its child gems join the run.
  *  Same top-4 exposure the legacy "IN {nb}" list had. */
 /** R4-10: the visible text a search matches on one tile's record. */
@@ -848,7 +851,7 @@ export function searchHaystack(d: any): string {
 }
 
 /**
- * R4-10 (round 4): the city page's search narrow, pure. Empty needle â‡’ the items unchanged. A neighbourhood section
+ * R4-10 (round 4): the city page's search narrow, pure. Empty needle ⇒ the items unchanged. A neighbourhood section
  * is matched by its own name, else narrowed to the nested gems / ready-made that match (dropped when none do).
  */
 export function filterFeedBySearch(items: FeedItem[], searchNeedle: string): FeedItem[] {
@@ -893,10 +896,10 @@ function nestedReadyMadeItems(neighbourhood: any): FeedItem[] {
  * Blended-feed renderer (city-feed bento, Phase 2; single-rendering + chip
  * filtering in Phase 2c).
  *
- * Walks the ALREADY-COMPOSED stream in order â€” it NEVER re-orders or drops on
+ * Walks the ALREADY-COMPOSED stream in order — it NEVER re-orders or drops on
  * the default view. A neighbourhood marker OPENS its bento section: the
  * neighbourhood's own nested gems become the run's leading tiles (the legacy
- * NeighborhoodContainer + "IN {nb}" list are gone â€” the bento is the only
+ * NeighborhoodContainer + "IN {nb}" list are gone — the bento is the only
  * rendering), followed by the marker's trailing filler run in stream order.
  * A run before the first neighbourhood is the intro bento (no heading);
  * city-separators are preserved.
@@ -937,7 +940,7 @@ function FeedRenderer({
   onBookRec?: (c: { offeringId: string; categoryKey: string }) => void;
   recLabels?: RecLabels;
 }) {
-  // F1: grid math must only see renderable items â€” an unrenderable kind would
+  // F1: grid math must only see renderable items — an unrenderable kind would
   // occupy a bento cell and render as an empty hole. Neighborhoods and
   // city-separators are section-level kinds, so they stay.
   const renderableItems = items.filter(
@@ -988,7 +991,7 @@ function FeedRenderer({
   }
   flushGroup();
 
-  // Phase 2d: a wanted slot NAMES a specific neighbourhood â€” re-home it to that
+  // Phase 2d: a wanted slot NAMES a specific neighbourhood — re-home it to that
   // neighbourhood's own section. Composition places injected panels by cadence,
   // blind to sections, which is how "Local guide wanted in Gion" landed inside
   // Arashiyama's bento. A recruitment panel is not organic ranking, so moving
@@ -1021,7 +1024,7 @@ function FeedRenderer({
   appendCityWideReadyMadeFill(sections, cityWideReadyMade, toTitleCase(city));
 
   // Tag stream orders FIRST (the order-preservation proof), then filter per
-  // section â€” a filtered-out tile leaves a gap in the order sequence, never a
+  // section — a filtered-out tile leaves a gap in the order sequence, never a
   // reorder. Empty sections drop out (the chip's drop-out rule).
   const renderedSections = sections
     .map((section) => {
@@ -1043,9 +1046,9 @@ function FeedRenderer({
       return neighbourhoodSectionNeedsWantedTile(s.neighbourhood, run.map((entry) => entry.item));
     });
 
-  // Mono jump list â€” the neighbourhoods that render under the gem/price filters
+  // Mono jump list — the neighbourhoods that render under the gem/price filters
   // (drop-out aware), computed BEFORE the neighbourhood-only narrowing so a
-  // filtered view can still list â€” and switch between â€” every neighbourhood.
+  // filtered view can still list — and switch between — every neighbourhood.
   const jumpTargets = renderedSections
     .filter((s): s is GroupSection & { taggedRun: any[] } => s.type === "group" && !!s.neighbourhood)
     .map((s) => ({
@@ -1089,7 +1092,7 @@ function FeedRenderer({
           >
             All neighborhoods
           </a>
-          <span aria-hidden>Â·</span>
+          <span aria-hidden>·</span>
         </span>
       )}
       {jumpTargets.map((t, i) => {
@@ -1098,7 +1101,7 @@ function FeedRenderer({
         // with no filter it is an in-page anchor scroll (Phase 2d behaviour).
         return (
           <span key={t.slug} className="inline-flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden>Â·</span>}
+            {i > 0 && <span aria-hidden>·</span>}
             {nbFilterActive ? (
               <a
                 href={neighbourhoodHref ? neighbourhoodHref(t.slug) : `#bento-nb-${t.slug}`}
@@ -1149,7 +1152,7 @@ function FeedRenderer({
 
   return (
     // The jump list sits tight above the first section (the first eyebrow lands
-    // within ~one search-row height of the chip rail â€” Phase 2d); sections keep
+    // within ~one search-row height of the chip rail — Phase 2d); sections keep
     // their own rhythm in the inner wrapper.
     <div data-testid="city-feed">
       {jumpNav}
@@ -1179,7 +1182,7 @@ function FeedRenderer({
             city={city}
             scheduledDate={scheduledDate}
             floatAnchor={sortMode === "recommended"}
-            showExpertAnchor={true}
+            showExpertAnchor={Boolean(section.neighbourhood)}
             seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
             onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
             onAdd={onAdd}
@@ -1193,7 +1196,7 @@ function FeedRenderer({
   );
 }
 
-// â”€â”€â”€ Date highlight strip ("pulled to top") â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Date highlight strip ("pulled to top") Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 /** An add-on whose link opens the expert directory is an expert call-to-action (SH-1 item 11). */
 function isExpertDirectoryHref(href: string | null | undefined): boolean {
@@ -1206,7 +1209,7 @@ function DateHighlightStrip({
   onAdd: _onAdd,
 }: {
   scheduledDate: string;
-  /** The page's city â€” kept for the mount. No seasonal city field is read. */
+  /** The page's city — kept for the mount. No seasonal city field is read. */
   city: string;
   onAdd?: (item: any) => void;
 }) {
@@ -1216,7 +1219,7 @@ function DateHighlightStrip({
   const monthIndex = parsedDate.getMonth();
   const monthName = MONTH_NAMES[monthIndex];
   const dayOfMonth = parsedDate.getDate();
-  const label = `On ${monthName} ${dayOfMonth} â€” pulled to the top`;
+  const label = `On ${monthName} ${dayOfMonth} — pulled to the top`;
 
   // R-07: the traveler payload has no seasonal title, so this strip does not invent one.
   // It stays mounted only behind SEASONAL_WRITER_LIVE.
@@ -1227,13 +1230,13 @@ function DateHighlightStrip({
   );
 }
 
-// â”€â”€â”€ Trip-level complements strip â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Trip-level complements strip Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 interface AddOn {
   icon: string;
   label: string;
   badge: string;
-  /** Absent when the add-on books through the agent rail (Â§16) instead of linking out. */
+  /** Absent when the add-on books through the agent rail (§16) instead of linking out. */
   href?: string;
   variant: "platform" | "affiliate";
   isExternal?: boolean;
@@ -1254,7 +1257,7 @@ function buildAddOns(city: string): AddOn[] {
 
   return [
     {
-      icon: "ðŸ“±",
+      icon: "Ã°Å¸“±",
       label: "eSIM for travel",
       badge: "via Airalo",
       href: `https://www.airalo.com/?utm_source=traveloure&utm_medium=addon_strip&utm_campaign=${citySlug}`,
@@ -1263,7 +1266,7 @@ function buildAddOns(city: string): AddOn[] {
       partner: "airalo",
     },
     {
-      icon: "ðŸ›¡",
+      icon: "Ã°Å¸â€º¡",
       label: "Travel insurance",
       badge: "via SafetyWing",
       href: `https://safetywing.com/nomad-insurance?referenceID=travelpayouts&utm_source=traveloure&utm_medium=addon_strip&utm_campaign=${citySlug}`,
@@ -1272,7 +1275,7 @@ function buildAddOns(city: string): AddOn[] {
       partner: "safetywing",
     },
     {
-      icon: "ðŸ§³",
+      icon: "Ã°Å¸§³",
       label: "Luggage storage",
       badge: "via Bounce",
       href: `https://usebounce.com/city/${citySlug}?utm_source=traveloure&utm_medium=addon_strip`,
@@ -1290,9 +1293,9 @@ function buildContentAddOn(highlight: string | null | undefined, city: string): 
 
   if (h.includes("blossom") || h.includes("sakura") || h.includes("cherry")) {
     return {
-      icon: "ðŸ‘˜",
+      icon: "Ã°Å¸‘Ëœ",
       label: "Kimono rental",
-      badge: "â†‘ for blossom season",
+      badge: "↑ for blossom season",
       href: `/experiences?city=${cityParam}&q=kimono+rental`,
       variant: "platform",
       partner: "platform-kimono",
@@ -1300,9 +1303,9 @@ function buildContentAddOn(highlight: string | null | undefined, city: string): 
   }
   if (h.includes("snow") || h.includes("winter") || h.includes("ski")) {
     return {
-      icon: "ðŸŽ¿",
+      icon: "Ã°Å¸Å½¿",
       label: "Winter gear rental",
-      badge: "â†‘ for winter",
+      badge: "↑ for winter",
       href: `/experiences?city=${cityParam}&q=winter+gear+rental`,
       variant: "platform",
       partner: "platform-winter-gear",
@@ -1310,9 +1313,9 @@ function buildContentAddOn(highlight: string | null | undefined, city: string): 
   }
   if (h.includes("festival") || h.includes("matsuri") || h.includes("carnival")) {
     return {
-      icon: "ðŸŽ‹",
+      icon: "Ã°Å¸Å½â€¹",
       label: "Festival guide",
-      badge: "â†‘ for festival season",
+      badge: "↑ for festival season",
       href: `/experts?city=${cityParam}&specialty=festivals`,
       variant: "platform",
       partner: "platform-festival",
@@ -1320,9 +1323,9 @@ function buildContentAddOn(highlight: string | null | undefined, city: string): 
   }
   if (h.includes("autumn") || h.includes("fall") || h.includes("foliage")) {
     return {
-      icon: "ðŸ‚",
+      icon: "Ã°Å¸â€š",
       label: "Foliage photography tour",
-      badge: "â†‘ peak autumn color",
+      badge: "↑ peak autumn color",
       href: `/experiences?city=${cityParam}&q=foliage+photography+tour`,
       variant: "platform",
       partner: "platform-foliage",
@@ -1352,10 +1355,10 @@ function TripComplementsStrip({
   return (
     <div data-testid="trip-complements-strip">
       <div className="text-[11px] text-muted-foreground font-semibold uppercase tracking-widest mb-2.5 px-0.5">
-        COMPLETE YOUR {city.toUpperCase()} TRIP Â· complements any itinerary
+        COMPLETE YOUR {city.toUpperCase()} TRIP · complements any itinerary
       </div>
       <div className="flex gap-2.5 flex-wrap">
-        {/* SH-1 item 10: no "Airport transfer Â· Book via agent" card â€” nothing in this strip can reach the
+        {/* SH-1 item 10: no "Airport transfer · Book via agent" card — nothing in this strip can reach the
             booking-agent rail. */}
         {addOns.map((addon) => (
             <a
@@ -1396,7 +1399,7 @@ function AddOnFace({ addon }: { addon: AddOn }) {
   );
 }
 
-// â”€â”€â”€ Page â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Page Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
 
 export default function DiscoverLocationPage() {
   const params = useParams<{ city: string }>();
@@ -1417,7 +1420,7 @@ export default function DiscoverLocationPage() {
   const displayCity = toTitleCase(city);
 
   // Trip context feeds the read-only "where" field (city + trip dates); the
-  // "where" field never WRITES the trip â€” browse is fixed to the route's city.
+  // "where" field never WRITES the trip — browse is fixed to the route's city.
   const [tripCtx] = useTripContext();
 
   useEffect(() => {
@@ -1432,7 +1435,7 @@ export default function DiscoverLocationPage() {
   };
 
   // See-all-as-filter (2026-08-26-see-all-is-filter): the active neighbourhood
-  // lives in the URL (?neighborhood=<slug>), NOT a new route â€” so it survives a
+  // lives in the URL (?neighborhood=<slug>), NOT a new route — so it survives a
   // reload and browser-back clears it. `buildNeighbourhoodHref` preserves every
   // other param (date/country); `setNeighbourhoodFilter` navigates to it.
   const neighbourhoodFilter = searchParams.get("neighborhood");
@@ -1466,9 +1469,9 @@ export default function DiscoverLocationPage() {
   // Popover filters (Phase 2c): price band + sort. Defaults are pass-throughs.
   const [priceFilter, setPriceFilter] = useState("any");
   const [sortMode, setSortMode] = useState("recommended");
-  // Free-text "what" search â€” a light, client-side narrow of the page (never a
+  // Free-text "what" search — a light, client-side narrow of the page (never a
   // trip write, never a new query param). Empty query = byte-identical to before.
-  // R4-9 (round 4): `/search?q=â€¦` lands here with its query â€” the box starts with it.
+  // R4-9 (round 4): `/search?q=…` lands here with its query — the box starts with it.
   const [searchQuery, setSearchQuery] = useState(() => {
     try {
       return typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("q")?.slice(0, 120) ?? "" : "";
@@ -1480,7 +1483,7 @@ export default function DiscoverLocationPage() {
   const [addToExperienceOpen, setAddToExperienceOpen] = useState(false);
   const [addToExperienceItem, setAddToExperienceItem] = useState<any>(null);
 
-  // GATE-1 (ledger `2026-11-03-gate1-partner1`): waitlist + signed out â‡’ "Save to plan" â€” a toast, never the dialog.
+  // GATE-1 (ledger `2026-11-03-gate1-partner1`): waitlist + signed out ⇒ "Save to plan" — a toast, never the dialog.
   const browseSave = useBrowseSaveToPlan();
   const handleAdd =
     browseSave.wrapAdd((item: any) => {
@@ -1488,7 +1491,7 @@ export default function DiscoverLocationPage() {
       setAddToExperienceOpen(true);
     }) ?? (() => {});
 
-  // Feed-composition knobs â€” admin rows (platform_settings), code defaults.
+  // Feed-composition knobs — admin rows (platform_settings), code defaults.
   const { data: feedConfigData } = useQuery<FeedCompositionConfig>({
     queryKey: ["/api/feed-composition-config"],
     queryFn: async () => {
@@ -1503,7 +1506,7 @@ export default function DiscoverLocationPage() {
 
   // QA round 3 ruling 2: the recruitment cards are off the traveler feed, so the offering-type read
   // that only labelled them ("Local guide wanted in {nb}") has no reader and is gone with them. A
-  // query nobody reads is the Â§18c shape.
+  // query nobody reads is the §18c shape.
 
   const { settings: marketStatusSettings } = useMarketStatusSettings();
   const { data, isLoading, error } = useQuery<LocationViewPayload>({
@@ -1536,14 +1539,14 @@ export default function DiscoverLocationPage() {
     staleTime: 10 * 60 * 1000,
   });
 
-  // The city feed's package lane (`expert_templates`) RETIRED â€” ledger
+  // The city feed's package lane (`expert_templates`) RETIRED — ledger
   // 2026-09-03-expert-templates-consumer-sunset. Nothing fetches that product any more, so
   // the `package` tile has no source and the city-wide ready-made fill has nothing to add.
-  // An empty aisle is honest (Â§13); a tile linking to a route that no longer exists is not.
+  // An empty aisle is honest (§13); a tile linking to a route that no longer exists is not.
   // Wiring the surviving `ready_made_trips` store lane into this feed is its own change.
 
 
-  // â”€â”€ Derived feed data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢”â‚¬Ã¢”â‚¬ Derived feed data Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
   const neighborhoods = data?.neighborhoods?.data ?? [];
   const allGems = data?.gems?.data ?? [];
   const experts = expertsData ?? [];
@@ -1581,19 +1584,19 @@ export default function DiscoverLocationPage() {
   const externalTrendContext = data?.externalStubs?.data?.trendContext ?? null;
   const externalStubs = data?.externalStubs?.data?.stubs ?? [];
 
-  // â”€â”€ Engine recommendations (discover_location / discover_date surface) â”€â”€
+  // Ã¢”â‚¬Ã¢”â‚¬ Engine recommendations (discover_location / discover_date surface) Ã¢”â‚¬Ã¢”â‚¬
   // expertEndorsedKeys passes local expert IDs so the server boosts offerings
-  // endorsed by those experts â€” the authoritative endorsement signal driving
+  // endorsed by those experts — the authoritative endorsement signal driving
   // both the slot ranking and the lead-expert pick. Candidates arrive in the
   // engine's ranked order; this page renders them natively, it does not rank.
   //
   // D1 (date mode): when the traveler arrived with a ?date=, the slot switches
   // to the discover_date surface (POST /api/upsell/discover-date), where
-  // dateRange is a HARD availability filter, not a ranking weight â€” offerings
+  // dateRange is a HARD availability filter, not a ranking weight — offerings
   // whose category needs date-specific inventory with none on the requested
   // date are dropped server-side. Contract (discoverDateBodySchema):
   // { city: string (required, market scope), dateRange: { start: ISO, end?: ISO }
-  //   (required), cartItems?, userProfile?, expertEndorsedKeys?, tripId?, â€¦ } â€”
+  //   (required), cartItems?, userProfile?, expertEndorsedKeys?, tripId?, … } —
   // city-scoped, NOT neighborhoodId-scoped like discover_location. The response
   // is the same ranked-candidates shape, so rendering below is unchanged.
   // Without a date, the neighborhood-focused discover_location call is
@@ -1623,10 +1626,10 @@ export default function DiscoverLocationPage() {
     // browsing and landed on an un-scoped catalog.
     //
     // Built by the ONE `/services` URL builder (lane L22, ledger `2026-09-07-doors-pass-tripid`;
-    // Â§18 rule 1) â€” this was the last surface hand-assembling that query string beside the two
+    // §18 rule 1) — this was the last surface hand-assembling that query string beside the two
     // names `services-browse.ts` already owned.
     //
-    // Â§13 â€” IT PASSES NO `tripId`, DELIBERATELY. This page is a city feed and holds no plan: it
+    // §13 — IT PASSES NO `tripId`, DELIBERATELY. This page is a city feed and holds no plan: it
     // never reads one off the URL and never resolves one. Passing an inferred "probably active"
     // plan here would file an add against a plan the traveler did not choose on this screen.
     navigate(
@@ -1637,8 +1640,8 @@ export default function DiscoverLocationPage() {
     );
   };
 
-  // â”€â”€ Injected-element payloads for the composition layer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // Lead expert: derived from the top slot candidate's categoryKey â€” the
+  // Ã¢”â‚¬Ã¢”â‚¬ Injected-element payloads for the composition layer Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+  // Lead expert: derived from the top slot candidate's categoryKey — the
   // server ranked the offering endorsed by local experts, so the expert whose
   // specialties overlap the top offering is the authoritative neighbourhood
   // lead. Falls back to the first expert when no overlap is found.
@@ -1665,8 +1668,8 @@ export default function DiscoverLocationPage() {
       })
     : experts;
 
-  // â”€â”€ Spine chip live-stock counts (Â§13: real counts from the loaded data) â”€â”€
-  // Counted over the DELIBERATE-SEARCH stream (full experts, uncapped services â€”
+  // Ã¢”â‚¬Ã¢”â‚¬ Spine chip live-stock counts (§13: real counts from the loaded data) Ã¢”â‚¬Ã¢”â‚¬
+  // Counted over the DELIBERATE-SEARCH stream (full experts, uncapped services —
   // exactly what selecting the chip shows) with each neighbourhood's nested gems
   // expanded to their bento exposure. Zero renders NO badge, never a fabricated
   // number.
@@ -1694,7 +1697,7 @@ export default function DiscoverLocationPage() {
   })();
 
   // TB2.7: the chip counts are derived BEFORE the feed so the active chip can be reconciled against the chips the
-  // rail draws â€” a hidden (zero) chip never filters the feed.
+  // rail draws — a hidden (zero) chip never filters the feed.
   const spineFilter = effectiveSpineFilter(activeFilter, chipCounts);
 
   // FP-1 / B4 (docs/testing/PROVIDER_BATCH_EXERCISE.md, P1): the mixed "all" feed keeps its
@@ -1713,24 +1716,24 @@ export default function DiscoverLocationPage() {
       )
     : [];
 
-  // â”€â”€ QA round 3 ruling 2: no recruit cards on the traveler feed â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢”â‚¬Ã¢”â‚¬ QA round 3 ruling 2: no recruit cards on the traveler feed Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
   // The wanted/recruitment slots (one recruitment tile per uncovered offering), the single `/earn`
   // card near position 9, the unstocked-neighbourhood "Wanted" hero and the empty-market expert
   // recruitment section are all gone from this page. The COMPONENTS are kept by the ruling
   // (`components/feed/wanted-slot-card.tsx`, `earn-card.tsx`, `neighbourhood-wanted-card.tsx`), for
-  // an /earn lane to mount or delete â€” nothing on this page renders them any more, so the two reads
+  // an /earn lane to mount or delete — nothing on this page renders them any more, so the two reads
   // that only fed them (`/api/offering-types/experts`, `/api/services/demand`) are gone as well: a
-  // query with no reader is the Â§18c shape. NOTE: the retired copy is deliberately not quoted here
-  // â€” the source pins assert it is absent from this file, comments included.
+  // query with no reader is the §18c shape. NOTE: the retired copy is deliberately not quoted here
+  // — the source pins assert it is absent from this file, comments included.
 
-  // â”€â”€ One interleaved stream â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢”â‚¬Ã¢”â‚¬ One interleaved stream Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
   // The composition layer PLACES the injected elements into the organic
   // stream (admin-configured cadence/cap/spacing); it consumes the engine's
   // ranked order as-is and never re-ranks. Filtered views are deliberate
-  // searches â€” they show organic results only, but keep the neighbourhood
+  // searches — they show organic results only, but keep the neighbourhood
   // STRUCTURE: the stream passes through untouched and the bento renderer
   // filters each section per-tile (chipMatches), dropping neighbourhoods with
-  // no matches (Phase 2c â€” no more dissolved flat grid).
+  // no matches (Phase 2c — no more dissolved flat grid).
   //
   // Unstocked neighbourhoods are already in `feedItems`, in neighbourhood
   // order, and they took no filler slot. Composition runs on the stocked
@@ -1751,7 +1754,7 @@ export default function DiscoverLocationPage() {
       : feedItems;
 
   // The expert-package retag (a `sourceType: "expert_package"` recommendation joined back to
-  // the fetched package row and re-emitted as a `package` tile) RETIRED with the lane â€”
+  // the fetched package row and re-emitted as a `package` tile) RETIRED with the lane —
   // ledger 2026-09-03-expert-templates-consumer-sunset. The server no longer gathers those
   // candidates either (upsell-query.service.ts), so there is nothing to re-tag.
   const cityWideReadyMade = null;
@@ -1764,7 +1767,7 @@ export default function DiscoverLocationPage() {
   }));
 
   // QA3 ruling 2: the `/earn` card that used to sit near position 9 is gone from the traveler feed.
-  // External stubs are woven in AFTER it (append â€” they never displace a native card or the rec
+  // External stubs are woven in AFTER it (append — they never displace a native card or the rec
   // cadence). Distinct card treatment (CityFeedCardExternalStub) keeps them visibly separate from
   // bookable listings.
   const filteredItems: FeedItem[] = (() => {
@@ -1774,27 +1777,27 @@ export default function DiscoverLocationPage() {
       out.splice(Math.min(12, out.length), 0, ...externalStubItems);
     }
     // QA3 ruling 2 (c): an unstocked neighbourhood is no longer re-homed into its own "Wanted"
-    // section â€” the section is dropped whole (no heading, no tile), so `withoutUnstockedâ€¦` above
+    // section — the section is dropped whole (no heading, no tile), so `withoutUnstocked…` above
     // is the last word on them and nothing is spliced back in.
     return out;
   })();
 
-  // â”€â”€ Header: read-only "where" value (city + trip dates) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢”â‚¬Ã¢”â‚¬ Header: read-only "where" value (city + trip dates) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
   // A pen with no plan contributes no dates. A started plan shows from the market's today on.
   const whereValue = (() => {
     const market = exactOperatingMarket(displayCity);
     const dates = browseDatesFromPen(tripCtx, marketToday(market?.marketKey ?? null));
     const range = dates ? formatTripDates(dates.startDate, dates.endDate ?? undefined) : null;
-    return range ? `${displayCity} Â· ${range}` : displayCity;
+    return range ? `${displayCity} · ${range}` : displayCity;
   })();
 
 
-  // â”€â”€ Header: light client-side narrow from the "what" search â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // Ã¢”â‚¬Ã¢”â‚¬ Header: light client-side narrow from the "what" search Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
   // Empty query is a pure passthrough (behaviour unchanged). A non-empty query
   // keeps structural items (neighbourhood sections + separators) and narrows the
   // free-standing content cards by visible text. Never reorders, never mutates.
   const searchNeedle = searchQuery.trim().toLowerCase();
-  // R4-10 (round 4): a neighbourhood section is filtered too â€” its nested gems and ready-made are matched against the
+  // R4-10 (round 4): a neighbourhood section is filtered too — its nested gems and ready-made are matched against the
   // query (they are the section's tiles), and a section with no match drops out unless its own name matches. Before,
   // every neighbourhood passed untouched, so "temple" and "tea" showed the same bento runs.
   const visibleItems: FeedItem[] = filterFeedBySearch(filteredItems, searchNeedle);
@@ -1812,7 +1815,7 @@ export default function DiscoverLocationPage() {
     );
   }
 
-  // CITY-1: one branch â€” a closed operating market renders the reduced page, never the feed.
+  // CITY-1: one branch — a closed operating market renders the reduced page, never the feed.
   if (data && data.marketOpen === false && data.market) {
     const closedCity = OPERATING_MARKETS.find((m) => m.marketKey === data.market)?.cityName ?? data.city;
     return (
@@ -1834,7 +1837,7 @@ export default function DiscoverLocationPage() {
           url={`/discover/location/${encodeURIComponent(city)}`}
         />
       ) : null}
-      {/* â”€â”€ Band (earn-grammar header + Marketplace rail) â€” FULL-BLEED â”€â”€â”€â”€â”€
+      {/* Ã¢”â‚¬Ã¢”â‚¬ Band (earn-grammar header + Marketplace rail) — FULL-BLEED Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
           The band section carries its own inner `container max-w-6xl`, so it
           lives OUTSIDE the narrower body wrapper below and spans the viewport
           edge-to-edge, matching /destinations (ruling #3, 2026-08-26). */}
@@ -1848,8 +1851,8 @@ export default function DiscoverLocationPage() {
         />
       )}
 
-      {/* Phase 2d: no â† Back â€” the Marketplace rail and browser back cover it;
-          no stats row â€” crowd level lives in the band eyebrow and the counts on
+      {/* Phase 2d: no ← Back — the Marketplace rail and browser back cover it;
+          no stats row — crowd level lives in the band eyebrow and the counts on
           the chips. The feed starts right under the search row + chip rail. */}
       <div className="container mx-auto px-4 py-6 max-w-5xl">
         {/* Loading state */}
@@ -1883,8 +1886,8 @@ export default function DiscoverLocationPage() {
 
         {data && (
           <div className="space-y-4">
-            {/* â”€â”€ "Pulled to top" date section (date mode only) â”€â”€â”€â”€â”€â”€â”€ */}
-            {/* SH-1 item 8: the date strip reads the same unwritten seasonal fields â€” off until a writer exists. */}
+            {/* Ã¢”â‚¬Ã¢”â‚¬ "Pulled to top" date section (date mode only) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ */}
+            {/* SH-1 item 8: the date strip reads the same unwritten seasonal fields — off until a writer exists. */}
             {SEASONAL_WRITER_LIVE && scheduledDate && (
               <DateHighlightStrip
                 scheduledDate={scheduledDate}
@@ -1893,7 +1896,7 @@ export default function DiscoverLocationPage() {
               />
             )}
 
-            {/* â”€â”€ Two-field search + Filters popover â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+            {/* Ã¢”â‚¬Ã¢”â‚¬ Two-field search + Filters popover Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ */}
             <div className="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_auto] gap-2 max-w-4xl">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[color:var(--earn-muted)]" />
@@ -1923,10 +1926,10 @@ export default function DiscoverLocationPage() {
               />
             </div>
 
-            {/* Row 305 (CS-3 brief 8, D): the same box searches the catalogue â€” one action per result. */}
+            {/* Row 305 (CS-3 brief 8, D): the same box searches the catalogue — one action per result. */}
             <CatalogueSearchResults city={displayCity} query={searchQuery} onAdd={handleAdd} />
 
-            {/* â”€â”€ Spine chip rail (Phase 2c â€” the visible gem-type filter) â”€â”€ */}
+            {/* Ã¢”â‚¬Ã¢”â‚¬ Spine chip rail (Phase 2c — the visible gem-type filter) Ã¢”â‚¬Ã¢”â‚¬ */}
             <SpineChipRail active={spineFilter} counts={chipCounts} onSelect={setActiveFilter} />
 
             <ServiceTypeFilter value={serviceType} onChange={setServiceType} />
@@ -1949,7 +1952,7 @@ export default function DiscoverLocationPage() {
             )}
 
             {/* Lead expert, wanted slots, and engine recommendations are no
-                longer stacked blocks here â€” the feed-composition layer
+                longer stacked blocks here — the feed-composition layer
                 interleaves them into the organic stream below.
                 QA3 ruling 2 (d): the empty-market expert recruitment card is gone too
                 (retired copy is not quoted here: the source pin asserts its absence).
@@ -1958,7 +1961,7 @@ export default function DiscoverLocationPage() {
                 no replacement string was introduced. */}
 
             {/* Trailhead T4.4: the headline over published external content now reads
-                "Discover â€¹Marketâ€º" (approved copy, ledger 2026-10-31-four-copy-strings). It names the
+                "Discover Ã¢â‚¬¹MarketÃ¢â‚¬º" (approved copy, ledger 2026-10-31-four-copy-strings). It names the
                 market and makes no trend claim. Shown under the same condition as before: a server
                 trend line exists and published external stubs exist. */}
             {externalTrendContext && externalStubs.length > 0 && (
@@ -1971,10 +1974,10 @@ export default function DiscoverLocationPage() {
               </div>
             )}
 
-            {/* â”€â”€ Blended bento feed (one interleaved stream) â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            {/* Ã¢”â‚¬Ã¢”â‚¬ Blended bento feed (one interleaved stream) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
                 The bento is the ONLY rendering under every chip (Phase 2c):
                 a chip filters each neighbourhood's bento to that kind and
-                empty neighbourhoods drop out â€” no dissolved flat grid. */}
+                empty neighbourhoods drop out — no dissolved flat grid. */}
             <FeedRenderer
               items={visibleItems}
               city={city}

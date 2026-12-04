@@ -178,23 +178,24 @@ function ExpertAnchorCard({
   return (
     <article
       className="relative flex h-full flex-col justify-end overflow-hidden rounded-[16px] p-5 text-white"
-      style={{
-        background:
-          "linear-gradient(150deg, #1E3A5F 0%, #16293F 55%, #0F1E30 100%)",
-        boxShadow: "0 8px 28px rgba(15,30,48,.28)",
-      }}
+      style={{ boxShadow: "0 8px 28px rgba(15,30,48,.28)", background: "var(--earn-navy)" }}
       data-testid={`card-expert-${expert.id}`}
       data-expert-variant="anchor"
     >
-      {expert.profileImageUrl && (
-        <img
-          src={expert.profileImageUrl}
-          alt=""
-          aria-hidden
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
-          loading="lazy"
-        />
-      )}
+      {/* LOCAL TEST ONLY: a licensed Commons Kyoto cover stands in until the expert has a profile
+          photo; the real rule is expert photo first, then the area's top ready-made cover. */}
+      <img
+        src={
+          expert.profileImageUrl ??
+          "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Wooden_and_bamboo_facades_of_dwellings_with_sudare_in_a_cobbled_street_of_Gion%2C_perspective_effect_with_vanishing_point%2C_Kyoto%2C_Japan.jpg/960px-Wooden_and_bamboo_facades_of_dwellings_with_sudare_in_a_cobbled_street_of_Gion%2C_perspective_effect_with_vanishing_point%2C_Kyoto%2C_Japan.jpg"
+        }
+        alt=""
+        aria-hidden
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        loading="lazy"
+      />
+      {/* R976: full-bleed photo with a bottom-only gradient; never a plain navy block. */}
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
       {/* Bottom-aligned content block (Phase 2d): the article is justify-end and
           this block takes no flex-1, so badge → name → lede → CTAs hug the card
           bottom and the name can never hit the top edge. */}
@@ -204,7 +205,7 @@ function ExpertAnchorCard({
           style={{ background: "rgba(255,255,255,.14)", color: "rgba(255,255,255,.78)" }}
           data-testid="badge-expert-role"
         >
-          {roleBadge ? roleBadge.label : "Local Expert"}
+          NEIGHBOURHOOD LEAD · LOCAL EXPERT
         </span>
         <h3
           className="text-[28px] font-semibold leading-[1.05] text-white"
@@ -217,30 +218,25 @@ function ExpertAnchorCard({
           {lede}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-4">
-          {expertAvailable ? (
-            <Link href={`${earnerProfilePath(expert) ?? "/experts"}${detailQuery ?? ""}`}>
-              <button
-                className="inline-flex h-9 items-center rounded-md px-3.5 text-[12px] font-bold text-white"
-                style={{ background: "var(--earn-coral-ink)", boxShadow: "0 4px 14px rgba(232,93,85,.35)" }}
-                data-testid="button-plan-with-expert"
-                data-bento-primary-action=""
-              >
-                {price !== null
-                  ? `${tileActionLabel("lead-expert", { canAsk: true })} · from $${price}`
-                  : tileActionLabel("lead-expert", { canAsk: true })}
-              </button>
-            </Link>
-          ) : (
-            <Link href={`${earnerProfilePath(expert) ?? "/experts"}${detailQuery ?? ""}`}>
-              <button
-                className="inline-flex h-9 items-center rounded-md border border-white/40 px-3.5 text-[12px] font-semibold text-white/90 hover:bg-white/10"
-                data-testid="button-view-profile"
-                data-bento-primary-action=""
-              >
-                {tileActionLabel("lead-expert", { canAsk: false })}
-              </button>
-            </Link>
-          )}
+          <Link href={`${earnerProfilePath(expert) ?? "/experts"}${detailQuery ?? ""}`}>
+            <button
+              className="inline-flex h-9 items-center rounded-md px-3.5 text-[12px] font-bold text-white"
+              style={{ background: "var(--earn-coral-ink)", boxShadow: "0 4px 14px rgba(232,93,85,.35)" }}
+              data-testid="button-plan-with-expert"
+              data-bento-primary-action=""
+            >
+              Plan with {firstName}
+              {price !== null ? ` · from $${price}` : ""}
+            </button>
+          </Link>
+          <Link href={`${earnerProfilePath(expert) ?? "/experts"}${detailQuery ?? ""}`}>
+            <button
+              className="inline-flex h-9 items-center rounded-md border border-white/40 px-3.5 text-[12px] font-semibold text-white/90 hover:bg-white/10"
+              data-testid="button-view-profile"
+            >
+              View profile
+            </button>
+          </Link>
         </div>
       </div>
     </article>
