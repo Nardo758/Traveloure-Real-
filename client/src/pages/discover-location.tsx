@@ -1182,7 +1182,7 @@ function FeedRenderer({
             city={city}
             scheduledDate={scheduledDate}
             floatAnchor={sortMode === "recommended"}
-            showExpertAnchor={si === 0}
+            showExpertAnchor={Boolean(section.neighbourhood)}
             seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
             onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
             onAdd={onAdd}

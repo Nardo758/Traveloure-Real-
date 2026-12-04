@@ -78,7 +78,7 @@ function buildSrcSet(url: string | null | undefined): { srcSet?: string; sizes: 
   return { sizes };
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Family-card grammar helpers (2026-08-25-card-family) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Family-card grammar helpers (2026-08-25-card-family) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 // Mono face for the facts row / source row / count badges — same per-file local
 // const pattern as expert-card.tsx and the feed/* panels.
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -164,7 +164,7 @@ function SourceRow({
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Compact-density helpers (2026-08-26-bento-compact-density) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact-density helpers (2026-08-26-bento-compact-density) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 // Phase 2e Part A: the "compact" bento layout replaces the 3-column FactsRow with
 // ONE mono meta line, truncates the title to a single line, and drops the photo
 // band to 84px. §13 is unchanged — every meta fragment is omitted when its field
@@ -398,7 +398,7 @@ function CompactInfoCue({ testid }: { testid: string }) {
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Type metadata Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Type metadata Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface TypeMeta {
   label: string;
@@ -416,14 +416,14 @@ export function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
   const t = (placeType ?? "").toLowerCase();
 
   if (cat === "photo_spots") {
-    return { label: "Photo spot", emoji: "Ã°Å¸“·", tagBg: "bg-teal-50", tagText: "text-teal-700", phBg: "bg-teal-50", phText: "text-teal-600", phGrad: "bg-gradient-to-br from-teal-50 via-teal-100 to-teal-200/70" };
+    return { label: "Photo spot", emoji: "Ãƒ°Ã…¸“·", tagBg: "bg-teal-50", tagText: "text-teal-700", phBg: "bg-teal-50", phText: "text-teal-600", phGrad: "bg-gradient-to-br from-teal-50 via-teal-100 to-teal-200/70" };
   }
   if (cat === "stay") {
     const isMarquee = ["ryokan", "resort", "boutique"].some((k) => t.includes(k));
     return {
       // SH-1 item 1: the card shows one of five labels; a marquee stay still reads "Stay".
       label: "Stay",
-      emoji: isMarquee ? "Ã°Å¸¯" : "Ã°Å¸¨",
+      emoji: isMarquee ? "Ãƒ°Ã…¸¯" : "Ãƒ°Ã…¸¨",
       tagBg: "bg-blue-50",
       tagText: "text-blue-700",
       phBg: "bg-blue-50",
@@ -432,29 +432,29 @@ export function gemTypeMeta(placeType: string | null | undefined): TypeMeta {
     };
   }
   if (cat === "eat") {
-    return { label: "Eat", emoji: "Ã°Å¸µ", tagBg: "bg-pink-50", tagText: "text-pink-700", phBg: "bg-pink-50", phText: "text-pink-600", phGrad: "bg-gradient-to-br from-pink-50 via-pink-100 to-pink-200/70" };
+    return { label: "Eat", emoji: "Ãƒ°Ã…¸µ", tagBg: "bg-pink-50", tagText: "text-pink-700", phBg: "bg-pink-50", phText: "text-pink-600", phGrad: "bg-gradient-to-br from-pink-50 via-pink-100 to-pink-200/70" };
   }
 
   // "do" — distinguish landmark, day-trip, and general attraction
   const isLandmark = ["temple", "shrine", "palace", "castle", "landmark", "monument"].some((k) => t.includes(k));
   const isDayTrip = ["day trip", "day-trip", "daytrip"].some((k) => t.includes(k));
   if (isDayTrip) {
-    return { label: "Do", emoji: "Ã°Å¸Å¡Å’", tagBg: "bg-indigo-50", tagText: "text-indigo-700", phBg: "bg-indigo-50", phText: "text-indigo-600", phGrad: "bg-gradient-to-br from-indigo-50 via-indigo-100 to-indigo-200/70" };
+    return { label: "Do", emoji: "Ãƒ°Ã…¸Ã…¡Ã…’", tagBg: "bg-indigo-50", tagText: "text-indigo-700", phBg: "bg-indigo-50", phText: "text-indigo-600", phGrad: "bg-gradient-to-br from-indigo-50 via-indigo-100 to-indigo-200/70" };
   }
   if (isLandmark) {
-    return { label: "Do", emoji: "Ã°Å¸Å’â€°", tagBg: "bg-stone-100", tagText: "text-stone-700", phBg: "bg-stone-100", phText: "text-stone-600", phGrad: "bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300/70" };
+    return { label: "Do", emoji: "Ãƒ°Ã…¸Ã…’Ã¢â‚¬°", tagBg: "bg-stone-100", tagText: "text-stone-700", phBg: "bg-stone-100", phText: "text-stone-600", phGrad: "bg-gradient-to-br from-stone-100 via-stone-200 to-stone-300/70" };
   }
-  return { label: "Do", emoji: "Ã¢â€º©", tagBg: "bg-amber-50", tagText: "text-amber-800", phBg: "bg-amber-50", phText: "text-amber-700", phGrad: "bg-gradient-to-br from-amber-50 via-amber-100 to-amber-200/70" };
+  return { label: "Do", emoji: "Ãƒ¢Ã¢â‚¬º©", tagBg: "bg-amber-50", tagText: "text-amber-800", phBg: "bg-amber-50", phText: "text-amber-700", phGrad: "bg-gradient-to-br from-amber-50 via-amber-100 to-amber-200/70" };
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Three-state action row (family grammar) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Three-state action row (family grammar) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 // Book now (teal) / Add to trip (navy) / Ask an expert (outline). The teal and
 // navy fills come from the earn tokens; every handler stops propagation so the
 // card-as-link container never double-fires.
 const BOOK_BTN_STYLE = { background: "var(--earn-teal)", color: "#fff", border: "none" } as const;
 const ADD_BTN_STYLE = { background: "transparent", color: "var(--earn-navy)", border: "1px solid var(--earn-navy)" } as const;
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Booking badge Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Booking badge Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 function BookingBadge({ level }: { level: Bookability }) {
   // Lane 2 (A-3): a booking badge is booking copy — not drawn in waitlist mode.
@@ -481,7 +481,7 @@ function BookingBadge({ level }: { level: Bookability }) {
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Match strip Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Match strip Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 function MatchedServiceStrip({
   suggestion,
@@ -592,7 +592,7 @@ function MatchedServiceStrip({
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ More Info Sheet Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ More Info Sheet Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 type MoreInfoCardType = "gem" | "event" | "vendor-service" | "supply";
 
@@ -618,7 +618,7 @@ interface MoreInfoSheetProps {
 }
 
 // C3 / R4 (cosmetic-public-surfaces dispatch): at desktop widths the details sheet opened as a
-// full-width, mostly-empty 85vh bottom drawer. R4 rules a right-side panel (≤480px) at `lg`
+// full-width, mostly-empty 85vh bottom drawer. R4 rules a right-side panel (â‰¤480px) at `lg`
 // (1024px) and above, staying a bottom sheet below it. `client/src/hooks/use-mobile.tsx` exists
 // but is fixed at 768px for a different purpose (checked first, per the dispatch's mechanics
 // note); this is a local, single-consumer media query rather than widening that hook's meaning.
@@ -702,7 +702,7 @@ export function EventSheetBody({ data, action }: { data: any; action?: MoreInfoS
         <ul className="flex flex-col gap-1">
           {(data.highlights as string[]).map((h, i) => (
             <li key={i} className="flex items-start gap-1.5 text-[13px] text-muted-foreground">
-              <span className="text-amber-500 mt-0.5">•</span>
+              <span className="text-amber-500 mt-0.5">â€¢</span>
               {h}
             </li>
           ))}
@@ -874,7 +874,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
           {data.meetingPoint && <p className="text-[13px] text-muted-foreground">{data.meetingPoint}</p>}
           {data.pickupAvailable != null && (
             <p className="text-[12px] text-muted-foreground mt-0.5">
-              {data.pickupAvailable ? "Ã¢Å““ Hotel pickup available" : "No pickup — self-arrival"}
+              {data.pickupAvailable ? "Ãƒ¢Ã…““ Hotel pickup available" : "No pickup — self-arrival"}
             </p>
           )}
         </div>
@@ -1060,7 +1060,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Gem card Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Gem card Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardGemProps {
   gem: any;
@@ -1373,7 +1373,7 @@ export function CityFeedCardGem({
     </div>
   );
 
-  // Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Compact density (2026-08-26-bento-compact-density) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
   // One mono meta line stands in for the facts row / body / chips; the card stays
   // the link (opens the same details sheet). §13: score/best-for/area each omitted
   // when absent.
@@ -1498,7 +1498,18 @@ export function CityFeedCardGem({
         aria-label={`${gem.placeName} details`}
         {...cardLinkProps(() => setSheetOpen(true))}
       >
-        {showGemPhoto && !imgFailed ? photoArea : null}
+        {showGemPhoto && !imgFailed ? (
+          photoArea
+        ) : (
+          <div className="relative aspect-[4/3] w-full bg-neutral-100" data-testid={`gem-neutral-photo-${gem.id}`}>
+            <span
+              className={cn("absolute top-2 left-2 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide", typeMeta.tagBg, typeMeta.tagText)}
+              style={{ fontFamily: EARN_MONO }}
+            >
+              {typeMeta.label}
+            </span>
+          </div>
+        )}
         {cardBody}
       </div>
       <GemDetails
@@ -1517,7 +1528,7 @@ export function CityFeedCardGem({
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Event card Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Event card Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardEventProps {
   event: any;
@@ -1561,7 +1572,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
     cardPosition,
   );
   const eventSuggestion: MatchSuggestion = {
-    icon: "Ã°Å¸Å½«",
+    icon: "Ãƒ°Ã…¸Ã…½«",
     matchText: "tickets available",
     actionLabel: "Tickets",
     actionVariant: "affiliate",
@@ -1601,7 +1612,7 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
       ? <span className="text-[9px] font-bold px-1.5 py-0.5 rounded tracking-wide bg-gray-100 text-gray-600" data-testid={`event-price-${event.id}`}>{event.priceRange ?? `From $${event.minPrice}`}</span>
       : null;
 
-  // Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Compact density (2026-08-26-bento-compact-density) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
   // §13: date short (e.g. "Mar 12"); second fragment is venue when present, else
   // price; each omitted when absent. Keeps the Tickets/Add/Ask action row.
   if (density === "compact") {
@@ -1776,8 +1787,15 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
                 onResult={(ok) => setPriceOpenFailed(!ok)}
               />
             )}
+            {expertAvailable ? (
+              <EventGetTicketsButton
+                event={event as any}
+                testIdPrefix="btn-tickets-event"
+                className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+              />
+            ) : null}
             <CardActions
-              item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: expertAvailable, hasExpert: expertAvailable, detailSheet: true })}
+              item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: false, hasExpert: expertAvailable, detailSheet: true })}
               add={
                 <PlanActions
                   site="bento"
@@ -1792,7 +1810,6 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
                   }}
                 />
               }
-              book={<EventGetTicketsButton event={event as any} testIdPrefix={`btn-tickets-event`} className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")} />}
               details={{ testId: `btn-details-event-${event.id}`, className: cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5"), onClick: () => setSheetOpen(true) }}
             />
           </div>
@@ -1837,7 +1854,7 @@ function PartnerPriceButton({ token, testid, onOpen, onResult }: { token: string
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Vendor Service card Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Vendor Service card Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardVendorServiceProps {
   service: any;
@@ -1920,7 +1937,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
     ? (service.whatIncluded as string[]).slice(0, 2)
     : [];
 
-  // Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Compact density (2026-08-26-bento-compact-density; Phase 2f) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density; Phase 2f) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
   // The price rides the photo band as a pill (mock detail); the ONE mono meta line
   // now carries {duration · source} — the source LINKED per 2026-08-25-card-source-link
   // (handle → /s/:handle, name → plain, affiliate → "via {Partner}"). §13: price,
@@ -2091,7 +2108,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
             facts={[
               { value: priceDisplay ?? "", label: "price" },
               {
-                value: service.averageRating ? `Ã¢Ëœ… ${Number(service.averageRating).toFixed(1)}` : "",
+                value: service.averageRating ? `Ãƒ¢Ã‹Å“… ${Number(service.averageRating).toFixed(1)}` : "",
                 label: "rating",
               },
               { value: service.deliveryTimeframe ? String(service.deliveryTimeframe) : "", label: "delivery", testid: `svc-delivery-${service.id}` },
@@ -2189,7 +2206,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
   );
 }
 
-// Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Supply card (hotel / activity) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+// Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Supply card (hotel / activity) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
 
 interface CityFeedCardSupplyProps {
   item: any;
@@ -2279,7 +2296,7 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
     ? ` · ${Number(item.reviewCount).toLocaleString()} reviews`
     : "";
 
-  // Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬ Compact density (2026-08-26-bento-compact-density; Phase 2f) Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬Ã¢”â‚¬
+  // Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬ Compact density (2026-08-26-bento-compact-density; Phase 2f) Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬Ãƒ¢”Ã¢â€š¬
   // Price rides the band as a pill; the ONE meta line carries {duration · source}
   // — supply is affiliate, so the source is a partner LABEL ("via {Partner}", never
   // a raw URL — §16). Card opens the details sheet (where the tracked partner
@@ -2462,7 +2479,7 @@ export function CityFeedCardSupply({ item, kind, city, scheduledDate, onAdd: onA
           <FactsRow
             facts={[
               { value: priceText ?? "", label: "price" },
-              { value: item.rating ? `Ã¢Ëœ… ${item.rating}${reviewCountLabel}` : "", label: "rating", testid: `supply-rating-${item.id}` },
+              { value: item.rating ? `Ãƒ¢Ã‹Å“… ${item.rating}${reviewCountLabel}` : "", label: "rating", testid: `supply-rating-${item.id}` },
               { value: durationLabel ?? "", label: "duration", testid: `supply-duration-${item.id}` },
             ]}
             testid={`supply-facts-${item.id}`}
