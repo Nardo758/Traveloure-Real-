@@ -161,11 +161,24 @@ export function bentoMeta(item: FeedItem): BentoMetaPart[] {
   }
 }
 
-/** A4: the price pill, with the "$" the old card showed. */
+/** A4: the price pill. D2: any real price on the item, in the existing chip format. */
 export function bentoPrice(item: FeedItem): string | null {
   const data = record(item.data);
-  if (item.kind === "vendor-service" || item.kind === "package") return servicePriceDisplay(data.price);
-  return null;
+  if (item.kind === "vendor-service" || item.kind === "package") {
+    const servicePrice = servicePriceDisplay(data.price);
+    if (servicePrice) return servicePrice;
+  }
+  const numeric = Number(data.price ?? data.ticketPrice ?? data.minPrice);
+  if (Number.isFinite(numeric) && numeric > 0) return servicePriceDisplay(numeric);
+  // Places carry admission prose and events may carry a range; take the first real money token,
+  // never invent one and never show the whole sentence in a chip.
+  const value = firstText(data.admission ?? data.priceRange ?? data.ticketPriceRange);
+  const match = /([$€£¥])\s?(\d[\d,]*(?:\.\d+)?)/.exec(value);
+  return match ? `${match[1]}${match[2]}` : null;
+}
+
+function firstText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 /** A5: the marks that qualify what the front shows, and nothing else. */

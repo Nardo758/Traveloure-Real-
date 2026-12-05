@@ -2,7 +2,7 @@
  * BP: one fixture per tile type. The blueprint's sections 3-5 are enforced here: exactly three
  * actions in Add / Book-Get tickets / Details order, anchors without a row/hook/badge, one specific
  * badge at most, no generic Do/DO, one meta line with no hours/admission, hooks clamped 2/3 lines,
- * Book never hidden, and no earn-coral-ink.
+ * Book never hidden, and no coral class on a bento element.
  *
  * Run: npx tsx --test client/src/components/bento/__tests__/bento-blueprint.test.tsx
  */
@@ -16,13 +16,15 @@ import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { BentoTile } from "../BentoTile";
 import { BentoWideTile } from "../BentoWideTile";
 import { BentoAnchor } from "../BentoAnchor";
-import { BentoCardActions } from "../BentoCardActions";
-import { bentoFront, bentoHook } from "@/lib/bento-front";
+import { BentoCardActions, BENTO_ACTION_BOOK, BENTO_ACTION_DETAILS } from "../BentoCardActions";
+import { bentoFront, bentoHook, bentoPrice } from "@/lib/bento-front";
+import { bentoPhotoUrl } from "@/lib/bento-photos";
 import { isPhotoUsable } from "@/lib/details";
 
 (globalThis as any).React = React;
 
 const TEST_HOOK = "TEST HOOK - not for display";
+const CORAL_CLASS = ["earn", "coral", "ink"].join("-");
 const IMAGE = "https://upload.wikimedia.org/wikipedia/commons/7/7f/Test.jpg";
 
 function render(ui: React.ReactNode): string {
@@ -162,7 +164,7 @@ test("BP place with a photo: three actions, one badge, two-line hook, one meta",
   assert.equal((html.match(/data-testid="bento-meta"/g) ?? []).length, 1);
   assert.equal(html.includes("8:30"), false);
   assert.equal(html.includes("Admission"), false);
-  assert.equal(html.includes("earn-coral-ink"), false);
+  assert.equal(html.includes(CORAL_CLASS), false);
 });
 
 test("BP place without a photo: text-led, three-line hook, Book still present", () => {
@@ -216,11 +218,47 @@ test("BP the photo-credit predicate rejects an uncredited external photo", () =>
   assert.equal(isPhotoUsable({ url: IMAGE, creditRequired: false }), true, "an owner-uploaded photo is exempt");
 });
 
+test("D1 every tile photo passes the usability gate; own uploads exempt; banned is no photo", () => {
+  const noCredit = item("loose-gem", { placeName: "No credit", city: "Kyoto", imageUrl: IMAGE });
+  const ownService = item("vendor-service", { id: "own", serviceName: "Own upload", imageUrl: IMAGE });
+  const banned = item("loose-gem", {
+    placeName: "Banned",
+    city: "Kyoto",
+    imageUrl: "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=800",
+    imageAuthor: "Aiko",
+    imageLicense: "CC BY 4.0",
+  });
+  assert.equal(bentoPhotoUrl(noCredit), null, "third-party photo without credit is no photo");
+  assert.notEqual(bentoPhotoUrl(ownService), null, "an owner upload is exempt");
+  assert.equal(bentoPhotoUrl(banned), null, "a banned photo is no photo");
+  const noPhoto = render(tile(noCredit, { imageUrl: bentoPhotoUrl(noCredit) }));
+  assert.match(noPhoto, /data-photo="fallback"/);
+});
+
+test("D2 a real price is a chip on a place and an event; no price is no chip", () => {
+  assert.equal(bentoPrice(item("loose-gem", { admission: "Adult \u00A51,000; elementary and junior high \u00A5500" }) as any), "\u00A51,000");
+  assert.equal(bentoPrice(item("event", { ticketPrice: 25 }) as any), "$25");
+  assert.equal(bentoPrice(item("loose-gem", {}) as any), null);
+});
+
+test("D3 the expert anchor appends the real lowest price only when one exists", () => {
+  const withPrice = render(<BentoAnchor area="Test" expert={{ firstName: "Aiko", price: 45 }} photo={null} />);
+  assert.match(withPrice, /Plan with Aiko, from \$45/);
+  const without = render(<BentoAnchor area="Test" expert={{ firstName: "Aiko" }} photo={null} />);
+  assert.match(without, /Plan with Aiko</);
+  assert.equal(without.includes(", from $"), false);
+});
+
+test("D7 the non-link Book is navy-outlined; Details keeps its grey outline", () => {
+  assert.match(BENTO_ACTION_BOOK, /border-\[color:var\(--earn-navy\)\]/);
+  assert.match(BENTO_ACTION_DETAILS, /border-\[#DAD6CC\]/);
+});
+
 test("BP one hook line and no coral class anywhere in the fixtures", () => {
   for (const fixture of [placePhoto, eventTicket, service, readyMade, expert]) {
     const html = render(tile(fixture, { imageUrl: fixture === placePhoto ? IMAGE : null }));
     const expected = bentoHook(fixture as any) ? 1 : 0;
     assert.equal((html.match(/data-testid="bento-hook"/g) ?? []).length, expected);
-    assert.equal(html.includes("earn-coral-ink"), false);
+    assert.equal(html.includes(CORAL_CLASS), false);
   }
 });

@@ -10,6 +10,7 @@ import { useDetailsPhotos } from "@/hooks/use-details-photos";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { buildSaveItem } from "@/lib/saved-items";
 import { AskExpertButton } from "@/components/ask-expert-button";
+import { useExpertAvailability } from "@/lib/expert-availability";
 import { SaveToggle } from "@/components/SaveToggle";
 import { gemAreaName, gemTypeMeta } from "@/components/city-feed-card";
 import { wikimediaHeroThumbUrl } from "@shared/photo-srcset";
@@ -38,6 +39,7 @@ export function GemDetails({
   /** B5 (2026-12-05): Hours / Admission / Good for rows from the tile's own fields. */
   facts?: DetailsFact[] | null;
 }) {
+  const expertAvailable = useExpertAvailability({ city });
   const { photos } = useDetailsPhotos(gem?.placeId ?? gem?.id ?? null, !!gem);
   const [copied, setCopied] = useState(false);
   if (!gem) return null;
@@ -96,14 +98,18 @@ export function GemDetails({
             {PLAN_ACTIONS_COPY.saveToPlan}
           </button>
         ),
-        ask: (
-          <AskExpertButton
-            testId={`btn-details-ask-gem-${gem.id}`}
-            city={city}
-            subject={gem.placeName}
-            className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
-          />
-        ),
+        ...(expertAvailable
+          ? {
+              ask: (
+                <AskExpertButton
+                  testId={`btn-details-ask-gem-${gem.id}`}
+                  city={city}
+                  subject={gem.placeName}
+                  className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
+                />
+              ),
+            }
+          : {}),
         save: saveItem ? (
           <SaveToggle
             item={saveItem}

@@ -29,6 +29,7 @@ import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { BentoArea } from "../BentoArea";
 import { BentoCardActions } from "../BentoCardActions";
 import { BentoDetails } from "../BentoDetails";
+import { GemDetails } from "../../details/GemDetails";
 import { layoutBento } from "../../../lib/bento-spans";
 
 (globalThis as any).React = React;
@@ -179,7 +180,8 @@ describe("clean tile front + structured Details", () => {
     assert.match(front, /Tenryu-ji/);
     assert.match(front, /Good for proposal/);
     assert.match(front, /curated by Yuki/);
-    for (const moved of ["8:30", "¥500", "20 Oct 2026", "tenryuji.example", "Marco Almbauer", "A quiet garden at dusk."]) {
+    assert.match(front, /\u00A5500/, "the admission price is now a chip");
+    for (const moved of ["8:30", "20 Oct 2026", "tenryuji.example", "Marco Almbauer", "A quiet garden at dusk."]) {
       assert.equal(front.includes(moved), false, `${moved} must live in Details, not on the front`);
     }
 
@@ -269,6 +271,18 @@ describe("clean tile front + structured Details", () => {
     const unrated: Fixture = { kind: "expert", id: "x2", data: { id: "x2", firstName: "No Reviews", headline: "A guide.", reviewCount: 0 } };
     const unratedFront = renderFront([anchorGem, unrated, fillerGem, fillerService]);
     assert.equal(unratedFront.includes("\u2605"), false);
+  });
+
+  it("D6 a place's Details draws Ask an expert only when the city has an eligible expert", () => {
+    const key = "/api/expert-availability?city=Kyoto";
+    const renderGem = (available: boolean) =>
+      renderToString(
+        <Providers queryData={[[[key], { available }]]}>
+          <GemDetails gem={gem} city="Kyoto" open onClose={() => {}} onAdd={() => {}} />
+        </Providers>,
+      );
+    assert.equal(renderGem(false).includes("btn-details-ask-gem-g1"), false);
+    assert.match(renderGem(true), /data-testid="btn-details-ask-gem-g1"/);
   });
 });
 

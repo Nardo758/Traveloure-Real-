@@ -26,10 +26,10 @@ const expert = {
   id: "expert-aiko",
   data: { id: "expert-aiko", firstName: "Aiko", lastName: "Fixture", bio: "Kyoto-born food guide.", profileImageUrl: "https://example.test/aiko.jpg" },
 };
-const gem1 = { kind: "loose-gem", id: "gem-1", data: { id: "gem-1", placeName: "Fushimi Inari Torii Tunnel", imageUrl: "https://example.test/torii.jpg" } };
-const gem2 = { kind: "loose-gem", id: "gem-2", data: { id: "gem-2", placeName: "Tofuku-ji Temple", imageUrl: "https://example.test/tofukuji.jpg" } };
-const readyMade = { kind: "package", id: "package-1", data: { id: "package-1", title: "Temples and tea in three days", imageUrl: "https://example.test/package.jpg", nights: 3 } };
-const event = { kind: "event", id: "event-1", data: { id: "event-1", title: "Autumn evenings at Kodai-ji", imageUrl: "https://example.test/kodaiji.jpg", date: "2026-11-01", description: "The temple opens after dark for a week of evening viewing." } };
+const gem1 = { kind: "loose-gem", id: "gem-1", data: { id: "gem-1", placeName: "Fushimi Inari Torii Tunnel", imageUrl: "https://example.test/torii.jpg", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
+const gem2 = { kind: "loose-gem", id: "gem-2", data: { id: "gem-2", placeName: "Tofuku-ji Temple", imageUrl: "https://example.test/tofukuji.jpg", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
+const readyMade = { kind: "package", id: "package-1", data: { id: "package-1", title: "Temples and tea in three days", imageUrl: "https://example.test/package.jpg", nights: 3, imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
+const event = { kind: "event", id: "event-1", data: { id: "event-1", title: "Autumn evenings at Kodai-ji", imageUrl: "https://example.test/kodaiji.jpg", date: "2026-11-01", description: "The temple opens after dark for a week of evening viewing.", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
 
 const fixtures = [expert, gem1, gem2, readyMade, event].map((item) => ({
   item,
@@ -70,6 +70,8 @@ const smileyGem = {
     placeName: "Pontocho Alley Stroll",
     imageUrl:
       "https://upload.wikimedia.org/wikipedia/commons/7/7f/Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg",
+    imageAuthor: "Smiley.toerist",
+    imageLicense: "CC BY-SA 4.0",
   },
 };
 const smileyFillers = [gem1, gem2, event].map((item) => ({

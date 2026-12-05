@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { earnerProfilePath } from "@/lib/earner-address";
-import { GemImageCredit } from "@/components/city-feed-card";
+import { GemImageCredit, servicePriceDisplay } from "@/components/city-feed-card";
 import { BENTO_SHADOW_CLASSNAME } from "./BentoTile";
 
 export interface AnchorExpert {
@@ -44,6 +44,8 @@ export function BentoAnchor({
   const firstName = expert?.firstName?.trim() || "your local";
   const fullName = `${expert?.firstName ?? ""} ${expert?.lastName ?? ""}`.trim();
   const title = isExpert ? `${area}, the way ${firstName} walks it` : `Become ${area}'s lead expert`;
+  const expertPrice = servicePriceDisplay(expert?.price);
+  const planLabel = `Plan with ${firstName}${expertPrice ? `, from ${expertPrice}` : ""}`;
   const desc = (expert?.bio ?? "").toString().trim();
   const image = (isExpert ? expert?.profileImageUrl || photo : photo) ?? null;
   const showImage = Boolean(image) && !imgFailed;
@@ -81,7 +83,7 @@ export function BentoAnchor({
                 className="inline-flex min-h-[44px] items-center rounded-lg px-4 text-[13px] font-bold text-white min-[1024px]:min-h-[36px]"
                 style={{ background: "var(--coral-fill)" }}
               >
-                Plan with {firstName}
+                {planLabel}
               </Link>
               <Link
                 href={earnerProfilePath(expert as any) ?? "/experts"}

@@ -22,7 +22,7 @@ export const BENTO_ACTION_CLASSNAME =
 
 /** G1b: three weights on that base. Details is a button like the others (G1c). */
 export const BENTO_ACTION_ADD = `${BENTO_ACTION_CLASSNAME} shrink-0 bg-[var(--earn-navy)] text-white hover:bg-[#17304F]`;
-export const BENTO_ACTION_BOOK = `${BENTO_ACTION_CLASSNAME} border border-[color:rgba(30,58,95,0.25)] bg-white text-[color:var(--earn-navy)] hover:bg-[var(--earn-chip)] group-data-[photo=fallback]:bg-transparent`;
+export const BENTO_ACTION_BOOK = `${BENTO_ACTION_CLASSNAME} border border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)] hover:bg-[var(--earn-chip)] group-data-[photo=fallback]:bg-transparent`;
 export const BENTO_ACTION_BOOK_LIVE = `${BENTO_ACTION_CLASSNAME} bg-[var(--earn-teal)] text-white hover:bg-[var(--earn-teal-ink)]`;
 export const BENTO_ACTION_DETAILS = `${BENTO_ACTION_CLASSNAME} border border-[#DAD6CC] bg-transparent text-[color:var(--earn-teal-ink)] hover:bg-[var(--earn-chip)]`;
 

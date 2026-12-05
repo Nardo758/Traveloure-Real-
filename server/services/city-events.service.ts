@@ -491,6 +491,16 @@ export function orderUpcomingCards<T extends { marketKey: string | null; firstDa
     .map((x) => x.c);
 }
 
+export function filterPastEventsForCity<T extends { lastDate?: string | null; endDate?: string | null; date?: string | null }>(
+  events: readonly T[],
+  todayIso: string,
+): T[] {
+  return events.filter((event) => {
+    const last = event.lastDate ?? event.endDate ?? event.date;
+    return !last || last >= todayIso;
+  });
+}
+
 /**
  * R4-1 (round 4; CAP-2 follow-up): one market's upcoming city events in the shape the city page's Events cards read
  * (the public Fever event shape, plus `planKind: "city_event"` and the row's `sourceId`, which the card saves as a

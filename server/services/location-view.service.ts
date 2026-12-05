@@ -52,7 +52,10 @@ import { resolveMarketSlug } from "./trend-engine/operating-markets";
 import { locationViewCacheable, marketCountryFor } from "./location-view-rules";
 import { stripLegacyCrowdFields } from "@shared/public-crowd";
 import { tileHookKey } from "@shared/tile-hook";
+import { localDate } from "@shared/city-events";
 import { loadApprovedTileHooks } from "./tile-hooks.service";
+import { filterPastEventsForCity } from "./city-events.service";
+import { getMarketByCityName, timezoneForMarket } from "./trend-engine/operating-markets";
 
 /**
  * ── FP-1 / B4 (docs/testing/PROVIDER_BATCH_EXERCISE.md, P1) ─────────────────────────────────
@@ -909,6 +912,15 @@ class LocationViewService {
       market,
       marketOpen: true,
     });
+
+    // D5 (2026-12-05): the feed itself drops events whose last day is before the city's today.
+    // The city's own events already pass this in city-events.service; this covers the partner half
+    // and keeps the rule server-side for every event item. America/New_York is not used for Kyoto.
+    if (Array.isArray(payload.events?.data?.events)) {
+      const tz = timezoneForMarket(market ?? getMarketByCityName(cityName)?.marketKey);
+      const todayIso = localDate(new Date(), tz);
+      payload.events.data.events = filterPastEventsForCity(payload.events.data.events, todayIso);
+    }
 
     // H3 (2026-12-05): ONE batched read of approved hooks after every tile item is assembled.
     // Drafts are filtered in SQL; an item with no row keeps no hook property. A closed market

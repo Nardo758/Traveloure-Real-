@@ -1,3 +1,5 @@
+import { isBannedPhotoUrl } from "@shared/banned-photos";
+
 /**
  * V31 - one Details view for every content type. These are the rules the board draws; the component reads only from here
  * so the surfaces cannot drift.
@@ -85,6 +87,7 @@ const looksLikeUrl = (value: string) => /^https?:\/\//i.test(value.trim()) || /h
 /** A credit is an author AND a licence; ours needs neither. A raw URL is never a credit. */
 export function isPhotoUsable(photo: DetailsPhoto | null | undefined): boolean {
   if (!photo?.url) return false;
+  if (isBannedPhotoUrl(photo.url)) return false;
   if (photo.creditRequired === false) return true;
   const author = (photo.author ?? "").trim();
   const licence = (photo.licence ?? "").trim();

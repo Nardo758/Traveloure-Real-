@@ -9,6 +9,8 @@
  */
 import type { FeedItem } from "./feed-stream";
 import { wikimediaHeroThumbUrl } from "@shared/photo-srcset";
+import { isBannedPhotoUrl } from "@shared/banned-photos";
+import { isPhotoUsable, parseStoredCredit, type DetailsPhoto } from "./details";
 
 /** The composite item shapes the feed carries (a composed item wraps some listings in `candidate`). */
 function record(value: unknown): Record<string, any> {
@@ -57,7 +59,9 @@ export function bentoDisplayTitle(item: any): string {
   );
 }
 
-/** The tile's own photo, when it has one. P1: a Commons original is served as its 960 px thumb. */
+/** The tile's own photo, when it has one. P1: a Commons original is served as its 960 px thumb.
+ *  D1: every front photo passes the ONE usability gate: a third-party photo needs an author and a
+ *  licence; an expert/provider upload is exempt; a banned id is no photo at all. */
 export function bentoPhotoUrl(item: any): string | null {
   const data = record(item?.data);
   const candidate = record(data.candidate);
@@ -71,7 +75,27 @@ export function bentoPhotoUrl(item: any): string | null {
     data.profileImageUrl,
     candidate.profileImageUrl,
   ]);
-  return raw ? (wikimediaHeroThumbUrl(raw) ?? raw) : null;
+  if (!raw) return null;
+  const url = wikimediaHeroThumbUrl(raw) ?? raw;
+  if (isBannedPhotoUrl(url)) return null;
+
+  const kind = textKind(item?.kind);
+  const ownUpload = data.creditRequired === false || kind === "vendor-service" || kind === "expert" || kind === "lead-expert";
+  const parsed = parseStoredCredit(typeof data.imageCredit === "string" ? data.imageCredit : null);
+  const author = String(data.imageAuthor ?? parsed?.author ?? "").trim();
+  const licence = String(data.imageLicense ?? parsed?.licence ?? "").trim();
+  const photo: DetailsPhoto = {
+    url,
+    author: author || null,
+    licence: licence || null,
+    source: typeof data.imageSource === "string" ? data.imageSource : (parsed?.source ?? null),
+    creditRequired: ownUpload ? false : true,
+  };
+  return isPhotoUsable(photo) ? url : null;
+}
+
+function textKind(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
 /** A stable key for one rendered tile, unique across areas (the same gem can sit in two sections). */
