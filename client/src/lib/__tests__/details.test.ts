@@ -20,6 +20,7 @@ import {
   paragraphs,
   detailsPlaceLine,
   galleryTiles,
+  placePhotoToDetails,
 } from "../details";
 
 test("[v31-actions] the board order, filtered to what the item offers", () => {
@@ -41,6 +42,20 @@ test("[v31-photos] an uncredited photo is not shown; ours needs no credit", () =
   ]);
   console.log(`[v31-photos] usable=${gallery.length}`);
   assert.deepEqual(gallery.map((p) => p.url), ["u1", "u3"]);
+});
+
+test("[v31-photos] a place-photos attribution becomes the author (Q2)", () => {
+  const mapped = placePhotoToDetails({
+    url: "https://x/1.jpg",
+    attribution: "Aiko Tanaka",
+    source: "wikimedia",
+    licence: "CC BY-SA 4.0",
+  });
+  assert.equal(mapped.author, "Aiko Tanaka", "attribution is the photographer");
+  assert.equal(isPhotoUsable(mapped), true, "so the credit line can render");
+  const explicit = placePhotoToDetails({ url: "https://x/1.jpg", author: "Explicit", attribution: "Fallback" });
+  assert.equal(explicit.author, "Explicit", "a real author field wins");
+  assert.equal(placePhotoToDetails({ url: "https://x/1.jpg" }).author, null, "nothing invented");
 });
 
 test("[v31-photos] at most eight, cover first", () => {

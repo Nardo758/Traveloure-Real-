@@ -96,11 +96,14 @@ function filesUnder(dir: string): string[] {
   return out;
 }
 
-test("PS1 — a planted record naming a blocked place with an image is flagged (the name rule)", () => {
+test("PS1 — R975 leaves no name blocks; the re-added id is the backstop", () => {
+  // R975 (Leon, Dec 3 2026) unblocked the two temple PLACES; a planted record naming one is not
+  // flagged by name any more. The one thing that still must never render is photo 1545569341,
+  // restored to BANNED_PHOTOS by direct instruction on 2026-12-05.
   const planted = `[{ "place_name": "Kiyomizu-dera Temple", "city": "Kyoto", "image_url": "https://images.unsplash.com/photo-1111111111111-abcdef?w=600" }]`;
-  assert.equal(findBlockedPhotosInText(planted).length, 1);
-  const plantedTs = `{ city: "Kyoto", placeName: "Kinkakuji", imageUrl: "https://example.test/gold.jpg" }`;
-  assert.equal(findBlockedPhotosInText(plantedTs).length, 1, "Temple/-ji normalisation: Kinkakuji is Kinkaku-ji");
+  assert.equal(findBlockedPhotosInText(planted).length, 0, "no place is blocked by name");
+  const banned = `{ name: "Pontocho Alley Evening Stroll", city: "Kyoto", imageUrl: "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=800" }`;
+  assert.equal(findBlockedPhotosInText(banned).length, 1, "the banned id is caught whatever the record is named");
 });
 
 test("PS2 — a planted banned photo id is flagged whatever the record is named", () => {
@@ -133,7 +136,7 @@ test("PS4 — every seed and static file is clean", () => {
 });
 
 test("PS5 — the read helpers hide a banned photo with no block row, and keep the rest", () => {
-  const banned = "https://images.unsplash.com/photo-1675384201068-aaaa?w=800";
+  const banned = "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=800";
   const fine = "https://example.test/fine.jpg";
   assert.equal(visibleListingImage({ serviceName: "Snow walk", city: "Kyoto", serviceImage: banned }, []), null);
   assert.equal(visibleListingImage({ serviceName: "Snow walk", city: "Kyoto", serviceImage: fine }, []), fine);

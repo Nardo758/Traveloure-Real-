@@ -52,7 +52,8 @@ export function placesFeedRedirectTarget(
   return `/discover/location/${encodeURIComponent(market ? market.marketKey : named.toLowerCase())}`;
 }
 
-/** C-5: the chips, in the approved order — category key → approved label. */export const PLACES_CHIP_LABELS: ReadonlyArray<readonly [string, string]> = [
+/** C-5: the chips, in the approved order — category key → approved label. */
+export const PLACES_CHIP_LABELS: ReadonlyArray<readonly [string, string]> = [
   ["hidden_viewpoints", "Viewpoints"],
   ["historic_gems", "Historic sites"],
   ["nature_escapes", "Nature"],

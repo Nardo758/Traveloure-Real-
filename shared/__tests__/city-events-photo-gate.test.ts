@@ -26,8 +26,15 @@ test("Unsplash needs photographer, profile and download_location", () => {
   );
 });
 
-test("Kiyomizu-dera and Kinkaku-ji are unblocked", () => {
-  assert.equal(STATIC_PHOTO_BLOCKED_PLACES.length, 0);
-  assert.equal(BANNED_PHOTOS.length, 0);
-  assert.equal(isBannedPhotoUrl("https://images.unsplash.com/photo-1637679105331-abc"), false);
+test("photo 1545569341 is blocked; other Unsplash photos are not", () => {
+  // Direct instruction 2026-12-05 (R588): the Pontocho/Kiyomizu-dera photo must never render again.
+  assert.equal(STATIC_PHOTO_BLOCKED_PLACES.length, 0, "no place is blocked by name");
+  assert.deepEqual(BANNED_PHOTOS, [{ host: "unsplash", id: "1545569341", shows: "Kiyomizu-dera" }]);
+  assert.equal(
+    isBannedPhotoUrl("https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=800&q=80"),
+    true,
+    "every size variant of the photo is caught",
+  );
+  assert.equal(isBannedPhotoUrl("photo-1545569341-9eb8b30979d9"), true, "the bare key is caught too");
+  assert.equal(isBannedPhotoUrl("https://images.unsplash.com/photo-1637679105331-abc"), false, "a different photo is not");
 });

@@ -18,9 +18,14 @@ export interface BannedPhoto {
   shows: "Kiyomizu-dera" | "Kinkaku-ji";
 }
 
-// R975 (Leon, Dec 3 2026): Kiyomizu-dera and Kinkaku-ji are no longer blocked; Unsplash is allowed
-// with its credit fields (see `shared/city-events.ts`). The registry stays for any later photo ruling.
-export const BANNED_PHOTOS: readonly BannedPhoto[] = [];
+// R975 (Leon, Dec 3 2026): Kiyomizu-dera and Kinkaku-ji are no longer blocked as PLACES; Unsplash is
+// allowed with its credit fields (see `shared/city-events.ts`). The registry stays for any later photo
+// ruling. Direct instruction (2026-12-05): photo 1545569341 was the Kiyomizu-dera image on the Pontocho
+// card (R588) and must never render again, whatever a stale row or seed still holds — it is the ONE
+// entry restored here. Nothing else is re-blocked: STATIC_PHOTO_BLOCKED_PLACES stays empty.
+export const BANNED_PHOTOS: readonly BannedPhoto[] = [
+  { host: "unsplash", id: "1545569341", shows: "Kiyomizu-dera" },
+];
 
 const UNSPLASH = new Set(BANNED_PHOTOS.filter((p) => p.host === "unsplash").map((p) => p.id));
 const PEXELS = new Set(BANNED_PHOTOS.filter((p) => p.host === "pexels").map((p) => p.id));

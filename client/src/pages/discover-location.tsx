@@ -54,6 +54,7 @@ import {
   resolveBentoCompactActionState,
   type BentoCompactActionState,
 } from "@/lib/bento-action-state";
+import { cityFeedGate } from "@/lib/market-gate";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { useAskExpert } from "@/lib/use-ask-expert";
 import {
@@ -1558,8 +1559,10 @@ export default function DiscoverLocationPage() {
     );
   }
 
-  // CITY-1: one branch — a closed operating market renders the reduced page, never the feed.
-  if (data && data.marketOpen === false && data.market) {
+  // CITY-1 / H: one branch — a closed operating market renders the reduced page, never the feed.
+  // `cityFeedGate` is the ONE decision: a waitlist city draws ONLY the waitlist state (no tiles, no
+  // Details, no events); a city outside the operating markets keeps its own behaviour.
+  if (data && cityFeedGate(data) === "waitlist" && data.market) {
     const closedCity = OPERATING_MARKETS.find((m) => m.marketKey === data.market)?.cityName ?? data.city;
     return (
       <BrowseShell>

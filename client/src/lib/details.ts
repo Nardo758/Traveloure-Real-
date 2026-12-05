@@ -18,6 +18,29 @@ export type DetailsPhoto = {
 
 export type DetailsFact = { label: string; value: string; source: string };
 
+/** Q2 (2026-12-05): the `/api/place-photos` row names the credit `attribution`; DetailsPhoto says `author`. */
+export type PlacePhotoRow = {
+  url: string;
+  author?: string | null;
+  attribution?: string | null;
+  source?: string | null;
+  licence?: string | null;
+  checkedAt?: string | Date | null;
+  creditRequired?: boolean;
+};
+
+/** Map ONE place-photos row to the Details gallery shape. An explicit `author` wins; nothing is invented. */
+export function placePhotoToDetails(photo: PlacePhotoRow): DetailsPhoto {
+  return {
+    url: photo.url,
+    author: photo.author ?? photo.attribution ?? null,
+    source: photo.source ?? null,
+    licence: photo.licence ?? null,
+    checkedAt: photo.checkedAt ?? null,
+    ...(photo.creditRequired === undefined ? {} : { creditRequired: photo.creditRequired }),
+  };
+}
+
 export type DetailsActionKey = "add" | "ask" | "book" | "tickets" | "plan" | "save" | "share" | "officialSite";
 
 /** V27's action order, once. A surface passes only the actions its type actually has. */

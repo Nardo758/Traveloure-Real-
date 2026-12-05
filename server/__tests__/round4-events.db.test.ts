@@ -90,4 +90,36 @@ describe("R4-1 city events on the city page", () => {
     const ids = (await listCityEventsForLocation("Kyoto", NOW, 50)).map((e) => e.sourceId);
     assert.ok(!ids.includes("toji-autumn-night-2026"));
   });
+
+  it("E4 a listed event carries its photo credit fields for the Details sheet", async () => {
+    // Q1 (2026-12-05): the location feed is what the event's Details sheet reads. Without these four
+    // fields the sheet cannot draw the Photo line, even though /api/city-events/:sourceId has them.
+    // Kodai-ji is used because E3 withdraws To-ji; its own credits are saved and restored.
+    const id = "kodaiji-autumn-night-2026";
+    const imagePath = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Kodaiji.jpg";
+    const original: any = (
+      await db.execute(sql`SELECT image_path, image_author, image_author_url, image_license, image_source
+        FROM city_events WHERE source_id = ${id}`)
+    ).rows[0];
+    await db.execute(sql`UPDATE city_events
+      SET image_path = ${imagePath}, image_author = 'Test Author',
+          image_author_url = 'https://example.test/author', image_license = 'CC BY 4.0',
+          image_source = 'Wikimedia Commons'
+      WHERE source_id = ${id}`);
+    try {
+      const event: any = (await listCityEventsForLocation("Kyoto", NOW, 50)).find((e) => e.sourceId === id);
+      assert.ok(event, "the event is listed");
+      assert.equal(event.imageUrl, imagePath);
+      assert.equal(event.imageAuthor, "Test Author");
+      assert.equal(event.imageAuthorUrl, "https://example.test/author");
+      assert.equal(event.imageLicense, "CC BY 4.0");
+      assert.equal(event.imageSource, "Wikimedia Commons");
+    } finally {
+      await db.execute(sql`UPDATE city_events
+        SET image_path = ${original?.image_path ?? null}, image_author = ${original?.image_author ?? null},
+            image_author_url = ${original?.image_author_url ?? null}, image_license = ${original?.image_license ?? null},
+            image_source = ${original?.image_source ?? null}
+        WHERE source_id = ${id}`);
+    }
+  });
 });

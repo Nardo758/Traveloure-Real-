@@ -101,7 +101,7 @@ const event = (over: Record<string, any> = {}): Fixture => ({
     date: "2026-12-31",
     venueName: "Chion-in",
     description: "The bell rings 108 times. Arrive early.",
-    imageUrl: "https://example.test/event.jpg",
+    imageUrl: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Chionin.jpg",
     imageAuthor: "Someone",
     imageLicense: "CC BY 4.0",
     imageSource: "Wikimedia Commons",
@@ -230,6 +230,8 @@ describe("clean tile front + structured Details", () => {
     assert.match(details, /When/);
     assert.match(details, /Thu, Dec 31/);
     assert.match(details, /The bell rings 108 times\. Arrive early\./);
+    // Q1 (2026-12-05): the event's photo credit travels with the feed row into the Details sheet.
+    assert.match(details, /Photo: Someone \/ Wikimedia Commons \u00b7 CC BY 4\.0/);
     assert.equal(details.includes("Invalid Date"), false);
   });
 

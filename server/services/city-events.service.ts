@@ -531,6 +531,13 @@ export async function listCityEventsForLocation(
       title: c.title,
       description: c.blurb ?? null,
       imageUrl: c.imagePath ?? null,
+      // Q1 (2026-12-05): the location feed must carry the photo's credit fields, or the event's
+      // Details sheet cannot draw the same credit line a gem's does. `/api/city-events/:sourceId`
+      // already answers these through `toCityEventCard`; this is the feed's copy.
+      imageAuthor: c.imageAuthor ?? null,
+      imageAuthorUrl: c.imageAuthorUrl ?? null,
+      imageLicense: c.imageLicense ?? null,
+      imageSource: c.imageSource ?? null,
       category: c.vertical ?? null,
       subcategory: null,
       venueName: c.venue ?? null,
