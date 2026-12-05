@@ -51,6 +51,8 @@ import { getLaunchMarketSlug, getLiveMarketSlugs } from "./platform-flags";
 import { resolveMarketSlug } from "./trend-engine/operating-markets";
 import { locationViewCacheable, marketCountryFor } from "./location-view-rules";
 import { stripLegacyCrowdFields } from "@shared/public-crowd";
+import { tileHookKey } from "@shared/tile-hook";
+import { loadApprovedTileHooks } from "./tile-hooks.service";
 
 /**
  * ── FP-1 / B4 (docs/testing/PROVIDER_BATCH_EXERCISE.md, P1) ─────────────────────────────────
@@ -907,6 +909,24 @@ class LocationViewService {
       market,
       marketOpen: true,
     });
+
+    // H3 (2026-12-05): ONE batched read of approved hooks after every tile item is assembled.
+    // Drafts are filtered in SQL; an item with no row keeps no hook property. A closed market
+    // returned above, so it never reaches this query.
+    const hookItems: Array<{ kind: string; item: any }> = [
+      ...(Array.isArray(payload.gems?.data) ? payload.gems.data.map((item: any) => ({ kind: "loose-gem", item })) : []),
+      ...(Array.isArray(payload.services?.data) ? payload.services.data.map((item: any) => ({ kind: "vendor-service", item })) : []),
+      ...(Array.isArray(payload.events?.data?.events) ? payload.events.data.events.map((item: any) => ({ kind: "event", item })) : []),
+    ];
+    const hookKeys = Array.from(new Set(hookItems.map(({ kind, item }) => tileHookKey({ kind, data: item })).filter((key): key is string => Boolean(key))));
+    if (hookKeys.length > 0) {
+      const hooks = await loadApprovedTileHooks(hookKeys);
+      for (const { kind, item } of hookItems) {
+        const key = tileHookKey({ kind, data: item });
+        const hook = key ? hooks.get(key) : undefined;
+        if (hook) item.hook = hook;
+      }
+    }
 
     // R2-2: a payload that carries a section error is NOT cached — the timed-out (empty) events list
     // the probe saw re-served at 0.2s was exactly this write. A clean payload caches as before.

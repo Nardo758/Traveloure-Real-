@@ -76,6 +76,7 @@ export const SEEDER_INPUT_FILES = {
   seedDmoSources: ["server/seeds/dmo-sources.seed.ts", "server/content/providers/DMOSourceRegistry.ts"],
   seedDmoKyotoHeritage: ["server/seeds/dmo-kyoto-heritage.seed.ts"],
   seedLocationCache: ["server/seeds/location-cache.seed.ts", "server/data/iata-airports.json"],
+  seedTileHooks: ["server/data/tile-hooks.json", "server/services/tile-hooks.service.ts"],
   seedMockExperts: ["server/seed-expert-services.ts"],
   seedLandingMomentDemo: ["server/seeds/landing-moment-demo.seed.ts"],
   seedProviderServices: ["server/seed-expert-services.ts"],

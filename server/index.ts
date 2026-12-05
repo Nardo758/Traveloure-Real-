@@ -40,6 +40,7 @@ import { seedE2EAccounts } from "./seeds/e2e-test-accounts.seed";
 import { seedStagingQa, stagingQaSeedGate } from "./seeds/staging-qa.seed";
 import { stagingAccessGate } from "./middleware/staging-access";
 import { seedLocationCache } from "./seeds/location-cache.seed";
+import { seedTileHooksFromFile } from "./services/tile-hooks.service";
 import { demoSeedsAllowed, demoSeedSkipMessage } from "./seeds/lib/demo-seed-gate";
 import {
   bootSeedingLogMessage,
@@ -458,6 +459,12 @@ function collectBootSeeders(): StampedSeeder[] {
       const locationResult = await seedLocationCache({ refresh: false });
       if (locationResult.upserted > 0) logger.info({ count: locationResult.upserted }, "Seeded IATA airport/city location cache");
     }, (err) => logger.error({ err }, "Failed to seed location cache")),
+    bootSeeder("seedTileHooks", async () => {
+      const hookResult = await seedTileHooksFromFile();
+      if (hookResult.written > 0 || hookResult.deleted > 0) {
+        logger.info({ written: hookResult.written, deleted: hookResult.deleted, skipped: hookResult.skipped }, "Loaded tile hooks");
+      }
+    }, (err) => logger.error({ err }, "Failed to load tile hooks")),
   ];
 
   // ── Everything below is content, demo data or a backfill: dev/CI only. ──────────────────────

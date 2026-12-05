@@ -1,5 +1,5 @@
 import { MAX_PARTY_COUNT } from "./plan-vocabulary";
-import { pgTable, text, varchar, timestamp, boolean, integer, jsonb, decimal, date, pgEnum, unique, uniqueIndex, index, doublePrecision, uuid, serial, bigserial, bigint, time, primaryKey, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, jsonb, decimal, date, pgEnum, unique, uniqueIndex, index, doublePrecision, uuid, serial, bigserial, bigint, time, primaryKey, check, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { HANDLE_MAX_LENGTH } from "./handle";
@@ -10870,6 +10870,28 @@ export const cityEvents = pgTable("city_events", {
 ]);
 export type CityEvent = typeof cityEvents.$inferSelect;
 export type InsertCityEvent = typeof cityEvents.$inferInsert;
+
+// H2 (2026-12-05): one authored, approved hook line per tile subject. Keys are stable names/source
+// ids (shared/tile-hook.ts), never row ids; the row is the hook's own table, never a gem/event column.
+export const tileHooks = pgTable("tile_hooks", {
+  subjectKey: text("subject_key").primaryKey(),
+  hook: text("hook").notNull(),
+  status: text("status").notNull(),
+  source: text("source").notNull(),
+  approvedBy: text("approved_by"),
+  approvedOn: date("approved_on"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("tile_hooks_hook_len", sql`char_length(${table.hook}) <= 90`),
+  check("tile_hooks_status_check", sql`${table.status} IN ('draft', 'approved')`),
+  check("tile_hooks_source_check", sql`${table.source} IN ('staff', 'expert')`),
+  check(
+    "tile_hooks_approved_fields_check",
+    sql`${table.status} <> 'approved' OR (${table.approvedBy} IS NOT NULL AND ${table.approvedOn} IS NOT NULL)`,
+  ),
+]);
+export type TileHook = typeof tileHooks.$inferSelect;
+export type InsertTileHook = typeof tileHooks.$inferInsert;
 
 // === Cross-Sell Conversion Tracking ===
 

@@ -2366,4 +2366,7 @@ export const MIGRATION_FILES = [
   // "Pontocho Alley Stroll". Idempotent: the WHERE names the previous title, so a second run matches
   // 0 rows. Leon, Dec 5 2026.
   "459_pontocho_photo.sql",
+  // 460 — tile_hooks: one authored, approved hook per stable tile subject. Additive, idempotent
+  // CREATE TABLE IF NOT EXISTS; no backfill and no other table change. H2, 2026-12-05.
+  "460_tile_hooks.sql",
 ] as const;

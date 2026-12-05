@@ -84,6 +84,9 @@ export function bentoBadgeIsGeneric(label: string | null | undefined): boolean {
 /** A2: one short hook, from the fields the kind actually carries. */
 export function bentoHook(item: FeedItem): string | null {
   const data = record(item.data);
+  // H4: the approved, authored line is the hook; the old first-match chain is the fallback.
+  const authored = text(data.hook);
+  if (authored) return authored;
   switch (item.kind) {
     case "loose-gem": {
       const bestFor = list(data.bestFor);
