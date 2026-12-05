@@ -88,7 +88,7 @@ export function BentoTile({ view, onOpen }: { view: TileView; onOpen?: () => voi
           ) : null}
         </div>
       ) : null}
-      <div className={cn("flex min-w-0 flex-1 flex-col", hasPhoto ? "gap-0.5 px-3 py-2.5" : "gap-2 p-4")}>
+      <div className={cn("flex min-w-0 flex-1 flex-col", hasPhoto ? "gap-0.5 px-3 py-2.5 min-[1024px]:px-2.5" : "gap-2 p-4")}>
         {!hasPhoto && view.price ? (
           <span
             className="absolute right-3 top-3 rounded-lg bg-white px-2 py-1 text-[12px] font-semibold leading-none text-[color:var(--earn-ink)]"

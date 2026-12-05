@@ -1,5 +1,6 @@
 import { Switch, Route, Redirect, useLocation, useSearch } from "wouter";
 import { catalogueSearchRedirectTarget } from "@/lib/catalogue-search-route";
+import { cityFeedRedirectTarget } from "@/lib/city-feed-route";
 import { useMarqueeMarket } from "@/lib/signup-mode";
 import { kyotoWaitlistTarget } from "@/lib/waitlist-markets";
 import { Ga4PageViews } from "@/components/Ga4PageViews";
@@ -531,6 +532,12 @@ function DiscoverRedirect() {
   return <Redirect to={`${base}${qs ? `?${qs}` : ""}`} />;
 }
 
+/** B3: `/discover/:city` and `/city/:slug` are legacy forms; both redirect to the canonical feed. */
+function LegacyCityFeedRedirect({ city }: { city: string }) {
+  const search = useSearch();
+  return <Redirect to={cityFeedRedirectTarget(city, search)} replace />;
+}
+
 function MyBookingsRedirect() {
   const search = useSearch();
   const qs = search ? (search.startsWith("?") ? search : `?${search}`) : "";
@@ -709,9 +716,14 @@ function Router() {
       <Route path="/discover/location/:city">
         <DiscoverLocationPage />
       </Route>
+      {/* B3: the ONE canonical city-feed URL is /discover/location/:city; the short form redirects,
+          preserving the query string. The exact /discover tab redirect above is untouched. */}
+      <Route path="/discover/:city">
+        {(params: any) => <LegacyCityFeedRedirect city={params.city} />}
+      </Route>
       {/* Phase B: /city/:slug deep-link redirect (CityDetailView retirement). */}
       <Route path="/city/:slug">
-        {(params: any) => <Redirect to={`/discover/location/${params.slug}`} />}
+        {(params: any) => <LegacyCityFeedRedirect city={params.slug} />}
       </Route>
 
       <Route path="/services/:id">

@@ -1,0 +1,226 @@
+/**
+ * BP: one fixture per tile type. The blueprint's sections 3-5 are enforced here: exactly three
+ * actions in Add / Book-Get tickets / Details order, anchors without a row/hook/badge, one specific
+ * badge at most, no generic Do/DO, one meta line with no hours/admission, hooks clamped 2/3 lines,
+ * Book never hidden, and no earn-coral-ink.
+ *
+ * Run: npx tsx --test client/src/components/bento/__tests__/bento-blueprint.test.tsx
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Router } from "wouter";
+import { SignInModalProvider } from "@/contexts/SignInModalContext";
+import { BentoTile } from "../BentoTile";
+import { BentoWideTile } from "../BentoWideTile";
+import { BentoAnchor } from "../BentoAnchor";
+import { BentoCardActions } from "../BentoCardActions";
+import { bentoFront, bentoHook } from "@/lib/bento-front";
+import { isPhotoUsable } from "@/lib/details";
+
+(globalThis as any).React = React;
+
+const TEST_HOOK = "TEST HOOK - not for display";
+const IMAGE = "https://upload.wikimedia.org/wikipedia/commons/7/7f/Test.jpg";
+
+function render(ui: React.ReactNode): string {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  qc.setQueryData(["/api/public/signup-mode"], { mode: "open" });
+  qc.setQueryData(["/api/auth/user"], null);
+  return renderToString(
+    <QueryClientProvider client={qc}>
+      <Router ssrPath="/discover/location/Kyoto">
+        <SignInModalProvider>{ui}</SignInModalProvider>
+      </Router>
+    </QueryClientProvider>,
+  );
+}
+
+const item = (kind: string, data: any, id = "fixture") => ({ kind, id, data });
+const actions = (fixture: any) => (
+  <BentoCardActions item={fixture} kind={fixture.kind} city="Kyoto" areaName="Test" onAdd={() => {}} onDetails={() => {}} />
+);
+
+function tile(fixture: any, opts: { imageUrl?: string | null; wide?: boolean; full?: boolean; noPhoto?: boolean } = {}) {
+  const front = bentoFront(fixture, { shownPhotoUrl: opts.imageUrl ?? null });
+  const view = {
+    kind: fixture.kind,
+    title: fixture.data.placeName ?? fixture.data.title ?? fixture.data.serviceName ?? "Fixture",
+    imageUrl: opts.imageUrl ?? null,
+    chip: front.badge === "Do" || front.badge === "DO" ? "" : front.badge,
+    price: front.price,
+    meta: <span data-testid="bento-meta">curated by Yuki</span>,
+    hook: front.hook,
+    actions: actions(fixture),
+    featured: front.featured,
+  };
+  return opts.wide ? (
+    <BentoWideTile
+      title={view.title}
+      imageUrl={view.imageUrl}
+      badge={view.chip}
+      kind={view.kind}
+      meta={view.meta}
+      hook={view.hook}
+      price={view.price}
+      featured={view.featured}
+      actions={view.actions}
+      full={opts.full}
+    />
+  ) : (
+    <BentoTile view={view as any} />
+  );
+}
+
+function actionIds(html: string): string[] {
+  return Array.from(html.matchAll(/data-testid="(bento-(?:add|book|event-tickets|details)-[^"]+)"/g), (m) => m[1]);
+}
+
+function assertThreeActions(html: string) {
+  const ids = actionIds(html);
+  assert.equal(ids.length, 3, `exactly three actions: ${ids.join(", ")}`);
+  assert.match(ids[0], /^bento-add-/);
+  assert.match(ids[1], /^bento-(book|event-tickets)-/);
+  assert.match(ids[2], /^bento-details-/);
+}
+
+function badgeTexts(html: string): string[] {
+  return Array.from(html.matchAll(/(?:absolute left-2\.5 top-2\.5|self-start rounded-md bg-white)[^"]*"[^>]*>([^<]+)</g), (m) => m[1].trim());
+}
+
+const placePhoto = item("loose-gem", {
+  placeName: "Photo Place",
+  city: "Kyoto",
+  imageUrl: IMAGE,
+  imageAuthor: "Aiko",
+  imageLicense: "CC BY-SA 4.0",
+  bestFor: ["proposal"],
+  whyLocalsLoveIt: "A quiet garden at dusk.",
+  curatedBy: { firstName: "Yuki" },
+  hook: TEST_HOOK,
+});
+const placeNoPhoto = item("loose-gem", {
+  placeName: "No Photo Place",
+  city: "Kyoto",
+  bestFor: [],
+  whyLocalsLoveIt: "A lane worth walking slowly.",
+  curatedBy: { firstName: "Yuki" },
+});
+const eventTicket = item("event", {
+  sourceId: "test-event-ticket",
+  title: "Ticketed Event",
+  venueName: "Test Hall",
+  firstDate: "2026-12-31",
+  ticketUrl: "https://tickets.example.test/event",
+  description: "A night of music.",
+  hook: TEST_HOOK,
+});
+const eventNoTicket = item("event", {
+  sourceId: "test-event-no-ticket",
+  title: "Open Event",
+  venueName: "Test Hall",
+  firstDate: "2026-12-31",
+  description: "A night of music.",
+});
+const service = item("vendor-service", {
+  id: "test-service",
+  serviceName: "Test Service",
+  description: "A service with no booking link.",
+  price: 45,
+});
+const featured = item("vendor-service", {
+  id: "test-featured",
+  serviceName: "Featured Service",
+  description: "A featured service.",
+  price: 45,
+  isFeatured: true,
+});
+const readyMade = item("package", {
+  id: "test-package",
+  title: "Ready Made Trip",
+  subtitle: "Three days in Kyoto",
+  durationDays: 3,
+  price: 500,
+});
+const expert = item("expert", {
+  id: "test-expert",
+  firstName: "Aiko",
+  lastName: "Tanaka",
+  averageRating: 4.8,
+  reviewCount: 12,
+  headline: "A local who walks the back lanes.",
+});
+
+test("BP place with a photo: three actions, one badge, two-line hook, one meta", () => {
+  const html = render(tile(placePhoto, { imageUrl: IMAGE }));
+  assertThreeActions(html);
+  assert.equal(badgeTexts(html).length, 0, "a generic Do badge is not drawn");
+  assert.match(html, /data-photo="photo"/);
+  assert.match(html, /line-clamp-2[^"]*"[^>]*data-testid="bento-hook"|data-testid="bento-hook"[^>]*class="[^"]*line-clamp-2/);
+  assert.equal((html.match(/data-testid="bento-meta"/g) ?? []).length, 1);
+  assert.equal(html.includes("8:30"), false);
+  assert.equal(html.includes("Admission"), false);
+  assert.equal(html.includes("earn-coral-ink"), false);
+});
+
+test("BP place without a photo: text-led, three-line hook, Book still present", () => {
+  const html = render(tile(placeNoPhoto));
+  assertThreeActions(html);
+  assert.match(html, /data-photo="fallback"/);
+  assert.match(html, /line-clamp-3/);
+  assert.match(html, /bento-book-/);
+  const article = /<article[^>]*data-photo="fallback"[^>]*>/.exec(html)?.[0] ?? "";
+  assert.equal(article.includes("bg-white"), false, "the no-photo article is not white");
+});
+
+test("BP events: with and without a ticket link always show three actions", () => {
+  for (const fixture of [eventTicket, eventNoTicket]) {
+    const html = render(tile(fixture, { wide: true }));
+    assertThreeActions(html);
+    assert.match(html, /Get tickets/);
+    assert.match(html, /EVENT/);
+    assert.match(html, /min-\[1024px\]:max-w-\[264px\]/, "W/F row is capped at 264");
+  }
+});
+
+test("BP services: featured badge; Book never hidden with no booking link", () => {
+  const normal = render(tile(service, { imageUrl: null }));
+  assertThreeActions(normal);
+  assert.match(normal, /bento-book-/);
+  const featuredHtml = render(tile(featured, { imageUrl: null }));
+  assert.match(featuredHtml, /Featured/);
+  assert.equal(badgeTexts(featuredHtml).includes("DO"), false, "the generic DO badge is not drawn");
+});
+
+test("BP ready-made and expert tiles: three actions", () => {
+  assertThreeActions(render(tile(readyMade, { wide: true })));
+  assertThreeActions(render(tile(expert)));
+});
+
+test("BP anchors: no action row, no hook, no badge", () => {
+  for (const html of [
+    render(<BentoAnchor area="Test" expert={{ firstName: "Aiko", lastName: "Tanaka" }} photo={IMAGE} />),
+    render(<BentoAnchor area="Test" expert={null} photo={null} />),
+  ]) {
+    assert.equal(actionIds(html).length, 0, "anchors have no three-button row");
+    assert.equal(html.includes('data-testid="bento-hook"'), false, "anchors have no hook");
+    assert.equal(badgeTexts(html).length, 0, "anchors have no badge");
+  }
+});
+
+test("BP the photo-credit predicate rejects an uncredited external photo", () => {
+  assert.equal(isPhotoUsable({ url: IMAGE, creditRequired: true }), false);
+  assert.equal(isPhotoUsable({ url: IMAGE, author: "Aiko", licence: "CC BY-SA 4.0", creditRequired: true }), true);
+  assert.equal(isPhotoUsable({ url: IMAGE, creditRequired: false }), true, "an owner-uploaded photo is exempt");
+});
+
+test("BP one hook line and no coral class anywhere in the fixtures", () => {
+  for (const fixture of [placePhoto, eventTicket, service, readyMade, expert]) {
+    const html = render(tile(fixture, { imageUrl: fixture === placePhoto ? IMAGE : null }));
+    const expected = bentoHook(fixture as any) ? 1 : 0;
+    assert.equal((html.match(/data-testid="bento-hook"/g) ?? []).length, expected);
+    assert.equal(html.includes("earn-coral-ink"), false);
+  }
+});

@@ -99,14 +99,15 @@ async function ensureAccount(a: (typeof STAGING_QA_ACCOUNTS)[number], passwordHa
       UPDATE users SET password = COALESCE(password, ${passwordHash}),
                        terms_accepted_at = COALESCE(terms_accepted_at, NOW()),
                        privacy_accepted_at = COALESCE(privacy_accepted_at, NOW()),
-                       email_verified = COALESCE(email_verified, NOW())
+                       email_verified = COALESCE(email_verified, NOW()),
+                       is_test = TRUE
        WHERE id = ${existing.id}`);
     return existing.id;
   }
   const id = crypto.randomUUID();
   await db.execute(sql`
-    INSERT INTO users (id, email, password, first_name, last_name, role, terms_accepted_at, privacy_accepted_at, email_verified)
-    VALUES (${id}, ${a.email}, ${passwordHash}, ${a.firstName}, ${a.lastName}, ${a.role}, NOW(), NOW(), NOW())`);
+    INSERT INTO users (id, email, password, first_name, last_name, role, terms_accepted_at, privacy_accepted_at, email_verified, is_test)
+    VALUES (${id}, ${a.email}, ${passwordHash}, ${a.firstName}, ${a.lastName}, ${a.role}, NOW(), NOW(), NOW(), TRUE)`);
   return id;
 }
 
