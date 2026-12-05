@@ -174,7 +174,8 @@ describe("clean tile front + structured Details", () => {
   it("F1/F2 a place: front is clean; Details carries the moved fields", () => {
     const frontHtml = renderFront([anchorGem, gem, fillerGem, fillerService]);
     const front = plain(frontHtml);
-    assert.equal(badgeText(frontHtml), "Do");
+    // G2: the generic "Do" badge says nothing specific, so it is not drawn at all.
+    assert.equal(badgeText(frontHtml), null);
     assert.match(front, /Tenryu-ji/);
     assert.match(front, /Good for proposal/);
     assert.match(front, /curated by Yuki/);

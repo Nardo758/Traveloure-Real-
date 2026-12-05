@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { earnerProfilePath } from "@/lib/earner-address";
 import { GemImageCredit } from "@/components/city-feed-card";
+import { BENTO_SHADOW_CLASSNAME } from "./BentoTile";
 
 export interface AnchorExpert {
   id?: string | number;
@@ -49,7 +50,7 @@ export function BentoAnchor({
 
   return (
     <article
-      className="relative flex h-full min-h-[280px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[14px] p-5 text-white min-[1024px]:min-h-[220px]"
+      className={`group relative flex h-full min-h-[280px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[14px] p-5 text-white min-[1024px]:min-h-[220px] ${BENTO_SHADOW_CLASSNAME}`}
       style={{ background: NAVY }}
       data-testid="bento-anchor"
       data-anchor-kind={isExpert ? "expert" : "recruit"}
@@ -59,7 +60,7 @@ export function BentoAnchor({
     >
       {showImage ? (
         <>
-          <img src={image ?? undefined} alt="" aria-hidden onError={() => setImgFailed(true)} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+          <img src={image ?? undefined} alt="" aria-hidden onError={() => setImgFailed(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none" loading="lazy" />
           {/* Light bottom gradient only: readable white text, no dark shade over the photo. */}
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/70 via-black/35 to-transparent" />
         </>

@@ -75,6 +75,12 @@ export function bentoBadge(item: FeedItem): string {
   return category ? category.toUpperCase() : "DO";
 }
 
+/** G2: the generic "Do"/"DO" badge says nothing specific, so the tile does not draw it. */
+export function bentoBadgeIsGeneric(label: string | null | undefined): boolean {
+  const value = (label ?? "").trim();
+  return value === "Do" || value === "DO";
+}
+
 /** A2: one short hook, from the fields the kind actually carries. */
 export function bentoHook(item: FeedItem): string | null {
   const data = record(item.data);

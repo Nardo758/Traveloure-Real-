@@ -7,7 +7,7 @@ import { BentoPanel } from "./BentoPanel";
 import { BentoMeta } from "./BentoMeta";
 import type { BentoPlacement } from "@/lib/bento-spans";
 import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
-import { bentoFront } from "@/lib/bento-front";
+import { bentoBadgeIsGeneric, bentoFront } from "@/lib/bento-front";
 import { useBookingActionsShown } from "@/lib/signup-mode";
 import { recruitAnchorBorrowsGemPhoto } from "@/lib/recruit-anchor-covers";
 
@@ -74,9 +74,7 @@ export function BentoArea({
         ? photoDonor.data
         : null;
 
-  // Item 12: every photo-less S/W/F tile advances the tint rotation, in render order.
-  let fallbackSeen = 0;
-
+  // Item 12's tint rotation is gone (G3): a photo-less tile is a warm, text-led card.
   return (
     <BentoSection area={area} slug={slug} count={count} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
       {placements.map((p, index) => {
@@ -101,7 +99,9 @@ export function BentoArea({
         // reads it to tell "no photo in the source" apart from "same photo already shown".
         const ownPhoto = bentoPhotoUrl(p.item) ?? "";
         const donatedPhoto = p.item === photoDonor ? "true" : undefined;
-        const tintIndex = p.container !== "A" && !imageUrl ? fallbackSeen++ : undefined;
+        // G2: the generic Do/DO badge is not drawn; every specific badge (Eat, Stay, Photo spot,
+        // EVENT, READY-MADE) still is.
+        const badge = bentoBadgeIsGeneric(front.badge) ? "" : front.badge;
 
         if (p.container === "A") {
           const isExpert = kind === "expert" || kind === "lead-expert";
@@ -118,7 +118,7 @@ export function BentoArea({
               <BentoWideTile
                 title={titleText}
                 imageUrl={imageUrl}
-                badge={front.badge}
+                badge={badge}
                 kind={kind}
                 meta={meta}
                 hook={front.hook}
@@ -126,7 +126,6 @@ export function BentoArea({
                 referencePhoto={front.referencePhoto}
                 featured={front.featured}
                 price={front.price}
-                tintIndex={tintIndex}
                 tall={p.rowSpan === 2}
                 full={p.container === "F"}
                 actions={actions}
@@ -149,14 +148,13 @@ export function BentoArea({
           kind,
           title: titleText,
           imageUrl,
-          chip: front.badge,
+          chip: badge,
           price: front.price,
           meta,
           hook: front.hook,
           note: front.commissionNote,
           referencePhoto: front.referencePhoto,
           featured: front.featured,
-          tintIndex,
           actions,
         };
         return (

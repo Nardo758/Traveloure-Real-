@@ -1,10 +1,15 @@
 import type { BentoMetaPart } from "@/lib/bento-front";
+import { MONO } from "@/components/events/MonthGrid";
 
-/** The tile's ONE meta line: muted, truncated, with a linked source only where the source has an href. */
+/** G6: the tile's ONE meta line — the same content and honest-omit rule, in the monospace. */
 export function BentoMeta({ parts }: { parts: BentoMetaPart[] }) {
   if (parts.length === 0) return null;
   return (
-    <div className="truncate text-[11.5px] text-[var(--earn-muted)]" data-testid="bento-meta">
+    <div
+      className="truncate shrink-0 text-[10.5px] font-medium tracking-[0.06em] text-[color:var(--earn-muted)]"
+      style={{ fontFamily: MONO }}
+      data-testid="bento-meta"
+    >
       {parts.map((part, i) => (
         <span key={`${part.text}-${i}`}>
           {i > 0 ? " \u00B7 " : null}

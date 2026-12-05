@@ -150,8 +150,8 @@ describe("B4 bento area render", () => {
     assert.match(fChunk, /--bento-col:1/, "starts at col 1");
     assert.match(fChunk, /--bento-col-span:4/, "spans all four columns");
     assert.match(fChunk, /data-bento-full="true"/, "the tile takes the full treatment");
-    assert.match(fChunk, /min-\[1024px\]:w-1\/2/, "photo is half the tile at desktop");
-    assert.match(fChunk, /flex-1/, "the text takes the other half");
+    assert.match(fChunk, /min-\[1024px\]:w-\[60%\]/, "photo is 60% of the tile at desktop (G7)");
+    assert.match(fChunk, /flex-1/, "the text takes the remaining width");
     assert.match(fChunk, /line-clamp-2/, "the F hook clamps to two lines");
     assert.match(fChunk, /data-testid="bento-hook"/, "the F carries a hook");
   });
