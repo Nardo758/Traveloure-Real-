@@ -47,7 +47,7 @@ export function GemDetails({
   const coverUrl = typeof gem.imageUrl === "string" ? (wikimediaHeroThumbUrl(gem.imageUrl) ?? gem.imageUrl) : null;
   const gallery = [
     ...(coverUrl && cover
-      ? [{ url: coverUrl, author: cover.author, source: cover.source, licence: cover.licence, creditRequired: true }]
+      ? [{ url: coverUrl, author: cover.author, source: cover.source, licence: cover.licence, display: cover.display, creditRequired: true }]
       : []),
     ...photos.map((photo) => ({ ...photo, url: wikimediaHeroThumbUrl(photo.url) ?? photo.url })),
   ];

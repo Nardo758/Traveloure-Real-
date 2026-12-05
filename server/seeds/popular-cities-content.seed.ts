@@ -72,6 +72,8 @@ interface GemSeed {
   priceRange: string;
   neighborhood: string | null;
   imageUrl?: string;
+  /** The exact stored credit, when the row carries its own (Pontocho, Leon 2026-12-05). */
+  imageCredit?: string;
 }
 
 /** The Ginkaku-ji fact migration 421 writes. A fresh boot stamps the same four fields. */
@@ -352,7 +354,12 @@ const HIDDEN_GEMS: GemSeed[] = [
     bestFor: ["evening walk", "summer dining", "atmosphere"],
     priceRange: "$$",
     neighborhood: "pontocho",
-    // SH-1 item 6: no image — the photo was of Kiyomizu-dera (shared/banned-photos.ts). The card shows its gradient.
+    // Leon, Dec 5 2026: the replacement Commons cover. The old Kiyomizu-dera photo stays on
+    // BANNED_PHOTOS; this one is the backstreet by the Kamo river, credited by its author.
+    imageUrl:
+      "https://upload.wikimedia.org/wikipedia/commons/7/7f/Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg",
+    imageCredit:
+      "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons. Source: https://commons.wikimedia.org/wiki/File:Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
   },
   {
     city: "Kyoto",
@@ -1863,6 +1870,9 @@ export async function seedPopularCitiesContent(): Promise<{ gems: number }> {
 
     const overlay = kyotoGemSeedOverlay(gem.city, gem.placeName);
     const photo = kyotoGemPhoto(gem.placeName) ?? kyotoRemainingGemPhoto(gem.placeName);
+    // Leon 2026-12-05: a row that carries its own image + credit wins over any list cover. Only the
+    // Pontocho row does; every other row's insert is exactly as it was.
+    const ownPhoto = gem.imageUrl && gem.imageCredit ? { imageUrl: gem.imageUrl, imageCredit: gem.imageCredit } : null;
     const descriptionHidden = kyotoCopyNeedsDescriptionHide(gem.city.toLowerCase() === "kyoto" ? gem.description : null, gem.city.toLowerCase() === "kyoto" ? gem.whyLocalsLoveIt : null);
     const whyText = gem.city.toLowerCase() === "kyoto" ? rewordKyotoBannedCopy(gem.whyLocalsLoveIt) : gem.whyLocalsLoveIt;
     await db.insert(travelPulseHiddenGems).values({
@@ -1888,8 +1898,8 @@ export async function seedPopularCitiesContent(): Promise<{ gems: number }> {
       // Migration 400 hides these names; the seed runs after migrations, so a fresh boot must stamp it too.
       ...(overlay.hidden ? { hiddenAt: new Date("2026-10-20T00:00:00Z") } : {}),
       ...(descriptionHidden ? { descriptionHiddenAt: new Date("2026-10-20T00:00:00Z") } : {}),
-      imageUrl: photo?.imageUrl ?? gem.imageUrl,
-      ...(photo ? { imageCredit: photo.imageCredit } : {}),
+      imageUrl: ownPhoto?.imageUrl ?? photo?.imageUrl ?? gem.imageUrl,
+      ...(ownPhoto ? { imageCredit: ownPhoto.imageCredit } : photo ? { imageCredit: photo.imageCredit } : gem.imageCredit ? { imageCredit: gem.imageCredit } : {}),
       aiGenerated: false,
       ...(gem.placeName === "Ginkaku-ji" ? ginkakuSeededFact : {}),
     });

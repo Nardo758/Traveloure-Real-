@@ -12,6 +12,8 @@ export type DetailsPhoto = {
   author?: string | null;
   source?: string | null;
   licence?: string | null;
+  /** An exact stored display line (one credit is stored in the "Photo: … via …" form); it wins. */
+  display?: string | null;
   checkedAt?: string | Date | null;
   creditRequired?: boolean;
 };
@@ -92,6 +94,9 @@ export function photoCounter(index: number, total: number): string {
 /** "Photo: {author} / {source} · {licence} · checked {date}" - only the parts the row carries, never a URL. */
 export function photoCreditLine(photo: DetailsPhoto | null | undefined): string {
   if (!photo) return "";
+  // A stored credit may already be the full display line ("Photo: … via …"); it is shown as stored.
+  const display = (photo.display ?? "").trim();
+  if (display) return display;
   const author = cleanCreditPart(photo.author);
   const source = cleanCreditPart(photo.source);
   const licence = cleanCreditPart(photo.licence);
@@ -175,7 +180,7 @@ function parseStampedCredit(raw: string | null | undefined): { name: string; url
 }
 
 /** A stored credit string's stamped shape, with human labels instead of the URLs it carries. */
-export type ParsedCredit = { author: string; source: string; licence: string };
+export type ParsedCredit = { author: string; source: string; licence: string; display?: string };
 
 const SOURCE_LABELS: Array<[RegExp, string]> = [
   [/commons\.wikimedia\.org|wikimedia\.org/i, "Wikimedia Commons"],
@@ -215,12 +220,16 @@ function licenceLabel(url: string | null | undefined): string {
 export function parseStoredCredit(raw: string | null | undefined): ParsedCredit | null {
   const stamped = parseStampedCredit(raw);
   if (!stamped) return null;
+  // One row (Pontocho, Leon 2026-12-05) stores its credit as the exact display line, led by "Photo:".
+  // Keep that line for the view; parse the author from the words after the prefix.
+  const display = /^Photo:\s*/i.test(stamped.name) ? stamped.name.trim() : undefined;
+  const name = stamped.name.replace(/^Photo:\s*/i, "").trim();
   // The stored name can already carry "/ Source, Licence": the author stops at the first " / ".
-  const author = stamped.name.split(" / ")[0].trim();
+  const author = name.split(" / ")[0].trim();
   const source = sourceLabel(stamped.url);
   const licence = licenceLabel((stamped as { licenseUrl?: string }).licenseUrl);
   if (!author || !source || !licence || looksLikeUrl(author)) return null;
-  return { author, source, licence };
+  return { author, source, licence, ...(display ? { display } : {}) };
 }
 
 /** V31 panel 3: the host's FULL description first; the short one only when the full is empty. */

@@ -232,3 +232,23 @@ test("C4 the seed and the canonical Ginkaku-ji card equal migration 421", () => 
   assert.equal(seed.includes(ginkaku.hours), false);
   assert.equal(canonicalSrc.includes(ginkaku.hours), false);
 });
+
+test("C5 the Pontocho seed row carries Leon's 2026-12-05 Commons cover", () => {
+  const seed = read("server/seeds/popular-cities-content.seed.ts");
+  assert.ok(
+    seed.includes(
+      "https://upload.wikimedia.org/wikipedia/commons/7/7f/Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg",
+    ),
+    "the row stores the Commons file",
+  );
+  assert.ok(
+    seed.includes("Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons"),
+    "the row stores the exact credit",
+  );
+  assert.ok(
+    seed.includes(": gem.imageCredit ? { imageCredit: gem.imageCredit }"),
+    "the insert keeps an explicitly stored credit",
+  );
+  // The old Kiyomizu-dera id is never used by the seed; only the banned-photo backstop names it.
+  assert.equal(seed.includes("photo-1545569341"), false, "the banned photo is not seeded");
+});

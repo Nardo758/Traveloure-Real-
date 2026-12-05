@@ -22,6 +22,7 @@ import {
   galleryTiles,
   placePhotoToDetails,
 } from "../details";
+import { compactCredit } from "../gem-photo-credit";
 
 test("[v31-actions] the board order, filtered to what the item offers", () => {
   const out = orderedActions(["share", "add", "officialSite", "save"]);
@@ -56,6 +57,28 @@ test("[v31-photos] a place-photos attribution becomes the author (Q2)", () => {
   const explicit = placePhotoToDetails({ url: "https://x/1.jpg", author: "Explicit", attribution: "Fallback" });
   assert.equal(explicit.author, "Explicit", "a real author field wins");
   assert.equal(placePhotoToDetails({ url: "https://x/1.jpg" }).author, null, "nothing invented");
+});
+
+test("[v31-credit] a stored 'Photo: … via …' line renders exactly on the card and in Details", () => {
+  // Pontocho, Leon 2026-12-05: the credit is stored as the exact display line, with the file and
+  // licence URLs still present so the parser can name the source and the licence.
+  const raw =
+    "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons. Source: https://commons.wikimedia.org/wiki/File:Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg License: https://creativecommons.org/licenses/by-sa/4.0/";
+  const parsed = parseStoredCredit(raw);
+  assert.equal(parsed?.author, "Smiley.toerist");
+  assert.equal(parsed?.source, "Wikimedia Commons");
+  assert.equal(parsed?.licence, "CC BY-SA 4.0");
+  assert.equal(
+    photoCreditLine({ url: "u", ...parsed }),
+    "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons",
+    "Details shows the stored line",
+  );
+  const compact = compactCredit(raw)!;
+  assert.equal(
+    `${compact.who}, ${compact.licence}`,
+    "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons",
+    "the tile's compact line is the same words",
+  );
 });
 
 test("[v31-photos] at most eight, cover first", () => {
