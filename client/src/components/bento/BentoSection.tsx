@@ -22,33 +22,40 @@ export function BentoSection({
   onSeeAll?: () => void;
   children: ReactNode;
 }) {
+  const seeAll = (className: string) => (
+    <a
+      href={seeAllHref ?? "#"}
+      onClick={(e) => {
+        if (!onSeeAll) return;
+        e.preventDefault();
+        onSeeAll();
+      }}
+      className={className}
+      style={{ color: "var(--coral-text)" }}
+    >
+      See all in {area} {"\u2192"}
+    </a>
+  );
+
   return (
     <section
       id={slug ? `bento-nb-${slug}` : undefined}
       className="scroll-mt-24"
       data-testid={`bento-section-${area.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
     >
-      <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
+      <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--earn-coral-ink)", fontFamily: MONO }}>
-            {area.toUpperCase()} {"\u00B7"} {count}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--coral-text)", fontFamily: MONO }}>
+              {area.toUpperCase()} {"\u00B7"} {count}
+            </div>
+            {seeAll("whitespace-nowrap text-[13px] font-semibold hover:underline sm:hidden")}
           </div>
-          <h3 className="mt-0.5 break-words text-[22px] font-semibold leading-tight" style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}>
+          <h3 className="mt-1 line-clamp-2 break-words text-[22px] font-semibold leading-[1.15] sm:line-clamp-1 sm:text-[24px]" style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}>
             {title}
           </h3>
         </div>
-        <a
-          href={seeAllHref ?? "#"}
-          onClick={(e) => {
-            if (!onSeeAll) return;
-            e.preventDefault();
-            onSeeAll();
-          }}
-          className="whitespace-nowrap text-[12px] font-semibold hover:underline sm:shrink-0"
-          style={{ color: "var(--earn-coral-ink)" }}
-        >
-          See all in {area} {"\u2192"}
-        </a>
+        {seeAll("hidden whitespace-nowrap text-[13px] font-semibold hover:underline sm:inline sm:shrink-0")}
       </div>
       {/* The grid owns the geometry: 4 equal columns and a fixed auto-row at desktop; one column
           (anchor first, full width) below it. Every child carries its layoutBento placement. */}

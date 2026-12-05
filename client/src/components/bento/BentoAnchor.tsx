@@ -45,7 +45,7 @@ export function BentoAnchor({
 
   return (
     <article
-      className="relative flex h-full min-h-[220px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[16px] p-5 text-white"
+      className="relative flex h-full min-h-[220px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[14px] p-5 text-white"
       style={{ background: NAVY }}
       data-testid="bento-anchor"
       data-anchor-kind={isExpert ? "expert" : "recruit"}
@@ -57,14 +57,14 @@ export function BentoAnchor({
         <>
           <img src={image ?? undefined} alt="" aria-hidden onError={() => setImgFailed(true)} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
           {/* Light bottom gradient only: readable white text, no dark shade over the photo. */}
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/70 via-black/35 to-transparent" />
         </>
       ) : null}
       <div className="relative z-10 min-w-0">
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/85">
+        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">
           {isExpert ? "NEIGHBORHOOD LEAD \u00B7 LOCAL EXPERT" : "NEIGHBORHOOD LEAD"}
         </div>
-        <h4 className="mt-1 line-clamp-3 text-[26px] font-semibold leading-tight text-white" style={{ fontFamily: FRAUNCES, color: "#ffffff" }}>
+        <h4 className="mt-1 line-clamp-3 text-[24px] font-semibold leading-[1.1] text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)] min-[1024px]:text-[28px]" style={{ fontFamily: FRAUNCES, color: "#ffffff" }}>
           {title}
         </h4>
         {desc ? <p className="mt-2 line-clamp-2 max-w-[44ch] text-[13px] leading-snug text-white/85">{desc}</p> : null}
@@ -73,14 +73,14 @@ export function BentoAnchor({
             <>
               <Link
                 href={earnerProfilePath(expert as any) ?? "/experts"}
-                className="rounded-md px-3.5 py-2 text-[12px] font-bold text-white"
-                style={{ background: "var(--earn-coral-ink)" }}
+                className="inline-flex min-h-[44px] items-center rounded-lg px-4 text-[13px] font-bold text-white min-[1024px]:min-h-[36px]"
+                style={{ background: "var(--coral-fill)" }}
               >
                 Plan with {firstName}
               </Link>
               <Link
                 href={earnerProfilePath(expert as any) ?? "/experts"}
-                className="rounded-md border border-white/50 px-3.5 py-2 text-[12px] font-semibold text-white"
+                className="inline-flex min-h-[44px] items-center rounded-lg border border-white/50 px-4 text-[13px] font-semibold text-white min-[1024px]:min-h-[36px]"
               >
                 View profile
               </Link>
@@ -88,8 +88,8 @@ export function BentoAnchor({
           ) : (
             <Link
               href={RECRUIT_HREF}
-              className="rounded-md px-4 py-2 text-[12px] font-bold text-white"
-              style={{ background: "var(--earn-coral-ink)" }}
+              className="inline-flex min-h-[44px] items-center rounded-lg px-4 text-[13px] font-bold text-white min-[1024px]:min-h-[36px]"
+              style={{ background: "var(--coral-fill)" }}
               data-testid="bento-anchor-apply"
             >
               Apply

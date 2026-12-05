@@ -53,11 +53,10 @@ export function prepareBentoGroup(
 
   const areaName: string = neighbourhood?.name ?? neighbourhood?.neighborhood_name ?? city;
   if (areaName === city) return null;
-  const rawAreaTitle = neighbourhood?.description ?? neighbourhood?.tagline ?? areaName;
-  // A placeholder seed description is never a headline: the area's own name stands in.
-  const areaTitle = /confirm centroid|placeholder|SEED_DATA|⚠/i.test(String(rawAreaTitle))
-    ? areaName
-    : String(rawAreaTitle);
+  // A description is never a headline (item 16): only a short, single-phrase tagline stands in.
+  const candidate = String(neighbourhood?.tagline ?? neighbourhood?.description ?? "").trim().replace(/\.$/, "");
+  const rawAreaTitle = candidate && candidate.length <= 44 && !/\u2014[:;(]/.test(candidate) ? candidate : areaName;
+  const areaTitle = String(rawAreaTitle);
   const areaSlug = String(neighbourhood?.slug ?? neighbourhood?.id ?? "");
 
   const tiles: BentoTileInput[] = placed.map((tile) => ({

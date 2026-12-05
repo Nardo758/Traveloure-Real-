@@ -5,7 +5,7 @@
  * anchor, the 1x1 tile and the wide tile never disagree, and so the page can dedupe photos by
  * URL across EVERY area before anything renders.
  *
- * A tile with no photo is never a grey box: it renders the navy fallback with its title.
+ * A tile with no photo is never a grey box: it takes a kind-keyed tint (item 11) and keeps its title.
  */
 import type { FeedItem } from "./feed-stream";
 
@@ -75,6 +75,38 @@ export function bentoPhotoUrl(item: any): string | null {
 /** A stable key for one rendered tile, unique across areas (the same gem can sit in two sections). */
 export function bentoPhotoKey(areaSlug: string, item: any): string {
   return `${areaSlug}::${item?.kind ?? "gem"}::${item?.id ?? ""}`;
+}
+
+/** The four fallback tints the mock uses for photo-less tiles (item 11). */
+const BENTO_TINTS = [
+  "linear-gradient(135deg,#CFE3D3,#6FA383)", // green
+  "linear-gradient(135deg,#E5C6B6,#B97C7C)", // warm
+  "linear-gradient(135deg,#F3E2B8,#D2A24C)", // gold
+  "linear-gradient(135deg,#B9C8D8,#7C97B4)", // blue
+] as const;
+const KIND_TINT: Record<string, number> = { gem: 0, service: 1, event: 2, package: 3 };
+
+/** A kind-keyed tint, rotated by `nth` so two touching fallbacks never share one (item 12). */
+export function bentoFallbackTint(kind: string, nth = 0): string {
+  return BENTO_TINTS[((KIND_TINT[kind] ?? 0) + nth) % BENTO_TINTS.length];
+}
+
+/** A price as the tile shows it: no trailing `.00`, no currency symbol until Q7 is answered (item 14). */
+export function bentoPriceLabel(value: unknown): string | null {
+  if (value == null || value === "") return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  return raw.replace(/\.00$/, "");
+}
+
+/** A feed date as one readable line: `2026-10-23` → `Fri, Oct 23` (item 8). */
+export function bentoDateLabel(value: unknown): string {
+  const raw = String(value ?? "").trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(raw);
+  if (!match) return raw;
+  const date = new Date(`${match[1]}-${match[2]}-${match[3]}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return raw;
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 }
 
 /**

@@ -5,7 +5,14 @@ import { BentoTile, type TileView } from "./BentoTile";
 import { BentoWideTile } from "./BentoWideTile";
 import { BentoPanel } from "./BentoPanel";
 import type { BentoPlacement } from "@/lib/bento-spans";
-import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
+import { bentoDateLabel, bentoDisplayTitle, bentoPhotoUrl, bentoPriceLabel } from "@/lib/bento-photos";
+
+function joinMeta(parts: unknown[]): string {
+  return parts
+    .map((part) => (typeof part === "string" ? part.trim() : ""))
+    .filter(Boolean)
+    .join(" \u00B7 ");
+}
 
 /** Renders explicit layoutBento placements. No span maths here. */
 export function BentoArea({
@@ -18,6 +25,7 @@ export function BentoArea({
   photoFor,
   seeAllHref,
   onSeeAll,
+  onOpen,
 }: {
   area: string;
   slug?: string;
@@ -29,11 +37,13 @@ export function BentoArea({
   photoFor?: (item: any) => string | null;
   seeAllHref?: string;
   onSeeAll?: () => void;
+  /** The tile body opens the same detail sheet the Details action opens (item 28). */
+  onOpen?: (item: any) => void;
 }) {
   const photoOf = (item: any) => (photoFor ? photoFor(item) : bentoPhotoUrl(item));
 
   // The anchor is the section's cover. An expert with no portrait of their own borrows the first
-  // tile's photo — and that tile drops to the navy fallback, so the photo still appears ONCE.
+  // tile's photo — and that tile drops to the tinted fallback, so the photo still appears ONCE.
   const anchorPlacement = placements.find((p) => p.container === "A");
   const anchorIsExpert = anchorPlacement
     ? anchorPlacement.item?.kind === "expert" || anchorPlacement.item?.kind === "lead-expert"
@@ -52,6 +62,9 @@ export function BentoArea({
       photoDonor = donor.item;
     }
   }
+
+  // Item 12: every photo-less S/W/F tile advances the tint rotation, in render order.
+  let fallbackSeen = 0;
 
   return (
     <BentoSection area={area} slug={slug} count={count} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
@@ -75,6 +88,7 @@ export function BentoArea({
         // reads it to tell "no photo in the source" apart from "same photo already shown".
         const ownPhoto = bentoPhotoUrl(p.item) ?? "";
         const donatedPhoto = p.item === photoDonor ? "true" : undefined;
+        const tintIndex = p.container !== "A" && !imageUrl ? fallbackSeen++ : undefined;
 
         if (p.container === "A") {
           const isExpert = kind === "expert" || kind === "lead-expert";
@@ -87,11 +101,15 @@ export function BentoArea({
 
         const isEvent = kind === "event";
         const badge = isEvent ? "EVENT" : kind === "package" ? "READY-MADE" : d.category ? String(d.category).toUpperCase() : "DO";
+        const categoryShown = Boolean(d.category) && badge === String(d.category).toUpperCase();
+        const eventMeta = joinMeta([bentoDateLabel(d.date ?? d.firstDate), d.venueName]);
         const wideMeta = isEvent
-          ? d.date || d.venueName || ""
+          ? eventMeta
           : kind === "package"
             ? `Built by @${d.handle || "local"} \u00B7 ${d.nights ?? 1} nights in ${area}`
-            : d.category || d.area || d.location || "";
+            : joinMeta([d.duration, categoryShown ? null : d.category, d.location]);
+        const sMeta = isEvent ? eventMeta : joinMeta([d.duration, categoryShown ? null : d.category]);
+        const price = bentoPriceLabel(d.price);
 
         if (p.container === "W" || p.container === "F") {
           return (
@@ -102,8 +120,10 @@ export function BentoArea({
                 badge={badge}
                 kind={kind}
                 meta={wideMeta}
-                price={d.price ? String(d.price) : null}
+                price={price}
+                tintIndex={tintIndex}
                 actions={actions}
+                onOpen={onOpen ? () => onOpen(p.item) : undefined}
               />
             </div>
           );
@@ -123,14 +143,15 @@ export function BentoArea({
           title: titleText,
           imageUrl,
           chip: badge,
-          price: d.price ? String(d.price) : null,
-          meta: isEvent ? d.date || d.venueName || "" : d.duration || d.area || "",
+          price,
+          meta: sMeta,
+          tintIndex,
           primaryLabel: "",
           actions,
         };
         return (
           <div key={key} className="bento-cell" style={style} data-bento-container="S" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
-            <BentoTile view={view} />
+            <BentoTile view={view} onOpen={onOpen ? () => onOpen(p.item) : undefined} />
           </div>
         );
       })}

@@ -103,6 +103,7 @@ import { BentoCardActions } from "@/components/bento/BentoCardActions";
 import { layoutBento } from "@/lib/bento-spans";
 import { prepareBentoGroup, type BentoGroupModel } from "@/lib/bento-group-prep";
 import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
+import { withoutPastBentoEvents } from "@/lib/bento-events";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
@@ -387,7 +388,10 @@ function SpineChipRail({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" data-testid="spine-filter-bar">
+    <div
+      className="-mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      data-testid="spine-filter-bar"
+    >
       {shownSpineChips(counts).map((chip) => {
         const count = counts[chip.id] ?? 0;
         const isActive = active === chip.id;
@@ -396,7 +400,7 @@ function SpineChipRail({
             key={chip.id}
             onClick={() => onSelect(chip.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap border",
+              "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap border min-h-[44px] sm:min-h-0",
               isActive
                 ? "border-transparent font-semibold bg-[var(--earn-teal-wash)] text-[color:var(--earn-teal-ink)]"
                 : "bg-[var(--earn-card)] border-[color:var(--earn-border)] text-[color:var(--earn-muted)] hover:bg-[var(--earn-chip)]",
@@ -469,6 +473,11 @@ function BentoGroup({
   const [detail, setDetail] = useState<OpenTileDetail | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const { areaName, areaTitle, areaSlug, placements } = model;
+  // Item 28: the tile body and the Details action open the SAME sheet.
+  const openDetails = (tile: any) => {
+    setDetail({ item: tile, actions: [], returnFocusTo: null } as any);
+    setDetailOpen(true);
+  };
   const actionsFor = (item: any, kind: string) => (
     <BentoCardActions
       item={item}
@@ -476,10 +485,7 @@ function BentoGroup({
       city={city}
       areaName={areaName}
       onAdd={onAdd}
-      onDetails={(tile) => {
-        setDetail({ item: tile, actions: [], returnFocusTo: null } as any);
-        setDetailOpen(true);
-      }}
+      onDetails={openDetails}
     />
   );
   return (
@@ -492,6 +498,7 @@ function BentoGroup({
         placements={placements}
         actionsFor={actionsFor}
         photoFor={photoFor}
+        onOpen={openDetails}
         seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined}
         onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined}
       />
@@ -771,12 +778,12 @@ function FeedRenderer({
   );
   const areaTotal = areaChips.reduce((sum, chip) => sum + chip.count, 0);
   const chipBase =
-    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap";
+    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap min-h-[44px] sm:min-h-0";
   const chipIdle = "bg-[var(--earn-card)] border-[color:var(--earn-border)] text-[color:var(--earn-muted)] hover:bg-[var(--earn-chip)]";
-  const chipActive = "border-transparent font-semibold bg-[var(--earn-teal-wash)] text-[color:var(--earn-teal-ink)]";
+  const chipActive = "border-transparent font-semibold bg-[var(--earn-teal)] text-white";
   const areaChipRow = areaChips.length > 0 && (
     <nav
-      className="mb-4 flex flex-wrap items-center gap-2"
+      className="mb-6 -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
       aria-label="Jump to area"
       data-testid="neighbourhood-jump-list"
       data-nb-filter={neighbourhoodFilter ?? ""}
@@ -793,7 +800,13 @@ function FeedRenderer({
         data-active={nbFilterActive ? "false" : "true"}
       >
         All {toTitleCase(city)}
-        <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-black/5 px-1 text-[10.5px] font-semibold leading-none" style={{ fontFamily: EARN_MONO }}>
+        <span
+          className={cn(
+            "inline-flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10.5px] font-semibold leading-none",
+            nbFilterActive ? "bg-black/5" : "bg-white/25",
+          )}
+          style={{ fontFamily: EARN_MONO }}
+        >
           {areaTotal}
         </span>
       </a>
@@ -815,7 +828,13 @@ function FeedRenderer({
             data-active={isActive ? "true" : "false"}
           >
             {chip.name}
-            <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-full bg-black/5 px-1 text-[10.5px] font-semibold leading-none" style={{ fontFamily: EARN_MONO }}>
+            <span
+              className={cn(
+                "inline-flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10.5px] font-semibold leading-none",
+                isActive ? "bg-white/25" : "bg-black/5",
+              )}
+              style={{ fontFamily: EARN_MONO }}
+            >
               {chip.count}
             </span>
           </a>
@@ -840,7 +859,7 @@ function FeedRenderer({
   return (
     <div data-testid="city-feed">
       {areaChipRow}
-      <div className="space-y-8">
+      <div className="space-y-12">
         {displaySections.map((section, si) => {
           if (section.type === "city-separator") {
             return (
@@ -1231,7 +1250,7 @@ export default function DiscoverLocationPage() {
   const neighborhoods = data?.neighborhoods?.data ?? [];
   const allGems = data?.gems?.data ?? [];
   const experts = expertsData ?? [];
-  const events = data?.events?.data?.events ?? [];
+  const events = withoutPastBentoEvents<any>(data?.events?.data?.events ?? []);
   const supplyHotels = data?.recommendations?.data?.hotels ?? [];
   const supplyActivities = data?.recommendations?.data?.activities ?? [];
   const platformServices = data?.services?.data ?? [];

@@ -1,18 +1,27 @@
 /**
- * A bento tile's action row (batch 4): Add to plan + Book on row 1, Details on row 2.
+ * A bento tile's action row (design pass 2026-12-04): Add to plan + Book on row 1, Details on row 2.
  *
  * Book is UNCONDITIONAL on every S/W/F tile. It opens the item's own booking link when it has
  * one, else the existing Booking Concierge rail for that item. An event's Book slot is the
- * "Get tickets" action, which is likewise never hidden.
+ * "Get tickets" action, which is likewise never hidden. Teal fill only on a real booking link.
  */
 import { CardActions } from "@/components/plan/CardActions";
 import { PlanActions } from "@/components/plan/PlanActions";
-import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
+import { EventGetTicketsButton, eventTicketUrl, type EventTicketFacts } from "@/components/events/EventGetTicketsButton";
 import { cardContentItem } from "@/lib/card-actions";
 import { bentoDisplayTitle } from "@/lib/bento-photos";
 import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
 
-export const BENTO_ACTION_CLASSNAME = "h-8 rounded-md border px-2.5 text-[11.5px] font-semibold";
+/** Item 1: one button base — centered, 8px radius, one line, 44px mobile / 36px desktop. */
+export const BENTO_ACTION_CLASSNAME =
+  "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold leading-none transition-colors min-[1024px]:h-9";
+
+/** Item 2: three weights on that base, plus the borderless Details text link. */
+export const BENTO_ACTION_ADD = `${BENTO_ACTION_CLASSNAME} bg-[var(--earn-navy)] text-white hover:bg-[#17304F]`;
+export const BENTO_ACTION_BOOK = `${BENTO_ACTION_CLASSNAME} border border-[color:rgba(30,58,95,0.25)] bg-white text-[color:var(--earn-navy)] hover:bg-[var(--earn-chip)]`;
+export const BENTO_ACTION_BOOK_LIVE = `${BENTO_ACTION_CLASSNAME} bg-[var(--earn-teal)] text-white hover:bg-[var(--earn-teal-ink)]`;
+export const BENTO_ACTION_DETAILS =
+  "inline-flex h-11 items-center justify-center text-[12px] font-semibold text-[color:var(--earn-teal-ink)] hover:underline min-[1024px]:h-7";
 
 export function BentoCardActions({
   item,
@@ -37,19 +46,21 @@ export function BentoCardActions({
   const tileCity = areaName || city;
   const bookingUrl = bentoBookingUrl(item);
 
+  const eventFacts: EventTicketFacts = {
+    id,
+    title,
+    city: tileCity,
+    firstDate: data.firstDate ?? data.date ?? null,
+    lastDate: data.lastDate ?? null,
+    venue: data.venueName ?? data.venue ?? null,
+    ticketUrl: data.ticketUrl ?? null,
+  };
+
   const book = isEvent ? (
     <EventGetTicketsButton
-      event={{
-        id,
-        title,
-        city: tileCity,
-        firstDate: data.firstDate ?? data.date ?? null,
-        lastDate: data.lastDate ?? null,
-        venue: data.venueName ?? data.venue ?? null,
-        ticketUrl: data.ticketUrl ?? null,
-      }}
+      event={eventFacts}
       testIdPrefix="bento-event-tickets"
-      className={BENTO_ACTION_CLASSNAME}
+      className={eventTicketUrl(eventFacts) ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK}
     />
   ) : (
     <PlanActions
@@ -59,7 +70,7 @@ export function BentoCardActions({
       book={{
         variant: "instant",
         testId: "bento-book-" + id,
-        className: BENTO_ACTION_CLASSNAME,
+        className: bookingUrl ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK,
         href: bookingUrl ?? bentoConciergeHref({ id, title, city: tileCity, kind }),
         external: Boolean(bookingUrl && /^https?:/i.test(bookingUrl)),
       }}
@@ -86,7 +97,7 @@ export function BentoCardActions({
           save={{
             placeable: true,
             testId: "bento-add-" + id,
-            className: BENTO_ACTION_CLASSNAME,
+            className: BENTO_ACTION_ADD,
             onClick: () => onAdd?.(data),
           }}
         />
@@ -94,7 +105,7 @@ export function BentoCardActions({
       book={book}
       details={{
         testId: "bento-details-" + id,
-        className: BENTO_ACTION_CLASSNAME,
+        className: BENTO_ACTION_DETAILS,
         onClick: () => onDetails?.(item),
       }}
     />
