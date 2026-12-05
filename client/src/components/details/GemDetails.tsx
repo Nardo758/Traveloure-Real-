@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { DetailsView } from "./DetailsView";
-import { parseStoredCredit } from "@/lib/details";
+import { parseStoredCredit, type DetailsFact } from "@/lib/details";
 import { useDetailsPhotos } from "@/hooks/use-details-photos";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { buildSaveItem } from "@/lib/saved-items";
@@ -21,6 +21,7 @@ export function GemDetails({
   onAdd,
   onClose,
   curatorName,
+  facts = null,
 }: {
   gem: any;
   /** False while the card's sheet is closed: the view draws nothing. */
@@ -30,6 +31,8 @@ export function GemDetails({
   onAdd?: (item: any) => void;
   onClose: () => void;
   curatorName?: string | null;
+  /** B5 (2026-12-05): Hours / Admission / Good for rows from the tile's own fields. */
+  facts?: DetailsFact[] | null;
 }) {
   const { photos } = useDetailsPhotos(gem?.placeId ?? gem?.id ?? null, !!gem);
   const [copied, setCopied] = useState(false);
@@ -65,6 +68,7 @@ export function GemDetails({
       teaser={teaser}
       curator={curatorName ? { id: gem.id, name: curatorName } : null}
       photos={gallery}
+      facts={facts}
       actions={{
         add: (
           <button

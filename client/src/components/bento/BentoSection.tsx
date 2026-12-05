@@ -45,17 +45,14 @@ export function BentoSection({
     >
       <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--coral-text)", fontFamily: MONO }}>
-              {area.toUpperCase()} {"\u00B7"} {count}
-            </div>
-            {seeAll("whitespace-nowrap text-[13px] font-semibold hover:underline sm:hidden")}
+          <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--coral-text)", fontFamily: MONO }}>
+            {area.toUpperCase()} {"\u00B7"} {count}
           </div>
           <h3 className="mt-1 line-clamp-2 break-words text-[22px] font-semibold leading-[1.15] sm:line-clamp-1 sm:text-[24px]" style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}>
             {title}
           </h3>
         </div>
-        {seeAll("hidden whitespace-nowrap text-[13px] font-semibold hover:underline sm:inline sm:shrink-0")}
+        {seeAll("whitespace-nowrap text-[13px] font-semibold hover:underline sm:shrink-0")}
       </div>
       {/* The grid owns the geometry: 4 equal columns and a fixed auto-row at desktop; one column
           (anchor first, full width) below it. Every child carries its layoutBento placement. */}

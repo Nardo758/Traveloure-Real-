@@ -98,9 +98,9 @@ export function stopDetailHref(stop: PlanStopLinkSource | null | undefined): str
   if ((kind.includes("experience") || kind.includes("ready") || kind.includes("priced")) && slug) {
     return `/experiences/${encodeURIComponent(slug)}`;
   }
-  // Gems, activities and places all read as a place on this origin.
+  // G3 (design pass 2026-12-05): a place's page is the city feed now that /places is gone.
   if (city && (kind.includes("gem") || kind.includes("place") || kind.includes("activ") || kind === "")) {
-    return `/places/${encodeURIComponent(city)}`;
+    return `/discover/location/${encodeURIComponent(city)}`;
   }
   return null;
 }

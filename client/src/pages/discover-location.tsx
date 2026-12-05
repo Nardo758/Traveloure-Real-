@@ -8,10 +8,10 @@ import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
 import { SEOHead } from "@/components/seo-head";
 import { SEASONAL_WRITER_LIVE } from "@/lib/season-line";
 import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price";
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
-import { useMarketStatusSettings } from "@/lib/signup-mode";
+import { useDefaultCityPath, useMarketStatusSettings } from "@/lib/signup-mode";
 import { ClosedMarketCityView } from "@/components/waitlist/WaitlistMarkets";
 import { ServiceTypeFilter } from "@/components/service-type-filter";
 import { SERVICE_TYPE_FILTER_PARAM, emptyServiceTypeLine, readFailureMessage, serviceTypeFromUrl, withServiceType } from "@/lib/service-type-filter";
@@ -40,8 +40,8 @@ import { exactOperatingMarket } from "@/lib/experiences-entry";
 import { marketToday } from "@shared/market-today";
 import { cn } from "@/lib/utils";
 import { SharedGemDetails } from "@/components/details/SharedGemDetails";
-import { TileDetailPanel } from "@/components/feed/tile-detail-panel";
-import { collectTileActions, opensTileDetail, tileDisplayName, tileOpensDetailPanel, type TilePanelAction } from "@/lib/tile-detail";
+import { BentoDetails } from "@/components/bento/BentoDetails";
+import { earnerProfilePath } from "@/lib/earner-address";
 import {
   buildFeedStream,
   filterFeedStream,
@@ -157,6 +157,10 @@ function HeroBand({
 
   const eyebrowFragments = heroEyebrowFragments(country);
 
+  // D1/D3: the Marketplace rail's Destinations tab lands on the default city feed, and the header
+  // carries a small link back to the full /destinations grid.
+  const defaultCityPath = useDefaultCityPath();
+
   const Tile = NAV_LEAF_ICONS["Destinations"] ?? Palmtree;
 
   return (
@@ -179,17 +183,27 @@ function HeroBand({
               >
                 {eyebrowFragments.map((frag, i) => (
                   <span key={i}>
-                    {i > 0 && " · "}
+                    {i > 0 && " \u00B7 "}
                     {frag}
                   </span>
                 ))}
               </div>
-              <h1
-                style={{ fontFamily: FRAUNCES }}
-                className="text-[30px] font-semibold text-[color:var(--earn-navy)] leading-tight"
-              >
-                <span data-testid="text-city-name">{displayCity}</span>
-              </h1>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h1
+                  style={{ fontFamily: FRAUNCES }}
+                  className="text-[30px] font-semibold text-[color:var(--earn-navy)] leading-tight"
+                >
+                  <span data-testid="text-city-name">{displayCity}</span>
+                </h1>
+                <Link
+                  href="/destinations"
+                  className="text-[12.5px] font-semibold hover:underline"
+                  style={{ color: "var(--coral-text)" }}
+                  data-testid="link-all-destinations-feed"
+                >
+                  All destinations {"\u2192"}
+                </Link>
+              </div>
               {subLine && (
                 <p className="text-sm text-[color:var(--earn-muted)] mt-1 max-w-[60ch]" data-testid="text-hero-subline">
                   {subLine}
@@ -227,10 +241,12 @@ function HeroBand({
             <div className="flex flex-wrap md:justify-end gap-1.5" style={{ fontFamily: EARN_MONO }}>
               {MARKETPLACE_RAIL.map(({ key, label, url }) => {
                 const active = key === "travelpulse";
+                // D1: the Destinations tab opens the default city feed; the grid keeps /destinations.
+                const href = key === "travelpulse" ? defaultCityPath : url;
                 return (
                   <Link
                     key={key}
-                    href={url}
+                    href={href}
                     className={cn(
                       "text-[12px] font-medium px-2.5 py-1 rounded-md transition-colors",
                       active
@@ -445,17 +461,13 @@ interface RecLabels {
  * family + feed/* panels. `isAnchor` renders the lead treatment for the tile
  * anchor; anything else → its normal family card, span-emphasised by the grid).
  */
-interface OpenTileDetail {
-  item: FeedItem;
-  actions: TilePanelAction[];
-  returnFocusTo: HTMLElement;
-}
 const FILLER_KINDS = new Set<FeedItem["kind"]>(["loose-gem","expert","event","supply-hotel","supply-activity","vendor-service","recommendation","wanted-slot","lead-expert","earn-card","package","external-stub"]);
 
 function BentoGroup({
   model,
   photoFor,
   city,
+  scheduledDate,
   seeAllHref,
   onSeeAll,
   onAdd,
@@ -465,19 +477,49 @@ function BentoGroup({
   /** Page-level photo answer: deduped across EVERY area, first tile to claim a URL keeps it. */
   photoFor: (item: FeedItem) => string | null;
   city: string;
+  scheduledDate?: string | null;
   /** Real URL for the See-all link (middle-click / gate-friendly); onSeeAll does the SPA nav. */
   seeAllHref?: (slug: string) => string;
   onSeeAll?: (slug: string) => void;
   onAdd: (item: any) => void;
 }) {
-  const [detail, setDetail] = useState<OpenTileDetail | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const { areaName, areaTitle, areaSlug, placements } = model;
-  // Item 28: the tile body and the Details action open the SAME sheet.
-  const openDetails = (tile: any) => {
-    setDetail({ item: tile, actions: [], returnFocusTo: null } as any);
-    setDetailOpen(true);
+  const [, navigate] = useLocation();
+  const [detailsItem, setDetailsItem] = useState<FeedItem | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // B6: closing the sheet returns focus to the control that opened it.
+  const detailsReturnFocus = useRef<HTMLElement | null>(null);
+  const closeDetails = () => {
+    setDetailsOpen(false);
+    const target = detailsReturnFocus.current;
+    window.setTimeout(() => target?.focus?.(), 0);
   };
+  const { areaName, areaTitle, areaSlug, placements } = model;
+
+  // B1: Details routes by kind. A package and an expert are real pages; an external stub opens
+  // its source (its old card had no detail view); everything else opens the ONE Details view.
+  const openDetails = (item: FeedItem) => {
+    const data: any = item?.data ?? {};
+    if (item.kind === "package") {
+      navigate(`/ready-made/${data.id ?? String(item.id).replace(/^package-/, "")}`);
+      return;
+    }
+    if (item.kind === "expert" || item.kind === "lead-expert") {
+      navigate(earnerProfilePath(data) ?? "/experts");
+      return;
+    }
+    if (item.kind === "external-stub") {
+      const source = typeof data.sourceUrl === "string" ? data.sourceUrl : null;
+      if (source) window.open(source, "_blank", "noopener,noreferrer");
+      return;
+    }
+    // Everything else (gem, event, service, supply, recommendation) opens the ONE sheet:
+    // BentoDetails routes each kind, and a recommendation keeps its own why-dialog.
+    detailsReturnFocus.current =
+      typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDetailsItem(item);
+    setDetailsOpen(true);
+  };
+
   const actionsFor = (item: any, kind: string) => (
     <BentoCardActions
       item={item}
@@ -502,13 +544,13 @@ function BentoGroup({
         seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined}
         onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined}
       />
-      <TileDetailPanel
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        tileId={detail?.item.id ?? null}
-        title={detail ? tileDisplayName((detail as any).item.data) : null}
-        actions={detail?.actions ?? []}
-        returnFocusTo={detail?.returnFocusTo ?? null}
+      <BentoDetails
+        item={detailsItem}
+        open={detailsOpen}
+        onClose={closeDetails}
+        city={city}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
       />
     </>
   );
@@ -885,6 +927,7 @@ function FeedRenderer({
               model={model}
               photoFor={(item: FeedItem) => photoByKey.get(bentoPhotoKey(model.areaSlug, item)) ?? null}
               city={city}
+              scheduledDate={scheduledDate}
               seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
               onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
               onAdd={onAdd}

@@ -4,15 +4,11 @@ import { BentoAnchor } from "./BentoAnchor";
 import { BentoTile, type TileView } from "./BentoTile";
 import { BentoWideTile } from "./BentoWideTile";
 import { BentoPanel } from "./BentoPanel";
+import { BentoMeta } from "./BentoMeta";
 import type { BentoPlacement } from "@/lib/bento-spans";
-import { bentoDateLabel, bentoDisplayTitle, bentoPhotoUrl, bentoPriceLabel } from "@/lib/bento-photos";
-
-function joinMeta(parts: unknown[]): string {
-  return parts
-    .map((part) => (typeof part === "string" ? part.trim() : ""))
-    .filter(Boolean)
-    .join(" \u00B7 ");
-}
+import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
+import { bentoFront } from "@/lib/bento-front";
+import { useBookingActionsShown } from "@/lib/signup-mode";
 
 /** Renders explicit layoutBento placements. No span maths here. */
 export function BentoArea({
@@ -37,10 +33,11 @@ export function BentoArea({
   photoFor?: (item: any) => string | null;
   seeAllHref?: string;
   onSeeAll?: () => void;
-  /** The tile body opens the same detail sheet the Details action opens (item 28). */
+  /** The tile body opens the same Details view the Details action opens. */
   onOpen?: (item: any) => void;
 }) {
   const photoOf = (item: any) => (photoFor ? photoFor(item) : bentoPhotoUrl(item));
+  const purchasesAllowed = useBookingActionsShown();
 
   // The anchor is the section's cover. An expert with no portrait of their own borrows the first
   // tile's photo — and that tile drops to the tinted fallback, so the photo still appears ONCE.
@@ -63,6 +60,15 @@ export function BentoArea({
     }
   }
 
+  // A6: the gem whose stored photo the anchor shows — its credit is the anchor's last line.
+  const anchorItem = anchorPlacement?.item ?? null;
+  const creditGem =
+    anchorItem && (anchorItem.kind === "loose-gem" || anchorItem.kind === "gem")
+      ? anchorItem.data
+      : photoDonor && (photoDonor.kind === "loose-gem" || photoDonor.kind === "gem")
+        ? photoDonor.data
+        : null;
+
   // Item 12: every photo-less S/W/F tile advances the tint rotation, in render order.
   let fallbackSeen = 0;
 
@@ -77,6 +83,8 @@ export function BentoArea({
         // A tile that LENT its photo to the cover keeps no photo of its own.
         const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
         const actions = actionsFor(p.item, kind);
+        const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed });
+        const meta = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
         const style = {
           "--bento-col": String(p.col),
           "--bento-row": String(p.row),
@@ -94,22 +102,10 @@ export function BentoArea({
           const isExpert = kind === "expert" || kind === "lead-expert";
           return (
             <div key={key} className="bento-cell" style={style} data-bento-container="A" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
-              <BentoAnchor area={area} expert={isExpert ? d : null} photo={anchorPhoto} />
+              <BentoAnchor area={area} expert={isExpert ? d : null} photo={anchorPhoto} creditGem={creditGem} />
             </div>
           );
         }
-
-        const isEvent = kind === "event";
-        const badge = isEvent ? "EVENT" : kind === "package" ? "READY-MADE" : d.category ? String(d.category).toUpperCase() : "DO";
-        const categoryShown = Boolean(d.category) && badge === String(d.category).toUpperCase();
-        const eventMeta = joinMeta([bentoDateLabel(d.date ?? d.firstDate), d.venueName]);
-        const wideMeta = isEvent
-          ? eventMeta
-          : kind === "package"
-            ? `Built by @${d.handle || "local"} \u00B7 ${d.nights ?? 1} nights in ${area}`
-            : joinMeta([d.duration, categoryShown ? null : d.category, d.location]);
-        const sMeta = isEvent ? eventMeta : joinMeta([d.duration, categoryShown ? null : d.category]);
-        const price = bentoPriceLabel(d.price);
 
         if (p.container === "W" || p.container === "F") {
           return (
@@ -117,11 +113,17 @@ export function BentoArea({
               <BentoWideTile
                 title={titleText}
                 imageUrl={imageUrl}
-                badge={badge}
+                badge={front.badge}
                 kind={kind}
-                meta={wideMeta}
-                price={price}
+                meta={meta}
+                hook={front.hook}
+                note={front.commissionNote}
+                referencePhoto={front.referencePhoto}
+                featured={front.featured}
+                price={front.price}
                 tintIndex={tintIndex}
+                tall={p.rowSpan === 2}
+                full={p.container === "F"}
                 actions={actions}
                 onOpen={onOpen ? () => onOpen(p.item) : undefined}
               />
@@ -142,11 +144,14 @@ export function BentoArea({
           kind,
           title: titleText,
           imageUrl,
-          chip: badge,
-          price,
-          meta: sMeta,
+          chip: front.badge,
+          price: front.price,
+          meta,
+          hook: front.hook,
+          note: front.commissionNote,
+          referencePhoto: front.referencePhoto,
+          featured: front.featured,
           tintIndex,
-          primaryLabel: "",
           actions,
         };
         return (

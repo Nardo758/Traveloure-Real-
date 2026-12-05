@@ -19,9 +19,10 @@ import {
 test("LL-1: every stop type opens an in-app page, and nothing else", () => {
   assert.equal(stopDetailHref({ kind: "event", sourceId: "evt_9" }), "/events/evt_9");
   assert.equal(stopDetailHref({ kind: "experience", slug: "kyoto-tea" }), "/experiences/kyoto-tea");
-  assert.equal(stopDetailHref({ kind: "gem", city: "Kyoto" }), "/places/Kyoto");
-  assert.equal(stopDetailHref({ kind: "place", city: "Kyoto" }), "/places/Kyoto");
-  assert.equal(stopDetailHref({ kind: "activity", city: "Kyoto" }), "/places/Kyoto");
+  // G3 (design pass 2026-12-05): a place's in-app page is the city feed now that /places is gone.
+  assert.equal(stopDetailHref({ kind: "gem", city: "Kyoto" }), "/discover/location/Kyoto");
+  assert.equal(stopDetailHref({ kind: "place", city: "Kyoto" }), "/discover/location/Kyoto");
+  assert.equal(stopDetailHref({ kind: "activity", city: "Kyoto" }), "/discover/location/Kyoto");
 
   // A stop that names nothing this app can open gets NO link rather than a guessed one.
   assert.equal(stopDetailHref({ kind: "event" }), null, "an event with no sourceId");

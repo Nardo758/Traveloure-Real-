@@ -11,6 +11,11 @@ import { EventGetTicketsButton, eventTicketUrl, type EventTicketFacts } from "@/
 import { cardContentItem } from "@/lib/card-actions";
 import { bentoDisplayTitle } from "@/lib/bento-photos";
 import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
+import { earnerProfilePath } from "@/lib/earner-address";
+
+/** F3: the ONE action block every S, W and F tile draws — two equal buttons, Details under them. */
+export const BENTO_ACTION_BLOCK_CLASSNAME =
+  "grid grid-cols-2 gap-x-1.5 gap-y-0 [&>*:last-child]:col-span-2 [&>*:last-child]:w-full [&>button]:w-full [&>a]:w-full";
 
 /** Item 1: one button base — centered, 8px radius, one line, 44px mobile / 36px desktop. */
 export const BENTO_ACTION_CLASSNAME =
@@ -21,7 +26,7 @@ export const BENTO_ACTION_ADD = `${BENTO_ACTION_CLASSNAME} bg-[var(--earn-navy)]
 export const BENTO_ACTION_BOOK = `${BENTO_ACTION_CLASSNAME} border border-[color:rgba(30,58,95,0.25)] bg-white text-[color:var(--earn-navy)] hover:bg-[var(--earn-chip)]`;
 export const BENTO_ACTION_BOOK_LIVE = `${BENTO_ACTION_CLASSNAME} bg-[var(--earn-teal)] text-white hover:bg-[var(--earn-teal-ink)]`;
 export const BENTO_ACTION_DETAILS =
-  "inline-flex h-11 items-center justify-center text-[12px] font-semibold text-[color:var(--earn-teal-ink)] hover:underline min-[1024px]:h-7";
+  "inline-flex h-11 items-center justify-center text-[12px] font-semibold text-[color:var(--earn-teal-ink)] hover:underline min-[1024px]:h-6";
 
 export function BentoCardActions({
   item,
@@ -77,6 +82,11 @@ export function BentoCardActions({
     />
   );
 
+  // B1: a package and an expert take a real page, so their Details is a LINK; the other kinds
+  // open the surface's own Details view through onDetails.
+  const detailHref =
+    kind === "package" ? `/ready-made/${id}` : kind === "expert" || kind === "lead-expert" ? earnerProfilePath(data) ?? "/experts" : null;
+
   return (
     <CardActions
       slots={["add", "book", "details"]}
@@ -88,6 +98,7 @@ export function BentoCardActions({
         placeable: true,
         bookable: true,
         hasExpert: true,
+        detailHref,
         detailSheet: true,
       })}
       add={
@@ -106,7 +117,7 @@ export function BentoCardActions({
       details={{
         testId: "bento-details-" + id,
         className: BENTO_ACTION_DETAILS,
-        onClick: () => onDetails?.(item),
+        ...(detailHref ? {} : { onClick: () => onDetails?.(item) }),
       }}
     />
   );

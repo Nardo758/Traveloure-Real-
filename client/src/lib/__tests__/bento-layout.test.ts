@@ -42,27 +42,33 @@ test("events-only group packs without holes", () => {
 });
 
 /**
- * Batch 4: an area with too few tiles for the 2x2-anchor block takes a SMALLER single-row
- * pattern instead of leaving cells empty beside the anchor. 4+ tiles keep the target look:
+ * F1 (design pass 2026-12-05): a small area keeps the anchor TWO rows tall and stretches the
+ * tile(s) beside it to the same height, so no cell is left empty. 4+ tiles keep the target look:
  * 2x2 anchor + two 1x1s + the 2x1 photo-left tile.
  */
-test("a small area takes the smaller pattern, with no empty cells", () => {
+test("a small area keeps a two-row anchor with no empty cells", () => {
   const shape = (n: number) =>
     layoutBento(Array.from({ length: n }, (_, i) => ({ item: `i${i}`, readyMade: i === 1 })))
       .map((p) => [p.container, p.col, p.row, p.colSpan, p.rowSpan, p.item]);
 
-  assert.deepEqual(shape(1), [["A", 1, 1, 4, 1, "i0"]], "one tile: the anchor is one full row");
-  assert.deepEqual(shape(2), [["A", 1, 1, 2, 1, "i0"], ["W", 3, 1, 2, 1, "i1"]], "anchor + one 2x1");
-  assert.deepEqual(shape(3), [["A", 1, 1, 2, 1, "i0"], ["S", 3, 1, 1, 1, "i1"], ["S", 4, 1, 1, 1, "i2"]], "anchor + two 1x1s");
+  assert.deepEqual(shape(1), [["A", 1, 1, 4, 1, "i0"]], "one tile: the anchor alone is one full row");
+  assert.deepEqual(shape(2), [["A", 1, 1, 2, 2, "i0"], ["W", 3, 1, 2, 2, "i1"]], "anchor + one 2x2 W");
+  assert.deepEqual(
+    shape(3),
+    [["A", 1, 1, 2, 2, "i0"], ["W", 3, 1, 2, 1, "i1"], ["W", 3, 2, 2, 1, "i2"]],
+    "anchor + two 2x1s",
+  );
   assert.deepEqual(
     shape(4),
     [["A", 1, 1, 2, 2, "i0"], ["S", 3, 1, 1, 1, "i1"], ["S", 4, 1, 1, 1, "i2"], ["W", 3, 2, 2, 1, "i3"]],
     "the target look: 2x2 anchor beside two 1x1s and a 2x1",
   );
 
-  for (let n = 1; n <= 4; n++) {
+  for (let n = 2; n <= 4; n++) {
     const items = Array.from({ length: n }, (_, i) => ({ item: `i${i}`, readyMade: i === 1 }));
-    const grid = cells(layoutBento(items));
+    const placed = layoutBento(items);
+    assert.equal(placed[0].rowSpan, 2, `small area ${n}: the anchor keeps two rows`);
+    const grid = cells(placed);
     for (let r = 0; r < grid.length; r++) assert.equal(grid[r].every(Boolean), true, `small area ${n} row ${r + 1}`);
   }
 });

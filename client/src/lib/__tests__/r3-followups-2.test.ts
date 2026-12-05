@@ -92,10 +92,12 @@ describe("Round 3 follow-ups 2", () => {
     assert.match(read("server/services/where-to-stay.service.ts"), /locatedStops: Array\.from\(byDay\.values\(\)\)\.reduce/);
   });
 
-  it("R3-26 /places passes the gem card an add action that opens the add-to-plan dialog", () => {
-    const page = read("client/src/pages/places.tsx");
-    assert.match(page, /<CityFeedCardGem [^>]*onAdd=\{onAdd\}/);
-    assert.match(page, /<AddToExperienceDialog item=\{addItem\} open=\{addOpen\} onOpenChange=\{setAddOpen\} \/>/);
+  it("R3-26 /places is gone; the old address redirects to the city feed", () => {
+    // G1/G2 (design pass 2026-12-05): the stray places page was deleted; its route replaces to
+    // /discover/location/{city}. The R3-26 card wiring it pinned has no surface left to run on.
+    const app = read("client/src/App.tsx");
+    assert.equal(app.includes('import("@/pages/places")'), false);
+    assert.match(app, /<Route path="\/places\/:city">/);
   });
 
   it("R3-18 the split: Build-around waits for open mode; Quick draft and the Trip Card banner read no mode", () => {

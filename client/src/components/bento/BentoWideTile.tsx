@@ -1,12 +1,17 @@
 import { useState, type ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import { MONO } from "@/components/events/MonthGrid";
 import { bentoFallbackTint } from "@/lib/bento-photos";
+import { ReferencePhotoChip } from "@/components/ui/reference-photo-chip";
 import { BENTO_BADGE_CLASSNAME } from "./BentoTile";
+import { BENTO_ACTION_BLOCK_CLASSNAME } from "./BentoCardActions";
 
 /**
- * The photo-left wide tile (2x1 beside the anchor, 4x1 as a closing row).
- * One badge only, and the badge is the item's own kind — an event never says READY-MADE.
- * Below 1024px the tile stacks (photo on top); no photo takes a kind-keyed tint (item 11).
+ * The wide tile (2x1 beside the anchor, 4x1 as a closing row).
+ *
+ * Default: photo left 42% at desktop, text stack centered, the shared action block. `tall` (F1)
+ * stacks at every width for the two-row W beside a small area's anchor. `full` (F5) gives the 4x1
+ * a half-width photo and a larger title.
  */
 export function BentoWideTile({
   title,
@@ -14,33 +19,68 @@ export function BentoWideTile({
   eyebrow = null,
   badge,
   meta,
+  hook = null,
+  note = null,
+  referencePhoto = false,
+  featured = false,
   price,
   actions,
   kind = "package",
   tintIndex = 0,
+  tall = false,
+  full = false,
   onOpen,
 }: {
   title: string;
   imageUrl: string | null;
-  /** Optional theme label above the title (item 10). Nothing is derived when the item has none. */
+  /** Optional theme label above the title; nothing is derived when the item has none. */
   eyebrow?: string | null;
-  /** The one kind label: EVENT, READY-MADE, or the item's category. */
   badge: string;
-  meta: string;
+  meta?: ReactNode;
+  hook?: string | null;
+  note?: string | null;
+  referencePhoto?: boolean;
+  featured?: boolean;
   price?: string | null;
   actions?: ReactNode;
   kind?: string;
-  /** The fallback tint's rotation index (item 12). */
   tintIndex?: number;
-  /** The tile body opens detail (item 28). */
+  /** F1: the W stretched to two rows in a small area — stacked at every width. */
+  tall?: boolean;
+  /** F5: the 4x1 closing tile. */
+  full?: boolean;
+  /** The tile body opens detail. */
   onOpen?: () => void;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const hasPhoto = Boolean(imageUrl) && !imgFailed;
 
+  const photoClass = tall
+    ? "relative min-h-0 w-full flex-1 overflow-hidden"
+    : cn(
+        "relative w-full shrink-0 overflow-hidden",
+        hasPhoto ? "h-[168px]" : "h-[96px]",
+        "min-[1024px]:h-auto",
+        full && hasPhoto ? "min-[1024px]:w-1/2" : "min-[1024px]:w-[42%]",
+      );
+
+  const textClass = tall
+    ? "flex min-w-0 shrink-0 flex-col gap-1.5 p-4"
+    : cn(
+        "flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2.5 min-[1024px]:gap-1.5 min-[1024px]:p-4",
+        full && "min-[1024px]:px-8",
+      );
+
+  const actionClass = tall
+    ? cn("mt-2 w-full shrink-0", BENTO_ACTION_BLOCK_CLASSNAME)
+    : cn("mt-1 w-full min-[1024px]:mt-2 min-[1024px]:max-w-[264px] shrink-0", BENTO_ACTION_BLOCK_CLASSNAME);
+
   return (
     <article
-      className="flex h-full min-h-[180px] w-full min-w-0 flex-col overflow-hidden rounded-[14px] border bg-white transition-shadow hover:shadow-[0_2px_10px_rgba(31,39,51,0.06)] min-[1024px]:flex-row"
+      className={cn(
+        "flex h-full min-h-[180px] w-full min-w-0 overflow-hidden rounded-[14px] border bg-white transition-shadow hover:shadow-[0_2px_10px_rgba(31,39,51,0.06)]",
+        tall ? "flex-col" : "flex-col min-[1024px]:flex-row",
+      )}
       style={{ borderColor: "var(--earn-border)" }}
       data-testid="bento-wide-tile"
       data-tile-kind={kind}
@@ -48,16 +88,17 @@ export function BentoWideTile({
       data-photo-url={imageUrl ?? ""}
       data-title={title}
     >
-      <div
-        className="relative h-[168px] w-full shrink-0 overflow-hidden min-[1024px]:h-auto min-[1024px]:w-[42%]"
-        style={hasPhoto ? undefined : { background: bentoFallbackTint(kind, tintIndex) }}
-      >
+      <div className={photoClass} style={hasPhoto ? undefined : { background: bentoFallbackTint(kind, tintIndex) }}>
         {hasPhoto ? (
           <img src={imageUrl!} alt="" onError={() => setImgFailed(true)} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
         ) : null}
         <span className={BENTO_BADGE_CLASSNAME} style={{ fontFamily: MONO }}>
           {badge}
         </span>
+        {referencePhoto ? <ReferencePhotoChip className="bottom-2.5 left-2.5" testId={`bento-reference-photo-${title}`} /> : null}
+        {featured ? (
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-amber-500/90 px-2 py-0.5 text-[10px] font-medium text-white">Featured</span>
+        ) : null}
         {price ? (
           <span
             className="absolute bottom-2.5 right-2.5 rounded-lg bg-white px-2 py-1 text-[12px] font-semibold leading-none text-[color:var(--earn-ink)]"
@@ -67,14 +108,17 @@ export function BentoWideTile({
           </span>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 overflow-hidden p-4">
+      <div className={textClass}>
         {eyebrow ? (
           <div className="text-[10px] font-medium uppercase tracking-[0.1em]" style={{ color: "var(--coral-text)", fontFamily: MONO }}>
             {eyebrow}
           </div>
         ) : null}
         <h4
-          className="line-clamp-2 break-words text-[17px] font-semibold leading-[1.25]"
+          className={cn(
+            "line-clamp-2 shrink-0 break-words text-[14.5px] font-semibold leading-[1.25] min-[1024px]:text-[17px]",
+            full && "min-[1024px]:text-[20px]",
+          )}
           style={{ color: "var(--earn-navy)" }}
           onClick={onOpen}
           role={onOpen ? "button" : undefined}
@@ -92,12 +136,10 @@ export function BentoWideTile({
         >
           {title}
         </h4>
-        {meta ? <p className="line-clamp-1 text-[11.5px] text-[var(--earn-muted)]">{meta}</p> : null}
-        {actions ? (
-          <div className="mt-2 grid grid-cols-2 gap-x-1.5 gap-y-0.5 [&>*:last-child]:col-span-2 min-[1024px]:flex min-[1024px]:flex-wrap min-[1024px]:items-center min-[1024px]:gap-2">
-            {actions}
-          </div>
-        ) : null}
+        {hook ? <p data-testid="bento-hook" className="line-clamp-2 shrink-0 text-[12.5px] leading-[1.35] text-[color:var(--earn-ink)]">{hook}</p> : null}
+        {meta ? <div className="shrink-0">{meta}</div> : null}
+        {actions ? <div className={actionClass}>{actions}</div> : null}
+        {note ? <p className="mt-1 shrink-0 text-[10.5px] leading-snug text-[var(--earn-muted)]">{note}</p> : null}
       </div>
     </article>
   );

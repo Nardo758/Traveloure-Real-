@@ -1,0 +1,275 @@
+/**
+ * CLEAN TILES WITH A HOOK + STRUCTURED DETAILS (design pass 2026-12-05).
+ *
+ *   F1  a place's front shows badge, title, hook, one meta line — and none of the fields that
+ *       moved into Details (hours, admission, checked date, source, credit, "good for" when it is
+ *       the hook);
+ *   F2  the same place's Details (the real GemDetails through BentoDetails) shows the photo with
+ *       its credit, the teaser, "Curated by", Hours / Admission / Good for, the checked wording and
+ *       the official-site action wiring;
+ *   F3  a photo its credit refuses draws no photo block;
+ *   F4  no bestFor / no text means no hook element;
+ *   F5  events: date + venue (or the price when no venue), commission under the actions, and the
+ *       Details organizer / When / description;
+ *   F6  services: "$" price, Featured, duration + linked source, Duration / Price / Featured facts;
+ *   F7  a ready-made's front is "{n} days" and its Details is a link to its page;
+ *   F8  an expert's rating line only when reviewCount > 0.
+ *
+ * Run: npx tsx --test client/src/components/bento/__tests__/bento-details-parity.test.tsx
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Router } from "wouter";
+import { SignInModalProvider } from "@/contexts/SignInModalContext";
+import { BentoArea } from "../BentoArea";
+import { BentoCardActions } from "../BentoCardActions";
+import { BentoDetails } from "../BentoDetails";
+import { layoutBento } from "../../../lib/bento-spans";
+
+(globalThis as any).React = React;
+const ROOT = resolve(import.meta.dirname, "../../../../..");
+const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+
+const SIGNUP_KEY = "/api/public/signup-mode";
+const AUTH_KEY = "/api/auth/user";
+
+function Providers({ children, queryData = [] }: { children: React.ReactNode; queryData?: [unknown[], unknown][] }) {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  qc.setQueryData([SIGNUP_KEY], { mode: "open" });
+  qc.setQueryData([AUTH_KEY], null);
+  for (const [key, value] of queryData) qc.setQueryData(key as any, value);
+  return (
+    <QueryClientProvider client={qc}>
+      <Router ssrPath="/discover/location/Kyoto">
+        <SignInModalProvider>{children}</SignInModalProvider>
+      </Router>
+    </QueryClientProvider>
+  );
+}
+
+type Fixture = { kind: string; id: string; data: any };
+
+const anchorGem: Fixture = {
+  kind: "loose-gem",
+  id: "anchor-gem",
+  data: { id: "anchor-gem", placeName: "Anchor Place", placeType: "temple", imageUrl: "https://example.test/anchor.jpg" },
+};
+const fillerGem: Fixture = {
+  kind: "loose-gem",
+  id: "filler-gem",
+  data: { id: "filler-gem", placeName: "Filler Gem", placeType: "temple", imageUrl: "https://example.test/filler.jpg" },
+};
+const fillerService: Fixture = {
+  kind: "vendor-service",
+  id: "filler-service",
+  data: { serviceName: "Filler Service", price: "12.00", imageUrl: "https://example.test/filler-service.jpg" },
+};
+
+const gem: Fixture = {
+  kind: "loose-gem",
+  id: "g1",
+  data: {
+    id: "g1",
+    placeName: "Tenryu-ji",
+    placeType: "temple",
+    bestFor: ["proposal", "romance"],
+    whyLocalsLoveIt: "A quiet garden at dusk.",
+    description: "A longer description used only by Details.",
+    imageUrl: "https://example.test/tenryu.jpg",
+    imageCredit:
+      "Marco Almbauer / Wikimedia Commons, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Tenryu.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
+    hours: "8:30–17:00",
+    admission: "¥500",
+    sourceUrl: "https://tenryuji.example/hours",
+    factCheckedOn: "2026-10-20",
+    curatedBy: { id: "c1", firstName: "Yuki", lastName: "Tanaka" },
+  },
+};
+
+const event = (over: Record<string, any> = {}): Fixture => ({
+  kind: "event",
+  id: "e1",
+  data: {
+    id: "e1",
+    sourceId: "src-1",
+    title: "New Year's Eve bell at Chion-in",
+    date: "2026-12-31",
+    venueName: "Chion-in",
+    description: "The bell rings 108 times. Arrive early.",
+    imageUrl: "https://example.test/event.jpg",
+    imageAuthor: "Someone",
+    imageLicense: "CC BY 4.0",
+    imageSource: "Wikimedia Commons",
+    bookingToken: "tok-nye",
+    ...over,
+  },
+});
+
+const service: Fixture = {
+  kind: "vendor-service",
+  id: "s1",
+  data: {
+    id: "s1",
+    serviceName: "Tea ceremony",
+    shortDescription: "A tea ceremony in a machiya.",
+    price: "45.00",
+    isFeatured: true,
+    durationMinutes: 90,
+    providerHandle: "norisato",
+    imageUrl: "https://example.test/tea.jpg",
+  },
+};
+
+const pkg: Fixture = { kind: "package", id: "p1", data: { id: "p1", title: "Three days in Kyoto", durationDays: 3, price: "900" } };
+
+function renderFront(items: Fixture[], surface = "area"): string {
+  const placements = layoutBento(
+    items.map((item) => ({ item, readyMade: item.kind === "package", hasPhoto: Boolean(item.data.imageUrl) })) as any,
+  );
+  return renderToString(
+    <Providers>
+      <BentoArea
+        area="Gion"
+        slug="gion"
+        title="Gion"
+        count={items.length}
+        placements={placements as any}
+        actionsFor={(item, kind) => (
+          <BentoCardActions item={item} kind={kind} city="Kyoto" areaName="Gion" onAdd={() => {}} onDetails={() => {}} />
+        )}
+      />
+    </Providers>,
+  );
+}
+
+function renderDetails(item: Fixture, queryData: [unknown[], unknown][] = []): string {
+  return renderToString(
+    <Providers queryData={queryData}>
+      <BentoDetails item={item as any} city="Kyoto" open onClose={() => {}} onAdd={() => {}} />
+    </Providers>,
+  );
+}
+
+/** The badge span's own text, so "Do" is read from the badge and not from prose. */
+function badgeText(html: string): string | null {
+  const m = /<span class="[^"]*absolute left-2\.5 top-2\.5[^"]*"[^>]*>([^<]+)<\/span>/.exec(html);
+  return m ? m[1] : null;
+}
+
+/** Rendered text with React's SSR comment separators removed, for phrase assertions. */
+function plain(html: string): string {
+  return html
+    .replace(/<!--.*?-->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+describe("clean tile front + structured Details", () => {
+  it("F1/F2 a place: front is clean; Details carries the moved fields", () => {
+    const frontHtml = renderFront([anchorGem, gem, fillerGem, fillerService]);
+    const front = plain(frontHtml);
+    assert.equal(badgeText(frontHtml), "Do");
+    assert.match(front, /Tenryu-ji/);
+    assert.match(front, /Good for proposal/);
+    assert.match(front, /curated by Yuki/);
+    for (const moved of ["8:30", "¥500", "20 Oct 2026", "tenryuji.example", "Marco Almbauer", "A quiet garden at dusk."]) {
+      assert.equal(front.includes(moved), false, `${moved} must live in Details, not on the front`);
+    }
+
+    const details = renderDetails(gem);
+    const detailsText = plain(details);
+    for (const shown of ["Photo: Marco Almbauer", "A quiet garden at dusk.", "Curated by Yuki Tanaka", "Hours", "8:30–17:00", "Admission", "¥500", "Good for", "proposal, romance", "Checked 20 Oct 2026"]) {
+      assert.ok(detailsText.includes(shown), `Details shows ${shown}`);
+    }
+    assert.match(details, /details-actions-more/, "the actions beyond the pinned pair live under the view's own menu");
+    // B7: the official-site action is wired by the existing view (it is parked under "..." there,
+    // so the static sheet carries the menu and the wrapper's guarded action).
+    assert.match(read("client/src/components/details/GemDetails.tsx"), /officialSite:/);
+    assert.match(read("client/src/components/details/GemDetails.tsx"), /gem\.sourceUrl/);
+  });
+
+  it("F3 a photo its stored credit refuses draws no photo block in Details", () => {
+    const uncredited: Fixture = { kind: "loose-gem", id: "g2", data: { ...gem.data, id: "g2", imageCredit: "Source: https://example.test/only-a-url" } };
+    const details = renderDetails(uncredited);
+    assert.equal(details.includes("details-photo-block"), false);
+  });
+
+  it("F4 no bestFor falls to the first sentence; no text means no hook element", () => {
+    const whyOnly: Fixture = {
+      kind: "loose-gem",
+      id: "g3",
+      data: { id: "g3", placeName: "Why Only", placeType: "shrine", whyLocalsLoveIt: "Locals come at dawn. The gate is quiet.", imageUrl: "https://example.test/g3.jpg" },
+    };
+    const withed = plain(renderFront([anchorGem, whyOnly, fillerGem, fillerService]));
+    assert.ok(withed.includes("Locals come at dawn."), "the first sentence is the hook");
+
+    const silent: Fixture = { kind: "loose-gem", id: "g4", data: { id: "g4", placeName: "Silent Place", placeType: "shrine", imageUrl: "https://example.test/g4.jpg" } };
+    const silentFront = renderFront([anchorGem, silent, fillerGem, fillerService]);
+    assert.equal(silentFront.includes('data-testid="bento-hook"'), false);
+  });
+
+  it("F5 events: date + venue, the price when no venue, commission under the actions, Details text", () => {
+    const withVenue = plain(renderFront([anchorGem, event(), fillerGem, fillerService]));
+    assert.match(withVenue, /Thu, Dec 31/);
+    assert.match(withVenue, /Chion-in/);
+    assert.match(withVenue, /Traveloure earns a commission on this booking/);
+
+    const noVenue = plain(renderFront([anchorGem, event({ venueName: null, minPrice: 25 }), fillerGem, fillerService]));
+    assert.match(noVenue, /From \$25/);
+
+    const details = plain(
+      renderDetails(event(), [[["event-details", "src-1"], { organizer: { host: "chion-in.or.jp", url: "https://chion-in.or.jp" } }]]),
+    );
+    assert.match(details, /Dates and venue from/);
+    assert.match(details, /When/);
+    assert.match(details, /Thu, Dec 31/);
+    assert.match(details, /The bell rings 108 times\. Arrive early\./);
+    assert.equal(details.includes("Invalid Date"), false);
+  });
+
+  it("F6 services: price, Featured, duration + linked source, and the three facts", () => {
+    const front = renderFront([anchorGem, service, fillerGem, fillerSvc()]);
+    const frontText = plain(front);
+    assert.match(frontText, /\$45/);
+    assert.match(frontText, /Featured/);
+    assert.match(frontText, /90 min/);
+    assert.match(front, /href="\/s\/norisato"/);
+
+    const details = plain(renderDetails(service));
+    for (const shown of ["Duration", "90 min", "Price", "$45", "Featured", "Yes"]) {
+      assert.ok(details.includes(shown), `service Details shows ${shown}`);
+    }
+  });
+
+  it("F7 ready-made: front is '{n} days'; Details is a link to the page", () => {
+    const front = renderFront([anchorGem, fillerGem, fillerSvc(), pkg, fillerGem]);
+    assert.match(front, /3 days/);
+    assert.match(front, /href="\/ready-made\/p1"/);
+  });
+
+  it("F8 an expert's rating line only when reviewCount > 0", () => {
+    const rated: Fixture = {
+      kind: "expert",
+      id: "x1",
+      data: { id: "x1", firstName: "Aiko", lastName: "Fixture", headline: "Kyoto, slowly.", averageRating: 4.8, reviewCount: 12, profileImageUrl: "https://example.test/aiko.jpg" },
+    };
+    const ratedFront = renderFront([anchorGem, rated, fillerGem, fillerService]);
+    assert.match(ratedFront, /\u2605 4\.8 \(12\)/);
+    assert.match(ratedFront, /Kyoto, slowly\./);
+
+    const unrated: Fixture = { kind: "expert", id: "x2", data: { id: "x2", firstName: "No Reviews", headline: "A guide.", reviewCount: 0 } };
+    const unratedFront = renderFront([anchorGem, unrated, fillerGem, fillerService]);
+    assert.equal(unratedFront.includes("\u2605"), false);
+  });
+});
+
+/** A second filler so the ready-made lands in W (A + two fillers + W + F). */
+function fillerSvc(): Fixture {
+  return fillerService;
+}

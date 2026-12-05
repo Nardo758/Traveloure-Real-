@@ -115,7 +115,7 @@ import { cardContentItem } from "@/lib/card-actions";
 import { planActionFromBuyAction } from "@/lib/plan-actions";
 import { refreshSavedRefs, savedRefKey } from "@/lib/saved-refs";
 import { decideAddTarget, GUEST_CART_SAVED_NOTE, listingPlanItemBody } from "@/lib/add-target";
-import { useSignupMode } from "@/lib/signup-mode";
+import { useDefaultCityPath, useSignupMode } from "@/lib/signup-mode";
 import { guestSaveErrorMessage, guestSavedMessage, saveToGuestPlan } from "@/lib/waitlist-guest-plan";
 import { PlanPickerDialog, useStartPlanThenAdd, type PickablePlan } from "@/components/plan-picker";
 import { syncActiveTripToContext } from "@/lib/trip-selection";
@@ -189,31 +189,6 @@ type ReadyMadeShelfListing = {
   /** Approval-time snapshot counts (jsonb); teaser display only, may be null (§13). */
   insideCounts: { days?: number; items?: number; byType?: Record<string, number> } | null;
   section: "trips_by_locals" | "advisor";
-};
-
-// Theme chip/shelf ICONS only — presentational metadata. Labels always come from the shared
-// vocabulary (planTypeLabel/planTypeDisplay, shared/ready-made-plan-types.ts), never restated
-// here, so a vocabulary change can't drift this file's text.
-const READY_MADE_THEME_ICONS: Record<string, typeof Award> = {
-  hiking_itinerary: Mountain,
-  road_trip_itinerary: Car,
-  city_itinerary: Building2,
-  food_culture_itinerary: UtensilsCrossed,
-  birthday_plan: Cake,
-  wedding_plan: Heart,
-  proposal_plan: Gem,
-  corporate_retreat_plan: Briefcase,
-  adventure_outdoors: Compass,
-  romance_honeymoon: Heart,
-  family_trip: Users,
-  wellness_retreat: Flower2,
-  photography_tour: Camera,
-  nightlife_entertainment: Music,
-  cultural_heritage: Landmark,
-  beach_island: Umbrella,
-  festival_seasonal: PartyPopper,
-  shopping_style: ShoppingBag,
-  custom: Sparkles,
 };
 
 /** Chip/shelf heading for a theme KEY (aggregate label — per-listing custom text stays on the
@@ -1065,6 +1040,8 @@ function PlanBrowseContext({ tripId }: { tripId: string }) {
 
 export default function DiscoverPage({ surface }: { surface: MarketplaceSurface }) {
   const [, setLocation] = useLocation();
+  // D1: the Destinations tab opens the default city feed; /destinations stays the grid's own URL.
+  const defaultCityPath = useDefaultCityPath();
   const { toast } = useToast();
   const { user, isLoading: authLoading } = useAuth();
   // Parse URL params for expert handoff context (useSearch makes this reactive to navigation)
@@ -1745,7 +1722,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                     return (
                       <Link
                         key={key}
-                        href={SURFACE_META[key].url}
+                        href={key === "travelpulse" ? defaultCityPath : SURFACE_META[key].url}
                         className={cn(
                           "text-[12px] font-medium px-2.5 py-1 rounded-md transition-colors",
                           active

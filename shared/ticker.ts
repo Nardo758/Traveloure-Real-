@@ -300,6 +300,24 @@ export function marketStatus(slug: string, s: MarketStatusSettings): MarketStatu
 }
 
 /**
+ * D2 (design pass 2026-12-05): the ONE default city a destinations link lands on.
+ *   1. the first OPERATING_MARKETS entry whose status is "live"
+ *   2. else the first whose status is "beta"
+ *   3. else the marquee market (settings.launch)
+ *   4. else "kyoto"
+ * With today's settings no market is live, so the answer is the first beta (Kyoto).
+ */
+export function defaultCitySlug(settings: MarketStatusSettings): string {
+  const firstWith = (status: MarketStatus) => OPERATING_MARKETS.find((m) => marketStatus(m.marketKey, settings) === status);
+  const live = firstWith("live");
+  if (live) return live.marketKey;
+  const beta = firstWith("beta");
+  if (beta) return beta.marketKey;
+  const marquee = (settings.launch ?? "").trim();
+  return marquee || "kyoto";
+}
+
+/**
  * The status labels (Marketing row 14). Wording approved — Leon (Nov 6, 2026). Never the word "coming"; a launch
  * month is shown only when an admin set one.
  */

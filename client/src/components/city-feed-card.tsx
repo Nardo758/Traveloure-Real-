@@ -169,15 +169,15 @@ function SourceRow({
 // ONE mono meta line, truncates the title to a single line, and drops the photo
 // band to 84px. §13 is unchanged — every meta fragment is omitted when its field
 // is absent (joinMeta drops empty/whitespace parts), never placeholdered.
-function joinMeta(...parts: Array<string | null | undefined>): string {
+export function joinMeta(...parts: Array<string | null | undefined>): string {
   return parts
     .filter((p) => p && String(p).trim().length > 0)
     .map((p) => String(p))
-    .join(" · ");
+    .join(" \u00B7 ");
 }
 
 /** Single mono meta line for compact cards. Renders nothing when empty (§13). */
-function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
+export function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
   if (!text) return null;
   return (
     <div
@@ -284,7 +284,7 @@ function gemCurator(gem: any): { id: string; firstName: string | null; lastName:
 }
 
 /** Short display name for a curator ("Yuki"); null when nothing real to show. */
-function gemCuratorShortName(gem: any): string | null {
+export function gemCuratorShortName(gem: any): string | null {
   const c = gemCurator(gem);
   if (!c) return null;
   const name = (c.firstName ?? "").trim() || (c.lastName ?? "").trim();
@@ -304,7 +304,7 @@ export function gemCuratorFullName(gem: any): string | null {
 
 /** Compact duration label (Phase 2f): whole hours read "{n} hr(s)", anything else
  *  "{n} min". §13: no duration field ⇒ null (the fragment is omitted, not zeroed). */
-function compactDuration(mins: unknown): string | null {
+export function compactDuration(mins: unknown): string | null {
   const n = typeof mins === "number" ? mins : Number(mins);
   if (!Number.isFinite(n) || n <= 0) return null;
   if (n % 60 === 0) {
@@ -321,7 +321,7 @@ function compactDuration(mins: unknown): string | null {
  * affiliate supply is a partner LABEL ("via {Partner}", never a raw URL — §16). §13:
  * a row with no attributable source returns null and the fragment is omitted.
  */
-function compactSource(item: any): { label: string; href: string | null } | null {
+export function compactSource(item: any): { label: string; href: string | null } | null {
   const handle = item?.providerHandle ?? item?.expertHandle ?? item?.handle;
   if (typeof handle === "string" && handle.trim().length > 0) {
     const h = handle.trim().replace(/^@/, "");
@@ -336,6 +336,18 @@ function compactSource(item: any): { label: string; href: string | null } | null
     return { label: `via ${partner.trim()}`, href: null };
   }
   return null;
+}
+
+/**
+ * The service card's price words, lifted unchanged (design pass 2026-12-05): under $1 reads
+ * "Custom quote", otherwise "$" + a whole number. One function so the front and Details agree.
+ */
+export function servicePriceDisplay(price: unknown): string | null {
+  if (!price) return null;
+  const n = parseFloat(String(price));
+  if (isNaN(n)) return null;
+  if (n < 1) return "Custom quote";
+  return `$${n % 1 === 0 ? n : n.toFixed(0)}`;
 }
 
 /** Compact meta line carrying an optional LINKED source fragment (Phase 2f). The
@@ -770,7 +782,7 @@ export function EventSheetBody({ data, action }: { data: any; action?: MoreInfoS
   );
 }
 
-function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }: MoreInfoSheetProps) {
+export function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }: MoreInfoSheetProps) {
   const isDesktopPanel = useIsDesktopPanel();
   const askAvailable = useExpertAvailability({ city: ask?.city ?? null });
   // F4: the event sheet's body draws its own add (`EventSheetBody`); a gem's or a place's is drawn in the row above it.
@@ -1905,13 +1917,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
     return service.serviceType ?? "Service";
   })();
 
-  const priceDisplay: string | null = (() => {
-    if (!service.price) return null;
-    const n = parseFloat(service.price);
-    if (isNaN(n)) return null;
-    if (n < 1) return "Custom quote";
-    return `$${n % 1 === 0 ? n : n.toFixed(0)}`;
-  })();
+  const priceDisplay: string | null = servicePriceDisplay(service.price);
 
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 

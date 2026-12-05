@@ -11,7 +11,7 @@ import { formatTransportProvision } from "@/lib/service-good-to-know";
 import { buildSaveItem } from "@/lib/saved-items";
 import { SaveToggle } from "@/components/SaveToggle";
 import { PlanActions } from "@/components/plan/PlanActions";
-import type { DetailsActionKey } from "@/lib/details";
+import type { DetailsActionKey, DetailsFact } from "@/lib/details";
 
 const BOOK_BTN_STYLE = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
 const ADD_BTN_STYLE = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
@@ -23,6 +23,7 @@ export function ServiceDetails({
   scheduledDate,
   onAdd,
   onClose,
+  extraFacts = null,
 }: {
   service: any;
   city: string;
@@ -30,6 +31,8 @@ export function ServiceDetails({
   scheduledDate?: string | null;
   onAdd?: (item: any) => void;
   onClose: () => void;
+  /** B5 (2026-12-05): Duration / Price / Featured rows, beside the existing Transport row. */
+  extraFacts?: DetailsFact[] | null;
 }) {
   const [copied, setCopied] = useState(false);
   if (!service) return null;
@@ -56,9 +59,10 @@ export function ServiceDetails({
   const menuKeysOverride: DetailsActionKey[] = ["save", "share", "officialSite"];
 
   const transport = transportFact(service, formatTransportProvision);
-  const facts = transport
-    ? [{ label: "Transport", value: transport.value, source: transport.note }]
-    : null;
+  const facts: DetailsFact[] = [
+    ...(transport ? [{ label: "Transport", value: transport.value, source: transport.note }] : []),
+    ...(extraFacts ?? []),
+  ];
 
   const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
     add: (
@@ -159,7 +163,7 @@ export function ServiceDetails({
       host={service.providerName ?? service.provider_name ?? null}
       text={serviceDescription(service)}
       photos={photos}
-      facts={facts}
+      facts={facts.length > 0 ? facts : null}
       pinnedKeys={pinnedKeys}
       menuKeysOverride={menuKeysOverride}
       actions={actions}

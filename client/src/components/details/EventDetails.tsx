@@ -19,7 +19,7 @@ import { useExpertAvailability } from "@/lib/expert-availability";
 import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
-import type { DetailsActionKey } from "@/lib/details";
+import type { DetailsActionKey, DetailsFact } from "@/lib/details";
 
 const eventWhenUs = (first: string, last: string): string => {
   const fmt = (d: string) =>
@@ -48,12 +48,15 @@ export function EventDetails({
   open = true,
   onClose,
   onPlanAround,
+  extraFacts = null,
 }: {
   event: EventLike | CalendarEvent | null;
   open?: boolean;
   onClose: () => void;
   /** The surface's own "Plan around it" door (events page or landing strip), so the funnel door is unchanged. */
   onPlanAround?: () => void;
+  /** B5 (2026-12-05): the partner-commission note also appears in Details. */
+  extraFacts?: DetailsFact[] | null;
 }) {
   const [copied, setCopied] = useState(false);
   const sourceId = typeof event?.sourceId === "string" && event.sourceId ? event.sourceId : null;
@@ -210,6 +213,7 @@ export function EventDetails({
       facts={[
         { label: "When", value: eventWhenUs(event.firstDate, event.lastDate), source: "" },
         ...(area ? [{ label: "Area", value: area, source: "" }] : []),
+        ...(extraFacts ?? []),
       ]}
     />
   );

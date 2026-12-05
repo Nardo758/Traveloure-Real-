@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { earnerProfilePath } from "@/lib/earner-address";
+import { GemImageCredit } from "@/components/city-feed-card";
 
 export interface AnchorExpert {
   id?: string | number;
@@ -28,11 +29,14 @@ export function BentoAnchor({
   area,
   expert,
   photo = null,
+  creditGem = null,
 }: {
   area: string;
   expert?: AnchorExpert | null;
   /** The (already page-deduped) photo this anchor may show, or null for the navy fallback. */
   photo?: string | null;
+  /** A6: the gem whose stored photo the anchor borrows — its credit is drawn as the last line. */
+  creditGem?: any | null;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const isExpert = Boolean(expert);
@@ -45,7 +49,7 @@ export function BentoAnchor({
 
   return (
     <article
-      className="relative flex h-full min-h-[220px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[14px] p-5 text-white"
+      className="relative flex h-full min-h-[280px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[14px] p-5 text-white min-[1024px]:min-h-[220px]"
       style={{ background: NAVY }}
       data-testid="bento-anchor"
       data-anchor-kind={isExpert ? "expert" : "recruit"}
@@ -96,6 +100,11 @@ export function BentoAnchor({
             </Link>
           )}
         </div>
+        {creditGem && showImage ? (
+          <div className="mt-2 text-[10px] leading-snug text-white/80 [&_p]:text-white/80 [&_a]:text-white/80 [&_a]:underline">
+            <GemImageCredit gem={creditGem} photoUrl={image} />
+          </div>
+        ) : null}
         {fullName ? <span className="sr-only">{fullName}</span> : null}
       </div>
     </article>

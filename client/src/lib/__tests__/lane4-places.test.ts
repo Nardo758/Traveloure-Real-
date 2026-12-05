@@ -67,18 +67,13 @@ describe("Lane 4 places and plans/new", () => {
     assert.equal("startDate" in s, false, "no invented dates");
   });
 
-  it("P5 the routes, the page and the empty states", () => {
+  it("P5 the routes and the empty states", () => {
     const app = read("client/src/App.tsx");
-    assert.match(app, /<Route path="\/places\/:city">\s*\{\(params: any\) => <Layout><HiddenGemsPage city=\{params\.city\} \/><\/Layout>\}/);
-    assert.match(app, /<Route path="\/places">\s*<PlacesRedirect \/>/);
-    assert.match(app, /<Route path="\/hidden-gems">\s*<PlacesRedirect \/>/);
-    const page = read("client/src/pages/places.tsx");
-    assert.doesNotMatch(page, /"Local Picks"/);
-    assert.doesNotMatch(page, /rarely find/);
-    assert.match(page, /if \(!market\) return <NotFound \/>;/);
-    // FU-R3-1 (sanctioned edit): the page reads the city page's gems at /api/places/:city; ai_discovered_gems never.
-    assert.match(page, /\/api\/places\//);
-    assert.doesNotMatch(page, /\/api\/discovery\//);
+    // G1 (design pass 2026-12-05): /places lost its page; the old addresses replace to the feed.
+    assert.match(app, /<Route path="\/places\/:city">\s*\{\(params: any\) => <Redirect to=\{`\/discover\/location\/\$\{params\.city\}`\} replace \/>\}/);
+    assert.match(app, /<Route path="\/places">\s*<PlacesCityRedirect \/>/);
+    assert.match(app, /<Route path="\/hidden-gems">\s*<PlacesCityRedirect \/>/);
+    assert.equal(app.includes('import("@/pages/places")'), false, "the page file is deleted");
     const mcc = read("client/src/components/plancard/MapControlCenter.tsx");
     assert.match(mcc, /const next = nextTabKey\(shownTabs\.map\(\(x\) => x\.key\), tab, e\.key\);/);
     const guest = read("client/src/pages/guest-plan-map.tsx");

@@ -231,17 +231,12 @@ const StayBookedPage = lazy(() => import("@/pages/stay-booked"));
 // Track A step A4 (ledger `2026-09-29-a4-plan-fit-compare`): compare the places in one of a plan's
 // comparisons, led by plan-fit. Parameterised, so NOT in role-routes-config.ts.
 const PlanComparePage = lazy(() => import("@/pages/plan-compare"));
-const HiddenGemsPage = lazy(() => import("@/pages/places"));
-/** C-4: an in-app `/places` (or `/hidden-gems`) link lands on the named or launch market's `/places/{city}`. */
-function PlacesRedirect() {
-  const launch = useLaunchMarket();
-  let city: string | null = null;
-  try {
-    city = new URLSearchParams(window.location.search).get("city");
-  } catch {
-    city = null;
-  }
-  return <Redirect to={placesRedirectTarget(city, launch?.slug ?? null)} replace />;
+/**
+ * G1 (design pass 2026-12-05): /places and /hidden-gems lost their pages. Both now replace to the
+ * city feed — the default city from D2 when the old address names none.
+ */
+function PlacesCityRedirect() {
+  return <Redirect to={useDefaultCityPath()} replace />;
 }
 const TransportationBookingPage = lazy(() => import("@/pages/transportation-booking"));
 const PrivacyPolicyPage = lazy(() => import("@/pages/privacy"));
@@ -270,8 +265,7 @@ import { emailVerificationHoldRequired, isEmailVerificationHoldPath } from "@/li
 import { applicationStatusQuery } from "@/lib/application-status-query";
 import { accessDeniedCopy, type ApplicationPhase } from "@shared/application-status";
 import { EMAIL_SIGN_IN_REQUIRED_MESSAGE } from "@shared/email-sign-in-required";
-import { placesRedirectTarget } from "@shared/places-path";
-import { useLaunchMarket } from "@/lib/signup-mode";
+import { useDefaultCityPath } from "@/lib/signup-mode";
 import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 
 // Fallback shown while a lazily-loaded route chunk is being fetched.
@@ -864,18 +858,17 @@ function Router() {
       <Route path="/spontaneous">
         <Redirect to="/destinations" />
       </Route>
-      {/* CMS-1 (ledger `2026-11-04-cms1-launch-screens`): the page lives at /places — reviewed places only (the
-          server's `publicGemWhere`); /hidden-gems redirects for bookmark continuity. */}
-      {/* C-4 / A-16 (ledger `2026-11-05-lane4-places`): /places/{city} is the canonical page; /places and /hidden-gems go
-          to it (the server answers both with a 301 on a full load; these cover an in-app link). */}
+      {/* G1 (design pass 2026-12-05): the /places pages are gone. Old addresses replace to the
+          city feed — the named city's, or the D2 default when the address names none. The server's
+          permanent redirects (G5) still run on a full load and are untouched. */}
       <Route path="/places/:city">
-        {(params: any) => <Layout><HiddenGemsPage city={params.city} /></Layout>}
+        {(params: any) => <Redirect to={`/discover/location/${params.city}`} replace />}
       </Route>
       <Route path="/places">
-        <PlacesRedirect />
+        <PlacesCityRedirect />
       </Route>
       <Route path="/hidden-gems">
-        <PlacesRedirect />
+        <PlacesCityRedirect />
       </Route>
       <Route path="/quick-start">
         <Redirect to="/destinations" />

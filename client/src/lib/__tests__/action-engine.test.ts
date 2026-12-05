@@ -32,7 +32,7 @@ const item = (over: Partial<ContentItem> = {}): ContentItem => ({
   bookable: false,
   priced: false,
   hasExpert: false,
-  detailHref: "/places/kyoto",
+  detailHref: "/discover/location/kyoto",
   officialUrl: null,
   publicOk: null,
   partnerSource: "none",
@@ -69,7 +69,7 @@ test("rule 1: a bookable hotel in waitlist leads with Add and never shows Book",
 test("rule 1: on surface=plan the primary is Details, and the 4+1 menu is offered", () => {
   const got = resolveActions(item(), { mode: "open", signedIn: true, surface: "plan" });
   assert.equal(got.primary?.key, "details");
-  assert.equal(got.primary?.href, "/places/kyoto");
+  assert.equal(got.primary?.href, "/discover/location/kyoto");
   assert.deepEqual(got.itemMenu, [...ITEM_MENU_KEYS]);
   assert.ok(!got.secondary.some((a) => a.key === "book"), "no Book on the plan surface");
 });

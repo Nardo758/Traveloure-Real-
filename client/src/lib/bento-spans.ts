@@ -194,22 +194,22 @@ export function layoutBento<T>(areaItems: readonly BentoLayoutItem<T>[], _usedEx
   const take = () => items.shift()!;
   const anchorItem = take();
 
-  // SMALL AREAS take a SMALLER PATTERN — one row of the same four-column grid, never a 2x2
-  // anchor with a hole beside it. The four-item case is the target look (2x2 anchor + two 1x1s
-  // + the 2x1 photo-left tile); five and up add full rows of 1x1s below it.
+  // SMALL AREAS keep the anchor TWO rows tall (F1): its eyebrow, two-line headline and CTAs need
+  // that height. The tile(s) beside it stretch to the same two rows, so no cell is left empty.
+  // Four or more items take the target block (2x2 anchor + two 1x1s + the 2x1 photo-left tile).
   if (items.length === 0) {
     out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 4, rowSpan: 1 });
     return out;
   }
   if (items.length === 1) {
-    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 1 });
-    out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 1 });
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+    out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 2 });
     return out;
   }
   if (items.length === 2) {
-    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 1 });
-    out.push({ container: "S", item: take().item, col: 3, row: 1, colSpan: 1, rowSpan: 1 });
-    out.push({ container: "S", item: take().item, col: 4, row: 1, colSpan: 1, rowSpan: 1 });
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+    out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 1 });
+    out.push({ container: "W", item: take().item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
     return out;
   }
   out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
