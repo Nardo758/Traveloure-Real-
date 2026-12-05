@@ -169,11 +169,12 @@ test("C3 migration 421 writes the cleanup and nothing else", () => {
     assert.equal(kyotoGemPhoto(photo.placeName), null, photo.placeName);
     assert.equal(kyotoRemainingGemPhoto(photo.placeName)?.imageUrl, photo.imageUrl);
   }
-  // 421 wrote one statement per copy fix plus the rows the list had then. The two rows this lane added (Fushimi Inari
-  // Pre-Dawn Hike and Pontocho Alley Evening Stroll — ledger `2026-11-28-kyoto-gem-commons-covers`) are written by
-  // 446 instead, so 421's own count is fixed at 15 and stays that way.
+  // 421 wrote one statement per copy fix plus the rows the list had then. The one row this lane added
+  // (Fushimi Inari Pre-Dawn Hike — ledger `2026-11-28-kyoto-gem-commons-covers`) is written by 446
+  // instead, so 421's own count is fixed at 15 and stays that way. Pontocho now has its own cover in
+  // the row's seed and migration 459, so it is no longer in this list.
   assert.equal(sqlBody.match(/UPDATE travel_pulse_hidden_gems/g)?.length, 15);
-  for (const name of ["Fushimi Inari Pre-Dawn Hike", "Pontocho Alley Evening Stroll"]) {
+  for (const name of ["Fushimi Inari Pre-Dawn Hike"]) {
     const row = KYOTO_REMAINING_GEM_PHOTOS.find((r) => r.placeName === name);
     assert.ok(row, `${name} has a photo row`);
     assert.ok(SQL_446.includes(row!.imageUrl), `${name} is written by 446`);
@@ -235,20 +236,28 @@ test("C4 the seed and the canonical Ginkaku-ji card equal migration 421", () => 
 
 test("C5 the Pontocho seed row carries Leon's 2026-12-05 Commons cover", () => {
   const seed = read("server/seeds/popular-cities-content.seed.ts");
+  const migration = read("server/migrations/459_pontocho_photo.sql");
+  const imageUrl =
+    "https://upload.wikimedia.org/wikipedia/commons/7/7f/Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg";
+  const credit =
+    "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons. Source: https://commons.wikimedia.org/wiki/File:Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg License: https://creativecommons.org/licenses/by-sa/4.0/";
+  assert.ok(seed.includes(imageUrl), "the row stores the Commons file");
+  assert.ok(seed.includes(credit), "the row stores the exact credit");
+  assert.ok(seed.includes('placeName: "Pontocho Alley Stroll"'), "the seed row uses the new title");
   assert.ok(
-    seed.includes(
-      "https://upload.wikimedia.org/wikipedia/commons/7/7f/Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg",
-    ),
-    "the row stores the Commons file",
-  );
-  assert.ok(
-    seed.includes("Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons"),
-    "the row stores the exact credit",
+    seed.includes("gem.imageCredit ? { imageUrl: gem.imageUrl, imageCredit: gem.imageCredit }"),
+    "the existing-row patch sets the credit alongside the photo",
   );
   assert.ok(
     seed.includes(": gem.imageCredit ? { imageCredit: gem.imageCredit }"),
     "the insert keeps an explicitly stored credit",
   );
+  // The migration writes the same two strings, matches the previous title in its WHERE, and renames
+  // the row to the new title.
+  assert.ok(migration.includes(imageUrl), "the migration carries the file");
+  assert.ok(migration.includes(credit), "the migration carries the exact credit");
+  assert.ok(migration.includes("WHERE lower(city) = 'kyoto'"), "the WHERE is scoped to Kyoto");
+  assert.ok(migration.includes("place_name = 'Pontocho Alley Stroll'"), "the migration renames the row");
   // The old Kiyomizu-dera id is never used by the seed; only the banned-photo backstop names it.
   assert.equal(seed.includes("photo-1545569341"), false, "the banned photo is not seeded");
 });

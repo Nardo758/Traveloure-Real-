@@ -97,7 +97,7 @@ export const KYOTO_GEM_NEIGHBORHOOD: Readonly<Record<string, string | null>> = {
   "Ippodo Tea Kaboku Tearoom": "kawaramachi-sanjo",
   "Tofuku-ji Temple": "fushimi",
   "Kibune Shrine": null,
-  "Pontocho Alley Evening Stroll": "pontocho",
+  "Pontocho Alley Stroll": "pontocho",
   "Nishiki Market Side Alleys": "kawaramachi-sanjo",
   "Philosopher's Path Canal in Autumn": null,
   "Tenryu-ji": "arashiyama",

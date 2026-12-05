@@ -55,6 +55,7 @@ import {
   type BentoCompactActionState,
 } from "@/lib/bento-action-state";
 import { cityFeedGate } from "@/lib/market-gate";
+import { realRecommendationCandidates } from "@/lib/recommendation-products";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { useAskExpert } from "@/lib/use-ask-expert";
 import {
@@ -1490,7 +1491,8 @@ export default function DiscoverLocationPage() {
     spineFilter === "all"
       ? composeDiscoverFeed(
           withoutUnstockedNeighbourhoods(feedItems),
-          discoverySlotResult.candidates,
+          // P5-7b: a category candidate with no real product/offer/link in this city is not a tile.
+          realRecommendationCandidates(discoverySlotResult.candidates),
           [], // QA3 ruling 2: no wanted/recruitment slots on the traveler feed
           leadExpert,
           feedConfig,

@@ -60,6 +60,47 @@ function renderArea(): string {
   );
 }
 
+/** P5-6c: the Pontocho recruit anchor must not borrow the gem's Smiley.toerist photo. */
+const SMILEY_STEM = "Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg";
+const smileyGem = {
+  kind: "loose-gem",
+  id: "pontocho-gem",
+  data: {
+    id: "pontocho-gem",
+    placeName: "Pontocho Alley Stroll",
+    imageUrl:
+      "https://upload.wikimedia.org/wikipedia/commons/7/7f/Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg",
+  },
+};
+const smileyFillers = [gem1, gem2, event].map((item) => ({
+  item,
+  readyMade: false,
+  hasPhoto: Boolean((item.data as any).imageUrl),
+}));
+
+function renderAnchor(slug: string): string {
+  const placements = layoutBento([{ item: smileyGem, readyMade: false, hasPhoto: true }, ...smileyFillers] as any);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  qc.setQueryData(["/api/public/signup-mode"], { mode: "open" });
+  qc.setQueryData(["/api/auth/user"], null);
+  return renderToString(
+    <QueryClientProvider client={qc}>
+      <Router ssrPath="/discover/location/Kyoto">
+        <BentoArea
+          area="Pontocho"
+          slug={slug}
+          title="Pontocho"
+          count={4}
+          placements={placements as any}
+          actionsFor={(item, kind) => (
+            <BentoCardActions item={item} kind={kind} city="Kyoto" areaName="Pontocho" onAdd={() => {}} onDetails={() => {}} />
+          )}
+        />
+      </Router>
+    </QueryClientProvider>,
+  );
+}
+
 /** Split the rendered grid into one string per placed tile (each tile is one `bento-cell`). */
 function tileChunks(html: string): string[] {
   return html.split('<div class="bento-cell"').slice(1);
@@ -113,6 +154,21 @@ describe("B4 bento area render", () => {
     assert.match(fChunk, /flex-1/, "the text takes the other half");
     assert.match(fChunk, /line-clamp-2/, "the F hook clamps to two lines");
     assert.match(fChunk, /data-testid="bento-hook"/, "the F carries a hook");
+  });
+
+  it("P5-6c the Pontocho recruit anchor never borrows the Smiley.toerist photo", () => {
+    const pontochoAnchor =
+      tileChunks(renderAnchor("pontocho")).find((chunk) => chunk.includes('data-bento-container="A"')) ?? "";
+    assert.ok(pontochoAnchor.length > 0, "the anchor rendered");
+    const pontochoArticle = /<article[^>]*data-testid="bento-anchor"[^>]*>/.exec(pontochoAnchor)?.[0] ?? "";
+    assert.match(pontochoArticle, /data-photo="fallback"/, "Pontocho shows the gradient");
+    assert.equal(pontochoArticle.includes(SMILEY_STEM), false, "the gem photo is not borrowed");
+    // Another area keeps the existing borrowed cover (only Pontocho is opted out).
+    const otherAnchor =
+      tileChunks(renderAnchor("arashiyama")).find((chunk) => chunk.includes('data-bento-container="A"')) ?? "";
+    const otherArticle = /<article[^>]*data-testid="bento-anchor"[^>]*>/.exec(otherAnchor)?.[0] ?? "";
+    assert.match(otherArticle, /data-photo="photo"/);
+    assert.ok(otherArticle.includes(SMILEY_STEM), "the other area still borrows the gem photo");
   });
 
   it("B3 Book is drawn by the shared three-slot row, not by the engine's mode filter", () => {

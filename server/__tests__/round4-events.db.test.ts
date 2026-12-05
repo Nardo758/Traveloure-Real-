@@ -92,22 +92,21 @@ describe("R4-1 city events on the city page", () => {
   });
 
   it("E4 a listed event carries its photo credit fields for the Details sheet", async () => {
-    // Q1 (2026-12-05): the location feed is what the event's Details sheet reads. Without these four
-    // fields the sheet cannot draw the Photo line, even though /api/city-events/:sourceId has them.
-    // Kodai-ji is used because E3 withdraws To-ji; its own credits are saved and restored.
-    const id = "kodaiji-autumn-night-2026";
-    const imagePath = "https://upload.wikimedia.org/wikipedia/commons/a/ab/Kodaiji.jpg";
-    const original: any = (
-      await db.execute(sql`SELECT image_path, image_author, image_author_url, image_license, image_source
-        FROM city_events WHERE source_id = ${id}`)
-    ).rows[0];
-    await db.execute(sql`UPDATE city_events
-      SET image_path = ${imagePath}, image_author = 'Test Author',
-          image_author_url = 'https://example.test/author', image_license = 'CC BY 4.0',
-          image_source = 'Wikimedia Commons'
-      WHERE source_id = ${id}`);
+    // Q1 (2026-12-05): the location feed is what the event's Details sheet reads. P5-3 (2026-12-05):
+    // this test owns a dedicated row and never edits a real event; the row is deleted in finally.
+    const sourceId = "test-e4-photo-credit";
+    const imagePath = "https://upload.wikimedia.org/wikipedia/commons/a/ab/E4-test.jpg";
+    await db.execute(sql`DELETE FROM city_events WHERE source_id = ${sourceId}`);
+    await db.execute(sql`INSERT INTO city_events
+      (id, source, source_id, title, city, venue, venue_lat, venue_lng, starts_at, ends_at, nights,
+       blurb, image_path, image_author, image_author_url, image_license, image_source, venue_locality)
+      VALUES
+      ('test-e4-photo-credit', 'manual', ${sourceId}, 'E4 photo credit fixture', 'Kyoto', 'E4 Test Venue',
+       35.0, 135.77, '2026-11-20T00:00:00Z', '2026-11-20T00:00:00Z', 1,
+       'Test-only city event.', ${imagePath}, 'Test Author', 'https://example.test/author',
+       'CC BY 4.0', 'Wikimedia Commons', 'Kyoto')`);
     try {
-      const event: any = (await listCityEventsForLocation("Kyoto", NOW, 50)).find((e) => e.sourceId === id);
+      const event: any = (await listCityEventsForLocation("Kyoto", NOW, 50)).find((e) => e.sourceId === sourceId);
       assert.ok(event, "the event is listed");
       assert.equal(event.imageUrl, imagePath);
       assert.equal(event.imageAuthor, "Test Author");
@@ -115,11 +114,7 @@ describe("R4-1 city events on the city page", () => {
       assert.equal(event.imageLicense, "CC BY 4.0");
       assert.equal(event.imageSource, "Wikimedia Commons");
     } finally {
-      await db.execute(sql`UPDATE city_events
-        SET image_path = ${original?.image_path ?? null}, image_author = ${original?.image_author ?? null},
-            image_author_url = ${original?.image_author_url ?? null}, image_license = ${original?.image_license ?? null},
-            image_source = ${original?.image_source ?? null}
-        WHERE source_id = ${id}`);
+      await db.execute(sql`DELETE FROM city_events WHERE source_id = ${sourceId}`);
     }
   });
 });

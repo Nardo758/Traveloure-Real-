@@ -339,7 +339,7 @@ const HIDDEN_GEMS: GemSeed[] = [
   {
     city: "Kyoto",
     country: "Japan",
-    placeName: "Pontocho Alley Evening Stroll",
+    placeName: "Pontocho Alley Stroll",
     placeType: "activity",
     address: "Pontocho, Nakagyo Ward, Kyoto",
     latitude: "35.0083000",
@@ -1850,11 +1850,12 @@ export async function seedPopularCitiesContent(): Promise<{ gems: number }> {
       .limit(1);
 
     if (existing.length > 0) {
-      // Patch imageUrl on already-seeded rows that are missing a photo
+      // Patch imageUrl on already-seeded rows that are missing a photo. Item 1b (2026-12-05): a
+      // photo is never written without its credit — when both are present, set both together.
       if (gem.imageUrl) {
         await db
           .update(travelPulseHiddenGems)
-          .set({ imageUrl: gem.imageUrl })
+          .set(gem.imageCredit ? { imageUrl: gem.imageUrl, imageCredit: gem.imageCredit } : { imageUrl: gem.imageUrl })
           .where(
             and(
               eq(travelPulseHiddenGems.id, existing[0].id),

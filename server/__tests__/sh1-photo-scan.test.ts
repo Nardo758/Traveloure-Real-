@@ -102,7 +102,7 @@ test("PS1 — R975 leaves no name blocks; the re-added id is the backstop", () =
   // restored to BANNED_PHOTOS by direct instruction on 2026-12-05.
   const planted = `[{ "place_name": "Kiyomizu-dera Temple", "city": "Kyoto", "image_url": "https://images.unsplash.com/photo-1111111111111-abcdef?w=600" }]`;
   assert.equal(findBlockedPhotosInText(planted).length, 0, "no place is blocked by name");
-  const banned = `{ name: "Pontocho Alley Evening Stroll", city: "Kyoto", imageUrl: "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=800" }`;
+  const banned = `{ name: "Pontocho Alley Stroll", city: "Kyoto", imageUrl: "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=800" }`;
   assert.equal(findBlockedPhotosInText(banned).length, 1, "the banned id is caught whatever the record is named");
 });
 
@@ -111,7 +111,7 @@ test("PS2 — a planted banned photo id is flagged whatever the record is named"
     const url = p.host === "unsplash"
       ? `https://images.unsplash.com/photo-${p.id}-0a1b2c?w=400`
       : `https://images.pexels.com/photos/${p.id}/pexels-photo-${p.id}.jpeg`;
-    const planted = `{ name: "Pontocho Alley Evening Stroll", city: "Kyoto", imageUrl: "${url}" }`;
+    const planted = `{ name: "Pontocho Alley Stroll", city: "Kyoto", imageUrl: "${url}" }`;
     assert.equal(findBlockedPhotosInText(planted).length, 1, `${p.host} ${p.id}`);
   }
 });

@@ -20,6 +20,7 @@ import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type Ci
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import type { DetailsActionKey, DetailsFact } from "@/lib/details";
+import { licenceUrlFor } from "@/lib/details";
 
 const eventWhenUs = (first: string, last: string): string => {
   const fmt = (d: string) =>
@@ -82,6 +83,7 @@ export function EventDetails({
             author: event.imageAuthor,
             licence: event.imageLicense,
             source: event.imageSource ?? "Wikimedia Commons",
+            licenceUrl: licenceUrlFor(event.imageLicense),
             creditRequired: true,
           },
         ]

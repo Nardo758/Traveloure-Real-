@@ -10,6 +10,7 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { PhotoCreditLine } from "./PhotoCredit";
 import {
   authoredByLine,
   detailsPlaceLine,
@@ -18,7 +19,6 @@ import {
   orderedActions,
   paragraphs,
   photoCounter,
-  photoCreditLine,
   splitPinnedActions,
   usablePhotos,
   type DetailsActionKey,
@@ -109,7 +109,6 @@ export function DetailsView({
   const { hero, thumbs, more: extra } = galleryTiles(gallery);
   const [heroFailed, setHeroFailed] = useState(false);
   const current = gallery[Math.min(index, Math.max(gallery.length - 1, 0))] ?? null;
-  const credit = photoCreditLine(current);
   const byline = authoredByLine(author, reviewedAt);
   const hostPart = hostLine(host);
   const basePlace = detailsPlaceLine(type, neighbourhood, city);
@@ -235,14 +234,10 @@ export function DetailsView({
                 ) : null}
               </div>
             )}
-              {credit ? (
-                <p
-                  className="px-4 pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6B7280)]"
-                  data-testid="details-photo-credit"
-                >
-                  {credit}
-                </p>
-              ) : null}
+              <PhotoCreditLine
+                photo={current}
+                className="px-4 pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6B7280)]"
+              />
             </>
           </div>
         ) : null}

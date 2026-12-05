@@ -2362,4 +2362,8 @@ export const MIGRATION_FILES = [
   // 458 — city_events card line and photo credit fields. Additive, nullable, no CHECK, no backfill.
   // Ledger 2026-12-03-unsplash-photos; local only until Leon approves the SQL.
   "458_city_events_photo_credit.sql",
+  // 459 — DATA ONLY: the Pontocho gem's Commons cover and exact credit, plus its title rename to
+  // "Pontocho Alley Stroll". Idempotent: the WHERE names the previous title, so a second run matches
+  // 0 rows. Leon, Dec 5 2026.
+  "459_pontocho_photo.sql",
 ] as const;

@@ -12,6 +12,10 @@ export type DetailsPhoto = {
   author?: string | null;
   source?: string | null;
   licence?: string | null;
+  /** The photo/file page the author links to (P5-7a), when the credit stores one. */
+  sourceUrl?: string | null;
+  /** The licence page the licence name links to (P5-7a). */
+  licenceUrl?: string | null;
   /** An exact stored display line (one credit is stored in the "Photo: … via …" form); it wins. */
   display?: string | null;
   checkedAt?: string | Date | null;
@@ -27,20 +31,46 @@ export type PlacePhotoRow = {
   attribution?: string | null;
   source?: string | null;
   licence?: string | null;
+  sourceUrl?: string | null;
   checkedAt?: string | Date | null;
   creditRequired?: boolean;
 };
 
 /** Map ONE place-photos row to the Details gallery shape. An explicit `author` wins; nothing is invented. */
 export function placePhotoToDetails(photo: PlacePhotoRow): DetailsPhoto {
+  // P5-4 (2026-12-05): the place-photos attribution may arrive already labelled "Photo: …"; strip that
+  // label so the credit line cannot read "Photo: Photo: …". Only the attribution is touched.
+  const attribution = (photo.attribution ?? "").replace(/^Photo:\s*/i, "").trim();
   return {
     url: photo.url,
-    author: photo.author ?? photo.attribution ?? null,
+    author: photo.author ?? (attribution || null),
     source: photo.source ?? null,
     licence: photo.licence ?? null,
+    sourceUrl: photo.sourceUrl ?? null,
+    licenceUrl: licenceUrlFor(photo.licence),
     checkedAt: photo.checkedAt ?? null,
     ...(photo.creditRequired === undefined ? {} : { creditRequired: photo.creditRequired }),
   };
+}
+
+/** P5-7a: the licence page for the licence names we store, or null (no link when no URL is known). */
+const LICENCE_URLS: Record<string, string> = {
+  "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "CC BY-SA 2.5": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "CC BY-SA 2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+  "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
+  "CC BY 2.5": "https://creativecommons.org/licenses/by/2.5/",
+  "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
+  CC0: "https://creativecommons.org/publicdomain/zero/1.0/",
+  "Public Domain Mark": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "Unsplash License": "https://unsplash.com/license",
+};
+
+export function licenceUrlFor(licence: string | null | undefined): string | null {
+  const key = (licence ?? "").trim();
+  return key ? (LICENCE_URLS[key] ?? null) : null;
 }
 
 export type DetailsActionKey = "add" | "ask" | "book" | "tickets" | "plan" | "save" | "share" | "officialSite";
@@ -180,7 +210,14 @@ function parseStampedCredit(raw: string | null | undefined): { name: string; url
 }
 
 /** A stored credit string's stamped shape, with human labels instead of the URLs it carries. */
-export type ParsedCredit = { author: string; source: string; licence: string; display?: string };
+export type ParsedCredit = {
+  author: string;
+  source: string;
+  licence: string;
+  sourceUrl: string;
+  licenceUrl?: string;
+  display?: string;
+};
 
 const SOURCE_LABELS: Array<[RegExp, string]> = [
   [/commons\.wikimedia\.org|wikimedia\.org/i, "Wikimedia Commons"],
@@ -227,9 +264,10 @@ export function parseStoredCredit(raw: string | null | undefined): ParsedCredit 
   // The stored name can already carry "/ Source, Licence": the author stops at the first " / ".
   const author = name.split(" / ")[0].trim();
   const source = sourceLabel(stamped.url);
-  const licence = licenceLabel((stamped as { licenseUrl?: string }).licenseUrl);
+  const licenceUrl = (stamped as { licenseUrl?: string }).licenseUrl;
+  const licence = licenceLabel(licenceUrl);
   if (!author || !source || !licence || looksLikeUrl(author)) return null;
-  return { author, source, licence, ...(display ? { display } : {}) };
+  return { author, source, licence, sourceUrl: stamped.url, ...(licenceUrl ? { licenceUrl } : {}), ...(display ? { display } : {}) };
 }
 
 /** V31 panel 3: the host's FULL description first; the short one only when the full is empty. */

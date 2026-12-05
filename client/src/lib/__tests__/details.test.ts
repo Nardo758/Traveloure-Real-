@@ -57,6 +57,17 @@ test("[v31-photos] a place-photos attribution becomes the author (Q2)", () => {
   const explicit = placePhotoToDetails({ url: "https://x/1.jpg", author: "Explicit", attribution: "Fallback" });
   assert.equal(explicit.author, "Explicit", "a real author field wins");
   assert.equal(placePhotoToDetails({ url: "https://x/1.jpg" }).author, null, "nothing invented");
+  // P5-4: an attribution already labelled "Photo:" loses the label (any case, following spaces).
+  assert.equal(
+    placePhotoToDetails({ url: "https://x/1.jpg", attribution: "Photo: Aiko Tanaka" }).author,
+    "Aiko Tanaka",
+  );
+  assert.equal(
+    placePhotoToDetails({ url: "https://x/1.jpg", attribution: "PHOTO:   Aiko Tanaka" }).author,
+    "Aiko Tanaka",
+  );
+  const labelledAuthor = placePhotoToDetails({ url: "https://x/1.jpg", author: "Photo: Given", attribution: "Photo: Fallback" });
+  assert.equal(labelledAuthor.author, "Photo: Given", "an explicit author is left exactly as given");
 });
 
 test("[v31-credit] a stored 'Photo: … via …' line renders exactly on the card and in Details", () => {
@@ -137,7 +148,13 @@ test("[v31-credit] parseStoredCredit returns labels, never a URL", () => {
     "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:x.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
   );
   console.log(`[v31-credit] parsed=${JSON.stringify(parsed)}`);
-  assert.deepEqual(parsed, { author: "Aiko Tanaka", source: "Wikimedia Commons", licence: "CC BY-SA 4.0" });
+  assert.deepEqual(parsed, {
+    author: "Aiko Tanaka",
+    source: "Wikimedia Commons",
+    licence: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:x.jpg",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  });
   assert.equal(parseStoredCredit("Source: https://commons.wikimedia.org/wiki/File:x.jpg"), null);
   assert.equal(parseStoredCredit(null), null);
 });
@@ -187,7 +204,13 @@ test("[v31-credit] each licence we accept parses to its own label", () => {
   const shrine = parseStoredCredit(
     "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:shrine.jpg License: https://creativecommons.org/licenses/by/2.0/",
   );
-  assert.deepEqual(shrine, { author: "Aiko Tanaka", source: "Wikimedia Commons", licence: "CC BY 2.0" });
+  assert.deepEqual(shrine, {
+    author: "Aiko Tanaka",
+    source: "Wikimedia Commons",
+    licence: "CC BY 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:shrine.jpg",
+    licenceUrl: "https://creativecommons.org/licenses/by/2.0/",
+  });
 });
 
 test("[v31-credit] the finished rendered line, not just the licence", () => {

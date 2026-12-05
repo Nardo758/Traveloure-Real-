@@ -9,6 +9,7 @@ import type { BentoPlacement } from "@/lib/bento-spans";
 import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
 import { bentoFront } from "@/lib/bento-front";
 import { useBookingActionsShown } from "@/lib/signup-mode";
+import { recruitAnchorBorrowsGemPhoto } from "@/lib/recruit-anchor-covers";
 
 /** Renders explicit layoutBento placements. No span maths here. */
 export function BentoArea({
@@ -48,7 +49,9 @@ export function BentoArea({
   const anchorOwnPhoto = anchorPlacement
     ? anchorIsExpert
       ? (anchorPlacement.item?.data as any)?.profileImageUrl || photoOf(anchorPlacement.item)
-      : photoOf(anchorPlacement.item)
+      : recruitAnchorBorrowsGemPhoto(slug)
+        ? photoOf(anchorPlacement.item)
+        : null
     : null;
   let anchorPhoto: string | null = anchorOwnPhoto;
   let photoDonor: any = null;
@@ -60,10 +63,12 @@ export function BentoArea({
     }
   }
 
-  // A6: the gem whose stored photo the anchor shows — its credit is the anchor's last line.
+  // A6: the gem whose stored photo the anchor shows — its credit is the anchor's last line. A
+  // gradient anchor (the Pontocho recruit, P5-6a) has no photo, so it carries no credit.
   const anchorItem = anchorPlacement?.item ?? null;
-  const creditGem =
-    anchorItem && (anchorItem.kind === "loose-gem" || anchorItem.kind === "gem")
+  const creditGem = !anchorPhoto
+    ? null
+    : anchorItem && (anchorItem.kind === "loose-gem" || anchorItem.kind === "gem")
       ? anchorItem.data
       : photoDonor && (photoDonor.kind === "loose-gem" || photoDonor.kind === "gem")
         ? photoDonor.data
