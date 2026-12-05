@@ -234,9 +234,17 @@ const PlanComparePage = lazy(() => import("@/pages/plan-compare"));
 /**
  * G1 (design pass 2026-12-05): /places and /hidden-gems lost their pages. Both now replace to the
  * city feed — the default city from D2 when the old address names none.
+ * P4 (2026-12-05): the old `?city=` hand-off still selects the named city's feed.
  */
 function PlacesCityRedirect() {
-  return <Redirect to={useDefaultCityPath()} replace />;
+  const fallback = useDefaultCityPath();
+  let city: string | null = null;
+  try {
+    city = new URLSearchParams(window.location.search).get("city");
+  } catch {
+    city = null;
+  }
+  return <Redirect to={placesFeedRedirectTarget(city, fallback)} replace />;
 }
 const TransportationBookingPage = lazy(() => import("@/pages/transportation-booking"));
 const PrivacyPolicyPage = lazy(() => import("@/pages/privacy"));
@@ -265,6 +273,7 @@ import { emailVerificationHoldRequired, isEmailVerificationHoldPath } from "@/li
 import { applicationStatusQuery } from "@/lib/application-status-query";
 import { accessDeniedCopy, type ApplicationPhase } from "@shared/application-status";
 import { EMAIL_SIGN_IN_REQUIRED_MESSAGE } from "@shared/email-sign-in-required";
+import { placesFeedRedirectTarget } from "@shared/places-path";
 import { useDefaultCityPath } from "@/lib/signup-mode";
 import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 

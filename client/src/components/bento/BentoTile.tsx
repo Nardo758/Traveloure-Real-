@@ -43,6 +43,7 @@ export function BentoTile({ view, onOpen }: { view: TileView; onOpen?: () => voi
       className="flex h-full min-h-[200px] min-w-0 flex-col overflow-hidden rounded-[14px] border bg-white transition-shadow hover:shadow-[0_2px_10px_rgba(31,39,51,0.06)]"
       style={{ borderColor: "var(--earn-border)" }}
       data-testid={`bento-tile-${view.kind}`}
+      data-tile-kind={view.kind}
       data-photo={hasPhoto ? "photo" : "fallback"}
       data-photo-url={view.imageUrl ?? ""}
       data-title={view.title}

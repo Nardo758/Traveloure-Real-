@@ -12,11 +12,13 @@ import { buildSaveItem } from "@/lib/saved-items";
 import { AskExpertButton } from "@/components/ask-expert-button";
 import { SaveToggle } from "@/components/SaveToggle";
 import { gemAreaName, gemTypeMeta } from "@/components/city-feed-card";
+import { wikimediaHeroThumbUrl } from "@shared/photo-srcset";
 
 export function GemDetails({
   gem,
   open = true,
   city,
+  area,
   scheduledDate,
   onAdd,
   onClose,
@@ -27,6 +29,8 @@ export function GemDetails({
   /** False while the card's sheet is closed: the view draws nothing. */
   open?: boolean;
   city: string;
+  /** P3 (2026-12-05): the feed section's area, passed as the place line's neighbourhood. */
+  area?: string | null;
   scheduledDate?: string | null;
   onAdd?: (item: any) => void;
   onClose: () => void;
@@ -39,11 +43,13 @@ export function GemDetails({
   if (!gem) return null;
 
   const cover = parseStoredCredit(typeof gem.imageCredit === "string" ? gem.imageCredit : null);
+  // P1: the Commons original is 16 MB; serve the same file's 960 px thumb. Other hosts unchanged.
+  const coverUrl = typeof gem.imageUrl === "string" ? (wikimediaHeroThumbUrl(gem.imageUrl) ?? gem.imageUrl) : null;
   const gallery = [
-    ...(gem.imageUrl && cover
-      ? [{ url: gem.imageUrl as string, author: cover.author, source: cover.source, licence: cover.licence, creditRequired: true }]
+    ...(coverUrl && cover
+      ? [{ url: coverUrl, author: cover.author, source: cover.source, licence: cover.licence, creditRequired: true }]
       : []),
-    ...photos,
+    ...photos.map((photo) => ({ ...photo, url: wikimediaHeroThumbUrl(photo.url) ?? photo.url })),
   ];
   const teaser =
     [gem.description, gem.whyLocalsLoveIt]
@@ -63,7 +69,7 @@ export function GemDetails({
       onClose={onClose}
       title={gem.placeName}
       type={gemTypeMeta(gem.placeType).label}
-      neighbourhood={gemAreaName(gem)}
+      neighbourhood={area ?? gemAreaName(gem)}
       city={gem.city ?? city}
       teaser={teaser}
       curator={curatorName ? { id: gem.id, name: curatorName } : null}

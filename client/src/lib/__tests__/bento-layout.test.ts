@@ -72,3 +72,23 @@ test("a small area keeps a two-row anchor with no empty cells", () => {
     for (let r = 0; r < grid.length; r++) assert.equal(grid[r].every(Boolean), true, `small area ${n} row ${r + 1}`);
   }
 });
+
+/**
+ * P5 (2026-12-05): five and six bodies both close with the full-width F at col 1, span 4.
+ * Five: A 2x2 + two S + a 2x1 W + F. Six: A 2x2 + four S (the right block) + F.
+ */
+test("5 and 6 bodies end with the full-width F", () => {
+  for (const n of [5, 6]) {
+    const placed = layoutBento(Array.from({ length: n }, (_, i) => ({ item: `i${i}`, hasPhoto: true })));
+    assert.equal(placed.length, n, `${n}: every body placed`);
+    const f = placed.filter((p) => p.container === "F");
+    assert.equal(f.length, 1, `${n}: exactly one F`);
+    assert.deepEqual(
+      [f[0].col, f[0].row, f[0].colSpan, f[0].rowSpan, f[0].item],
+      [1, 3, 4, 1, `i${n - 1}`],
+      `${n}: F at col 1, row 3, span 4, the last body`,
+    );
+    const grid = cells(placed);
+    for (let r = 0; r < grid.length; r++) assert.equal(grid[r].every(Boolean), true, `${n} row ${r + 1} full`);
+  }
+});

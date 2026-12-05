@@ -549,6 +549,7 @@ function BentoGroup({
         open={detailsOpen}
         onClose={closeDetails}
         city={city}
+        area={areaName}
         scheduledDate={scheduledDate}
         onAdd={onAdd}
       />

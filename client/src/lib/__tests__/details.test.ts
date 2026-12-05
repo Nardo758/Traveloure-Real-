@@ -26,7 +26,7 @@ test("[v31-actions] the board order, filtered to what the item offers", () => {
   const out = orderedActions(["share", "add", "officialSite", "save"]);
   console.log(`[v31-actions] ${out.join(",")}`);
   assert.deepEqual(out, ["add", "save", "share", "officialSite"]);
-  assert.deepEqual(DETAILS_ACTION_ORDER, ["add", "ask", "book", "save", "share", "officialSite"]);
+  assert.deepEqual(DETAILS_ACTION_ORDER, ["add", "book", "tickets", "plan", "ask", "save", "share", "officialSite"]);
 });
 
 test("[v31-photos] an uncredited photo is not shown; ours needs no credit", () => {
@@ -110,10 +110,10 @@ test("[v31-text] paragraphs: one block per paragraph", () => {
   assert.deepEqual(blocks, ["First line.", "Second paragraph here.", "Third."]);
 });
 
-test("[v31-place] TYPE · NEIGHBOURHOOD, CITY with missing parts dropped", () => {
-  assert.equal(detailsPlaceLine("Temple", "Higashiyama", "Kyoto"), "Temple · Higashiyama, Kyoto");
-  assert.equal(detailsPlaceLine("Temple", null, "Kyoto"), "Temple · Kyoto");
-  assert.equal(detailsPlaceLine(null, "Higashiyama", "Kyoto"), "Higashiyama, Kyoto");
+test("[v31-place] TYPE · NEIGHBOURHOOD · CITY with missing parts dropped", () => {
+  assert.equal(detailsPlaceLine("Temple", "Higashiyama", "Kyoto"), "Temple \u00b7 Higashiyama \u00b7 Kyoto");
+  assert.equal(detailsPlaceLine("Temple", null, "Kyoto"), "Temple \u00b7 Kyoto");
+  assert.equal(detailsPlaceLine(null, "Higashiyama", "Kyoto"), "Higashiyama \u00b7 Kyoto");
   assert.equal(detailsPlaceLine(null, null, null), "");
   console.log("[v31-place] separators never dangle");
 });

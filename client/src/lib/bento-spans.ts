@@ -216,6 +216,14 @@ export function layoutBento<T>(areaItems: readonly BentoLayoutItem<T>[], _usedEx
   // Right block beside the 2x2 anchor: two 1x1 tiles on row 1, the 2x1 photo-left tile on row 2.
   out.push({ container: "S", item: take().item, col: 3, row: 1, colSpan: 1, rowSpan: 1 });
   out.push({ container: "S", item: take().item, col: 4, row: 1, colSpan: 1, rowSpan: 1 });
+  // P5 (2026-12-05): SIX bodies fill the right block as a 2x2 of 1x1s and close with the full-width
+  // F; the 2x1 W is the five-body shape. Both are hole-free and both end in an F at col 1, span 4.
+  if (items.length === 3) {
+    out.push({ container: "S", item: take().item, col: 3, row: 2, colSpan: 1, rowSpan: 1 });
+    out.push({ container: "S", item: take().item, col: 4, row: 2, colSpan: 1, rowSpan: 1 });
+    out.push({ container: "F", item: take().item, col: 1, row: 3, colSpan: 4, rowSpan: 1 });
+    return out;
+  }
   out.push({ container: "W", item: take().item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
   let row = 3;
   while (items.length > 0) {

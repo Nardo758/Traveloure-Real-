@@ -84,6 +84,8 @@ export function BentoWideTile({
       style={{ borderColor: "var(--earn-border)" }}
       data-testid="bento-wide-tile"
       data-tile-kind={kind}
+      data-bento-full={full ? "true" : undefined}
+      data-bento-tall={tall ? "true" : undefined}
       data-photo={hasPhoto ? "photo" : "fallback"}
       data-photo-url={imageUrl ?? ""}
       data-title={title}

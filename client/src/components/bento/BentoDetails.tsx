@@ -22,6 +22,7 @@ import type { FeedItem } from "@/lib/feed-stream";
 export function BentoDetails({
   item,
   city,
+  area,
   scheduledDate,
   open,
   onClose,
@@ -29,6 +30,8 @@ export function BentoDetails({
 }: {
   item: FeedItem | null;
   city: string;
+  /** P3 (2026-12-05): the feed section's area, used as the place line's neighbourhood. */
+  area?: string | null;
   scheduledDate?: string | null;
   open: boolean;
   onClose: () => void;
@@ -44,6 +47,7 @@ export function BentoDetails({
         gem={data}
         open={open}
         city={city}
+        area={data.neighbourhood ?? data.neighbourhoodName ?? data.areaName ?? area ?? null}
         scheduledDate={scheduledDate}
         onAdd={onAdd}
         onClose={onClose}

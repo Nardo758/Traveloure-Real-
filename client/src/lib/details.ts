@@ -99,7 +99,8 @@ export function detailsPlaceLine(
   city?: string | null,
 ): string {
   const kind = (type ?? "").trim();
-  const area = [(neighbourhood ?? "").trim(), (city ?? "").trim()].filter(Boolean).join(", ");
+  // P3 (2026-12-05): the place line reads "Do · Arashiyama · Kyoto" — one dot separator throughout.
+  const area = [(neighbourhood ?? "").trim(), (city ?? "").trim()].filter(Boolean).join(" \u00b7 ");
   return [kind, area].filter(Boolean).join(" \u00b7 ");
 }
 

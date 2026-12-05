@@ -8,6 +8,7 @@
  * A tile with no photo is never a grey box: it takes a kind-keyed tint (item 11) and keeps its title.
  */
 import type { FeedItem } from "./feed-stream";
+import { wikimediaHeroThumbUrl } from "@shared/photo-srcset";
 
 /** The composite item shapes the feed carries (a composed item wraps some listings in `candidate`). */
 function record(value: unknown): Record<string, any> {
@@ -56,11 +57,11 @@ export function bentoDisplayTitle(item: any): string {
   );
 }
 
-/** The tile's own photo, when it has one. */
+/** The tile's own photo, when it has one. P1: a Commons original is served as its 960 px thumb. */
 export function bentoPhotoUrl(item: any): string | null {
   const data = record(item?.data);
   const candidate = record(data.candidate);
-  return firstString([
+  const raw = firstString([
     data.imageUrl,
     data.imagePath,
     data.photoUrl,
@@ -70,6 +71,7 @@ export function bentoPhotoUrl(item: any): string | null {
     data.profileImageUrl,
     candidate.profileImageUrl,
   ]);
+  return raw ? (wikimediaHeroThumbUrl(raw) ?? raw) : null;
 }
 
 /** A stable key for one rendered tile, unique across areas (the same gem can sit in two sections). */

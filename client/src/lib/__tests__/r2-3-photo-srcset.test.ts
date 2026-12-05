@@ -22,8 +22,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   CARD_THUMB_WIDTHS,
+  HERO_THUMB_WIDTH,
   WIKIMEDIA_STANDARD_WIDTHS,
   parseWikimediaCommons,
+  wikimediaHeroThumbUrl,
   wikimediaSrcSet,
   wikimediaThumbUrl,
 } from "@shared/photo-srcset";
@@ -84,5 +86,17 @@ describe("R2-3 — the card asks for it, and keeps the original as src", () => {
     assert.match(CARD, /if \(wikimedia\) return \{ srcSet: wikimedia, sizes \};/, "…and its answer is used");
     // The image keeps the ORIGINAL as src (the fallback), with the srcSet beside it.
     assert.match(CARD, /<img\s*\n\s*src=\{photoUrl\}\s*\n\s*srcSet=\{srcSet\}/, "src stays the original");
+  });
+
+  it("S7 the 960 px hero step asks for the SAME file's thumb, never a wider original", () => {
+    assert.equal(HERO_THUMB_WIDTH, 960);
+    assert.equal(
+      wikimediaHeroThumbUrl(TENRYUJI),
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/1/15/Kusho_My%C5%8Djin_shrine%2C_Ninna-ji_temple%2C_Kyoto_-_Oct_25%2C_2009.jpg/960px-Kusho_My%C5%8Djin_shrine%2C_Ninna-ji_temple%2C_Kyoto_-_Oct_25%2C_2009.jpg",
+    );
+    assert.equal(wikimediaHeroThumbUrl(wikimediaHeroThumbUrl(TENRYUJI)), null, "never a thumb of a thumb");
+    assert.equal(wikimediaHeroThumbUrl("https://images.unsplash.com/photo-1"), null, "other hosts keep their URL");
+    // The card still asks only for standard steps: the hero step is hero-only.
+    assert.equal(WIKIMEDIA_STANDARD_WIDTHS.includes(HERO_THUMB_WIDTH), false);
   });
 });

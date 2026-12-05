@@ -37,8 +37,22 @@ export function placesRedirectTarget(city: string | null | undefined, launchMark
   return placesPath(launch ? launch.marketKey : OPERATING_MARKETS[0].marketKey);
 }
 
-/** C-5: the chips, in the approved order — category key → approved label. */
-export const PLACES_CHIP_LABELS: ReadonlyArray<readonly [string, string]> = [
+/**
+ * P4 (2026-12-05): the old `/places?city=x` hand-off, now to the city FEED. The named market resolves
+ * to its key (any case / city name); a city that names no market keeps its own lower-cased segment;
+ * no city ⇒ the caller's default city feed.
+ */
+export function placesFeedRedirectTarget(
+  city: string | null | undefined,
+  defaultCityPath: string,
+): string {
+  const named = (city ?? "").trim();
+  if (!named) return defaultCityPath;
+  const market = placesMarketFor(named);
+  return `/discover/location/${encodeURIComponent(market ? market.marketKey : named.toLowerCase())}`;
+}
+
+/** C-5: the chips, in the approved order — category key → approved label. */export const PLACES_CHIP_LABELS: ReadonlyArray<readonly [string, string]> = [
   ["hidden_viewpoints", "Viewpoints"],
   ["historic_gems", "Historic sites"],
   ["nature_escapes", "Nature"],

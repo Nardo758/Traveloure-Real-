@@ -29,7 +29,7 @@ const expert = {
 const gem1 = { kind: "loose-gem", id: "gem-1", data: { id: "gem-1", placeName: "Fushimi Inari Torii Tunnel", imageUrl: "https://example.test/torii.jpg" } };
 const gem2 = { kind: "loose-gem", id: "gem-2", data: { id: "gem-2", placeName: "Tofuku-ji Temple", imageUrl: "https://example.test/tofukuji.jpg" } };
 const readyMade = { kind: "package", id: "package-1", data: { id: "package-1", title: "Temples and tea in three days", imageUrl: "https://example.test/package.jpg", nights: 3 } };
-const event = { kind: "event", id: "event-1", data: { id: "event-1", title: "Autumn evenings at Kodai-ji", imageUrl: "https://example.test/kodaiji.jpg", date: "2026-11-01" } };
+const event = { kind: "event", id: "event-1", data: { id: "event-1", title: "Autumn evenings at Kodai-ji", imageUrl: "https://example.test/kodaiji.jpg", date: "2026-11-01", description: "The temple opens after dark for a week of evening viewing." } };
 
 const fixtures = [expert, gem1, gem2, readyMade, event].map((item) => ({
   item,
@@ -101,6 +101,18 @@ describe("B4 bento area render", () => {
     // Exactly one READY-MADE badge on the page: the ready-made tile's.
     assert.equal((html.match(/READY-MADE/g) ?? []).length, 1);
     assert.match(readyChunk, /READY-MADE/);
+  });
+
+  it("P5 the five-body area ends with the full-width F tile", () => {
+    const fChunk = chunks.find((chunk) => chunk.includes('data-bento-container="F"')) ?? "";
+    assert.ok(fChunk.length > 0, "the F placement rendered");
+    assert.match(fChunk, /--bento-col:1/, "starts at col 1");
+    assert.match(fChunk, /--bento-col-span:4/, "spans all four columns");
+    assert.match(fChunk, /data-bento-full="true"/, "the tile takes the full treatment");
+    assert.match(fChunk, /min-\[1024px\]:w-1\/2/, "photo is half the tile at desktop");
+    assert.match(fChunk, /flex-1/, "the text takes the other half");
+    assert.match(fChunk, /line-clamp-2/, "the F hook clamps to two lines");
+    assert.match(fChunk, /data-testid="bento-hook"/, "the F carries a hook");
   });
 
   it("B3 Book is drawn by the shared three-slot row, not by the engine's mode filter", () => {
