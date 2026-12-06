@@ -2369,4 +2369,7 @@ export const MIGRATION_FILES = [
   // 460 — tile_hooks: one authored, approved hook per stable tile subject. Additive, idempotent
   // CREATE TABLE IF NOT EXISTS; no backfill and no other table change. H2, 2026-12-05.
   "460_tile_hooks.sql",
+  // 461 - DATA ONLY: correct the stored area of the known misfiled rows, by id. Idempotent; the
+  // neighbourhood INSERT is a no-op where Kurama & Kibune already exists.
+  "461_fix_misfiled_areas.sql",
 ] as const;

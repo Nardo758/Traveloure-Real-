@@ -529,9 +529,15 @@ export async function listCityEventsForLocation(
     )
     .orderBy(asc(cityEvents.startsAt));
   const today = localDate(now, timezoneForMarket(market.marketKey));
+  const hoodIds = Array.from(new Set(rows.map((r) => r.neighbourhoodId).filter((x): x is string => !!x)));
+  const hoodNames = new Map<string, string>();
+  if (hoodIds.length > 0) {
+    const hoods = await db.select({ id: cityNeighborhoods.id, name: cityNeighborhoods.name }).from(cityNeighborhoods);
+    for (const h of hoods) if (hoodIds.includes(h.id)) hoodNames.set(h.id, h.name);
+  }
   return rows
     .filter((r) => isRenderableCityEvent(r))
-    .map((r) => ({ c: toCityEventCard(r, null, now), located: r.venueLat != null && r.venueLng != null, lat: r.venueLat, lng: r.venueLng }))
+    .map((r) => ({ c: toCityEventCard(r, r.neighbourhoodId ? hoodNames.get(r.neighbourhoodId) ?? null : null, now), located: r.venueLat != null && r.venueLng != null, lat: r.venueLat, lng: r.venueLng }))
     .filter(({ c }) => c.lastDate >= today)
     .slice(0, limit)
     .map(({ c, located, lat, lng }) => ({
