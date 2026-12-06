@@ -133,7 +133,7 @@ row:
 | # | Button | Look | Opens |
 |---|---|---|---|
 | 1 | Add to plan | filled navy, white text | the add-to-plan flow |
-| 2 | Book (events: Get tickets) | filled teal when the item has its own booking or ticket link; otherwise white with a navy outline | its own link when it has one; otherwise the Booking Concierge for that item |
+| 2 | Book (events: Get tickets) | filled teal when the item has its own booking or ticket link; otherwise a navy outline: white on photo tiles, see-through on no-photo tiles (RULED, Leon, 2026-12-05) | its own link when it has one; otherwise the Booking Concierge for that item |
 | 3 | Details | light grey outline, teal text | the Details view (section 8) |
 
 - No button is ever hidden for lack of data. A tile with no booking link still
@@ -184,7 +184,7 @@ feed (server), never in the tile component.
 | The market is closed (waitlist): nothing renders | RULED |
 | The listing's owner is a test account (users.is_test, or the QA email domain), per the one predicate in server/services/test-account.ts | RULED |
 | An offering / recommendation category with no real product behind it | RULED |
-| An event whose last day is before today in America/New_York | RULED |
+| An event whose last day is before today in the event city's own timezone (Asia/Tokyo for Kyoto) (RULED, Leon, 2026-12-05) | RULED |
 | A service with no description is NOT dropped (Leon, 2026-12-05): it uses the hook fallback and the no-photo look | RULED |
 | An item with no title is NOT dropped: it shows its own label | RULED |
 
