@@ -21,6 +21,7 @@ import { BentoArea } from "../BentoArea";
 import { BentoCardActions } from "../BentoCardActions";
 import { layoutBento } from "../../../lib/bento-spans";
 import { prepareBentoGroup } from "../../../lib/bento-group-prep";
+import { recruitAnchorCover } from "../../../lib/recruit-anchor-covers";
 
 const expert = {
   kind: "expert",
@@ -174,6 +175,27 @@ describe("B4 bento area render", () => {
     const otherArticle = /<article[^>]*data-testid="bento-anchor"[^>]*>/.exec(otherAnchor)?.[0] ?? "";
     assert.match(otherArticle, /data-photo="fallback"/);
     assert.equal(otherArticle.includes(SMILEY_STEM), false, "a recruit ad never borrows a place photo");
+  });
+
+  it("P5-7 Wikimedia covers use 1920px thumbnails and keep their credits", () => {
+    const rows = [
+      ["arashiyama", "Hyougushi from Arashiyama, Kyoto", "CC BY-SA 2.0"],
+      ["fushimi", "663highland", "CC BY 2.5"],
+      ["ginkaku-ji-philosophers-path", "KimonBerlin", "CC BY-SA 2.0"],
+      ["kawaramachi-sanjo", "nobu3withfoxy from Iga, Mie, Japan", "CC BY 2.0"],
+      ["kurama-kibune", "nagi usano", "CC BY 4.0"],
+    ] as const;
+    for (const [slug, author, licence] of rows) {
+      const cover = recruitAnchorCover(slug);
+      assert.ok(cover, `${slug}: cover exists`);
+      assert.match(cover!.url, /\/thumb\/.+\/1920px-/, `${slug}: 1920px thumbnail`);
+      assert.equal(cover!.creditPrefix, "Photo: ", `${slug}: prefix`);
+      assert.equal(cover!.creditAuthor, author, `${slug}: author text`);
+      assert.equal(cover!.creditSeparator, " / ", `${slug}: separator`);
+      assert.equal(cover!.creditLicence, licence, `${slug}: licence text`);
+      assert.equal(cover!.creditSuffix, ", via Wikimedia Commons", `${slug}: suffix`);
+      assert.equal(cover!.url.includes("/wikipedia/commons/thumb/"), true, `${slug}: thumb path`);
+    }
   });
 
   it("P5-6c the Pontocho cover credit is linked author + licence", () => {

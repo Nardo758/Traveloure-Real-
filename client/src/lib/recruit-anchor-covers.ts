@@ -29,7 +29,7 @@ const WIKIMEDIA_SUFFIX = ", via Wikimedia Commons";
 const COVERS: Readonly<Record<string, RecruitAnchorCover>> = {
   arashiyama: {
     slug: "arashiyama",
-    url: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Togetsukyo_east_side_view_and_Arashiyama_by_Hyougushi.jpg",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Togetsukyo_east_side_view_and_Arashiyama_by_Hyougushi.jpg/1920px-Togetsukyo_east_side_view_and_Arashiyama_by_Hyougushi.jpg",
     author: "Hyougushi",
     authorUrl: "https://www.flickr.com/photos/hyougushi/",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Togetsukyo_east_side_view_and_Arashiyama_by_Hyougushi.jpg",
@@ -43,7 +43,7 @@ const COVERS: Readonly<Record<string, RecruitAnchorCover>> = {
   },
   fushimi: {
     slug: "fushimi",
-    url: "https://upload.wikimedia.org/wikipedia/commons/b/b4/Kyoto_Fushimi_Horikawa01s4592.jpg",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Kyoto_Fushimi_Horikawa01s4592.jpg/1920px-Kyoto_Fushimi_Horikawa01s4592.jpg",
     author: "663highland",
     authorUrl: "https://commons.wikimedia.org/wiki/User:663highland",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Kyoto_Fushimi_Horikawa01s4592.jpg",
@@ -57,7 +57,7 @@ const COVERS: Readonly<Record<string, RecruitAnchorCover>> = {
   },
   "ginkaku-ji-philosophers-path": {
     slug: "ginkaku-ji-philosophers-path",
-    url: "https://upload.wikimedia.org/wikipedia/commons/9/9a/Path_of_Philosophy_%283613021118%29.jpg",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Path_of_Philosophy_%283613021118%29.jpg/1920px-Path_of_Philosophy_%283613021118%29.jpg",
     author: "KimonBerlin",
     authorUrl: "https://www.flickr.com/people/81943113@N00",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:Path_of_Philosophy_(3613021118).jpg",
@@ -86,7 +86,7 @@ const COVERS: Readonly<Record<string, RecruitAnchorCover>> = {
   },
   "kawaramachi-sanjo": {
     slug: "kawaramachi-sanjo",
-    url: "https://upload.wikimedia.org/wikipedia/commons/8/85/%E4%B8%89%E6%9D%A1%E5%A4%A7%E6%A9%8B_Sanjo_Ohashi_%2822402221530%29.jpg",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/%E4%B8%89%E6%9D%A1%E5%A4%A7%E6%A9%8B_Sanjo_Ohashi_%2822402221530%29.jpg/1920px-%E4%B8%89%E6%9D%A1%E5%A4%A7%E6%A9%8B_Sanjo_Ohashi_%2822402221530%29.jpg",
     author: "nobu3withfoxy",
     authorUrl: "https://www.flickr.com/people/62164829@N03",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E4%B8%89%E6%9D%A1%E5%A4%A7%E6%A9%8B_Sanjo_Ohashi_(22402221530).jpg",
@@ -100,7 +100,7 @@ const COVERS: Readonly<Record<string, RecruitAnchorCover>> = {
   },
   "kurama-kibune": {
     slug: "kurama-kibune",
-    url: "https://upload.wikimedia.org/wikipedia/commons/a/ab/%E9%9E%8D%E9%A6%AC%E5%AF%BA_Kurama_Temple_%2855081975762%29.jpg",
+    url: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/%E9%9E%8D%E9%A6%AC%E5%AF%BA_Kurama_Temple_%2855081975762%29.jpg/1920px-%E9%9E%8D%E9%A6%AC%E5%AF%BA_Kurama_Temple_%2855081975762%29.jpg",
     author: "nagi usano",
     authorUrl: "https://www.flickr.com/people/cafetricot/",
     sourceUrl: "https://commons.wikimedia.org/wiki/File:%E9%9E%8D%E9%A6%AC%E5%AF%BA_Kurama_Temple_(55081975762).jpg",
