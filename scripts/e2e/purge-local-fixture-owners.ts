@@ -69,10 +69,10 @@ async function main() {
 
   const blocked = fks.filter((fk) => fk.deltype === "r" || fk.deltype === "a");
   const counts: { table: string; rows: number; columns: string[]; deltype: string }[] = [];
+  const colsOf = (value: unknown): string[] =>
+    Array.isArray(value) ? value : String(value ?? "").replace(/^\{|\}$/g, "").split(",").filter(Boolean);
   for (const fk of fks) {
-    const fkCols: string[] = Array.isArray(fk.cols)
-      ? fk.cols
-      : String(fk.cols ?? "").replace(/^\{|\}$/g, "").split(",").filter(Boolean);
+    const fkCols = colsOf(fk.cols);
     if (fkCols.length !== 1) {
       counts.push({ table: `${fk.schema}.${fk.table}`, rows: -1, columns: fkCols, deltype: fk.deltype });
       continue;
@@ -83,17 +83,79 @@ async function main() {
     counts.push({ table: `${fk.schema}.${fk.table}`, rows: result.rows[0]?.n ?? 0, columns: fkCols, deltype: fk.deltype });
   }
 
+  // The delete cascades into these tables. A NO ACTION/RESTRICT FK on one of THEM can block the
+  // cascade even when the FK on users has no rows. Count those child references too.
+  const directCascade = fks.filter((fk) => fk.deltype === "c");
+  const directTables = [...new Map(directCascade.map((fk) => [`${fk.schema}.${fk.table}`, fk])).values()];
+  const cascadeBlocked: { parent: string; child: string; constraint: string; deltype: string; rows: number }[] = [];
+  for (const parentFk of directTables) {
+    const parentCols = colsOf(parentFk.cols);
+    if (parentCols.length !== 1) continue;
+    const parent = `${quoteIdent(parentFk.schema)}.${quoteIdent(parentFk.table)}`;
+    const childFks = (
+      await db.query<{ schema: string; table: string; constraint: string; deltype: string; child_cols: unknown; parent_ref_cols: unknown }>(
+        `
+          SELECT n.nspname AS schema, c.relname AS table, con.conname AS constraint, con.confdeltype AS deltype,
+                 array_agg(ca.attname ORDER BY k.ord) AS child_cols,
+                 array_agg(pa.attname ORDER BY pk.ord) AS parent_ref_cols
+          FROM pg_constraint con
+          JOIN pg_class c ON c.oid = con.conrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          JOIN unnest(con.conkey) WITH ORDINALITY k(attnum, ord) ON true
+          JOIN unnest(con.confkey) WITH ORDINALITY pk(attnum, ord) ON pk.ord = k.ord
+          JOIN pg_attribute ca ON ca.attrelid = con.conrelid AND ca.attnum = k.attnum
+          JOIN pg_attribute pa ON pa.attrelid = con.confrelid AND pa.attnum = pk.attnum
+          WHERE con.contype = 'f' AND con.confrelid = $1::regclass
+          GROUP BY n.nspname, c.relname, con.conname, con.confdeltype
+        `,
+        [`${parentFk.schema}.${parentFk.table}`],
+      )
+    ).rows;
+    for (const childFk of childFks) {
+      if (childFk.deltype !== "r" && childFk.deltype !== "a") continue;
+      const childCols = colsOf(childFk.child_cols);
+      const parentRefCols = colsOf(childFk.parent_ref_cols);
+      let rows = -1;
+      if (childCols.length > 0 && childCols.length === parentRefCols.length) {
+        const child = `${quoteIdent(childFk.schema)}.${quoteIdent(childFk.table)}`;
+        const join = childCols.map((cc, i) => `c.${quoteIdent(cc)} = p.${quoteIdent(parentRefCols[i])}`).join(" AND ");
+        const result = await db.query<{ n: number }>(
+          `SELECT count(*)::int AS n FROM ${child} c JOIN ${parent} p ON ${join} WHERE p.${quoteIdent(parentCols[0])} = ANY($1::text[])`,
+          [ids],
+        );
+        rows = result.rows[0]?.n ?? 0;
+      }
+      cascadeBlocked.push({
+        parent: `${parentFk.schema}.${parentFk.table}`,
+        child: `${childFk.schema}.${childFk.table}`,
+        constraint: childFk.constraint,
+        deltype: childFk.deltype,
+        rows,
+      });
+    }
+  }
+
+  const directBlocked = blocked
+    .map((fk) => ({ ...fk, rows: counts.find((c) => c.table === `${fk.schema}.${fk.table}`)?.rows ?? -1 }))
+    .filter((fk) => fk.rows > 0);
+  const noAction = blocked.map((fk) => ({
+    table: `${fk.schema}.${fk.table}`,
+    constraint: fk.constraint,
+    deltype: fk.deltype,
+    rows: counts.find((c) => c.table === `${fk.schema}.${fk.table}`)?.rows ?? -1,
+  }));
+  const cascadeBlockedRows = cascadeBlocked.filter((fk) => fk.rows > 0);
+
   const report = {
     mode: APPLY ? "apply" : "dry-run",
     users: ids.length,
     domains,
     ids,
     cascade: counts.filter((c) => c.deltype === "c"),
-    blocked: blocked.map((fk) => ({
-      ...fk,
-      rows: counts.find((c) => c.table === `${fk.schema}.${fk.table}`)?.rows ?? -1,
-    })),
-    note: "counts are direct FK dependants of users; nested cascade rows are removed by the same DELETE",
+    noAction,
+    blocked: directBlocked,
+    cascadeBlocked,
+    note: "counts cover direct user dependants and NO ACTION/RESTRICT FKs on those cascade tables",
   };
   console.log(JSON.stringify(report, null, 2));
   console.log(
@@ -103,7 +165,9 @@ async function main() {
           users: ids.length,
           cascadeTables: counts.filter((c) => c.deltype === "c" && c.rows > 0).map((c) => ({ table: c.table, rows: c.rows })),
           cascadeRowsTotal: counts.filter((c) => c.deltype === "c").reduce((n, c) => n + Math.max(0, c.rows), 0),
-          blocked: report.blocked.map((b) => ({ table: `${b.schema}.${b.table}`, rows: b.rows, deltype: b.deltype })),
+          noAction,
+          directBlocked: directBlocked.map((b) => ({ table: `${b.schema}.${b.table}`, rows: b.rows, deltype: b.deltype })),
+          cascadeBlocked: cascadeBlockedRows,
         },
       },
       null,
@@ -111,8 +175,8 @@ async function main() {
     ),
   );
 
-  if (blocked.length > 0) {
-    console.log(JSON.stringify({ refused: "FK would block the delete", blocked: report.blocked.map(({ schema, table, constraint, deltype }) => ({ schema, table, constraint, deltype })) }, null, 2));
+  if (directBlocked.length > 0 || cascadeBlockedRows.length > 0) {
+    console.log(JSON.stringify({ refused: "FK would block the delete", direct: directBlocked.map(({ schema, table, constraint, deltype, rows }) => ({ schema, table, constraint, deltype, rows })), cascade: cascadeBlockedRows }, null, 2));
     process.exitCode = 1;
     return;
   }
