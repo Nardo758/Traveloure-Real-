@@ -20,7 +20,7 @@ import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type Ci
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import type { DetailsActionKey, DetailsFact } from "@/lib/details";
-import { licenceUrlFor } from "@/lib/details";
+import { DETAILS_BOOK_CLASS, DETAILS_BOOK_LIVE_CLASS, licenceUrlFor } from "@/lib/details";
 
 const eventWhenUs = (first: string, last: string): string => {
   const fmt = (d: string) =>
@@ -117,9 +117,7 @@ export function EventDetails({
               event={event}
               testIdPrefix="event-details-tickets"
               className={
-                eventTicketUrl(event)
-                  ? "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white"
-                  : "inline-flex h-9 items-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy)] bg-white px-4 text-[13px] font-semibold text-[color:var(--earn-navy)]"
+                eventTicketUrl(event) ? DETAILS_BOOK_LIVE_CLASS : DETAILS_BOOK_CLASS
               }
             />
           ),
@@ -147,8 +145,7 @@ export function EventDetails({
               testId="event-details-ask"
               city={event.city}
               subject={event.title}
-              className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
-              style={ACTION_LINE}
+              className={DETAILS_BOOK_CLASS}
             />
           ),
         }

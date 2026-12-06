@@ -297,7 +297,10 @@ describe("clean tile front + structured Details", () => {
         </Providers>,
       );
     assert.equal(renderGem(false).includes("btn-details-ask-gem-g1"), false);
-    assert.match(renderGem(true), /data-testid="btn-details-ask-gem-g1"/);
+    const withAsk = renderGem(true);
+    assert.match(withAsk, /data-testid="btn-details-ask-gem-g1"/);
+    assert.match(withAsk, /border-\[color:var\(--earn-navy\)\]/, "Ask uses the Book navy outline");
+    assert.match(withAsk, /font-semibold/, "Ask uses the Book font");
   });
 });
 

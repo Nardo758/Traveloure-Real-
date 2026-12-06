@@ -77,6 +77,12 @@ export function licenceUrlFor(licence: string | null | undefined): string | null
 
 export type DetailsActionKey = "add" | "ask" | "book" | "tickets" | "plan" | "save" | "share" | "officialSite";
 
+/** The one Book look in Details: navy outline for no own link, teal fill for an own link. */
+export const DETAILS_BOOK_CLASS =
+  "inline-flex h-9 items-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy)] bg-white px-4 text-[13px] font-semibold text-[color:var(--earn-navy)]";
+export const DETAILS_BOOK_LIVE_CLASS =
+  "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white";
+
 /** V27's action order, once. A surface passes only the actions its type actually has. */
 export const DETAILS_ACTION_ORDER: DetailsActionKey[] = ["add", "ask", "book", "tickets", "plan", "save", "share", "officialSite"];
 

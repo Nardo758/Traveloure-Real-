@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { DetailsView } from "./DetailsView";
-import { parseStoredCredit, type DetailsFact } from "@/lib/details";
+import { DETAILS_BOOK_CLASS, DETAILS_BOOK_LIVE_CLASS, parseStoredCredit, type DetailsFact } from "@/lib/details";
 import { useDetailsPhotos } from "@/hooks/use-details-photos";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { buildSaveItem } from "@/lib/saved-items";
@@ -69,9 +69,7 @@ export function GemDetails({
   const bookHref =
     bookingUrl ??
     bentoConciergeHref({ id: String(gem.id ?? ""), title: gem.placeName, city, kind: "loose-gem" });
-  const bookClass = bookingUrl
-    ? "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white"
-    : "inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)]";
+  const bookClass = bookingUrl ? DETAILS_BOOK_LIVE_CLASS : DETAILS_BOOK_CLASS;
 
   return (
     <DetailsView
@@ -113,7 +111,7 @@ export function GemDetails({
                   testId={`btn-details-ask-gem-${gem.id}`}
                   city={city}
                   subject={gem.placeName}
-                  className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
+                  className={DETAILS_BOOK_CLASS}
                 />
               ),
             }

@@ -218,6 +218,7 @@ Order, top to bottom. A part with no data is omitted, never filled:
 
 - RULED. Ask an expert shows only while the city has an eligible expert.
 - Book and Share are always visible, never in the overflow menu (RULED, Leon, 2026-12-05).
+- Ask an expert uses the same navy outline as Book (RULED, Leon, 2026-12-05).
 - RULED (Leon, 2026-12-05, built in pass 5 item 7a). A credit is a link: the author or source name links to the file's
   source page and the licence name links to the licence, whenever those URLs
   are stored.

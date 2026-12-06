@@ -6,13 +6,11 @@ import { useState, type ReactNode } from "react";
 import { DetailsView } from "./DetailsView";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { AskExpertButton } from "@/components/ask-expert-button";
-import { hostLine, serviceDescription, transportFact } from "@/lib/details";
+import { DETAILS_BOOK_CLASS, DETAILS_BOOK_LIVE_CLASS, hostLine, serviceDescription, transportFact, type DetailsActionKey, type DetailsFact } from "@/lib/details";
 import { formatTransportProvision } from "@/lib/service-good-to-know";
 import { buildSaveItem } from "@/lib/saved-items";
 import { SaveToggle } from "@/components/SaveToggle";
-import type { DetailsActionKey, DetailsFact } from "@/lib/details";
 import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
-
 const ADD_BTN_STYLE = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
 
 export function ServiceDetails({
@@ -53,9 +51,7 @@ export function ServiceDetails({
   const bookHref =
     bookingUrl ??
     bentoConciergeHref({ id: String(service.id), title: service.serviceName, city, kind: "vendor-service" });
-  const bookClass = bookingUrl
-    ? "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white"
-    : "inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)]";
+  const bookClass = bookingUrl ? DETAILS_BOOK_LIVE_CLASS : DETAILS_BOOK_CLASS;
 
   const transport = transportFact(service, formatTransportProvision);
   const facts: DetailsFact[] = [
@@ -89,7 +85,7 @@ export function ServiceDetails({
         testId={`btn-svc-details-ask-${service.id}`}
         city={city}
         subject={service.serviceName}
-        className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
+        className={DETAILS_BOOK_CLASS}
       />
     ),
     book: (
