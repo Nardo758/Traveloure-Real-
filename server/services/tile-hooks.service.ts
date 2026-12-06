@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { tileHooks } from "@shared/schema";
 import { tileHookProblem } from "@shared/tile-hook";
@@ -97,7 +97,16 @@ export async function seedTileHooksFromFile(
     valid.push({ subjectKey, hook, source: source as "staff" | "expert", approvedBy, approvedOn });
   }
 
+  const existingRows = valid.length > 0
+    ? await db.select({ subjectKey: tileHooks.subjectKey, source: tileHooks.source }).from(tileHooks)
+      .where(inArray(tileHooks.subjectKey, valid.map((row) => row.subjectKey)))
+    : [];
+  const builderKeys = new Set(existingRows.filter((row) => row.source === "market_builder").map((row) => row.subjectKey));
   for (const row of valid) {
+    if (builderKeys.has(row.subjectKey)) {
+      log.warn({ subjectKey: row.subjectKey }, "[tile-hooks] file key skipped: market_builder row wins");
+      continue;
+    }
     await db
       .insert(tileHooks)
       .values({
@@ -120,7 +129,8 @@ export async function seedTileHooksFromFile(
           updatedAt: new Date(),
         },
         // A second run of an unchanged file must not touch updated_at (or anything else).
-        setWhere: sql`${tileHooks.hook} IS DISTINCT FROM excluded.hook
+        setWhere: sql`${tileHooks.source} IN ('staff', 'expert')
+          AND (${tileHooks.hook} IS DISTINCT FROM excluded.hook
           OR ${tileHooks.status} IS DISTINCT FROM excluded.status
           OR ${tileHooks.source} IS DISTINCT FROM excluded.source
           OR ${tileHooks.approvedBy} IS DISTINCT FROM excluded.approved_by

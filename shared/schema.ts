@@ -11019,6 +11019,85 @@ export const areaCovers = pgTable("area_covers", {
 ]);
 export type AreaCover = typeof areaCovers.$inferSelect;
 
+// Market Builder P4 (migration 469).
+export const marketBuilds = pgTable("market_builds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  marketSlug: text("market_slug").notNull(),
+  city: text("city").notNull(),
+  country: text("country").notNull(),
+  timeZone: text("time_zone").notNull(),
+  blueprintVersion: text("blueprint_version").notNull(),
+  blueprintHash: text("blueprint_hash").notNull(),
+  budgetUsdCap: decimal("budget_usd_cap", { precision: 12, scale: 2 }).notNull().default("25"),
+  spentUsd: decimal("spent_usd", { precision: 12, scale: 2 }).notNull().default("0"),
+  status: text("status").notNull().default("queued"),
+  currentStage: text("current_stage"),
+  startedBy: text("started_by"),
+  cancelledBy: text("cancelled_by"),
+  lastErrorClass: text("last_error_class"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+}, (table) => [
+  check("market_builds_status_check", sql`${table.status} IN ('queued', 'running', 'paused_budget', 'paused_error', 'awaiting_gate', 'done', 'cancelled', 'failed')`),
+  check("market_builds_budget_check", sql`${table.budgetUsdCap} > 0`),
+  check("market_builds_spent_check", sql`${table.spentUsd} >= 0`),
+  uniqueIndex("market_builds_one_active_market")
+    .on(table.marketSlug)
+    .where(sql`${table.status} IN ('queued', 'running', 'paused_budget', 'paused_error', 'awaiting_gate')`),
+]);
+export type MarketBuild = typeof marketBuilds.$inferSelect;
+
+export const marketBuildSteps = pgTable("market_build_steps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
+  stage: text("stage").notNull(),
+  chunkKey: text("chunk_key").notNull(),
+  status: text("status").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  retryAfter: timestamp("retry_after", { withTimezone: true }),
+  lastErrorClass: text("last_error_class"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("market_build_steps_status_check", sql`${table.status} IN ('pending', 'running', 'done', 'failed', 'dead')`),
+  check("market_build_steps_attempts_check", sql`${table.attempts} >= 0`),
+  uniqueIndex("market_build_steps_build_stage_chunk").on(table.buildId, table.stage, table.chunkKey),
+  index("market_build_steps_claim_idx").on(table.status, table.retryAfter, table.leaseUntil),
+  index("market_build_steps_build_idx").on(table.buildId, table.status),
+]);
+export type MarketBuildStep = typeof marketBuildSteps.$inferSelect;
+
+export const marketBuildArtifacts = pgTable("market_build_artifacts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
+  stage: text("stage").notNull(),
+  chunkKey: text("chunk_key").notNull(),
+  data: jsonb("data").notNull().default(sql`'{}'::jsonb`),
+  authoredBy: text("authored_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("market_build_artifacts_build_idx").on(table.buildId, table.stage),
+]);
+export type MarketBuildArtifact = typeof marketBuildArtifacts.$inferSelect;
+
+export const marketBuildGates = pgTable("market_build_gates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
+  gate: text("gate").notNull(),
+  status: text("status").notNull().default("pending"),
+  decidedBy: text("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("market_build_gates_build_gate").on(table.buildId, table.gate),
+  check("market_build_gates_status_check", sql`${table.status} IN ('pending', 'approved', 'changes_requested')`),
+]);
+export type MarketBuildGate = typeof marketBuildGates.$inferSelect;
+
+
 
 
 

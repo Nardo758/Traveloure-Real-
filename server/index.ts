@@ -66,6 +66,7 @@ import { checkoutClaimSweepScheduler } from "./services/checkout-claim.service";
 import { adminDigestScheduler } from "./services/admin-digest-scheduler.service";
 import { earningsReleaseScheduler } from "./services/earnings-release-scheduler.service";
 import { dmoIngestScheduler } from "./services/dmo-ingest-scheduler.service";
+import { marketBuilderScheduler } from "./services/market-builder/scheduler";
 import { stripeConnectReminderScheduler } from "./services/stripe-connect-reminder.service";
 import { fxRateRefreshScheduler } from "./services/fx-rate-refresh.service";
 import { tripCardHandoverScheduler } from "./services/trip-card-handover-scheduler.service";
@@ -925,6 +926,7 @@ if (process.env.NODE_ENV === "production") {
 
     // DMO ingestion scheduler — OFF unless DMO_INGEST_ENABLED=1 AND TAVILY_API_KEY set (D3).
     dmoIngestScheduler.start();
+    marketBuilderScheduler.start();
 
     // TravelPulse PR 1 (ledger `2026-09-29-travelpulse-hygiene`): the `travelpulse-daily-refresh`
     // job is GONE. It ran Grok (`updateCityWithAI`) over stale cities daily and wrote the legacy

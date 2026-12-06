@@ -1,0 +1,44 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "wouter";
+import { useAuth } from "@/hooks/use-auth";
+
+export default function AdminMarketBuilderRunPage() {
+  const params = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const [data, setData] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = () => fetch(`/api/admin/market-builder/${params.id}`).then((r) => r.ok ? r.json() : Promise.reject()).then(setData).catch(() => setError("Could not read build"));
+  useEffect(() => { void load(); }, [params.id]);
+  const owner = user?.role === "owner";
+  const post = async (path: string, body?: any) => {
+    const res = await fetch(`/api/admin/market-builder/${params.id}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+    if (!res.ok) { setError("Action refused"); return; }
+    await load();
+  };
+  if (!data) return <div className="p-6 text-sm">{error ?? "Loading…"}</div>;
+  const b = data.build;
+  return (
+    <div className="p-6 max-w-5xl mx-auto space-y-5">
+      <Link href="/admin/market-builder" className="text-sm underline">← All runs</Link>
+      <div><h1 className="text-2xl font-semibold">{b.city}</h1><p className="text-sm text-muted-foreground">{b.status} · {b.currentStage ?? "no stage"} · ${Number(b.spentUsd).toFixed(2)} / ${Number(b.budgetUsdCap).toFixed(2)}</p></div>
+      <p className="text-xs">Blueprint {b.blueprintVersion} · <code>{b.blueprintHash}</code></p>
+      {b.lastErrorClass && <p className="text-sm text-red-700">Error: {b.lastErrorClass}</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
+      {!owner && <p className="text-sm text-muted-foreground">Owner-only: Cancel, Resume and Raise budget are disabled for your role.</p>}
+      <div className="flex flex-wrap gap-2">
+        <button disabled={!owner} onClick={() => post("cancel")} className="rounded border px-3 py-2 disabled:opacity-50">Cancel</button>
+        <button disabled={!owner} onClick={() => post("resume")} className="rounded border px-3 py-2 disabled:opacity-50">Resume</button>
+        <button disabled={!owner} onClick={() => { const n = prompt("New cap (USD)", String(b.budgetUsdCap)); if (n) void post("raise-budget", { budgetUsdCap: Number(n) }); }} className="rounded border px-3 py-2 disabled:opacity-50">Raise budget</button>
+      </div>
+      <h2 className="font-medium">Stages</h2>
+      <div className="divide-y rounded border">
+        {data.steps.map((s: any) => <div key={s.id} className="flex justify-between gap-3 p-3 text-sm"><span>{s.stage} · {s.chunkKey}</span><span>{s.status} · attempts {s.attempts}</span></div>)}
+        {data.steps.length === 0 && <p className="p-3 text-sm text-muted-foreground">No steps.</p>}
+      </div>
+      <h2 className="font-medium">Gates</h2>
+      <div className="divide-y rounded border">
+        {data.gates.map((g: any) => <div key={g.id} className="p-3 text-sm">{g.gate} · {g.status}</div>)}
+      </div>
+    </div>
+  );
+}

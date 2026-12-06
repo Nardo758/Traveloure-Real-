@@ -7,7 +7,7 @@
  */
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { aiCallLog, aiModelPrices, aiStageModels, platformSettingsTable } from "@shared/schema";
+import { aiCallLog, aiModelPrices, aiStageModels, marketBuilds, platformSettingsTable } from "@shared/schema";
 import { resolveProviderKey, type AiProvider } from "../ai-credentials.service";
 import { trackAICost } from "../ai-cost-tracker";
 import { classifyAiUpstreamError } from "../ai-upstream-errors";
@@ -139,8 +139,12 @@ export interface BudgetState {
 }
 
 export async function budgetState(buildId?: string | null): Promise<BudgetState> {
-  const perRunCapUsd = await budgetSetting("market_builder_default_budget_usd", 25);
+  const platformPerRun = await budgetSetting("market_builder_default_budget_usd", 25);
   const monthlyCapUsd = await budgetSetting("market_builder_monthly_budget_usd", 150);
+  const [build] = buildId
+    ? await db.select({ cap: marketBuilds.budgetUsdCap }).from(marketBuilds).where(eq(marketBuilds.id, buildId)).limit(1)
+    : [];
+  const perRunCapUsd = build ? Number(build.cap) : platformPerRun;
   const monthStart = new Date();
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
@@ -201,6 +205,10 @@ async function recordCall(input: {
       tokensIn: input.usage?.input_tokens ?? null,
       tokensOut: input.usage?.output_tokens ?? null,
     });
+    if (input.buildId) {
+      const [spent] = await db.select({ total: sql<string>`COALESCE(SUM(${aiCallLog.costUsd}), 0)` }).from(aiCallLog).where(eq(aiCallLog.buildId, input.buildId));
+      await db.update(marketBuilds).set({ spentUsd: String(spent?.total ?? 0), updatedAt: new Date() }).where(eq(marketBuilds.id, input.buildId));
+    }
   }
 }
 
@@ -247,6 +255,9 @@ function retryAfterMsOf(err: any): number | null {
 }
 
 export async function callStage(request: GatewayRequest, options: CallOptions = {}): Promise<GatewayResult> {
+  if (process.env.NODE_ENV === "production" && options.transport) throw new AiGatewayError("transport_refused");
+  if (process.env.NODE_ENV === "production" && options.recordCall) throw new AiGatewayError("transport_refused");
+  if (process.env.NODE_ENV === "production" && options.resolveKey) throw new AiGatewayError("transport_refused");
   const route = await getStageRoute(request.stage);
   if (!route) throw new AiGatewayError("not_configured");
   let resolved: Awaited<ReturnType<typeof resolveProviderKey>>;
@@ -262,9 +273,6 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
   const systemText = [request.system, stageSlice, request.promptExtras ?? ""].filter((part) => part.length > 0).join("\n\n");
   const estimate = estimateCostUsd(systemText, request.user, route.maxOutputTokens, price);
   await checkBudget(request.buildId, estimate);
-  if (process.env.NODE_ENV === "production" && options.transport) throw new AiGatewayError("transport_refused");
-  if (process.env.NODE_ENV === "production" && options.recordCall) throw new AiGatewayError("transport_refused");
-  if (process.env.NODE_ENV === "production" && options.resolveKey) throw new AiGatewayError("transport_refused");
   const transport = options.transport ?? testTransport ?? realTransport;
   const sleep = options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const random = options.random ?? Math.random;

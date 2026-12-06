@@ -1,0 +1,69 @@
+/**
+ * Market Builder P4 runner: claim one durable step, run its registered stage outside the claim
+ * transaction, then complete or release it. No gate verdicts are decided here.
+ */
+import { eq } from "drizzle-orm";
+import { db } from "../../db";
+import { marketBuildSteps, marketBuilds } from "@shared/schema";
+import { MARKET_BUILD_INLINE_SLEEP_MAX_MS } from "@shared/market-builder";
+import { callStage, type CallOptions } from "../ai-gateway";
+import { claimNextStep, completeStep, extendStepLease, failStep, retryStepLater } from "./queue";
+import { logger } from "../../infrastructure/logger";
+import { getStage } from "./stages";
+
+export class RetryLaterError extends Error {
+  constructor(public delayMs: number) {
+    super("retry_later");
+    this.name = "RetryLaterError";
+  }
+}
+
+export async function runOneStep(now: Date = new Date()): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" }> {
+  const step = await claimNextStep(now);
+  if (!step) return { ran: false };
+  await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: now }).where(eq(marketBuilds.id, step.buildId));
+  await extendStepLease(step.id, now);
+  const handler = getStage(step.stage);
+  if (!handler) {
+    const result = await failStep(step.id, "stage_unregistered");
+    return { ran: true, stepId: step.id, result };
+  }
+  try {
+    const [build] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);
+    if (!build) throw new Error("build_missing");
+    const artifacts = await handler.run(build, step.chunkKey);
+    await completeStep(step.id, artifacts);
+    return { ran: true, stepId: step.id, result: "done" };
+  } catch (err: any) {
+    if (err instanceof RetryLaterError) {
+      await retryStepLater(step.id, err.delayMs);
+      return { ran: true, stepId: step.id, result: "retry" };
+    }
+    const result = await failStep(step.id, err?.code ?? "stage_failed");
+    logger.error({ err: err?.message, code: err?.code, stepId: step.id, stage: step.stage }, "[market-builder] step failed");
+    return { ran: true, stepId: step.id, result };
+  }
+}
+
+/** The only AI call seam for builder stages. Always requires a buildId. */
+export async function callBuilderStage(
+  build: { id: string },
+  stepId: string,
+  request: Parameters<typeof callStage>[0],
+  options: CallOptions = {},
+): Promise<Awaited<ReturnType<typeof callStage>>> {
+  await extendStepLease(stepId);
+  return callStage({ ...request, buildId: build.id }, {
+    ...options,
+    sleep: async (ms) => {
+      if (ms > MARKET_BUILD_INLINE_SLEEP_MAX_MS) throw new RetryLaterError(ms);
+      if (options.sleep) await options.sleep(ms);
+      else await new Promise((resolve) => setTimeout(resolve, ms));
+    },
+  });
+}
+
+/** Mark a step's last error without consuming an attempt (used by an outer runner). */
+export async function noteStepError(stepId: string, errorClass: string): Promise<void> {
+  await db.update(marketBuildSteps).set({ lastErrorClass: errorClass, updatedAt: new Date() }).where(eq(marketBuildSteps.id, stepId));
+}

@@ -56,14 +56,22 @@ test("adding or removing a recruit anchor never changes a content item's section
   }
 });
 
-test("Testville fallback is kept by prepareBentoGroup; Kyoto is unchanged", () => {
+test("an unstocked fallback is kept and an unstocked non-fallback is dropped, for Testville and Kyoto", () => {
+  for (const [city, fallback, other] of [
+    ["Testville", { name: "Testville", slug: "more-in-testville" }, { name: "Gion", slug: "gion" }],
+    ["Kyoto", { name: "Kyoto", slug: "more-in-kyoto" }, { name: "Gion", slug: "gion" }],
+  ] as const) {
+    assert.ok(prepareBentoGroup([], fallback, city), `${city} unstocked fallback kept`);
+    assert.equal(prepareBentoGroup([], other, city), null, `${city} unstocked non-fallback dropped`);
+  }
+});
+
+test("a stocked Testville fallback and Kyoto are unchanged", () => {
   const tagged = [{ item: gem("t1", null), order: 0 }];
   const testville = prepareBentoGroup(tagged as any, { name: "Testville", slug: "more-in-testville" }, "Testville");
-  assert.ok(testville, "a Testville fallback is not dropped");
+  assert.ok(testville);
   assert.equal(testville!.areaName, "Testville");
   assert.equal(testville!.layoutItems.length, 2);
-  const unstocked = prepareBentoGroup(tagged as any, { name: "Testville", slug: "more-in-testville" }, "Testville");
-  assert.ok(unstocked, "an unstocked Testville fallback is kept");
   const kyoto = prepareBentoGroup(tagged as any, { name: "Kyoto", slug: "more-in-kyoto" }, "Kyoto");
   assert.ok(kyoto);
   assert.equal(kyoto!.layoutItems.length, 2);

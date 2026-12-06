@@ -55,6 +55,7 @@ import { tileHookKey } from "@shared/tile-hook";
 import { localDate } from "@shared/city-events";
 import { loadApprovedTileHooks } from "./tile-hooks.service";
 import { fallbackAreaFor } from "@shared/market-blueprint";
+import { invalidateMarketTimeZoneCache } from "./market-timezone.service";
 import { filterPastEventsForCity } from "./city-events.service";
 import { getMarketByCityName, timezoneForMarket } from "./trend-engine/operating-markets";
 
@@ -386,6 +387,12 @@ export function invalidateLocationViewCache(cityName: string | null | undefined)
     if (cachedCity === city) drop.push(key);
   });
   for (const key of drop) locationViewCache.delete(key);
+}
+
+/** One invalidation point for market profile and cover writes. */
+export function invalidateMarketViewCaches(cityName: string | null | undefined): void {
+  invalidateLocationViewCache(cityName);
+  invalidateMarketTimeZoneCache(cityName);
 }
 
 class LocationViewService {
@@ -937,7 +944,10 @@ class LocationViewService {
     const cityZone = profile?.timeZone ?? timezoneForMarket(market ?? getMarketByCityName(cityName)?.marketKey);
     payload.cityTimeZone = cityZone;
     payload.fallbackArea = fallbackAreaFor(cityName, profile?.fallbackAreaLabel);
-    payload.areaCovers = Object.fromEntries(covers.map((cover) => [cover.areaSlug, {
+    const visibleCovers = profile?.status === "live"
+      ? covers
+      : covers.filter((cover) => cover.approvedBy !== null && cover.approvedOn !== null);
+    payload.areaCovers = Object.fromEntries(visibleCovers.map((cover) => [cover.areaSlug, {
       slug: cover.areaSlug,
       url: cover.url,
       author: cover.author,

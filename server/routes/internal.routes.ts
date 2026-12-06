@@ -40,6 +40,7 @@ import { runRoutingRecheck } from "../jobs/routingRecheck";
 import { runLegGoogleCoordsRefresh } from "../jobs/legGoogleCoordsRefresh";
 import { runStripeReconciliation } from "../jobs/stripeReconciliation";
 import { runPaymentSchedule } from "../automations/payments/runtime";
+import { runOneStep } from "../services/market-builder/runner";
 import { isScheduledAutomationSkip } from "../automations/scheduler-wrapper";
 import { runCheckoutClaimSweepSchedule } from "../services/checkout-claim.service";
 import { materializeAllServicesWithPatterns } from "../services/availability-materializer.service";
@@ -220,6 +221,7 @@ export const JOB_CADENCE: readonly JobCadence[] = [
   // Step 9b D6 (ledger `2026-10-07-step9b-optimizer-and-rechecks`): the day-of leg re-check — hourly,
   // acting only on plans whose local time is 06:00 on a trip day.
   { job: "routing-recheck", expectedIntervalSec: 60 * 60, bucket: "hourly" },
+  { job: "market-builder", expectedIntervalSec: 15 * 60, bucket: "hourly" },
   // jobs-cron.yml — four-hourly, 0 */4 * * *
   { job: "booking-expiry", expectedIntervalSec: 4 * 60 * 60, bucket: "four-hourly" },
   // jobs-cron.yml — six-hourly, 0 */6 * * *
@@ -275,6 +277,19 @@ router.post("/internal/run-occasion-drafts", requireInternalSecret, async (req, 
 });
 
 // ── MONEY jobs ─────────────────────────────────────────────────────────────────────────────────
+// market-builder — claims and runs up to five durable builder steps. No live AI call in P4.
+router.post("/internal/jobs/market-builder", requireInternalSecret, async (_req, res) => {
+  const { status, body } = await runJob("market-builder", async () => {
+    let ran = 0;
+    for (let i = 0; i < 5; i++) {
+      const result = await runOneStep();
+      if (!result.ran) break;
+      ran += 1;
+    }
+    return { ran };
+  });
+  res.status(status).json(body);
+});
 // earnings-release — flips matured earnings held→releasable (atomic conditional; §15). Idempotent.
 router.post("/internal/jobs/earnings-release", requireInternalSecret, async (_req, res) => {
   const { status, body } = await runJob("earnings-release", () =>
