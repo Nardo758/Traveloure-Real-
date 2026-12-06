@@ -139,6 +139,7 @@ const AdminServices = lazy(() => import("@/pages/admin/services"));
 const AdminServiceApprovals = lazy(() => import("@/pages/admin/service-approvals"));
 const AdminAICosts = lazy(() => import("@/pages/admin/ai-costs"));
 const AdminAiKeys = lazy(() => import("@/pages/admin/ai-keys"));
+const AdminAiModels = lazy(() => import("@/pages/admin/ai-models"));
 const AdminTourismAnalytics = lazy(() => import("@/pages/admin/tourism-analytics"));
 const AdminPayouts = lazy(() => import("@/pages/admin/payouts"));
 const AdminNeighborhoodBackfill = lazy(() => import("@/pages/admin/neighborhood-backfill"));
@@ -1489,6 +1490,9 @@ function Router() {
       </Route>
       <Route path="/admin/ai-keys">
         {() => <ProtectedRoute component={AdminAiKeys} requiredRole="admin" />}
+      </Route>
+      <Route path="/admin/ai-models">
+        {() => <ProtectedRoute component={AdminAiModels} requiredRole="admin" />}
       </Route>
       <Route path="/admin/tourism-analytics">
         {() => <ProtectedRoute component={AdminTourismAnalytics} requiredRole="admin" />}

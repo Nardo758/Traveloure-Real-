@@ -2375,4 +2375,8 @@ export const MIGRATION_FILES = [
   // 462 — Market Builder P1: AES-GCM provider credentials, one active row per provider. Additive,
   // idempotent; no backfill, no seed. 2026-12-06.
   "462_ai_provider_credentials.sql",
+  // 463 — Market Builder P2: stage model routing, empty price table, budget settings. Additive.
+  "463_ai_stage_models_and_prices.sql",
+  // 464 — Market Builder P2: prompt-free call log. Additive.
+  "464_ai_call_log.sql",
 ] as const;

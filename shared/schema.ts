@@ -10927,6 +10927,57 @@ export const aiProviderCredentials = pgTable("ai_provider_credentials", {
 export type AiProviderCredential = typeof aiProviderCredentials.$inferSelect;
 export type InsertAiProviderCredential = typeof aiProviderCredentials.$inferInsert;
 
+// Market Builder P2 (migrations 463/464): stage routing, owner-entered prices, prompt-free call log.
+export const aiStageModels = pgTable("ai_stage_models", {
+  stage: text("stage").primaryKey(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  maxOutputTokens: integer("max_output_tokens").notNull().default(4096),
+  temperature: decimal("temperature", { precision: 3, scale: 2 }).notNull().default("0.20"),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("ai_stage_models_stage_check", sql`${table.stage} IN ('research', 'extract', 'classify', 'photo_rank', 'hook_draft', 'review')`),
+  check("ai_stage_models_provider_check", sql`${table.provider} IN ('anthropic', 'openai', 'deepseek', 'xai')`),
+]);
+export type AiStageModel = typeof aiStageModels.$inferSelect;
+
+export const aiModelPrices = pgTable("ai_model_prices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  inputUsdPerMtok: decimal("input_usd_per_mtok", { precision: 12, scale: 6 }).notNull(),
+  outputUsdPerMtok: decimal("output_usd_per_mtok", { precision: 12, scale: 6 }).notNull(),
+  effectiveFrom: date("effective_from").notNull().default(sql`CURRENT_DATE`),
+  enteredBy: text("entered_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("ai_model_prices_provider_check", sql`${table.provider} IN ('anthropic', 'openai', 'deepseek', 'xai')`),
+  check("ai_model_prices_amounts_check", sql`${table.inputUsdPerMtok} >= 0 AND ${table.outputUsdPerMtok} >= 0`),
+  uniqueIndex("ai_model_prices_provider_model_effective").on(table.provider, table.model, table.effectiveFrom),
+]);
+export type AiModelPrice = typeof aiModelPrices.$inferSelect;
+
+export const aiCallLog = pgTable("ai_call_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: text("build_id"),
+  stage: text("stage").notNull(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  costUsd: decimal("cost_usd", { precision: 12, scale: 6 }).notNull().default("0"),
+  usageMissing: boolean("usage_missing").notNull().default(false),
+  ok: boolean("ok").notNull(),
+  errorClass: text("error_class"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("ai_call_log_build_created_idx").on(table.buildId, table.createdAt),
+  index("ai_call_log_created_idx").on(table.createdAt),
+]);
+export type AiCallLog = typeof aiCallLog.$inferSelect;
+
+
 
 // === Cross-Sell Conversion Tracking ===
 

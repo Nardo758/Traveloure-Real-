@@ -284,6 +284,7 @@ import handoffRoutes from "./routes/handoff.routes";
 import versionsRoutes from "./routes/versions.routes";
 import adminMarketsRoutes from "./routes/admin-markets.routes";
 import adminAiKeysRoutes from "./routes/admin-ai-keys.routes";
+import adminAiModelsRoutes from "./routes/admin-ai-models.routes";
 import adminPlaceCoordsRoutes from "./routes/admin-place-coords.routes";
 import experienceThemesRoutes from "./routes/experience-themes.routes";
 import conciergeTaskKindRoutes from "./routes/concierge-task-kinds.routes";
@@ -1187,6 +1188,7 @@ export async function registerRoutes(
   app.use(versionsRoutes);
   app.use(adminMarketsRoutes);
   app.use(adminAiKeysRoutes);
+  app.use(adminAiModelsRoutes);
   // LG-1: admin-entered routing coordinates (§2 blanket guard on /api/admin).
   app.use(adminPlaceCoordsRoutes);
   app.use(experienceThemesRoutes);

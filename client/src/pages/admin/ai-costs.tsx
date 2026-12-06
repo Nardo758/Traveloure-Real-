@@ -154,6 +154,9 @@ export default function AdminAICosts() {
   const { data: aiPricing } = useQuery<AiPricingInfo>({
     queryKey: ["/api/admin/ai-usage/pricing"],
   });
+  const { data: aiModels } = useQuery<{ budget: { monthSpentUsd: number } }>({
+    queryKey: ["/api/admin/ai-models"],
+  });
 
   // External API Usage queries
   const { data: apiSummary, isLoading: apiSummaryLoading } = useQuery<ApiUsageSummary>({
@@ -372,6 +375,13 @@ export default function AdminAICosts() {
                   <CardDescription>Cost breakdown by AI provider</CardDescription>
                 </CardHeader>
                 <CardContent>
+                  <p className="mb-3 text-xs text-muted-foreground" data-testid="ai-costs-market-builder-note">
+                    Market Builder calls are recorded under the <code>market_builder</code> source type in AI cost tracking.
+                  </p>
+                  <div className="mb-3 flex items-center justify-between rounded-lg bg-muted/50 p-3" data-testid="ai-costs-market-builder-row">
+                    <Badge variant="outline">market_builder</Badge>
+                    <span className="text-sm">${Number(aiModels?.budget?.monthSpentUsd ?? 0).toFixed(4)} this month</span>
+                  </div>
                   {aiSummary?.byProvider && Object.keys(aiSummary.byProvider).length > 0 ? (
                     <div className="space-y-3">
                       {Object.entries(aiSummary.byProvider).map(([provider, data]) => (
