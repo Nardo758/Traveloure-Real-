@@ -175,6 +175,7 @@ export const adminRoutesConfig: RoleRouteConfig[] = [
   { href: '/admin/system',              description: 'System health & config' },
   { href: '/admin/data',                description: 'Data management' },
   { href: '/admin/ai-costs',            description: 'AI cost tracking' },
+  { href: '/admin/ai-keys',             description: 'AI provider keys - owner-only, encrypted at rest' },
   { href: '/admin/payouts',             description: 'Payout management' },
   { href: '/admin/reconciliation',      description: 'Revenue reconciliation' },
   { href: '/admin/bookings',            description: 'Bookings list — the needs_review queue (PAY-1c)' },

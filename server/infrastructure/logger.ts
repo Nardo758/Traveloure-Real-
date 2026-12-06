@@ -42,7 +42,14 @@ function configuredSecretValues(env: NodeJS.ProcessEnv = process.env): string[] 
   return out.sort((x, y) => y.length - x.length);
 }
 
-const PAYOUT_HANDLE_LOG_KEYS = new Set(["payoutHandle", "payout_handle"]);
+const CREDENTIAL_LOG_KEYS = new Set([
+  "payoutHandle",
+  "payout_handle",
+  "apiKey",
+  "api_key",
+  "x-api-key",
+  "authorization",
+]);
 
 /** Drop payout-handle values from structured logs. A handle must not carry a bank or routing number into a log line. */
 export function censorPayoutHandleKeys(arg: unknown): unknown {
@@ -59,7 +66,7 @@ export function censorPayoutHandleKeys(arg: unknown): unknown {
     let changed = false;
     const out: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(arg as Record<string, unknown>)) {
-      if (PAYOUT_HANDLE_LOG_KEYS.has(key)) {
+      if (CREDENTIAL_LOG_KEYS.has(key)) {
         out[key] = "[REDACTED]";
         changed = true;
         continue;
@@ -207,11 +214,17 @@ export const logger = pino({
       "req.body.password",
       "req.body.token",
       "req.body.apiKey",
+      "req.body.api_key",
+      "req.body.authorization",
+      "req.headers.x-api-key",
       "req.body.payoutHandle",
       "req.body.payout_handle",
       "*.password",
       "*.token",
       "*.secret",
+      "*.apiKey",
+      "*.api_key",
+      "*.authorization",
       "*.payoutHandle",
       "*.payout_handle",
     ],
@@ -253,6 +266,7 @@ export const httpLogger = pinoHttp({
         path === "/health/ready" ||
         path === "/metrics" ||
         path.startsWith("/assets") ||
+        path.startsWith("/api/admin/ai-keys") ||
         path.endsWith(".js") ||
         path.endsWith(".css") ||
         path.endsWith(".ico")

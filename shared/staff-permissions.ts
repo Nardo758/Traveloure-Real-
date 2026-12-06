@@ -137,6 +137,7 @@ export const OWNER_ONLY_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/api\/admin\/webhook-events\/[^/]+\/replay$/,
   /^\/api\/admin\/platform-settings(?:\/.*)?$/,
   /^\/api\/admin\/bot-accounts(?:\/.*)?$/,
+  /^\/api\/admin\/ai-keys(?:\/.*)?$/,
   /^\/api\/admin\/staff\/[^/]+\/(?:role|markets)$/,
 ];
 

@@ -10893,6 +10893,41 @@ export const tileHooks = pgTable("tile_hooks", {
 export type TileHook = typeof tileHooks.$inferSelect;
 export type InsertTileHook = typeof tileHooks.$inferInsert;
 
+// Market Builder P1 (migration 462): one encrypted provider credential per provider. Material is
+// AES-256-GCM ciphertext + 12-byte IV + tag; superseded/revoked rows have all three wiped. The
+// partial unique index is what guarantees exactly one active row per provider.
+export const aiProviderCredentials = pgTable("ai_provider_credentials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: text("provider").notNull(),
+  ciphertext: text("ciphertext"),
+  iv: text("iv"),
+  tag: text("tag"),
+  last4: varchar("last4", { length: 4 }).notNull(),
+  masterKeyVersion: integer("master_key_version").notNull().default(1),
+  status: text("status").notNull().default("active"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  supersededAt: timestamp("superseded_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  lastTestedAt: timestamp("last_tested_at", { withTimezone: true }),
+  lastTestOk: boolean("last_test_ok"),
+  lastTestError: text("last_test_error"),
+}, (table) => [
+  check("ai_provider_credentials_provider_check", sql`${table.provider} IN ('anthropic', 'openai', 'deepseek', 'xai')`),
+  check("ai_provider_credentials_status_check", sql`${table.status} IN ('active', 'superseded', 'revoked')`),
+  check(
+    "ai_provider_credentials_active_material_check",
+    sql`${table.status} <> 'active' OR (${table.ciphertext} IS NOT NULL AND ${table.iv} IS NOT NULL AND ${table.tag} IS NOT NULL)`,
+  ),
+  uniqueIndex("ai_provider_credentials_one_active")
+    .on(table.provider)
+    .where(sql`${table.status} = 'active'`),
+]);
+export type AiProviderCredential = typeof aiProviderCredentials.$inferSelect;
+export type InsertAiProviderCredential = typeof aiProviderCredentials.$inferInsert;
+
+
 // === Cross-Sell Conversion Tracking ===
 
 export const crossSellEvents = pgTable("cross_sell_events", {

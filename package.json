@@ -20,6 +20,7 @@
     "test:f1-route-writes": "tsx --test server/__tests__/f1-route-writes.db.test.ts",
     "test:instagram-frame": "tsx --test server/routes/__tests__/instagram-frame-passthrough.http.test.ts",
     "dev": "node scripts/dev.mjs",
+    "dev:create-owner": "tsx scripts/dev/create-local-owner.ts",
     "build": "tsx script/build.ts && node scripts/write-build-info.cjs",
     "preflight:publish": "node scripts/publish-preflight.cjs",
     "build:prod": "node scripts/publish-preflight.cjs --strict && npm run build",

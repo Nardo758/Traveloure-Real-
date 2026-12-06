@@ -2372,4 +2372,7 @@ export const MIGRATION_FILES = [
   // 461 - DATA ONLY: assign the known null-area Kyoto cards by id. city_events uses neighbourhood_id;
   // the Kurama & Kibune INSERT is a no-op where the row exists. Idempotent.
   "461_area_assignments.sql",
+  // 462 — Market Builder P1: AES-GCM provider credentials, one active row per provider. Additive,
+  // idempotent; no backfill, no seed. 2026-12-06.
+  "462_ai_provider_credentials.sql",
 ] as const;
