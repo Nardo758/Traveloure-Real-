@@ -7,7 +7,7 @@
  *
  * Run: npx tsx playwright/scripts/bento-clickthrough.ts
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 
 const BASE = process.env.DISCOVER_BASE_URL?.replace(/\/$/, "") || "http://localhost:5055";
@@ -68,6 +68,7 @@ async function ready(page: Page) {
 }
 
 const browser = await chromium.launch({ headless: true });
+rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 const rows: Row[] = [];
 const anchors: any[] = [];
