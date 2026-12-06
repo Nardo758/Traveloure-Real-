@@ -1,1 +1,100 @@
-[]
+[
+  {
+    "subjectKey": "gem:kyoto:tenryu-ji",
+    "hook": "A Zen temple whose pond garden is set against the western hills.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "gem:kyoto:kurama-dera-temple",
+    "hook": "A mountain temple with scenic trails to hike.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "gem:kyoto:tofuku-ji-temple",
+    "hook": "Stand on the Tsutenkyo Bridge for stunning autumn foliage views.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "gem:kyoto:yasaka-pagoda-southern-lane",
+    "hook": "The back-lane behind Yasaka Pagoda, before the tour groups arrive.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "gem:kyoto:kibune",
+    "hook": "Riverside dining in a secluded mountain village.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "gem:kyoto:kibune-shrine",
+    "hook": "A serene mountain shrine, with riverside dining nearby.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "gem:kyoto:philosopher-s-path-canal-in-autumn",
+    "hook": "Autumn maples reflected in a still canal, on a walk made for photographs.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "gem:kyoto:nishiki-market-side-alleys",
+    "hook": "Grandmothers still shop here for daily pickles. Best value eating is down the side alleys.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "event:kodaiji-autumn-night-2026",
+    "hook": "The grounds are lit, and you follow the usual visiting route after dark.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "event:toji-autumn-night-2026",
+    "hook": "Walk all the way around the three-dimensional mandala, north side included.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "event:chionin-autumn-lightup-2026",
+    "hook": "The Sanmon gate and Miei-do hall, both National Treasures, lit for evening visits.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "event:eikando-autumn-night-2026",
+    "hook": "The Amida-do and the garden open once the daytime exhibition has ended.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "event:minamiza-kaomise-2026",
+    "hook": "The year-end Kaomise kabuki: one joint program of actors from east and west.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  },
+  {
+    "subjectKey": "event:chionin-new-years-eve-bell-2026",
+    "hook": "Seventeen monks strike the great bell 108 times. You watch; you don't ring it.",
+    "source": "staff",
+    "approvedBy": "Leon",
+    "approvedOn": "2026-12-06"
+  }
+]

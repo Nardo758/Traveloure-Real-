@@ -924,11 +924,21 @@ class LocationViewService {
 
     // H3 (2026-12-05): ONE batched read of approved hooks after every tile item is assembled.
     // Drafts are filtered in SQL; an item with no row keeps no hook property. A closed market
-    // returned above, so it never reaches this query.
+    // returned above, so it never reaches this query. The feed's gem sections render the NESTED
+    // gems on each neighbourhood, so those copies get the same hook as the top-level list.
+    const nestedHookItems: Array<{ kind: string; item: any }> = [];
+    if (Array.isArray(payload.neighborhoods?.data)) {
+      for (const hood of payload.neighborhoods.data as any[]) {
+        if (Array.isArray(hood?.gems)) nestedHookItems.push(...hood.gems.map((item: any) => ({ kind: "loose-gem", item })));
+        if (Array.isArray(hood?.services)) nestedHookItems.push(...hood.services.map((item: any) => ({ kind: "vendor-service", item })));
+        if (Array.isArray(hood?.events)) nestedHookItems.push(...hood.events.map((item: any) => ({ kind: "event", item })));
+      }
+    }
     const hookItems: Array<{ kind: string; item: any }> = [
       ...(Array.isArray(payload.gems?.data) ? payload.gems.data.map((item: any) => ({ kind: "loose-gem", item })) : []),
       ...(Array.isArray(payload.services?.data) ? payload.services.data.map((item: any) => ({ kind: "vendor-service", item })) : []),
       ...(Array.isArray(payload.events?.data?.events) ? payload.events.data.events.map((item: any) => ({ kind: "event", item })) : []),
+      ...nestedHookItems,
     ];
     const hookKeys = Array.from(new Set(hookItems.map(({ kind, item }) => tileHookKey({ kind, data: item })).filter((key): key is string => Boolean(key))));
     if (hookKeys.length > 0) {
