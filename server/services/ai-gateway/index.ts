@@ -258,14 +258,13 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
   if (!resolved) throw new AiGatewayError("not_configured");
   const price = await priceFor(route.provider, route.model);
   if (!price) throw new AiGatewayError("price_missing");
-  const systemText = request.promptExtras
-    ? `${request.system}\n\n${request.promptExtras}`
-    : blueprintPromptSlice(request.stage)
-      ? `${request.system}\n\n${blueprintPromptSlice(request.stage)}`
-      : request.system;
+  const stageSlice = blueprintPromptSlice(request.stage);
+  const systemText = [request.system, stageSlice, request.promptExtras ?? ""].filter((part) => part.length > 0).join("\n\n");
   const estimate = estimateCostUsd(systemText, request.user, route.maxOutputTokens, price);
   await checkBudget(request.buildId, estimate);
   if (process.env.NODE_ENV === "production" && options.transport) throw new AiGatewayError("transport_refused");
+  if (process.env.NODE_ENV === "production" && options.recordCall) throw new AiGatewayError("transport_refused");
+  if (process.env.NODE_ENV === "production" && options.resolveKey) throw new AiGatewayError("transport_refused");
   const transport = options.transport ?? testTransport ?? realTransport;
   const sleep = options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const random = options.random ?? Math.random;

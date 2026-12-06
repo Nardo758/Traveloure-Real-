@@ -206,6 +206,15 @@ export interface Neighborhood {
   localExpert: NeighborhoodLocalExpert | null;
 }
 
+/** The city's own calendar day: profile zone first, static market zone, then UTC. */
+export function cityTodayIso(
+  profileTimeZone: string | null | undefined,
+  marketKey: string | null | undefined,
+  now: Date = new Date(),
+): string {
+  return localDate(now, profileTimeZone || timezoneForMarket(marketKey));
+}
+
 export interface LocationViewPayload {
   city: string;
   country: string | null;
@@ -925,7 +934,8 @@ class LocationViewService {
       .where(sql`lower(${marketProfiles.city}) = lower(${cityName})`)
       .limit(1);
     const covers = await db.select().from(areaCovers).where(eq(areaCovers.city, cityName));
-    payload.cityTimeZone = profile?.timeZone ?? timezoneForMarket(market ?? getMarketByCityName(cityName)?.marketKey);
+    const cityZone = profile?.timeZone ?? timezoneForMarket(market ?? getMarketByCityName(cityName)?.marketKey);
+    payload.cityTimeZone = cityZone;
     payload.fallbackArea = fallbackAreaFor(cityName, profile?.fallbackAreaLabel);
     payload.areaCovers = Object.fromEntries(covers.map((cover) => [cover.areaSlug, {
       slug: cover.areaSlug,
@@ -947,8 +957,7 @@ class LocationViewService {
     // The city's own events already pass this in city-events.service; this covers the partner half
     // and keeps the rule server-side for every event item. America/New_York is not used for Kyoto.
     if (Array.isArray(payload.events?.data?.events)) {
-      const tz = timezoneForMarket(market ?? getMarketByCityName(cityName)?.marketKey);
-      const todayIso = localDate(new Date(), tz);
+      const todayIso = cityTodayIso(profile?.timeZone, market ?? getMarketByCityName(cityName)?.marketKey);
       payload.events.data.events = filterPastEventsForCity(payload.events.data.events, todayIso);
     }
 

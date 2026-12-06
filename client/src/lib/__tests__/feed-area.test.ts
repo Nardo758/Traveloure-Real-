@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FALLBACK_AREA, feedItemAreaKey, groupFeedItemsByArea, normalizeAreaKey } from "../feed-area";
+import { prepareBentoGroup } from "../bento-group-prep";
 
 const gem = (id: string, neighborhood: string | null) => ({
   kind: "loose-gem",
@@ -53,4 +54,23 @@ test("adding or removing a recruit anchor never changes a content item's section
       key,
     );
   }
+});
+
+test("Testville fallback is kept by prepareBentoGroup; Kyoto is unchanged", () => {
+  const tagged = [{ item: gem("t1", null), order: 0 }];
+  const testville = prepareBentoGroup(tagged as any, { name: "Testville", slug: "more-in-testville" }, "Testville");
+  assert.ok(testville, "a Testville fallback is not dropped");
+  assert.equal(testville!.areaName, "Testville");
+  assert.equal(testville!.layoutItems.length, 2);
+  const unstocked = prepareBentoGroup(tagged as any, { name: "Testville", slug: "more-in-testville" }, "Testville");
+  assert.ok(unstocked, "an unstocked Testville fallback is kept");
+  const kyoto = prepareBentoGroup(tagged as any, { name: "Kyoto", slug: "more-in-kyoto" }, "Kyoto");
+  assert.ok(kyoto);
+  assert.equal(kyoto!.layoutItems.length, 2);
+});
+
+test("groupFeedItemsByArea accepts a non-Kyoto fallback slug", () => {
+  const groups = groupFeedItemsByArea([gem("x", null)], undefined, "more-in-testville");
+  assert.equal(groups.get("more-in-testville")?.length, 1);
+  assert.equal(groups.get(FALLBACK_AREA.slug), undefined);
 });

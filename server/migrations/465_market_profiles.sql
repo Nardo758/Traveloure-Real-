@@ -1,5 +1,6 @@
 -- 465 (Market Builder P3): one profile per market, with the market's own timezone and fallback label.
--- Parity seed: the eight MARKET_TIMEZONES markets. Kyoto is live; no descriptions. Additive, re-runnable.
+-- Parity seed: the eight MARKET_TIMEZONES markets. Kyoto is live; the other seven are building and
+-- have no builder content yet. No descriptions. Additive, re-runnable.
 
 CREATE TABLE IF NOT EXISTS market_profiles (
   market_slug text PRIMARY KEY,
@@ -18,11 +19,11 @@ CREATE TABLE IF NOT EXISTS market_profiles (
 INSERT INTO market_profiles (market_slug, city, country, time_zone, fallback_area_label, description, status)
 VALUES
   ('kyoto', 'Kyoto', 'Japan', 'Asia/Tokyo', NULL, NULL, 'live'),
-  ('goa', 'Goa', 'India', 'Asia/Kolkata', NULL, NULL, 'live'),
-  ('mumbai', 'Mumbai', 'India', 'Asia/Kolkata', NULL, NULL, 'live'),
-  ('jaipur', 'Jaipur', 'India', 'Asia/Kolkata', NULL, NULL, 'live'),
-  ('edinburgh', 'Edinburgh', 'United Kingdom', 'Europe/London', NULL, NULL, 'live'),
-  ('porto', 'Porto', 'Portugal', 'Europe/Lisbon', NULL, NULL, 'live'),
-  ('bogota', 'Bogota', 'Colombia', 'America/Bogota', NULL, NULL, 'live'),
-  ('cartagena', 'Cartagena', 'Colombia', 'America/Bogota', NULL, NULL, 'live')
+  ('goa', 'Goa', 'India', 'Asia/Kolkata', NULL, NULL, 'building'),
+  ('mumbai', 'Mumbai', 'India', 'Asia/Kolkata', NULL, NULL, 'building'),
+  ('jaipur', 'Jaipur', 'India', 'Asia/Kolkata', NULL, NULL, 'building'),
+  ('edinburgh', 'Edinburgh', 'United Kingdom', 'Europe/London', NULL, NULL, 'building'),
+  ('porto', 'Porto', 'Portugal', 'Europe/Lisbon', NULL, NULL, 'building'),
+  ('bogota', 'Bogota', 'Colombia', 'America/Bogota', NULL, NULL, 'building'),
+  ('cartagena', 'Cartagena', 'Colombia', 'America/Bogota', NULL, NULL, 'building')
 ON CONFLICT (market_slug) DO NOTHING;

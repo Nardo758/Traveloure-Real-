@@ -49,8 +49,12 @@ export function feedItemAreaKey(item: any): string | null {
 }
 
 /** The pure grouping used by the regression test; no layout, anchor or tile count participates. */
-export function groupFeedItemsByArea(items: readonly any[], allowedKeys?: ReadonlySet<string>): Map<string, any[]> {
-  const fallbackKey = normalizeAreaKey(FALLBACK_AREA.slug);
+export function groupFeedItemsByArea(
+  items: readonly any[],
+  allowedKeys?: ReadonlySet<string>,
+  fallbackSlug: string = FALLBACK_AREA.slug,
+): Map<string, any[]> {
+  const fallbackKey = normalizeAreaKey(fallbackSlug);
   const groups = new Map<string, any[]>();
   for (const item of items) {
     const ownKey = feedItemAreaKey(item);

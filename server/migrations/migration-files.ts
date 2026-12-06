@@ -2385,4 +2385,6 @@ export const MIGRATION_FILES = [
   "466_area_covers.sql",
   // 467 - tile_hooks source widening. Constraint swap is idempotent.
   "467_tile_hooks_source.sql",
+  // 468 - correct local 465 status seeds: only Kyoto live. Additive, idempotent.
+  "468_market_profiles_seed_status.sql",
 ] as const;
