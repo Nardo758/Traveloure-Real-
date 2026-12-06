@@ -11029,7 +11029,7 @@ export const marketBuilds = pgTable("market_builds", {
   blueprintVersion: text("blueprint_version").notNull(),
   blueprintHash: text("blueprint_hash").notNull(),
   budgetUsdCap: decimal("budget_usd_cap", { precision: 12, scale: 2 }).notNull().default("25"),
-  spentUsd: decimal("spent_usd", { precision: 12, scale: 2 }).notNull().default("0"),
+  spentUsd: decimal("spent_usd", { precision: 12, scale: 6 }).notNull().default("0"),
   status: text("status").notNull().default("queued"),
   currentStage: text("current_stage"),
   startedBy: text("started_by"),
@@ -11077,9 +11077,15 @@ export const marketBuildArtifacts = pgTable("market_build_artifacts", {
   chunkKey: text("chunk_key").notNull(),
   data: jsonb("data").notNull().default(sql`'{}'::jsonb`),
   authoredBy: text("authored_by").notNull(),
+  kind: text("kind").notNull().default("generic"),
+  status: text("status").notNull().default("draft"),
+  version: integer("version").notNull().default(1),
+  supersedesId: uuid("supersedes_id").references((): any => marketBuildArtifacts.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("market_build_artifacts_build_idx").on(table.buildId, table.stage),
+  uniqueIndex("market_build_artifacts_version_key").on(table.buildId, table.stage, table.chunkKey, table.version),
+  check("market_build_artifacts_status_check", sql`${table.status} IN ('draft', 'accepted', 'rejected', 'superseded')`),
 ]);
 export type MarketBuildArtifact = typeof marketBuildArtifacts.$inferSelect;
 
@@ -11088,6 +11094,8 @@ export const marketBuildGates = pgTable("market_build_gates", {
   buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
   gate: text("gate").notNull(),
   status: text("status").notNull().default("pending"),
+  snapshotHash: text("snapshot_hash"),
+  checks: jsonb("checks").notNull().default(sql`'[]'::jsonb`),
   decidedBy: text("decided_by"),
   decidedAt: timestamp("decided_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

@@ -221,7 +221,7 @@ export const JOB_CADENCE: readonly JobCadence[] = [
   // Step 9b D6 (ledger `2026-10-07-step9b-optimizer-and-rechecks`): the day-of leg re-check — hourly,
   // acting only on plans whose local time is 06:00 on a trip day.
   { job: "routing-recheck", expectedIntervalSec: 60 * 60, bucket: "hourly" },
-  { job: "market-builder", expectedIntervalSec: 15 * 60, bucket: "hourly" },
+  { job: "market-builder", expectedIntervalSec: 15 * 60, bucket: "backstops" },
   // jobs-cron.yml — four-hourly, 0 */4 * * *
   { job: "booking-expiry", expectedIntervalSec: 4 * 60 * 60, bucket: "four-hourly" },
   // jobs-cron.yml — six-hourly, 0 */6 * * *

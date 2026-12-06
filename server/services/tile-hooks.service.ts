@@ -134,7 +134,7 @@ export async function seedTileHooksFromFile(
           OR ${tileHooks.status} IS DISTINCT FROM excluded.status
           OR ${tileHooks.source} IS DISTINCT FROM excluded.source
           OR ${tileHooks.approvedBy} IS DISTINCT FROM excluded.approved_by
-          OR ${tileHooks.approvedOn} IS DISTINCT FROM excluded.approved_on`,
+          OR ${tileHooks.approvedOn} IS DISTINCT FROM excluded.approved_on)`,
       });
   }
 

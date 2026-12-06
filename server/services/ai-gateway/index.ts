@@ -138,11 +138,15 @@ export interface BudgetState {
   monthSpentUsd: number;
 }
 
+function isUuid(value: string | null | undefined): boolean {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
 export async function budgetState(buildId?: string | null): Promise<BudgetState> {
   const platformPerRun = await budgetSetting("market_builder_default_budget_usd", 25);
   const monthlyCapUsd = await budgetSetting("market_builder_monthly_budget_usd", 150);
-  const [build] = buildId
-    ? await db.select({ cap: marketBuilds.budgetUsdCap }).from(marketBuilds).where(eq(marketBuilds.id, buildId)).limit(1)
+  const [build] = isUuid(buildId)
+    ? await db.select({ cap: marketBuilds.budgetUsdCap }).from(marketBuilds).where(eq(marketBuilds.id, buildId!)).limit(1)
     : [];
   const perRunCapUsd = build ? Number(build.cap) : platformPerRun;
   const monthStart = new Date();
@@ -205,7 +209,7 @@ async function recordCall(input: {
       tokensIn: input.usage?.input_tokens ?? null,
       tokensOut: input.usage?.output_tokens ?? null,
     });
-    if (input.buildId) {
+    if (input.buildId && isUuid(input.buildId)) {
       const [spent] = await db.select({ total: sql<string>`COALESCE(SUM(${aiCallLog.costUsd}), 0)` }).from(aiCallLog).where(eq(aiCallLog.buildId, input.buildId));
       await db.update(marketBuilds).set({ spentUsd: String(spent?.total ?? 0), updatedAt: new Date() }).where(eq(marketBuilds.id, input.buildId));
     }

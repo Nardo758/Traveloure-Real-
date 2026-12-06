@@ -2389,4 +2389,6 @@ export const MIGRATION_FILES = [
   "468_market_profiles_seed_status.sql",
   // 469 - Market Builder P4: builds, steps, artifacts, gates. Additive.
   "469_market_builder_runs.sql",
+  // 470 - versioned artifacts, gate snapshots, wider spend scale. Additive.
+  "470_market_builder_artifact_gate_columns.sql",
 ] as const;

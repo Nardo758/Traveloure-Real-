@@ -300,8 +300,8 @@ post_route_with_retry() {
 # the order buckets are checked and, when due, posted in. ──
 # BUCKET_ROUTES_TABLE_BEGIN
 declare -A BUCKET_ROUTES=(
-  ["backstops"]="checkout-sweep itinerary-generation-sweep email-outbox"
-  ["hourly"]="earnings-release booking-auto-completion score-neighborhood-claims handoff-timers routing-recheck concierge-accept-timeout market-builder"
+  ["backstops"]="checkout-sweep itinerary-generation-sweep email-outbox market-builder"
+  ["hourly"]="earnings-release booking-auto-completion score-neighborhood-claims handoff-timers routing-recheck concierge-accept-timeout"
   ["four-hourly"]="booking-expiry"
   ["six-hourly"]="travelpayouts-report-poll"
   ["daily"]="stripe-reconciliation availability-materialization travelpulse-weekly facts-recheck leg-google-coords content-expiry-census waitlist-retention liteapi-sync official-refresh liteapi-booking-sync guest-data-retention guest-plan-retention"
