@@ -1,15 +1,9 @@
 /**
- * CT: scripted bento click-through (a script, not CI).
+ * Full bento click-through (T3). Test-only.
  *
- * Against the canonical Kyoto feed on localhost:5055, at 1024/1280/1440/390:
- *   - screenshots every area section
- *   - clicks Add, Book / Get tickets and Details on every S / W / F tile; records what each did;
- *     screenshots Details and closes it
- *   - records every anchor button href without clicking
- *   - audits the DOM against the blueprint front rules and B1's no-clip rule
- *
- * Never submits a form or buys anything: sign-in dialogs and payment pages are opened, recorded and
- * closed. Output: deepseek-rebuild-pack/shots/fix-batch-2/clickthrough/.
+ * Runs the canonical Kyoto feed at 1024/1280/1440/390, records Add / Book / Details behaviour,
+ * photos, price chips and button clipping, and captures the 390 Higashiyama/Kawaramachi headers.
+ * It never submits a form, buys, signs up, or edits a DB row.
  *
  * Run: npx tsx playwright/scripts/bento-clickthrough.ts
  */
@@ -18,44 +12,31 @@ import { chromium, type BrowserContext, type Page } from "@playwright/test";
 
 const BASE = process.env.DISCOVER_BASE_URL?.replace(/\/$/, "") || "http://localhost:5055";
 const FEED = `${BASE}/discover/location/Kyoto`;
-const OUT = "deepseek-rebuild-pack/shots/fix-batch-2/clickthrough";
-const WIDTHS = (process.env.CT_WIDTHS ? process.env.CT_WIDTHS.split(",").map(Number) : [1024, 1280, 1440, 390]) as number[];
+const OUT = "deepseek-rebuild-pack/shots/fix-batch-3/clickthrough";
+const WIDTHS = [1024, 1280, 1440, 390];
 
 type Row = {
   width: number;
   area: string;
-  tile: string;
+  title: string;
   kind: string;
   add: string;
   book: string;
+  bookHref: string | null;
+  bookBorder: string;
+  bookBg: string;
   details: string;
-  audit: string;
-  detailsShot?: string;
+  photo: string;
+  photoCredit: string;
+  price: string;
+  clip: string;
+  detailShot?: string;
+  addFailShot?: string;
 };
 
-const slug = (value: string) =>
-  value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "tile";
+const slug = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48) || "tile";
 
-async function newPage(context: BrowserContext, width: number): Promise<Page> {
-  const page = await context.newPage();
-  await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-  await page.goto(FEED, { waitUntil: "domcontentloaded" });
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      await page.locator("[data-bento-container]").first().waitFor({ state: "attached", timeout: 30000 });
-      break;
-    } catch (err) {
-      console.error("CT feed did not render", { attempt, url: page.url(), title: await page.title().catch(() => ""), body: (await page.locator("body").innerText().catch(() => "")).slice(0, 300) });
-      if (attempt === 3) throw err;
-      await page.waitForTimeout(1200);
-      await page.reload({ waitUntil: "domcontentloaded" });
-    }
-  }
-  await page.waitForTimeout(2200);
-  return page;
-}
-
-async function closeOverlays(page: Page): Promise<void> {
+async function close(page: Page) {
   for (let i = 0; i < 4; i++) {
     if (await page.locator('[data-testid="details-view"]').isVisible().catch(() => false)) {
       await page.locator('[data-testid="details-close"]').click().catch(() => {});
@@ -65,161 +46,58 @@ async function closeOverlays(page: Page): Promise<void> {
       await page.keyboard.press("Escape").catch(() => {});
     } else if (await page.locator('[role="dialog"]').isVisible().catch(() => false)) {
       await page.keyboard.press("Escape").catch(() => {});
-    } else {
+    } else break;
+    await page.waitForTimeout(120);
+  }
+}
+
+async function ready(page: Page) {
+  await page.goto(FEED, { waitUntil: "domcontentloaded" });
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await page.locator("[data-bento-container]").first().waitFor({ state: "attached", timeout: 30000 });
       break;
+    } catch (err) {
+      if (attempt === 3) throw err;
+      await page.waitForTimeout(1200);
+      await page.reload({ waitUntil: "domcontentloaded" });
     }
-    await page.waitForTimeout(150);
   }
-}
-
-async function clickAndRecord(
-  page: Page,
-  context: BrowserContext,
-  title: string,
-  action: "add" | "book" | "details",
-): Promise<{ result: string; detailsOpening: boolean }> {
-  const attr = JSON.stringify(title);
-  const tile = page.locator(`[data-title=${attr}]`).first();
-  await tile.scrollIntoViewIfNeeded().catch(() => {});
-  const prefix = action === "add" ? "bento-add-" : action === "book" ? "bento-book-" : "bento-details-";
-  let button = tile.locator(`[data-testid^="${prefix}"]`).first();
-  if (action === "book" && (await button.count()) === 0) {
-    button = tile.locator('[data-testid^="bento-event-tickets-"]').first();
-  }
-  if ((await button.count()) === 0) return { result: "button missing", detailsOpening: false };
-
-  const before = page.url();
-  const beforePages = new Set(context.pages());
-  let popup: Page | null = null;
-  const onPage = (p: Page) => {
-    if (!beforePages.has(p)) popup = p;
-  };
-  context.on("page", onPage);
-  try {
-    await button.click({ timeout: 6000 });
-    await page.waitForTimeout(700);
-  } catch (err: any) {
-    context.off("page", onPage);
-    return { result: `click failed: ${String(err?.message ?? err).slice(0, 60)}`, detailsOpening: false };
-  }
-  context.off("page", onPage);
-
-  const detailsOpening = action === "details" && (await page.locator('[data-testid="details-view"]').isVisible().catch(() => false));
-  let result = "nothing visible";
-  if (popup) {
-    const host = (() => {
-      try {
-        return new URL((popup as Page).url()).host;
-      } catch {
-        return "new tab";
-      }
-    })();
-    result = `new tab ${host}`;
-    await (popup as Page).close().catch(() => {});
-  } else if (await page.locator('[data-testid="modal-sign-in"]').isVisible().catch(() => false)) {
-    result = "sign-in dialog";
-  } else if (await page.locator('[data-testid="details-view"]').isVisible().catch(() => false)) {
-    result = "details sheet";
-  } else if (page.url() !== before) {
-    const path = (() => {
-      try {
-        return new URL(page.url()).pathname;
-      } catch {
-        return page.url();
-      }
-    })();
-    result = `navigated ${path}`;
-    await page.goto(FEED, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(1200);
-  } else if (await page.locator('[role="dialog"]').isVisible().catch(() => false)) {
-    result = "dialog";
-  }
-  return { result, detailsOpening };
-}
-
-async function auditPage(page: Page): Promise<any> {
-  return page.evaluate(() => {
-    const results: any[] = [];
-    const cells = [...document.querySelectorAll("[data-bento-container]")];
-    for (const cell of cells) {
-      const art = cell.querySelector("article");
-      if (!art) continue;
-      const container = cell.getAttribute("data-bento-container");
-      const title = art.getAttribute("data-title") ?? "";
-      const kind = art.getAttribute("data-tile-kind") ?? (art.getAttribute("data-anchor-kind") ? "anchor" : "");
-      const isAnchor = container === "A";
-      const add = art.querySelector('[data-testid^="bento-add-"]');
-      const book = art.querySelector('[data-testid^="bento-book-"],[data-testid^="bento-event-tickets-"]');
-      const details = art.querySelector('[data-testid^="bento-details-"]');
-      const hook = art.querySelector('[data-testid="bento-hook"]');
-      const metas = art.querySelectorAll('[data-testid="bento-meta"]');
-      const buttons = [...art.querySelectorAll('[data-testid^="bento-add-"],[data-testid^="bento-book-"],[data-testid^="bento-event-tickets-"],[data-testid^="bento-details-"]')];
-      const rows = new Set(buttons.map((b) => Math.round(b.getBoundingClientRect().top)));
-      const badgeSpans = [...art.querySelectorAll("span")].filter((s) => {
-        const t = (s.textContent ?? "").trim();
-        return /^(Do|DO|Eat|Stay|Photo spot|EVENT|READY-MADE)$/.test(t);
-      });
-      const clip = buttons.some((b) => b.scrollWidth > b.clientWidth);
-      const hooks = hook ? [...(hook.className.match(/line-clamp-(\d)/g) ?? [])] : [];
-      const coral = /earn-coral-ink/.test(art.outerHTML);
-      const pass =
-        (isAnchor
-          ? !add && !book && !details && !hook && badgeSpans.length === 0
-          : !!add && !!book && !!details && buttons.length === 3 && [...buttons].indexOf(add!) === 0 &&
-            [...buttons].indexOf(book!) === 1 && [...buttons].indexOf(details!) === 2 &&
-            !["Do", "DO"].includes((badgeSpans[0]?.textContent ?? "").trim()) &&
-            badgeSpans.length <= 1 &&
-            metas.length <= 1 &&
-            !/Hours|Admission/.test((art.textContent ?? "")) &&
-            !clip &&
-            rows.size === 1 &&
-            hooks.length <= 1) &&
-        !coral;
-      results.push({
-        area: (cell.closest('[data-testid^="bento-section-"]')?.querySelector("h3")?.textContent ?? "").trim(),
-        title,
-        kind,
-        container,
-        pass,
-        buttons: buttons.length,
-        clip,
-        oneLine: rows.size === 1,
-        badges: badgeSpans.map((s) => (s.textContent ?? "").trim()),
-        metas: metas.length,
-        hookClamp: hooks.join(","),
-        coral,
-      });
-    }
-    return results;
-  });
+  await page.waitForFunction(() => !/Loading|wait/i.test(document.body.innerText), null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(1800);
 }
 
 const browser = await chromium.launch({ headless: true });
 mkdirSync(OUT, { recursive: true });
-const results: Row[] = [];
-const anchorHrefs: any[] = [];
+const rows: Row[] = [];
+const anchors: any[] = [];
 try {
   for (const width of WIDTHS) {
-    console.log("CT width", width);
-    const context = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
-    const page = await newPage(context, width);
+    console.log("width", width);
+    const context: BrowserContext = await browser.newContext({ viewport: { width, height: width === 390 ? 844 : 900 } });
+    const page = await context.newPage();
+    await ready(page);
 
     const sections = await page.evaluate(() =>
       [...document.querySelectorAll('[data-testid^="bento-section-"]')].map((s) => ({
         slug: (s.getAttribute("data-testid") ?? "").replace("bento-section-", ""),
-        title: s.querySelector("h3")?.textContent?.trim() ?? "",
+        name: s.querySelector("h3")?.textContent?.trim() ?? "",
       })),
     );
-    for (const section of sections) {
-      await page
-        .locator(`[data-testid="bento-section-${section.slug}"]`)
-        .first()
-        .screenshot({ path: `${OUT}/${width}-${section.slug}.png` })
-        .catch(() => {});
+    for (const s of sections) {
+      await page.locator(`[data-testid="bento-section-${s.slug}"]`).first().screenshot({ path: `${OUT}/${width}-${s.slug}.png` }).catch(() => {});
     }
 
-    // Anchors: hrefs only.
-    const anchors = await page.evaluate(() =>
+    if (width === 390) {
+      for (const name of ["Higashiyama", "Kawaramachi / Sanjo"]) {
+        const heading = page.getByRole("heading", { name, exact: true }).first();
+        await heading.evaluate((el) => el.scrollIntoView()).catch(() => {});
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: `${OUT}/390-header-${slug(name)}.png`, fullPage: false }).catch(() => {});
+      }
+    }
+
+    const anchorsData = await page.evaluate(() =>
       [...document.querySelectorAll('[data-bento-container="A"]')].map((cell) => {
         const art = cell.querySelector("article");
         return {
@@ -229,7 +107,7 @@ try {
         };
       }),
     );
-    for (const anchor of anchors) anchorHrefs.push({ width, ...anchor });
+    for (const a of anchorsData) anchors.push({ width, ...a });
 
     const tiles = await page.evaluate(() =>
       [...document.querySelectorAll("[data-bento-container]")]
@@ -240,65 +118,131 @@ try {
             area: (c.closest('[data-testid^="bento-section-"]')?.querySelector("h3")?.textContent ?? "").trim(),
             title: art.getAttribute("data-title") ?? "",
             kind: art.getAttribute("data-tile-kind") ?? "",
+            photo: art.getAttribute("data-photo") ?? "",
+            price: [...art.querySelectorAll("span")].map((s) => (s.textContent ?? "").trim()).find((t) => /^[$€£¥]\d/.test(t)) ?? "",
+            clip: [...art.querySelectorAll('[data-testid^="bento-add-"],[data-testid^="bento-book-"],[data-testid^="bento-event-tickets-"],[data-testid^="bento-details-"]')].some((b) => b.scrollWidth > b.clientWidth),
           };
         }),
     );
 
-    for (const tile of tiles) {
-      const add = await clickAndRecord(page, context, tile.title, "add");
-      await closeOverlays(page);
-      const book = await clickAndRecord(page, context, tile.title, "book");
-      await closeOverlays(page);
-      const details = await clickAndRecord(page, context, tile.title, "details");
-      let detailsShot: string | undefined;
-      if (details.detailsOpening) {
-        detailsShot = `${width}-details-${slug(tile.title)}.png`;
-        await page.screenshot({ path: `${OUT}/${detailsShot}`, fullPage: false }).catch(() => {});
+    for (const t of tiles) {
+      const tile = page.locator(`[data-title=${JSON.stringify(t.title)}]`).first();
+      let add = "not clicked";
+      let addFailShot: string | undefined;
+      const addButton = tile.locator('[data-testid^="bento-add-"]').first();
+      if ((await addButton.count()) > 0) {
+        await addButton.click({ timeout: 5000 }).catch(() => {});
+        const appeared = await Promise.race([
+          page
+            .waitForSelector('[data-testid="dialog-add-to-experience"], [data-testid="modal-sign-in"], [data-testid*="toast"], [role="dialog"]', { timeout: 3000 })
+            .then(() => true)
+            .catch(() => false),
+          page.waitForTimeout(3000).then(() => false),
+        ]);
+        add = appeared
+          ? (await page.locator('[data-testid="dialog-add-to-experience"]').isVisible().catch(() => false)
+            ? "dialog-add-to-experience"
+            : (await page.locator('[data-testid="modal-sign-in"]').isVisible().catch(() => false)
+              ? "sign-in prompt"
+              : "toast/dialog"))
+          : "FAIL: nothing in 3000ms";
+        if (!appeared) {
+          addFailShot = `${width}-add-fail-${slug(t.title)}.png`;
+          await page.screenshot({ path: `${OUT}/${addFailShot}` }).catch(() => {});
+        }
+        await close(page);
       }
-      await closeOverlays(page);
-      const audit = (await auditPage(page)).find((r) => r.title === tile.title);
-      results.push({
+
+      let book = "no Book";
+      let bookHref: string | null = null;
+      let bookBorder = "";
+      let bookBg = "";
+      const bookButton = tile.locator('[data-testid^="bento-book-"], [data-testid^="bento-event-tickets-"]').first();
+      if ((await bookButton.count()) > 0) {
+        bookHref = await bookButton.getAttribute("href").catch(() => null);
+        const style = await bookButton.evaluate((el) => ({ border: getComputedStyle(el).borderColor, bg: getComputedStyle(el).backgroundColor })).catch(() => ({ border: "", bg: "" }));
+        bookBorder = style.border;
+        bookBg = style.bg;
+        const before = page.url();
+        const beforePages = new Set(context.pages());
+        let popup: Page | null = null;
+        const onPage = (p: Page) => { if (!beforePages.has(p)) popup = p; };
+        context.on("page", onPage);
+        await bookButton.click({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(600);
+        context.off("page", onPage);
+        book = popup ? `new tab ${(() => { try { return new URL((popup as Page).url()).host; } catch { return "unknown"; } })()}` : page.url() !== before ? `navigated ${new URL(page.url()).pathname}` : "stayed";
+        if (popup) await (popup as Page).close().catch(() => {});
+        if (page.url() !== before) { await ready(page); }
+        await close(page);
+      }
+
+      let details = "not clicked";
+      let detailShot: string | undefined;
+      let photoCredit = t.photo === "photo" ? "front none (by design); Details credit pending" : "n/a";
+      const detailsButton = tile.locator('[data-testid^="bento-details-"]').first();
+      if ((await detailsButton.count()) > 0) {
+        await detailsButton.click({ timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(700);
+        if (await page.locator('[data-testid="details-view"]').isVisible().catch(() => false)) {
+          details = "sheet open";
+          if (t.photo === "photo") {
+            const linked = await page.locator('[data-testid="details-photo-credit"] a[href]').count();
+            photoCredit = linked > 0 ? `Details linked credit (${linked})` : "FAIL: Details has no linked credit";
+          }
+          detailShot = `${width}-details-${slug(t.title)}.png`;
+          await page.screenshot({ path: `${OUT}/${detailShot}` }).catch(() => {});
+        } else if (page.url() !== FEED) {
+          details = `navigated ${new URL(page.url()).pathname}`;
+          detailShot = `${width}-details-${slug(t.title)}.png`;
+          await page.screenshot({ path: `${OUT}/${detailShot}` }).catch(() => {});
+          await ready(page);
+        } else details = "nothing seen";
+        await close(page);
+      }
+
+      rows.push({
         width,
-        area: tile.area,
-        tile: tile.title,
-        kind: tile.kind,
-        add: add.result,
-        book: book.result,
-        details: details.result,
-        audit: audit ? (audit.pass ? "pass" : `fail: ${JSON.stringify(audit)}`) : "not found",
-        detailsShot,
+        area: t.area,
+        title: t.title,
+        kind: t.kind,
+        add,
+        book,
+        bookHref,
+        bookBorder,
+        bookBg,
+        details,
+        photo: t.photo,
+        photoCredit,
+        price: t.price,
+        clip: t.clip ? "CLIPPED" : "ok",
+        detailShot,
+        addFailShot,
       });
     }
-
     await context.close();
   }
 
-  mkdirSync(OUT, { recursive: true });
-  const auditCounts = results.reduce(
-    (acc, r) => {
-      if (r.audit === "pass") acc.pass += 1;
-      else acc.fail += 1;
-      return acc;
-    },
-    { pass: 0, fail: 0 },
-  );
-  writeFileSync(`${OUT}/results.json`, `${JSON.stringify({ feed: FEED, widths: WIDTHS, audits: auditCounts, anchorHrefs, rows: results }, null, 2)}\n`, "utf8");
-
+  const failed = rows.filter((r) => r.add.startsWith("FAIL") || r.clip === "CLIPPED" || r.details === "nothing seen" || r.details === "not clicked" || r.photoCredit.startsWith("FAIL"));
   const lines = [
-    "# Bento click-through",
+    "# Full bento click-through",
     "",
     `Feed: ${FEED}`,
     `Widths: ${WIDTHS.join(", ")}`,
     "",
-    `Audit: ${auditCounts.pass} pass, ${auditCounts.fail} fail.`,
+    `Rows: ${rows.length}; FAIL rows: ${failed.length}.`,
     "",
-    "| width | area | tile | Add | Book | Details | audit |",
-    "|---|---|---|---|---|---|---|",
-    ...results.map((r) => `| ${r.width} | ${r.area} | ${r.tile} | ${r.add} | ${r.book} | ${r.details} | ${r.audit} |`),
+    "| width | area | tile | Add | Book | Book href | border / bg | Details | photo | price | clip |",
+    "|---|---|---|---|---|---|---|---|---|---|---|",
+    ...rows.map((r) => `| ${r.width} | ${r.area} | ${r.title} | ${r.add} | ${r.book} | ${r.bookHref ?? "-"} | ${r.bookBorder} / ${r.bookBg} | ${r.details} | ${r.photo} | ${r.price || "-"} | ${r.clip} |`),
     "",
+    "## Anchors",
+    "",
+    ...anchors.map((a) => `- ${a.width} | ${a.area} | ${a.title} | ${(a.hrefs ?? []).join(", ")}`),
   ];
-  writeFileSync(`${OUT}/RESULTS.md`, lines.join("\n"), "utf8");
-  console.log(JSON.stringify({ rows: results.length, audits: auditCounts, out: OUT }, null, 2));
+  writeFileSync(`${OUT}/results.json`, `${JSON.stringify({ feed: FEED, widths: WIDTHS, rows, anchors, failed: failed.length }, null, 2)}\n`, "utf8");
+  writeFileSync(`${OUT}/RESULTS.md`, `${lines.join("\n")}\n`, "utf8");
+  console.log(JSON.stringify({ rows: rows.length, failed: failed.length, out: OUT }, null, 2));
 } finally {
   await browser.close();
 }
