@@ -109,13 +109,17 @@ export function BentoAnchor({
         </div>
         {coverCredit && showImage ? (
           <div className="mt-2 text-[10px] leading-snug text-white/80 [&_a]:text-white/80 [&_a]:underline">
-            <a href={coverCredit.sourceUrl} target="_blank" rel="noopener noreferrer">
-              {coverCredit.author}
-            </a>{" "}
-            / Unsplash,{" "}
-            <a href={coverCredit.licenceUrl} target="_blank" rel="noopener noreferrer">
-              {coverCredit.licence}
+            {coverCredit.creditPrefix}
+            <a href={coverCredit.authorUrl} target="_blank" rel="noopener noreferrer">
+              {coverCredit.creditAuthor}
             </a>
+            {coverCredit.creditSeparator}
+            {coverCredit.creditLicence ? (
+              <a href={coverCredit.licenceUrl} target="_blank" rel="noopener noreferrer">
+                {coverCredit.creditLicence}
+              </a>
+            ) : null}
+            {coverCredit.creditSuffix}
           </div>
         ) : creditGem && showImage ? (
           <div className="mt-2 text-[10px] leading-snug text-white/80 [&_p]:text-white/80 [&_a]:text-white/80 [&_a]:underline">
