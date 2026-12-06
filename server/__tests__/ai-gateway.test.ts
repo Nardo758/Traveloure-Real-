@@ -41,32 +41,37 @@ before(() => {
 after(async () => {
   __setAiGatewayTransport(null);
   await cleanupCalls();
-  const rows = await db.select({ id: aiModelPrices.id }).from(aiModelPrices).where(eq(aiModelPrices.effectiveFrom, TEST_EFFECTIVE));
-  priceIds = rows.map((r) => r.id);
+  await db.delete(aiCostTracking).where(eq(aiCostTracking.requestId, TEST_BUILD));
+  await db.delete(aiCallLog).where(eq(aiCallLog.buildId, "test-p2-monthly"));
   if (priceIds.length > 0) await db.delete(aiModelPrices).where(inArray(aiModelPrices.id, priceIds));
 });
 
 test("1 seeded routes match the six defaults; an unknown stage is not_configured", async () => {
   const routes = await listStageRoutes();
-  assert.deepEqual(routes.map((r) => [r.stage, r.provider, r.model]), [
-    ["research", "xai", "grok-4"],
-    ["extract", "deepseek", "deepseek-chat"],
-    ["classify", "deepseek", "deepseek-chat"],
-    ["photo_rank", "deepseek", "deepseek-chat"],
-    ["hook_draft", "anthropic", "claude-sonnet-4-5"],
-    ["review", "deepseek", "deepseek-chat"],
+  assert.deepEqual(routes.map((r) => [r.stage, r.provider, r.model, r.maxOutputTokens, r.temperature]), [
+    ["research", "xai", "grok-4", 4096, 0.2],
+    ["extract", "deepseek", "deepseek-chat", 4096, 0.2],
+    ["classify", "deepseek", "deepseek-chat", 4096, 0.2],
+    ["photo_rank", "deepseek", "deepseek-chat", 4096, 0.2],
+    ["hook_draft", "anthropic", "claude-sonnet-4-5", 4096, 0.7],
+    ["review", "deepseek", "deepseek-chat", 4096, 0],
   ]);
   assert.equal((await getStageRoute("not-a-stage" as any)), null);
   await assert.rejects(() => callStage({ stage: "not-a-stage" as any, system: "s", user: "u" }), (e: any) => e instanceof AiGatewayError && e.code === "not_configured");
 });
 
-test("2 a stage with no price row refuses; a priced stage can run", async () => {
+test("2 a stage with no price row refuses; a priced stage can run", async (t) => {
   await cleanupCalls();
+  if (await priceFor("deepseek", TEST_MODEL)) {
+    t.skip("a real deepseek-chat price already exists; refusing to modify it");
+    return;
+  }
   await assert.rejects(() => callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD }), (e: any) => e.code === "price_missing");
-  await db.insert(aiModelPrices).values({
+  const [inserted] = await db.insert(aiModelPrices).values({
     provider: "deepseek", model: TEST_MODEL, inputUsdPerMtok: "0.10", outputUsdPerMtok: "0.20",
     effectiveFrom: TEST_EFFECTIVE, enteredBy: OWNER,
-  });
+  }).returning({ id: aiModelPrices.id });
+  priceIds.push(inserted.id);
   const price = await priceFor("deepseek", TEST_MODEL);
   assert.equal(price?.input, 0.1);
   assert.equal(price?.output, 0.2);
@@ -110,17 +115,25 @@ test("4 budget: over per-run cap refuses with no transport call; under cap recor
   __setAiGatewayTransport(async () => ({ text: "ok", usage: { input_tokens: 100, output_tokens: 50 } }));
   const result = await callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD });
   const afterState = await budgetState(TEST_BUILD);
-  assert.ok(afterState.runSpentUsd > beforeState.runSpentUsd);
-  assert.ok(result.costUsd > 0);
+  assert.equal(Math.round((afterState.runSpentUsd - beforeState.runSpentUsd) * 1e6) / 1e6, Math.round(result.costUsd * 1e6) / 1e6);
+  const price = await priceFor("deepseek", TEST_MODEL);
+  assert.ok(price);
+  assert.equal(
+    Math.round(result.costUsd * 1e9) / 1e9,
+    Math.round((((100 * price!.input) + (50 * price!.output)) / 1e6) * 1e9) / 1e9,
+  );
 
-  await db.insert(aiCallLog).values({
-    buildId: "test-p2-monthly", stage: "review", provider: "deepseek", model: TEST_MODEL,
-    costUsd: "150", usageMissing: false, ok: true,
-  });
-  called = false;
-  await assert.rejects(() => callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD }), (e: any) => e.code === "budget_refused");
-  assert.equal(called, false);
-  await db.delete(aiCallLog).where(eq(aiCallLog.buildId, "test-p2-monthly"));
+  try {
+    await db.insert(aiCallLog).values({
+      buildId: "test-p2-monthly", stage: "review", provider: "deepseek", model: TEST_MODEL,
+      costUsd: "150", usageMissing: false, ok: true,
+    });
+    called = false;
+    await assert.rejects(() => callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD }), (e: any) => e.code === "budget_refused");
+    assert.equal(called, false);
+  } finally {
+    await db.delete(aiCallLog).where(eq(aiCallLog.buildId, "test-p2-monthly"));
+  }
 });
 
 test("5 retry: 429 then success makes two calls; 401 is one call and non-retryable", async () => {
@@ -144,23 +157,42 @@ test("5 retry: 429 then success makes two calls; 401 is one call and non-retryab
   const failed = await db.select().from(aiCallLog).where(and(eq(aiCallLog.buildId, TEST_BUILD), eq(aiCallLog.ok, false)));
   assert.equal(failed.length, 1);
   assert.equal(failed[0].costUsd, "0.000000");
+  assert.equal(failed[0].usageMissing, false);
 });
 
 test("6 every ok call writes exactly one ai_cost_tracking market_builder row", async () => {
   await cleanupCalls();
+  await db.delete(aiCostTracking).where(eq(aiCostTracking.requestId, TEST_BUILD));
   const beforeCount = await db.select({ n: sql<number>`count(*)::int` }).from(aiCostTracking).where(eq(aiCostTracking.sourceType, "market_builder"));
   __setAiGatewayTransport(async () => ({ text: "ok", usage: { input_tokens: 20, output_tokens: 10 } }));
   await callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD });
   const afterCount = await db.select({ n: sql<number>`count(*)::int` }).from(aiCostTracking).where(eq(aiCostTracking.sourceType, "market_builder"));
   assert.equal(afterCount[0].n, beforeCount[0].n + 1);
+  const mine = await db.select().from(aiCostTracking).where(eq(aiCostTracking.requestId, TEST_BUILD));
+  assert.equal(mine.length, 1);
+  await db.delete(aiCostTracking).where(eq(aiCostTracking.requestId, TEST_BUILD));
 });
 
 test("7 ai_call_log carries no prompt or response text", async () => {
-  const rows = await db.select().from(aiCallLog).where(eq(aiCallLog.buildId, TEST_BUILD));
+  const canarySystem = "CANARY_SYSTEM_7F3A";
+  const canaryUser = "CANARY_USER_7F3A";
+  const canaryReply = "CANARY_REPLY_7F3A";
+  const canaryBuild = "test-p2-canary";
+  __setAiGatewayTransport(async () => ({ text: canaryReply, usage: { input_tokens: 1, output_tokens: 1 } }));
+  await callStage({ stage: "review", system: canarySystem, user: canaryUser, buildId: canaryBuild });
+  const rows = await db.select().from(aiCallLog).where(eq(aiCallLog.buildId, canaryBuild));
   const text = JSON.stringify(rows);
-  assert.equal(text.includes("prompt"), false);
-  assert.equal(text.includes("response"), false);
-  assert.equal(text.includes("system"), false);
+  assert.equal(text.includes(canarySystem), false);
+  assert.equal(text.includes(canaryUser), false);
+  assert.equal(text.includes(canaryReply), false);
+  const costs = await db.select().from(aiCostTracking).where(eq(aiCostTracking.requestId, canaryBuild));
+  assert.equal(costs.length, 1);
+  assert.equal(JSON.stringify(costs).includes(canarySystem), false);
+  await db.delete(aiCallLog).where(eq(aiCallLog.buildId, canaryBuild));
+  await db.delete(aiCostTracking).where(eq(aiCostTracking.requestId, canaryBuild));
+  const cols: any = await db.execute(sql`SELECT column_name FROM information_schema.columns WHERE table_name = 'ai_call_log'`);
+  const names = (cols.rows ?? cols).map((r: any) => String(r.column_name)).sort();
+  assert.deepEqual(names, ["build_id", "cost_usd", "created_at", "error_class", "id", "input_tokens", "model", "ok", "output_tokens", "provider", "stage", "usage_missing"]);
 });
 
 test("8 non-owner cannot PUT stage routing; owner pattern passes", () => {

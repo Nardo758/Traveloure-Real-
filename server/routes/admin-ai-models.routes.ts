@@ -11,23 +11,26 @@ import { getUserId } from "../utils/auth";
 import { recordAdminAudit } from "../services/admin-query.service";
 import { db } from "../db";
 import { aiModelPrices, aiStageModels } from "@shared/schema";
-import { AI_STAGES, budgetState, listStageRoutes, priceFor, type AiStage } from "../services/ai-gateway";
+import { AI_STAGES, budgetState, listStageRoutes } from "../services/ai-gateway";
+import { listKeyStatus } from "../services/ai-credentials.service";
 
 const router = Router();
 
-function ownerOnly(req: any, res: any, next: any) {
+export function ownerOnly(req: any, res: any, next: any) {
   if (!isOwnerRole(req.staffActor?.role)) return res.status(403).json({ error: "Owner access required" });
   return next();
 }
 
 router.get("/api/admin/ai-models", isAuthenticated, async (_req, res) => {
   try {
-    const [stages, prices, budget] = await Promise.all([
+    const [stages, prices, budget, keys] = await Promise.all([
       listStageRoutes(),
       db.select().from(aiModelPrices).orderBy(desc(aiModelPrices.effectiveFrom)),
       budgetState(),
+      listKeyStatus(),
     ]);
-    res.json({ stages, prices, budget });
+    const providersWithKey = Array.from(new Set(keys.providers.filter((p) => p.source !== "none").map((p) => p.provider)));
+    res.json({ stages, prices, budget, providersWithKey });
   } catch {
     res.status(500).json({ error: "Could not read model routing" });
   }
@@ -40,12 +43,16 @@ const stageBody = z.object({
   temperature: z.number().min(0).max(2),
 }).strict();
 
-router.put("/api/admin/ai-models/:stage", isAuthenticated, ownerOnly, async (req: any, res) => {
+export async function putStageHandler(req: any, res: any) {
   const stage = String(req.params.stage);
   if (!(AI_STAGES as readonly string[]).includes(stage)) return res.status(400).json({ error: "Unknown stage" });
   const parsed = stageBody.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: "Invalid stage route" });
+  if (parsed.data.provider === "anthropic" && parsed.data.temperature > 1) {
+    return res.status(400).json({ error: "Anthropic temperature must be at most 1" });
+  }
   try {
+    const [previous] = await db.select().from(aiStageModels).where(eq(aiStageModels.stage, stage)).limit(1);
     await db.insert(aiStageModels).values({
       stage,
       provider: parsed.data.provider,
@@ -71,7 +78,18 @@ router.put("/api/admin/ai-models/:stage", isAuthenticated, ownerOnly, async (req
       action: "ai_model.stage_set",
       resourceType: "ai_stage_model",
       resourceId: stage,
-      metadata: { provider: parsed.data.provider },
+      metadata: {
+        provider: parsed.data.provider,
+        model: parsed.data.model,
+        maxOutputTokens: parsed.data.maxOutputTokens,
+        temperature: parsed.data.temperature,
+        previous: previous ? {
+          provider: previous.provider,
+          model: previous.model,
+          maxOutputTokens: previous.maxOutputTokens,
+          temperature: Number(previous.temperature),
+        } : null,
+      },
       ipAddress: req.ip ?? null,
       userAgent: req.get?.("user-agent") ?? null,
     });
@@ -79,7 +97,9 @@ router.put("/api/admin/ai-models/:stage", isAuthenticated, ownerOnly, async (req
   } catch {
     res.status(500).json({ error: "Could not save the stage route" });
   }
-});
+}
+
+router.put("/api/admin/ai-models/:stage", isAuthenticated, ownerOnly, putStageHandler);
 
 router.get("/api/admin/ai-model-prices", isAuthenticated, async (_req, res) => {
   try {
@@ -92,15 +112,20 @@ router.get("/api/admin/ai-model-prices", isAuthenticated, async (_req, res) => {
 const priceBody = z.object({
   provider: z.enum(["anthropic", "openai", "deepseek", "xai"]),
   model: z.string().trim().min(1).max(200),
-  inputUsdPerMtok: z.number().min(0),
-  outputUsdPerMtok: z.number().min(0),
+  inputUsdPerMtok: z.number().positive(),
+  outputUsdPerMtok: z.number().positive(),
   effectiveFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 }).strict();
 
-router.put("/api/admin/ai-model-prices", isAuthenticated, ownerOnly, async (req: any, res) => {
+export async function putPriceHandler(req: any, res: any) {
   const parsed = priceBody.safeParse(req.body ?? {});
   if (!parsed.success) return res.status(400).json({ error: "Invalid price" });
   try {
+    const [previous] = await db.select().from(aiModelPrices).where(and(
+      eq(aiModelPrices.provider, parsed.data.provider),
+      eq(aiModelPrices.model, parsed.data.model),
+      eq(aiModelPrices.effectiveFrom, parsed.data.effectiveFrom),
+    )).limit(1);
     await db.insert(aiModelPrices).values({
       provider: parsed.data.provider,
       model: parsed.data.model,
@@ -122,7 +147,17 @@ router.put("/api/admin/ai-model-prices", isAuthenticated, ownerOnly, async (req:
       action: "ai_model.price_set",
       resourceType: "ai_model_price",
       resourceId: `${parsed.data.provider}:${parsed.data.model}:${parsed.data.effectiveFrom}`,
-      metadata: {},
+      metadata: {
+        provider: parsed.data.provider,
+        model: parsed.data.model,
+        effectiveFrom: parsed.data.effectiveFrom,
+        inputUsdPerMtok: parsed.data.inputUsdPerMtok,
+        outputUsdPerMtok: parsed.data.outputUsdPerMtok,
+        previous: previous ? {
+          inputUsdPerMtok: Number(previous.inputUsdPerMtok),
+          outputUsdPerMtok: Number(previous.outputUsdPerMtok),
+        } : null,
+      },
       ipAddress: req.ip ?? null,
       userAgent: req.get?.("user-agent") ?? null,
     });
@@ -130,6 +165,8 @@ router.put("/api/admin/ai-model-prices", isAuthenticated, ownerOnly, async (req:
   } catch {
     res.status(500).json({ error: "Could not save the price" });
   }
-});
+}
+
+router.put("/api/admin/ai-model-prices", isAuthenticated, ownerOnly, putPriceHandler);
 
 export default router;

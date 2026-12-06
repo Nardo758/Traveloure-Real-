@@ -21,8 +21,8 @@ Boundary totals: admin-role 218; session-self 373; resource-owner 105; signature
 | DELETE | `/api/admin/ai-keys/:provider` | admin | admin-role | no | unknown | `server/routes/admin-ai-keys.routes.ts:119` | unknown | unknown |
 | PUT | `/api/admin/ai-keys/:provider` | admin | admin-role | no | unknown | `server/routes/admin-ai-keys.routes.ts:82` | unknown | unknown |
 | POST | `/api/admin/ai-keys/:provider/test` | admin | admin-role | no | unknown | `server/routes/admin-ai-keys.routes.ts:104` | unknown | unknown |
-| PUT | `/api/admin/ai-model-prices` | admin | admin-role | no | verified | `server/routes/admin-ai-models.routes.ts:100` | unknown | unknown |
-| PUT | `/api/admin/ai-models/:stage` | admin | admin-role | no | verified | `server/routes/admin-ai-models.routes.ts:43` | unknown | unknown |
+| PUT | `/api/admin/ai-model-prices` | admin | admin-role | no | unknown | `server/routes/admin-ai-models.routes.ts:170` | unknown | unknown |
+| PUT | `/api/admin/ai-models/:stage` | admin | admin-role | no | unknown | `server/routes/admin-ai-models.routes.ts:102` | unknown | unknown |
 | POST | `/api/admin/blog/drafts` | admin | admin-role | no | unknown | `server/routes/blog.routes.ts:124` | unknown | unknown |
 | POST | `/api/admin/blog/event-guides` | admin | admin-role | no | unknown | `server/routes/blog.routes.ts:141` | unknown | unknown |
 | POST | `/api/admin/blog/posts` | admin | admin-role | no | unknown | `server/routes/blog.routes.ts:109` | unknown | unknown |

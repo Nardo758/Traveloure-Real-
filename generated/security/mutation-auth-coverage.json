@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/generate-mutation-auth-coverage.ts",
   "manifest": "generated/security/mutation-auth-manifest.json",
-  "manifestSha256": "8964106bc3706bd4c3cf366c74bbf6771d76bdcc94ff64310f41e40009fc8303",
+  "manifestSha256": "02b77229c2a01c675633eb9b6450c7d7358ec1bf84df54687a7ef49bae152f59",
   "evidence": {
     "path": "generated/security/mutation-auth-evidence.json",
     "state": "fresh",
-    "timestamp": "2026-12-06T17:50:37.147Z"
+    "timestamp": "2026-12-06T18:35:44.086Z"
   },
   "totals": {
     "tested": 387,
@@ -15238,13 +15238,13 @@
       "path": "/api/admin/ai-model-prices",
       "effectivePath": "/api/admin/ai-model-prices",
       "source": "server/routes/admin-ai-models.routes.ts",
-      "line": 100,
+      "line": 170,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
         "admin"
       ],
-      "expectedOwnership": "verified",
+      "expectedOwnership": "unknown",
       "expectedBoundary": "admin-role",
       "ownershipApplies": false,
       "fixtureStatus": "unknown",
@@ -15260,13 +15260,13 @@
       "path": "/api/admin/ai-models/:stage",
       "effectivePath": "/api/admin/ai-models/:stage",
       "source": "server/routes/admin-ai-models.routes.ts",
-      "line": 43,
+      "line": 102,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
         "admin"
       ],
-      "expectedOwnership": "verified",
+      "expectedOwnership": "unknown",
       "expectedBoundary": "admin-role",
       "ownershipApplies": false,
       "fixtureStatus": "unknown",

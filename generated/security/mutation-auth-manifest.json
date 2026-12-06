@@ -383,13 +383,13 @@
       "path": "/api/admin/ai-model-prices",
       "effectivePath": "/api/admin/ai-model-prices",
       "source": "server/routes/admin-ai-models.routes.ts",
-      "line": 100,
+      "line": 170,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
         "admin"
       ],
-      "expectedOwnership": "verified",
+      "expectedOwnership": "unknown",
       "expectedBoundary": "admin-role",
       "ownershipApplies": false,
       "fixtureStatus": "unknown",
@@ -402,13 +402,13 @@
       "path": "/api/admin/ai-models/:stage",
       "effectivePath": "/api/admin/ai-models/:stage",
       "source": "server/routes/admin-ai-models.routes.ts",
-      "line": 43,
+      "line": 102,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
         "admin"
       ],
-      "expectedOwnership": "verified",
+      "expectedOwnership": "unknown",
       "expectedBoundary": "admin-role",
       "ownershipApplies": false,
       "fixtureStatus": "unknown",

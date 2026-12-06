@@ -5,16 +5,15 @@
  * `resolveProviderKey` (admin key first, then env). Prices come from ai_model_prices; a stage whose
  * model has no price row refuses to run under a cap. No prompt/response/key is written to the log.
  */
-import crypto from "node:crypto";
-import Anthropic from "@anthropic-ai/sdk";
-import OpenAI from "openai";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { aiCallLog, aiModelPrices, aiStageModels, platformSettingsTable } from "@shared/schema";
 import { resolveProviderKey, type AiProvider } from "../ai-credentials.service";
 import { trackAICost } from "../ai-cost-tracker";
 import { classifyAiUpstreamError } from "../ai-upstream-errors";
-import { sanitizeAiContentFailure } from "../../utils/ai-error-sanitizer";
+import { logger } from "../../infrastructure/logger";
+import { anthropicAdapter } from "./anthropic";
+import { openaiCompatibleAdapter } from "./openai-compatible";
 
 export const AI_STAGES = ["research", "extract", "classify", "photo_rank", "hook_draft", "review"] as const;
 export type AiStage = (typeof AI_STAGES)[number];
@@ -196,6 +195,7 @@ async function recordCall(input: {
     await trackAICost({
       sourceType: "market_builder",
       modelUsed: input.model,
+      requestId: input.buildId ?? null,
       costUsd: input.costUsd,
       tokensIn: input.usage?.input_tokens ?? null,
       tokensOut: input.usage?.output_tokens ?? null,
@@ -203,58 +203,57 @@ async function recordCall(input: {
   }
 }
 
-const RETRY_DELAYS_MS = [5_000, 20_000, 80_000, 300_000, 900_000];
-
 const realTransport: GatewayTransport = async (input) => {
   if (input.provider === "anthropic") {
-    const client = new Anthropic({ apiKey: input.apiKey });
-    const response = await client.messages.create({
-      model: input.model,
-      max_tokens: input.maxOutputTokens,
-      temperature: input.temperature,
-      system: input.system,
-      messages: [{ role: "user", content: input.user }],
-    });
-    const block = response.content.find((b) => b.type === "text");
-    return {
-      text: block && block.type === "text" ? block.text : "",
-      model: response.model,
-      usage: response.usage ? { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } : undefined,
-      truncated: response.stop_reason === "max_tokens",
-    };
+    return anthropicAdapter(input);
   }
-  const baseURL = input.provider === "openai"
-    ? "https://api.openai.com/v1"
-    : input.provider === "deepseek"
-      ? "https://api.deepseek.com"
-      : "https://api.x.ai/v1";
-  const client = new OpenAI({ apiKey: input.apiKey, baseURL });
-  const response = await client.chat.completions.create({
+  return openaiCompatibleAdapter({
+    provider: input.provider,
+    apiKey: input.apiKey,
     model: input.model,
-    max_tokens: input.maxOutputTokens,
+    system: input.system,
+    user: input.user,
+    maxOutputTokens: input.maxOutputTokens,
     temperature: input.temperature,
-    messages: [{ role: "system", content: input.system }, { role: "user", content: input.user }],
   });
-  const text = response.choices?.[0]?.message?.content ?? "";
-  return {
-    text,
-    model: response.model,
-    usage: response.usage
-      ? { input_tokens: response.usage.prompt_tokens, output_tokens: response.usage.completion_tokens }
-      : undefined,
-    truncated: response.choices?.[0]?.finish_reason === "length",
-  };
 };
 
 export interface CallOptions {
   transport?: GatewayTransport;
   sleep?: (ms: number) => Promise<void>;
+  random?: () => number;
+  /** Test seam for the bookkeeping write; production uses the real insert. */
+  recordCall?: (input: Parameters<typeof recordCall>[0]) => Promise<void>;
+  resolveKey?: typeof resolveProviderKey;
+}
+
+const RETRY_DELAYS_MS = [5_000, 20_000, 80_000, 300_000, 900_000];
+const MAX_RETRY_DELAY_MS = 900_000;
+
+function retryAfterMsOf(err: any): number | null {
+  const headers = err?.headers;
+  const read = (name: string) => typeof headers?.get === "function" ? headers.get(name) : headers?.[name];
+  const msRaw = read("retry-after-ms");
+  if (msRaw !== undefined && msRaw !== null && msRaw !== "") {
+    const ms = Number(msRaw);
+    if (Number.isFinite(ms) && ms >= 0) return Math.min(ms, MAX_RETRY_DELAY_MS);
+  }
+  const raw = read("retry-after");
+  if (raw === undefined || raw === null || raw === "") return null;
+  const seconds = Number(raw);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+  return Math.min(seconds * 1_000, MAX_RETRY_DELAY_MS);
 }
 
 export async function callStage(request: GatewayRequest, options: CallOptions = {}): Promise<GatewayResult> {
   const route = await getStageRoute(request.stage);
   if (!route) throw new AiGatewayError("not_configured");
-  const resolved = await resolveProviderKey(route.provider);
+  let resolved: Awaited<ReturnType<typeof resolveProviderKey>>;
+  try {
+    resolved = await (options.resolveKey ?? resolveProviderKey)(route.provider);
+  } catch {
+    throw new AiGatewayError("not_configured");
+  }
   if (!resolved) throw new AiGatewayError("not_configured");
   const price = await priceFor(route.provider, route.model);
   if (!price) throw new AiGatewayError("price_missing");
@@ -264,11 +263,14 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
   if (process.env.NODE_ENV === "production" && options.transport) throw new AiGatewayError("transport_refused");
   const transport = options.transport ?? testTransport ?? realTransport;
   const sleep = options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  const random = options.random ?? Math.random;
+  const writeCall = options.recordCall ?? recordCall;
 
+  let response: Awaited<ReturnType<GatewayTransport>> | null = null;
   let lastClass: string | null = null;
   for (let attempt = 0; attempt < RETRY_DELAYS_MS.length; attempt++) {
     try {
-      const response = await transport({
+      response = await transport({
         provider: route.provider,
         apiKey: resolved.key,
         model: route.model,
@@ -277,49 +279,67 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
         maxOutputTokens: route.maxOutputTokens,
         temperature: route.temperature,
       });
-      const usage = response.usage;
-      const usageMissing = !usage;
-      const cost = usage
-        ? (usage.input_tokens / 1_000_000) * price.input + (usage.output_tokens / 1_000_000) * price.output
-        : estimate;
-      await recordCall({
-        buildId: request.buildId,
-        stage: request.stage,
-        provider: route.provider,
-        model: response.model ?? route.model,
-        usage,
-        costUsd: cost,
-        usageMissing,
-        ok: true,
-      });
-      return {
-        text: response.text,
-        model: response.model ?? route.model,
-        provider: route.provider,
-        ...(usage ? { usage } : {}),
-        truncated: Boolean(response.truncated),
-        usageMissing,
-        costUsd: cost,
-      };
+      break;
     } catch (err) {
       const classified = classifyAiUpstreamError(err);
       lastClass = classified?.errorType ?? "transport";
       const retryable = classified?.errorClass === "retryable";
       if (!retryable || attempt === RETRY_DELAYS_MS.length - 1) {
-        await recordCall({
-          buildId: request.buildId,
-          stage: request.stage,
-          provider: route.provider,
-          model: route.model,
-          costUsd: 0,
-          usageMissing: true,
-          ok: false,
-          errorClass: lastClass,
-        });
+        try {
+          await writeCall({
+            buildId: request.buildId,
+            stage: request.stage,
+            provider: route.provider,
+            model: route.model,
+            costUsd: 0,
+            usageMissing: false,
+            ok: false,
+            errorClass: lastClass,
+          });
+        } catch {
+          logger.error({ stage: request.stage, provider: route.provider, model: route.model }, "[ai-gateway] failed-call log insert failed");
+        }
         throw new AiGatewayError("provider_error");
       }
-      await sleep(RETRY_DELAYS_MS[attempt]);
+      const base = RETRY_DELAYS_MS[attempt];
+      const jittered = Math.floor(random() * base);
+      const retryAfter = retryAfterMsOf(err);
+      await sleep(Math.min(MAX_RETRY_DELAY_MS, Math.max(jittered, retryAfter ?? 0)));
     }
   }
-  throw new AiGatewayError("provider_error");
+  if (!response) throw new AiGatewayError("provider_error");
+
+  const usage = response.usage;
+  const usageMissing = !usage;
+  const cost = usage
+    ? (usage.input_tokens / 1_000_000) * price.input + (usage.output_tokens / 1_000_000) * price.output
+    : estimate;
+  try {
+    await writeCall({
+      buildId: request.buildId,
+      stage: request.stage,
+      provider: route.provider,
+      model: response.model ?? route.model,
+      usage,
+      costUsd: cost,
+      usageMissing,
+      ok: true,
+    });
+  } catch {
+    // A successful provider call is never re-called or turned into a failure because bookkeeping
+    // failed. The log line carries no prompt, response, key or provider message.
+    logger.error(
+      { stage: request.stage, provider: route.provider, model: response.model ?? route.model, costUsd: cost },
+      "[ai-gateway] call log insert failed after a successful provider call",
+    );
+  }
+  return {
+    text: response.text,
+    model: response.model ?? route.model,
+    provider: route.provider,
+    ...(usage ? { usage } : {}),
+    truncated: Boolean(response.truncated),
+    usageMissing,
+    costUsd: cost,
+  };
 }

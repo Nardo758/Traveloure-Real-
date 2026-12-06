@@ -10,7 +10,7 @@ Generated deterministically from `generated/security/mutation-auth-manifest.json
 ## Methodology and live evidence
 
 - Every unique `METHOD effectivePath` in the manifest receives exactly one tested/untested disposition; duplicate registrations are normalized to one reachable endpoint.
-- Evidence state: **fresh**; manifest SHA-256: `8964106bc3706bd4c3cf366c74bbf6771d76bdcc94ff64310f41e40009fc8303`; run timestamp: 2026-12-06T17:50:37.147Z.
+- Evidence state: **fresh**; manifest SHA-256: `02b77229c2a01c675633eb9b6450c7d7358ec1bf84df54687a7ef49bae152f59`; run timestamp: 2026-12-06T18:35:44.086Z.
 - `admin`: **passed**, 166 exact endpoint keys, context `admin`.
 - `highrisk-unauthenticated`: **passed**, 286 exact endpoint keys, context `unauthenticated`.
 - `expert-provider-wrong-role`: **passed**, 56 exact endpoint keys, context `wrong-role`.
@@ -397,8 +397,8 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /internal/jobs/waitlist-retention | other | public-or-system | server/routes/internal.routes.ts:487 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /internal/run-occasion-drafts | other | public-or-system | server/routes/internal.routes.ts:261 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | PUT /api/admin/ai-keys/:provider | admin | admin-role | server/routes/admin-ai-keys.routes.ts:82 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PUT /api/admin/ai-model-prices | admin | admin-role | server/routes/admin-ai-models.routes.ts:100 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| PUT /api/admin/ai-models/:stage | admin | admin-role | server/routes/admin-ai-models.routes.ts:43 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PUT /api/admin/ai-model-prices | admin | admin-role | server/routes/admin-ai-models.routes.ts:170 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| PUT /api/admin/ai-models/:stage | admin | admin-role | server/routes/admin-ai-models.routes.ts:102 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PUT /api/admin/city-knowledge/:cityKey | admin | admin-role | server/routes/city-knowledge.routes.ts:116 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PUT /api/admin/place-coords/:placeId | admin | admin-role | server/routes/admin-place-coords.routes.ts:30 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PUT /api/admin/ticker/order | admin | admin-role | server/routes/ticker.routes.ts:147 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |

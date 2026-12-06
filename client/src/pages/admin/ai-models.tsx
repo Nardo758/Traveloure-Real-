@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 type Provider = "anthropic" | "openai" | "deepseek" | "xai";
 type Stage = "research" | "extract" | "classify" | "photo_rank" | "hook_draft" | "review";
@@ -21,6 +22,7 @@ type Payload = {
   stages: StageRoute[];
   prices: Price[];
   budget: { perRunCapUsd: number; monthlyCapUsd: number; runSpentUsd: number; monthSpentUsd: number };
+  providersWithKey: Provider[];
 };
 
 const STAGES: Stage[] = ["research", "extract", "classify", "photo_rank", "hook_draft", "review"];
@@ -28,6 +30,8 @@ const PROVIDERS: Provider[] = ["anthropic", "openai", "deepseek", "xai"];
 
 export default function AdminAiModelsPage() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isOwner = user?.role === "owner";
   const qc = useQueryClient();
   const { data, isLoading, isError } = useQuery<Payload>({ queryKey: ["/api/admin/ai-models"] });
   const [drafts, setDrafts] = useState<Record<string, Partial<StageRoute>>>({});
@@ -74,6 +78,9 @@ export default function AdminAiModelsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
+            {!isOwner ? (
+              <p className="text-sm text-gray-600" data-testid="ai-models-owner-note">Owner only: stage and price edits are read-only for this role.</p>
+            ) : null}
             {sameProvider ? (
               <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" data-testid="ai-models-provider-warning">
                 Review and hook drafts use the same provider; a second provider gives the review a stronger second opinion.
@@ -87,18 +94,21 @@ export default function AdminAiModelsPage() {
                     const route = data.stages.find((s) => s.stage === stage);
                     if (!route) return null;
                     const draft = { ...route, ...drafts[stage] };
+                    const available = data.providersWithKey.includes(draft.provider)
+                      ? data.providersWithKey
+                      : [...data.providersWithKey, draft.provider];
                     return (
                       <tr key={stage} className="border-b align-middle">
                         <td className="py-2 pr-3 font-medium">{stage}</td>
                         <td className="pr-3">
                           <select className="rounded border px-2 py-1" value={draft.provider} onChange={(e) => setDrafts((d) => ({ ...d, [stage]: { ...d[stage], provider: e.target.value as Provider } }))} data-testid={`ai-model-provider-${stage}`}>
-                            {PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
+                            {available.map((p) => <option key={p} value={p}>{p}{data.providersWithKey.includes(p) ? "" : " (no key)"}</option>)}
                           </select>
                         </td>
                         <td className="pr-3"><Input value={draft.model} onChange={(e) => setDrafts((d) => ({ ...d, [stage]: { ...d[stage], model: e.target.value } }))} data-testid={`ai-model-name-${stage}`} /></td>
                         <td className="pr-3"><Input type="number" value={draft.maxOutputTokens} onChange={(e) => setDrafts((d) => ({ ...d, [stage]: { ...d[stage], maxOutputTokens: Number(e.target.value) } }))} className="w-24" /></td>
                         <td className="pr-3"><Input type="number" step="0.05" value={draft.temperature} onChange={(e) => setDrafts((d) => ({ ...d, [stage]: { ...d[stage], temperature: Number(e.target.value) } }))} className="w-20" /></td>
-                        <td><Button size="sm" variant="outline" onClick={() => saveStage.mutate({ ...draft, stage })} data-testid={`ai-model-save-${stage}`}>Save</Button></td>
+                        <td><Button size="sm" variant="outline" onClick={() => saveStage.mutate({ ...draft, stage })} disabled={!isOwner} data-testid={`ai-model-save-${stage}`}>Save</Button></td>
                       </tr>
                     );
                   })}
@@ -117,13 +127,13 @@ export default function AdminAiModelsPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-3 md:grid-cols-5">
-              <div><Label>Provider</Label><select className="w-full rounded border px-2 py-2" value={price.provider} onChange={(e) => setPrice((p) => ({ ...p, provider: e.target.value as Provider }))}>{PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
+              <div><Label>Provider</Label><select className="w-full rounded border px-2 py-2" value={price.provider} onChange={(e) => setPrice((p) => ({ ...p, provider: e.target.value as Provider }))}>{data.providersWithKey.map((p) => <option key={p} value={p}>{p}</option>)}</select></div>
               <div><Label>Model</Label><Input value={price.model} onChange={(e) => setPrice((p) => ({ ...p, model: e.target.value }))} /></div>
               <div><Label>Input $/Mtok</Label><Input type="number" step="0.01" value={price.input} onChange={(e) => setPrice((p) => ({ ...p, input: e.target.value }))} data-testid="ai-price-input" /></div>
               <div><Label>Output $/Mtok</Label><Input type="number" step="0.01" value={price.output} onChange={(e) => setPrice((p) => ({ ...p, output: e.target.value }))} data-testid="ai-price-output" /></div>
               <div><Label>Effective</Label><Input type="date" value={price.effectiveFrom} onChange={(e) => setPrice((p) => ({ ...p, effectiveFrom: e.target.value }))} /></div>
             </div>
-            <Button onClick={() => savePrice.mutate()} disabled={!price.input || !price.output} data-testid="ai-price-save">Save price</Button>
+            <Button onClick={() => savePrice.mutate()} disabled={!isOwner || !price.input || !price.output} data-testid="ai-price-save">Save price</Button>
             {data.prices.length === 0 ? <p className="text-sm text-gray-600" data-testid="ai-prices-empty">No model prices yet. Add one before a stage can run under a budget cap.</p> : (
               <ul className="space-y-1 text-sm">{data.prices.map((p) => <li key={p.id}>{p.provider} / {p.model}: ${p.inputUsdPerMtok} in, ${p.outputUsdPerMtok} out (from {p.effectiveFrom})</li>)}</ul>
             )}
