@@ -43,12 +43,14 @@ export function prepareBentoGroup(
   if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood)) return null;
   const runItems = taggedRun.map((entry) => entry.item);
   const needsWanted = neighbourhoodSectionNeedsWantedTile(neighbourhood, runItems);
-  const placed = buildBentoTiles(
-    needsWanted ? [] : taggedRun,
-    needsWanted || floatAnchor,
-    neighbourhood,
-    city,
+  // A no-expert section gets its own recruit anchor (no item) and keeps every organic item as a
+  // normal tile. An expert section keeps the existing hero rule unchanged.
+  const hasExpert = taggedRun.some(
+    ({ item }) => item.kind === "expert" || item.kind === "lead-expert",
   );
+  const placed = hasExpert
+    ? buildBentoTiles(needsWanted ? [] : taggedRun, needsWanted || floatAnchor, neighbourhood, city)
+    : buildBentoTiles(taggedRun, false, neighbourhood, city);
   if (placed.length === 0) return null;
 
   const areaName: string = neighbourhood?.name ?? neighbourhood?.neighborhood_name ?? city;
@@ -64,6 +66,15 @@ export function prepareBentoGroup(
     readyMade: tile.item.kind === "package",
     hasPhoto: Boolean((tile.item.data as any)?.imageUrl || (tile.item.data as any)?.imagePath),
   }));
+  if (!hasExpert) {
+    // The anchor is a placement, not a feed item: it has no item, so no place is consumed.
+    return {
+      areaName,
+      areaTitle,
+      areaSlug,
+      layoutItems: [{ item: null as any, readyMade: false, hasPhoto: false }, ...tiles],
+    };
+  }
   // The lead expert heads the grid when the section has one; every other tile keeps its run order.
   const expertItem = tiles.find((tile) => tile.item.kind === "expert" || tile.item.kind === "lead-expert");
   const layoutItems = expertItem ? [expertItem, ...tiles.filter((tile) => tile !== expertItem)] : tiles;

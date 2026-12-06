@@ -537,7 +537,7 @@ function BentoGroup({
         area={areaName}
         slug={areaSlug}
         title={areaTitle}
-        count={placements.length}
+        count={placements.filter((p) => p.container !== "A").length}
         placements={placements}
         actionsFor={actionsFor}
         photoFor={photoFor}
@@ -811,6 +811,7 @@ function FeedRenderer({
   for (const model of displayModels) {
     if (!model) continue;
     for (const placement of model.placements) {
+      if (!placement.item) continue;
       photoEntries.push({ key: bentoPhotoKey(model.areaSlug, placement.item), url: bentoPhotoUrl(placement.item) });
     }
   }
@@ -818,7 +819,7 @@ function FeedRenderer({
 
   // ── Area chip row: "All {City} {n}", then one chip per area with its count ──
   const areaChips = allModels.flatMap((model) =>
-    model ? [{ slug: model.areaSlug, name: model.areaName, count: model.placements.length }] : [],
+    model ? [{ slug: model.areaSlug, name: model.areaName, count: model.placements.filter((p) => p.container !== "A").length }] : [],
   );
   const areaTotal = areaChips.reduce((sum, chip) => sum + chip.count, 0);
   const chipBase =

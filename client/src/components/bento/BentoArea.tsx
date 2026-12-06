@@ -50,12 +50,15 @@ export function BentoArea({
   const anchorOwnPhoto = anchorPlacement
     ? anchorIsExpert
       ? (anchorPlacement.item?.data as any)?.profileImageUrl || photoOf(anchorPlacement.item)
-      : anchorCover?.url ?? (recruitAnchorBorrowsGemPhoto(slug) ? photoOf(anchorPlacement.item) : null)
+      : anchorCover?.url ?? (anchorPlacement.item && recruitAnchorBorrowsGemPhoto(slug) ? photoOf(anchorPlacement.item) : null)
     : null;
   let anchorPhoto: string | null = anchorOwnPhoto;
   let photoDonor: any = null;
-  if (anchorPlacement && anchorIsExpert && !anchorOwnPhoto) {
-    const donor = placements.find((p) => p.container !== "A" && photoOf(p.item));
+  if (anchorPlacement && !anchorOwnPhoto) {
+    // An expert with no portrait, or a recruit anchor with no explicit cover, borrows ONE content
+    // photo. Prefer a gem so the anchor can carry its linked credit. The donor tile drops its photo.
+    const donors = placements.filter((p) => p.container !== "A" && photoOf(p.item));
+    const donor = donors.find((p) => p.item?.kind === "loose-gem" || p.item?.kind === "gem") ?? donors[0];
     if (donor) {
       anchorPhoto = photoOf(donor.item);
       photoDonor = donor.item;
@@ -75,10 +78,27 @@ export function BentoArea({
 
   // Item 12's tint rotation is gone (G3): a photo-less tile is a warm, text-led card.
   return (
-    <BentoSection area={area} slug={slug} count={count} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
+    <BentoSection area={area} slug={slug} count={placements.filter((p) => p.container !== "A").length} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
       {placements.map((p, index) => {
         const d: any = p.item?.data ?? {};
         const kind: string = p.item?.kind ?? "gem";
+        if (p.container === "A") {
+          const style = {
+            "--bento-col": String(p.col),
+            "--bento-row": String(p.row),
+            "--bento-col-span": String(p.colSpan),
+            "--bento-row-span": String(p.rowSpan),
+          } as CSSProperties;
+          const key = `anchor-${index}`;
+          const ownPhoto = bentoPhotoUrl(p.item) ?? "";
+          const donatedPhoto = photoDonor && p.item === photoDonor ? "true" : undefined;
+          const isExpert = kind === "expert" || kind === "lead-expert";
+          return (
+            <div key={key} className="bento-cell" style={style} data-bento-container="A" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
+              <BentoAnchor area={area} expert={isExpert ? d : null} photo={anchorPhoto} creditGem={creditGem} coverCredit={anchorCover} />
+            </div>
+          );
+        }
         // Never drop a placement: a missing title falls back to the item's own label, so the grid
         // has no hole where a tile should be.
         const titleText = bentoDisplayTitle(p.item);
@@ -97,19 +117,10 @@ export function BentoArea({
         // Diagnostic only: the tile's OWN photo, before the page-level dedupe. The capture audit
         // reads it to tell "no photo in the source" apart from "same photo already shown".
         const ownPhoto = bentoPhotoUrl(p.item) ?? "";
-        const donatedPhoto = p.item === photoDonor ? "true" : undefined;
+        const donatedPhoto = photoDonor && p.item === photoDonor ? "true" : undefined;
         // G2: the generic Do/DO badge is not drawn; every specific badge (Eat, Stay, Photo spot,
         // EVENT, READY-MADE) still is.
         const badge = bentoBadgeIsGeneric(front.badge) ? "" : front.badge;
-
-        if (p.container === "A") {
-          const isExpert = kind === "expert" || kind === "lead-expert";
-          return (
-            <div key={key} className="bento-cell" style={style} data-bento-container="A" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
-              <BentoAnchor area={area} expert={isExpert ? d : null} photo={anchorPhoto} creditGem={creditGem} coverCredit={anchorCover} />
-            </div>
-          );
-        }
 
         if (p.container === "W" || p.container === "F") {
           return (

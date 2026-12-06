@@ -20,6 +20,7 @@ import { Router } from "wouter";
 import { BentoArea } from "../BentoArea";
 import { BentoCardActions } from "../BentoCardActions";
 import { layoutBento } from "../../../lib/bento-spans";
+import { prepareBentoGroup } from "../../../lib/bento-group-prep";
 
 const expert = {
   kind: "expert",
@@ -183,6 +184,47 @@ describe("B4 bento area render", () => {
     assert.match(anchor, /Unsplash License/);
     assert.match(anchor, /href="https:\/\/unsplash\.com\/license"/);
     assert.equal(anchor.includes("Smiley.toerist"), false);
+  });
+
+  it("A a no-expert area has an empty recruit anchor and one tile per organic item", () => {
+    const items = [gem1, gem2, event];
+    const tagged = items.map((item, order) => ({ item, order }));
+    const prep = prepareBentoGroup(tagged as any, { name: "Pontocho", slug: "pontocho", gems: [gem1, gem2] }, "Kyoto");
+    assert.ok(prep);
+    assert.equal(prep!.layoutItems[0].item, null, "the recruit anchor has no item");
+    assert.deepEqual(prep!.layoutItems.slice(1).map((t) => t.item.id), items.map((i) => i.id));
+    const placements = layoutBento(prep!.layoutItems as any);
+    assert.equal(placements[0].container, "A");
+    assert.equal(placements[0].item, null);
+    assert.equal(placements.filter((p) => p.container !== "A").length, items.length);
+  });
+
+  it("A a borrowed cover photo appears once and its donor tile falls back", () => {
+    const items = [gem1, gem2, event];
+    const tagged = items.map((item, order) => ({ item, order }));
+    const prep = prepareBentoGroup(tagged as any, { name: "Arashiyama", slug: "arashiyama", gems: [gem1, gem2] }, "Kyoto")!;
+    const placements = layoutBento(prep.layoutItems as any);
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+    qc.setQueryData(["/api/public/signup-mode"], { mode: "open" });
+    qc.setQueryData(["/api/auth/user"], null);
+    const html = renderToString(
+      <QueryClientProvider client={qc}>
+        <Router ssrPath="/discover/location/Kyoto">
+          <BentoArea
+            area="Arashiyama"
+            slug="arashiyama"
+            title="Arashiyama"
+            count={items.length}
+            placements={placements as any}
+            actionsFor={(item, kind) => (
+              <BentoCardActions item={item} kind={kind} city="Kyoto" areaName="Arashiyama" onAdd={() => {}} onDetails={() => {}} />
+            )}
+          />
+        </Router>
+      </QueryClientProvider>,
+    );
+    assert.equal((html.match(/<img[^>]+src="https:\/\/example\.test\/torii\.jpg"/g) ?? []).length, 1);
+    assert.match(html, /data-photo-donor="true"/);
   });
 
   it("B3 Book is drawn by the shared three-slot row, not by the engine's mode filter", () => {
