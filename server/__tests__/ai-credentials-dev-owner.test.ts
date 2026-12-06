@@ -33,3 +33,10 @@ test("dev:create-owner refuses REPLIT_DEPLOYMENT", () => {
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /refuse: REPLIT_DEPLOYMENT/);
 });
+
+test("dev:create-owner refuses a non-loopback DATABASE_URL before DB access", () => {
+  const result = runWith({ NODE_ENV: "development", DATABASE_URL: "postgresql://app@db.example.com/traveloure" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /refuse: DATABASE_URL host is not loopback/);
+  assert.equal(result.stdout.includes("db.example.com"), false);
+});

@@ -34,15 +34,16 @@ const PROVIDERS: Array<{ id: Provider; name: string; note: string }> = [
 export default function AdminAiKeysPage() {
   const { toast } = useToast();
   const qc = useQueryClient();
-  const { data, isLoading, isError } = useQuery<Payload>({ queryKey: ["/api/admin/ai-keys"] });
+  const { data, isLoading, isError, error } = useQuery<Payload>({ queryKey: ["/api/admin/ai-keys"] });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [tests, setTests] = useState<Record<string, TestResult | undefined>>({});
 
   const setKey = useMutation({
     mutationFn: async ({ provider, key }: { provider: Provider; key: string }) =>
-      (await apiRequest("PUT", `/api/admin/ai-keys/${provider}`, { key })).json(),
+      (await apiRequest("PUT", `/api/admin/ai-keys/${provider}`, { apiKey: key })).json(),
     onSuccess: (_out, vars) => {
       setDrafts((d) => ({ ...d, [vars.provider]: "" }));
+      setKey.reset();
       toast({ title: "Key saved", description: "The key is encrypted and will not be shown again." });
       qc.invalidateQueries({ queryKey: ["/api/admin/ai-keys"] });
     },
@@ -80,13 +81,16 @@ export default function AdminAiKeysPage() {
   }
 
   if (isError || !data) {
+    const denied = /^(401|403):/.test(String((error as any)?.message ?? ""));
     return (
       <AdminLayout title="AI provider keys">
         <Card>
           <CardHeader>
-            <CardTitle>Owner access required</CardTitle>
-            <CardDescription data-testid="ai-keys-forbidden">
-              Provider keys are owner-only. This screen does not expose even the last four characters to another role.
+            <CardTitle>{denied ? "Owner access required" : "Could not load key status"}</CardTitle>
+            <CardDescription data-testid={denied ? "ai-keys-forbidden" : "ai-keys-load-error"}>
+              {denied
+                ? "Provider keys are owner-only. This screen does not expose even the last four characters to another role."
+                : "The key service is unavailable right now. No key material is shown; try again."}
             </CardDescription>
           </CardHeader>
         </Card>

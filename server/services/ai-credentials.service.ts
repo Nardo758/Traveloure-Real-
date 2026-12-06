@@ -97,10 +97,12 @@ export function decryptKey(
   master?: { key: Buffer; version?: number },
 ): string {
   if (!row.ciphertext || !row.iv || !row.tag) throw new Error("Credential material is missing");
+  const tag = Buffer.from(row.tag, "base64");
+  if (tag.length !== 16) throw new Error("Credential tag must be 16 bytes");
   const material = master ?? requireMasterKey();
-  const decipher = crypto.createDecipheriv("aes-256-gcm", material.key, Buffer.from(row.iv, "base64"));
+  const decipher = crypto.createDecipheriv("aes-256-gcm", material.key, Buffer.from(row.iv, "base64"), { authTagLength: 16 });
   decipher.setAAD(Buffer.from(`${row.provider}|${row.id}`, "utf8"));
-  decipher.setAuthTag(Buffer.from(row.tag, "base64"));
+  decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(Buffer.from(row.ciphertext, "base64")), decipher.final()]).toString("utf8");
 }
 
