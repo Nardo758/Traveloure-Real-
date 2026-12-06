@@ -13,7 +13,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
 import { EventAddButton } from "@/components/events/EventAddButton";
-import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
+import { EventGetTicketsButton, eventTicketUrl } from "@/components/events/EventGetTicketsButton";
 import { AskExpertButton } from "@/components/ask-expert-button";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
@@ -97,9 +97,6 @@ export function EventDetails({
       : null;
   const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
   const expertAvailable = useExpertAvailability({ city: event.city });
-  const pinnedKeys: DetailsActionKey[] = expertAvailable
-    ? ["add", "book", "plan", "ask"]
-    : ["add", "plan"];
 
   const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
     ...(sourceId && !partner
@@ -113,13 +110,17 @@ export function EventDetails({
           ),
         }
       : {}),
-    ...(sourceId && !partner && expertAvailable
+    ...(sourceId && !partner
       ? {
           book: (
             <EventGetTicketsButton
               event={event}
               testIdPrefix="event-details-tickets"
-              className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+              className={
+                eventTicketUrl(event)
+                  ? "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white"
+                  : "inline-flex h-9 items-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy)] bg-white px-4 text-[13px] font-semibold text-[color:var(--earn-navy)]"
+              }
             />
           ),
         }
@@ -209,8 +210,6 @@ export function EventDetails({
       text={event.blurb}
       photos={photos}
       organizer={organizer}
-      pinnedKeys={pinnedKeys}
-      menuKeysOverride={["share", "officialSite"]}
       actions={actions}
       facts={[
         { label: "When", value: eventWhenUs(event.firstDate, event.lastDate), source: "" },

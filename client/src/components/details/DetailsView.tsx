@@ -19,7 +19,6 @@ import {
   orderedActions,
   paragraphs,
   photoCounter,
-  splitPinnedActions,
   usablePhotos,
   type DetailsActionKey,
   type DetailsFact,
@@ -57,8 +56,6 @@ export function DetailsView({
   reviewedAt,
   curator,
   organizer,
-  pinnedKeys,
-  menuKeysOverride,
   fullPage = false,
 }: {
   open: boolean;
@@ -86,10 +83,6 @@ export function DetailsView({
    * no line at all. A link is drawn only when the server supplied one.
    */
   organizer?: { name: string; url?: string | null } | null;
-  /** The surface's own pinned pair at 390 (a priced listing pins Add + Check availability, an unpriced one Add + Ask). */
-  pinnedKeys?: DetailsActionKey[];
-  /** Actions this surface always parks under "..." (Save, Share and Official site on the service sheet). */
-  menuKeysOverride?: DetailsActionKey[];
   fullPage?: boolean;
 }) {
   const wide = useWideSheet();
@@ -99,12 +92,10 @@ export function DetailsView({
   const teaserParas = paragraphs(teaser);
   const textParas = paragraphs(text);
   const ordered = orderedActions(Object.keys(actions) as DetailsActionKey[]);
-  const defaultPinned = splitPinnedActions(ordered).pinned;
-  const pinned = pinnedKeys ? ordered.filter((k) => pinnedKeys.includes(k)) : defaultPinned;
-  // 1280 row = every action the surface did NOT park; 390 pinned pair + the rest under "...".
-  const parked = menuKeysOverride ?? ["share", "officialSite"];
-  const rowKeys = wide ? ordered.filter((k) => !parked.includes(k)) : pinned;
-  const menuKeys = wide ? ordered.filter((k) => parked.includes(k)) : ordered.filter((k) => !pinned.includes(k));
+  // RULED (Leon, 2026-12-05): Book/Get tickets and Share are ALWAYS visible; only Official site
+  // may sit under "...". No surface-specific pin/park list can override that.
+  const rowKeys = ordered.filter((key) => key !== "officialSite");
+  const menuKeys = ordered.filter((key) => key === "officialSite");
   const hasMenu = menuKeys.length > 0;
   const { hero, thumbs, more: extra } = galleryTiles(gallery);
   const [heroFailed, setHeroFailed] = useState(false);
@@ -300,7 +291,7 @@ export function DetailsView({
             </ul>
           ) : null}
 
-          <div className="hidden gap-1.5 md:flex md:flex-row md:flex-nowrap md:items-center md:justify-start md:[&_a]:px-3 md:[&_button]:px-3 [&_a]:w-auto [&_button]:w-auto" data-testid="details-actions-desktop">
+          <div className="hidden gap-1.5 md:flex md:flex-row md:flex-wrap md:items-center md:justify-start md:[&_a]:px-2 md:[&_button]:px-2 md:[&_a]:text-[12px] md:[&_button]:text-[12px] [&_a]:w-auto [&_button]:w-auto" data-testid="details-actions-desktop">
             {rowKeys.map((key) => (
               <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
@@ -321,11 +312,11 @@ export function DetailsView({
           </div>
 
           <div
-            className="fixed inset-x-0 bottom-0 z-10 flex items-center gap-2 border-t bg-[var(--earn-card,#fff)] p-3 md:hidden"
+            className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap items-center gap-2 border-t bg-[var(--earn-card,#fff)] p-3 md:hidden"
             data-testid="details-actions-pinned"
           >
             {rowKeys.map((key) => (
-              <div key={key} className="min-w-0 flex-1 [&_a]:w-full [&_button]:w-full" data-testid={`details-action-slot-${key}`}>
+              <div key={key} className="flex-none [&_a]:w-auto [&_button]:w-auto" data-testid={`details-action-slot-${key}`}>
                 {actions[key]}
               </div>
             ))}

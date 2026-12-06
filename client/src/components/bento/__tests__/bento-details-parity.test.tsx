@@ -190,8 +190,13 @@ describe("clean tile front + structured Details", () => {
     for (const shown of ["Photo: Marco Almbauer", "A quiet garden at dusk.", "Curated by Yuki Tanaka", "Hours", "8:30–17:00", "Admission", "¥500", "Good for", "proposal, romance", "Checked 20 Oct 2026"]) {
       assert.ok(detailsText.includes(shown), `Details shows ${shown}`);
     }
-    assert.match(details, /details-actions-more/, "the actions beyond the pinned pair live under the view's own menu");
-    // B7: the official-site action is wired by the existing view (it is parked under "..." there,
+    assert.match(details, /details-actions-more/, "only Official site is allowed in the view's menu");
+    assert.match(details, /details-action-slot-book/, "Book is in the always-visible row");
+    assert.match(details, /details-action-slot-share/, "Share is in the always-visible row");
+    assert.match(details, /data-testid="btn-details-book-gem-g1"/);
+    assert.match(details, /data-testid="btn-details-share-gem-g1"/);
+    assert.match(details, />Book</);
+    // B7: the official-site action is wired by the existing view (it is the only parked action,
     // so the static sheet carries the menu and the wrapper's guarded action).
     assert.match(read("client/src/components/details/GemDetails.tsx"), /officialSite:/);
     assert.match(read("client/src/components/details/GemDetails.tsx"), /gem\.sourceUrl/);
@@ -226,9 +231,8 @@ describe("clean tile front + structured Details", () => {
     const noVenue = plain(renderFront([anchorGem, event({ venueName: null, minPrice: 25 }), fillerGem, fillerService]));
     assert.match(noVenue, /From \$25/);
 
-    const details = plain(
-      renderDetails(event(), [[["event-details", "src-1"], { organizer: { host: "chion-in.or.jp", url: "https://chion-in.or.jp" } }]]),
-    );
+    const eventHtml = renderDetails(event(), [[["event-details", "src-1"], { organizer: { host: "chion-in.or.jp", url: "https://chion-in.or.jp" } }]]);
+    const details = plain(eventHtml);
     assert.match(details, /Dates and venue from/);
     assert.match(details, /When/);
     assert.match(details, /Thu, Dec 31/);
@@ -236,6 +240,10 @@ describe("clean tile front + structured Details", () => {
     // Q1 (2026-12-05): the event's photo credit travels with the feed row into the Details sheet.
     assert.match(details, /Photo: Someone \/ Wikimedia Commons \u00b7 CC BY 4\.0/);
     assert.equal(details.includes("Invalid Date"), false);
+    assert.match(eventHtml, /data-testid="event-details-tickets-e1"/);
+    assert.match(eventHtml, /data-testid="event-details-share"/);
+    assert.match(eventHtml, /Get tickets/);
+    assert.match(eventHtml, /Share/);
   });
 
   it("F6 services: price, Featured, duration + linked source, and the three facts", () => {
@@ -246,10 +254,17 @@ describe("clean tile front + structured Details", () => {
     assert.match(frontText, /90 min/);
     assert.match(front, /href="\/s\/norisato"/);
 
-    const details = plain(renderDetails(service));
+    const serviceHtml = renderDetails(service);
+    const details = plain(serviceHtml);
     for (const shown of ["Duration", "90 min", "Price", "$45", "Featured", "Yes"]) {
       assert.ok(details.includes(shown), `service Details shows ${shown}`);
     }
+    assert.match(serviceHtml, /data-testid="btn-svc-details-book-s1"/);
+    assert.match(serviceHtml, /href="\/services\?serviceType=concierge/);
+    assert.match(serviceHtml, /border-\[color:var\(--earn-navy\)\]/);
+    assert.match(serviceHtml, /data-testid="btn-svc-details-share-s1"/);
+    assert.match(serviceHtml, />Book</);
+    assert.match(serviceHtml, />Share</);
   });
 
   it("F7 ready-made: front is '{n} days'; Details is a link to the page", () => {

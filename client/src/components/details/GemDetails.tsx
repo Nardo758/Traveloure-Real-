@@ -11,6 +11,7 @@ import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { buildSaveItem } from "@/lib/saved-items";
 import { AskExpertButton } from "@/components/ask-expert-button";
 import { useExpertAvailability } from "@/lib/expert-availability";
+import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
 import { SaveToggle } from "@/components/SaveToggle";
 import { gemAreaName, gemTypeMeta } from "@/components/city-feed-card";
 import { wikimediaHeroThumbUrl } from "@shared/photo-srcset";
@@ -64,6 +65,13 @@ export function GemDetails({
     image: (gem.imageUrl as string | null) ?? null,
     city,
   });
+  const bookingUrl = bentoBookingUrl({ kind: "loose-gem", data: gem });
+  const bookHref =
+    bookingUrl ??
+    bentoConciergeHref({ id: String(gem.id ?? ""), title: gem.placeName, city, kind: "loose-gem" });
+  const bookClass = bookingUrl
+    ? "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white"
+    : "inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)]";
 
   return (
     <DetailsView
@@ -110,6 +118,18 @@ export function GemDetails({
               ),
             }
           : {}),
+        book: (
+          <a
+            href={bookHref}
+            data-testid={`btn-details-book-gem-${gem.id}`}
+            className={bookClass}
+            {...(bookingUrl && /^https?:/i.test(bookingUrl)
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
+          >
+            Book
+          </a>
+        ),
         save: saveItem ? (
           <SaveToggle
             item={saveItem}

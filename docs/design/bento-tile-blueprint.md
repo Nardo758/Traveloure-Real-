@@ -165,6 +165,7 @@ Recruit anchor (RULED)
   "Become {area}'s lead expert", one coral "Apply" button to the expert
   sign-up. Wording is pending Leon's copy pass; do not change it.
 - Any photo it shows carries its credit, linked.
+- The recruit anchor never takes a feed item; every place keeps its own tile (RULED, Leon, 2026-12-05).
 
 Anchors have no hook, no badge and no three-button row.
 
@@ -216,6 +217,7 @@ Order, top to bottom. A part with no data is omitted, never filled:
    Ask an expert, Book / Get tickets, Save, Share, Official site.
 
 - RULED. Ask an expert shows only while the city has an eligible expert.
+- Book and Share are always visible, never in the overflow menu (RULED, Leon, 2026-12-05).
 - RULED (Leon, 2026-12-05, built in pass 5 item 7a). A credit is a link: the author or source name links to the file's
   source page and the licence name links to the licence, whenever those URLs
   are stored.

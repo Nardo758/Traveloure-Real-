@@ -28,7 +28,7 @@ test("[v31-actions] the board order, filtered to what the item offers", () => {
   const out = orderedActions(["share", "add", "officialSite", "save"]);
   console.log(`[v31-actions] ${out.join(",")}`);
   assert.deepEqual(out, ["add", "save", "share", "officialSite"]);
-  assert.deepEqual(DETAILS_ACTION_ORDER, ["add", "book", "tickets", "plan", "ask", "save", "share", "officialSite"]);
+  assert.deepEqual(DETAILS_ACTION_ORDER, ["add", "ask", "book", "tickets", "plan", "save", "share", "officialSite"]);
 });
 
 test("[v31-photos] an uncredited photo is not shown; ours needs no credit", () => {

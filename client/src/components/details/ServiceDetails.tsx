@@ -4,16 +4,15 @@
  */
 import { useState, type ReactNode } from "react";
 import { DetailsView } from "./DetailsView";
-import { PLAN_ACTIONS_COPY, bookLabel } from "@/lib/plan-actions";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { AskExpertButton } from "@/components/ask-expert-button";
 import { hostLine, serviceDescription, transportFact } from "@/lib/details";
 import { formatTransportProvision } from "@/lib/service-good-to-know";
 import { buildSaveItem } from "@/lib/saved-items";
 import { SaveToggle } from "@/components/SaveToggle";
-import { PlanActions } from "@/components/plan/PlanActions";
 import type { DetailsActionKey, DetailsFact } from "@/lib/details";
+import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
 
-const BOOK_BTN_STYLE = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
 const ADD_BTN_STYLE = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
 
 export function ServiceDetails({
@@ -49,14 +48,14 @@ export function ServiceDetails({
     city,
   });
 
-  // Board ruling (Nov 29 2026): a PRICED listing pins Add + Check availability at 390 and parks Ask too; an unpriced
-  // listing keeps Add + Ask. Save, Share and Official site always live under "...".
-  const priceNum = parseFloat(String(service.price ?? ""));
-  const priced = Number.isFinite(priceNum) && priceNum > 0;
-  const pinnedKeys: DetailsActionKey[] = priced ? ["add", "book"] : ["add", "ask"];
-  // At 1280 the row is Add / Ask / Check availability / "...", so Ask stays in the row; at 390 the pinned pair takes over and
-  // Ask falls into the menu with Save, Share and Official site.
-  const menuKeysOverride: DetailsActionKey[] = ["save", "share", "officialSite"];
+  // The shared DetailsView keeps Book and Share visible; only Official site may live under "...".
+  const bookingUrl = bentoBookingUrl({ kind: "vendor-service", data: service });
+  const bookHref =
+    bookingUrl ??
+    bentoConciergeHref({ id: String(service.id), title: service.serviceName, city, kind: "vendor-service" });
+  const bookClass = bookingUrl
+    ? "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white"
+    : "inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)]";
 
   const transport = transportFact(service, formatTransportProvision);
   const facts: DetailsFact[] = [
@@ -97,12 +96,12 @@ export function ServiceDetails({
       // The same control the card draws (same words, same destination); the sheet renders it as a link so the row's
       // heights match. Nothing is charged here — /services/:id owns the booking rail.
       <a
-        href={`/services/${service.id}`}
+        href={bookHref}
         data-testid={`btn-svc-details-book-${service.id}`}
-        className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
-        style={{ borderColor: "var(--earn-border, #DAD9D1)", color: "var(--earn-ink, #111)" }}
+        className={bookClass}
+        {...(bookingUrl && /^https?:/i.test(bookingUrl) ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       >
-        {bookLabel("availability")}
+        Book
       </a>
     ),
     save: saveItem ? (
@@ -164,8 +163,6 @@ export function ServiceDetails({
       text={serviceDescription(service)}
       photos={photos}
       facts={facts.length > 0 ? facts : null}
-      pinnedKeys={pinnedKeys}
-      menuKeysOverride={menuKeysOverride}
       actions={actions}
     />
   );
