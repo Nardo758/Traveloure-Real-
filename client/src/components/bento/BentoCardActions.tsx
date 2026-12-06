@@ -26,6 +26,20 @@ export const BENTO_ACTION_BOOK = `${BENTO_ACTION_CLASSNAME} border border-[color
 export const BENTO_ACTION_BOOK_LIVE = `${BENTO_ACTION_CLASSNAME} bg-[var(--earn-teal)] text-white hover:bg-[var(--earn-teal-ink)]`;
 export const BENTO_ACTION_DETAILS = `${BENTO_ACTION_CLASSNAME} border border-[#DAD6CC] bg-transparent text-[color:var(--earn-teal-ink)] hover:bg-[var(--earn-chip)]`;
 
+/**
+ * The payload Add receives. A place's feed data carries `placeName`, not `title`; without this the
+ * Add dialog asks "Where should "" go?". Events already carry a title and stay unchanged.
+ */
+export function addPayloadForItem(item: any, title: string, city: string, isEvent: boolean): Record<string, any> {
+  return {
+    ...(item?.data ?? {}),
+    id: item?.id,
+    title,
+    city,
+    type: isEvent ? "event" : "gem",
+  };
+}
+
 export function BentoCardActions({
   item,
   kind,
@@ -108,7 +122,7 @@ export function BentoCardActions({
             placeable: true,
             testId: "bento-add-" + id,
             className: BENTO_ACTION_ADD,
-            onClick: () => onAdd?.(data),
+            onClick: () => onAdd?.(addPayloadForItem(item, title, feedCity, isEvent)),
           }}
         />
       }

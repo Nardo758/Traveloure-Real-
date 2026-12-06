@@ -48,6 +48,11 @@ interface AddToExperienceDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
+/** The one dialog question; the place payload now carries a title just like an event. */
+export function addDialogQuestion(item: { title?: string | null } | null): string {
+  return `Where should "${item?.title ?? ""}" go?`;
+}
+
 export function AddToExperienceDialog({
   item,
   open,
@@ -237,7 +242,7 @@ export function AddToExperienceDialog({
         <DialogHeader>
           <DialogTitle>Add to your plan</DialogTitle>
           <DialogDescription>
-            Where should "{item?.title}" go?
+            {addDialogQuestion(item)}
           </DialogDescription>
         </DialogHeader>
 

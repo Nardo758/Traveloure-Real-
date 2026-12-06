@@ -16,10 +16,11 @@ import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { BentoTile } from "../BentoTile";
 import { BentoWideTile } from "../BentoWideTile";
 import { BentoAnchor } from "../BentoAnchor";
-import { BentoCardActions, BENTO_ACTION_BOOK, BENTO_ACTION_DETAILS } from "../BentoCardActions";
+import { BentoCardActions, BENTO_ACTION_BOOK, BENTO_ACTION_DETAILS, addPayloadForItem } from "../BentoCardActions";
 import { bentoFront, bentoHook, bentoPrice } from "@/lib/bento-front";
 import { bentoPhotoUrl } from "@/lib/bento-photos";
 import { isPhotoUsable } from "@/lib/details";
+import { addDialogQuestion } from "@/components/add-to-experience-dialog";
 
 (globalThis as any).React = React;
 
@@ -262,6 +263,22 @@ test("Book sends itemCity=the feed city, never the area; itemArea carries the ar
   const event = render(actions(item("event", { title: "Kodai-ji", city: "Kyoto" })));
   assert.match(event, /eventCity=Kyoto/);
   assert.equal(event.includes("eventCity=Test"), false);
+});
+
+test("Add payload carries the place/event title so the dialog can name it", () => {
+  const place = addPayloadForItem(
+    item("loose-gem", { placeName: "Tenryu-ji", city: "Kyoto" }),
+    "Tenryu-ji",
+    "Kyoto",
+    false,
+  );
+  assert.equal(place.title, "Tenryu-ji");
+  assert.equal(place.type, "gem");
+  const event = addPayloadForItem(item("event", { title: "Kodai-ji", city: "Kyoto" }), "Kodai-ji", "Kyoto", true);
+  assert.equal(event.title, "Kodai-ji");
+  assert.equal(event.type, "event");
+  assert.match(addDialogQuestion(place), /Where should "Tenryu-ji" go\?/);
+  assert.match(addDialogQuestion(event), /Where should "Kodai-ji" go\?/);
 });
 
 test("BP one hook line and no coral class anywhere in the fixtures", () => {
