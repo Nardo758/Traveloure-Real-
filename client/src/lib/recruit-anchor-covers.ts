@@ -29,17 +29,8 @@ const COVERS: Readonly<Record<string, RecruitAnchorCover>> = {
   },
 };
 
-const RECRUIT_ANCHOR_NO_GEM_PHOTO: ReadonlySet<string> = new Set(["pontocho"]);
-
-/** The explicit cover for a recruit anchor, or null when it uses the normal photo rule. */
+/** The explicit cover for a recruit anchor, or null when it uses the navy fallback. */
 export function recruitAnchorCover(slug: string | null | undefined): RecruitAnchorCover | null {
   const key = (slug ?? "").trim().toLowerCase();
   return key ? COVERS[key] ?? null : null;
-}
-
-/** True when the recruit anchor may borrow the section's gem photo; false makes it use the cover or gradient. */
-export function recruitAnchorBorrowsGemPhoto(slug: string | null | undefined): boolean {
-  const key = (slug ?? "").trim().toLowerCase();
-  if (!key) return true;
-  return !RECRUIT_ANCHOR_NO_GEM_PHOTO.has(key);
 }

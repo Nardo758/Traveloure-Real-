@@ -168,12 +168,12 @@ describe("B4 bento area render", () => {
     assert.match(pontochoArticle, /data-photo="photo"/, "Pontocho shows its cover");
     assert.ok(pontochoArticle.includes(PONTOCHO_COVER), "the Unsplash cover URL is used");
     assert.equal(pontochoArticle.includes(SMILEY_STEM), false, "the gem photo is not borrowed");
-    // Another area keeps the existing borrowed cover (only Pontocho is opted out).
+    // Every other area with no own cover uses the plain navy fallback, never the gem photo.
     const otherAnchor =
       tileChunks(renderAnchor("arashiyama")).find((chunk) => chunk.includes('data-bento-container="A"')) ?? "";
     const otherArticle = /<article[^>]*data-testid="bento-anchor"[^>]*>/.exec(otherAnchor)?.[0] ?? "";
-    assert.match(otherArticle, /data-photo="photo"/);
-    assert.ok(otherArticle.includes(SMILEY_STEM), "the other area still borrows the gem photo");
+    assert.match(otherArticle, /data-photo="fallback"/);
+    assert.equal(otherArticle.includes(SMILEY_STEM), false, "a recruit ad never borrows a place photo");
   });
 
   it("P5-6c the Pontocho cover credit is linked author + licence", () => {
@@ -199,7 +199,7 @@ describe("B4 bento area render", () => {
     assert.equal(placements.filter((p) => p.container !== "A").length, items.length);
   });
 
-  it("A a borrowed cover photo appears once and its donor tile falls back", () => {
+  it("A a recruit ad never borrows a place photo, so the place keeps its own image", () => {
     const items = [gem1, gem2, event];
     const tagged = items.map((item, order) => ({ item, order }));
     const prep = prepareBentoGroup(tagged as any, { name: "Arashiyama", slug: "arashiyama", gems: [gem1, gem2] }, "Kyoto")!;
@@ -224,7 +224,8 @@ describe("B4 bento area render", () => {
       </QueryClientProvider>,
     );
     assert.equal((html.match(/<img[^>]+src="https:\/\/example\.test\/torii\.jpg"/g) ?? []).length, 1);
-    assert.match(html, /data-photo-donor="true"/);
+    assert.equal(html.includes('data-photo-donor="true"'), false);
+    assert.match(html, /data-testid="bento-anchor"[\s\S]{0,200}data-photo="fallback"/);
   });
 
   it("B3 Book is drawn by the shared three-slot row, not by the engine's mode filter", () => {

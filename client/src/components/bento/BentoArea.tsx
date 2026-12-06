@@ -9,7 +9,7 @@ import type { BentoPlacement } from "@/lib/bento-spans";
 import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
 import { bentoBadgeIsGeneric, bentoFront } from "@/lib/bento-front";
 import { useBookingActionsShown } from "@/lib/signup-mode";
-import { recruitAnchorBorrowsGemPhoto, recruitAnchorCover } from "@/lib/recruit-anchor-covers";
+import { recruitAnchorCover } from "@/lib/recruit-anchor-covers";
 
 /** Renders explicit layoutBento placements. No span maths here. */
 export function BentoArea({
@@ -20,6 +20,7 @@ export function BentoArea({
   placements,
   actionsFor,
   photoFor,
+  city,
   seeAllHref,
   onSeeAll,
   onOpen,
@@ -32,6 +33,8 @@ export function BentoArea({
   actionsFor: (item: any, kind: string) => ReactNode;
   /** Page-level photo answer (already deduped across every area). Absent ⇒ the item's own photo. */
   photoFor?: (item: any) => string | null;
+  /** The feed's city, for an event date that must use the event city's own zone. */
+  city?: string;
   seeAllHref?: string;
   onSeeAll?: () => void;
   /** The tile body opens the same Details view the Details action opens. */
@@ -50,13 +53,13 @@ export function BentoArea({
   const anchorOwnPhoto = anchorPlacement
     ? anchorIsExpert
       ? (anchorPlacement.item?.data as any)?.profileImageUrl || photoOf(anchorPlacement.item)
-      : anchorCover?.url ?? (anchorPlacement.item && recruitAnchorBorrowsGemPhoto(slug) ? photoOf(anchorPlacement.item) : null)
+      : anchorCover?.url ?? null
     : null;
   let anchorPhoto: string | null = anchorOwnPhoto;
   let photoDonor: any = null;
-  if (anchorPlacement && !anchorOwnPhoto) {
-    // An expert with no portrait, or a recruit anchor with no explicit cover, borrows ONE content
-    // photo. Prefer a gem so the anchor can carry its linked credit. The donor tile drops its photo.
+  if (anchorPlacement && anchorIsExpert && !anchorOwnPhoto) {
+    // An expert with no portrait borrows ONE content photo and that donor tile drops its photo.
+    // A recruit ad never borrows a place's photo; it uses its own area cover or the navy fallback.
     const donors = placements.filter((p) => p.container !== "A" && photoOf(p.item));
     const donor = donors.find((p) => p.item?.kind === "loose-gem" || p.item?.kind === "gem") ?? donors[0];
     if (donor) {
@@ -105,7 +108,7 @@ export function BentoArea({
         // A tile that LENT its photo to the cover keeps no photo of its own.
         const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
         const actions = actionsFor(p.item, kind);
-        const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed });
+        const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city });
         const meta = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
         const style = {
           "--bento-col": String(p.col),
