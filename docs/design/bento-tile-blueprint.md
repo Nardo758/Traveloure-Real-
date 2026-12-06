@@ -111,6 +111,9 @@ Top to bottom. Nothing else goes on the front.
    - place: "curated by {first name}"
    - event: date, then venue; with no venue, the price ("Free", the price
      range, or "From ${min}")
+   - event date uses the event city's own timezone: ongoing "Now until Dec 13",
+     "Last day today"; future single "Thu, Dec 31"; future multi "Dec 20 - Jan 5"
+     (RULED, Leon, 2026-12-05).
    - service: duration, then the linked source (@handle, plain name, or
      "via {Partner}")
    - ready-made: "{n} days"
@@ -166,6 +169,7 @@ Recruit anchor (RULED)
   sign-up. Wording is pending Leon's copy pass; do not change it.
 - Any photo it shows carries its credit, linked.
 - The recruit anchor never takes a feed item; every place keeps its own tile (RULED, Leon, 2026-12-05).
+- Recruit ads use their own area cover and never borrow a place's photo (RULED, Leon, 2026-12-05).
 
 Anchors have no hook, no badge and no three-button row.
 
