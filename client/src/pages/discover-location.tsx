@@ -2,7 +2,7 @@ import { useDebouncedValue, DISCOVER_THEME_DEBOUNCE_MS } from "@/hooks/use-debou
 import { SPINE_CHIPS, effectiveSpineFilter, shownSpineChips } from "@/lib/spine-chips";
 import { DISCOVER_HEADLINE_COPY } from "@shared/copy-2026-10-31";
 import { neighbourhoodHomeKey } from "@/lib/wanted-slot-link";
-import { FALLBACK_AREA, feedItemAreaKey, normalizeAreaKey } from "@/lib/feed-area";
+import { FALLBACK_AREA, fallbackAreaFor, feedItemAreaKey, normalizeAreaKey } from "@/lib/feed-area";
 import { heroEyebrowFragments } from "@/lib/hero-eyebrow";
 import { formatTripDates } from "@/lib/trip-dates";
 import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
@@ -91,6 +91,9 @@ interface LocationViewPayload {
   /** CITY-1: the operating market, and whether it is open (the marquee or live). Closed ⇒ the reduced page. */
   market?: string | null;
   marketOpen?: boolean;
+  cityTimeZone?: string;
+  fallbackArea?: { name: string; slug: string; tagline: string };
+  areaCovers?: Record<string, any>;
 }
 
 
@@ -473,6 +476,8 @@ function BentoGroup({
   seeAllHref,
   onSeeAll,
   onAdd,
+  cityTimeZone,
+  areaCovers,
 }: {
   /** The prepared, packed area (built by `prepareBentoGroup` + `layoutBento` above). */
   model: BentoGroupModel;
@@ -484,6 +489,8 @@ function BentoGroup({
   seeAllHref?: (slug: string) => string;
   onSeeAll?: (slug: string) => void;
   onAdd: (item: any) => void;
+  cityTimeZone?: string | null;
+  areaCovers?: Record<string, any> | null;
 }) {
   const [, navigate] = useLocation();
   const [detailsItem, setDetailsItem] = useState<FeedItem | null>(null);
@@ -543,6 +550,8 @@ function BentoGroup({
         actionsFor={actionsFor}
         photoFor={photoFor}
         city={city}
+        cityTimeZone={cityTimeZone}
+        areaCovers={areaCovers}
         onOpen={openDetails}
         seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined}
         onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined}
@@ -651,6 +660,9 @@ function FeedRenderer({
   onAdd,
   onBookRec,
   recLabels,
+  fallbackArea = FALLBACK_AREA,
+  cityTimeZone,
+  areaCovers,
 }: {
   items: FeedItem[];
   city: string;
@@ -666,6 +678,9 @@ function FeedRenderer({
   onAdd: (item: any) => void;
   onBookRec?: (c: { offeringId: string; categoryKey: string }) => void;
   recLabels?: RecLabels;
+  fallbackArea?: { name: string; slug: string; tagline: string };
+  cityTimeZone?: string | null;
+  areaCovers?: Record<string, any> | null;
 }) {
   // F1: grid math must only see renderable items — an unrenderable kind would
   // occupy a bento cell and render as an empty hole. Neighborhoods and
@@ -702,7 +717,7 @@ function FeedRenderer({
   const fallback: GroupSection = {
     type: "group",
     items: [],
-    neighbourhood: { ...FALLBACK_AREA, id: FALLBACK_AREA.slug },
+    neighbourhood: { ...fallbackArea, id: fallbackArea.slug },
   };
 
   for (const item of renderableItems) {
@@ -947,6 +962,8 @@ function FeedRenderer({
               seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
               onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
               onAdd={onAdd}
+              cityTimeZone={cityTimeZone}
+              areaCovers={areaCovers}
             />
           );
         })}
@@ -1760,6 +1777,9 @@ export default function DiscoverLocationPage() {
               neighbourhoodHref={buildNeighbourhoodHref}
               onAdd={handleAdd}
               onBookRec={handleBookRecommendation}
+              fallbackArea={fallbackAreaFor(city, data)}
+              cityTimeZone={data?.cityTimeZone}
+              areaCovers={data?.areaCovers}
               recLabels={{
                 recommendedLabel: feedConfig.recommendedLabel,
                 affiliateLabel: feedConfig.affiliateLabel,

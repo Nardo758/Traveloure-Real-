@@ -9,7 +9,7 @@ import type { BentoPlacement } from "@/lib/bento-spans";
 import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
 import { bentoBadgeIsGeneric, bentoFront } from "@/lib/bento-front";
 import { useBookingActionsShown } from "@/lib/signup-mode";
-import { recruitAnchorCover } from "@/lib/recruit-anchor-covers";
+import { recruitAnchorCover, type RecruitAnchorCover } from "@/lib/recruit-anchor-covers";
 
 /** Renders explicit layoutBento placements. No span maths here. */
 export function BentoArea({
@@ -21,6 +21,8 @@ export function BentoArea({
   actionsFor,
   photoFor,
   city,
+  cityTimeZone,
+  areaCovers,
   seeAllHref,
   onSeeAll,
   onOpen,
@@ -35,6 +37,8 @@ export function BentoArea({
   photoFor?: (item: any) => string | null;
   /** The feed's city, for an event date that must use the event city's own zone. */
   city?: string;
+  cityTimeZone?: string | null;
+  areaCovers?: Record<string, RecruitAnchorCover> | null;
   seeAllHref?: string;
   onSeeAll?: () => void;
   /** The tile body opens the same Details view the Details action opens. */
@@ -49,7 +53,9 @@ export function BentoArea({
   const anchorIsExpert = anchorPlacement
     ? anchorPlacement.item?.kind === "expert" || anchorPlacement.item?.kind === "lead-expert"
     : false;
-  const anchorCover = anchorPlacement && !anchorIsExpert ? recruitAnchorCover(slug) : null;
+  const anchorCover = anchorPlacement && !anchorIsExpert
+    ? (slug ? areaCovers?.[slug] ?? recruitAnchorCover(slug) : null)
+    : null;
   const anchorOwnPhoto = anchorPlacement
     ? anchorIsExpert
       ? (anchorPlacement.item?.data as any)?.profileImageUrl || photoOf(anchorPlacement.item)
@@ -108,7 +114,7 @@ export function BentoArea({
         // A tile that LENT its photo to the cover keeps no photo of its own.
         const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
         const actions = actionsFor(p.item, kind);
-        const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city });
+        const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city, timeZone: cityTimeZone });
         const meta = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
         const style = {
           "--bento-col": String(p.col),

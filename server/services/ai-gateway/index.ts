@@ -12,6 +12,7 @@ import { resolveProviderKey, type AiProvider } from "../ai-credentials.service";
 import { trackAICost } from "../ai-cost-tracker";
 import { classifyAiUpstreamError } from "../ai-upstream-errors";
 import { logger } from "../../infrastructure/logger";
+import { blueprintPromptSlice } from "@shared/market-blueprint";
 import { anthropicAdapter } from "./anthropic";
 import { openaiCompatibleAdapter } from "./openai-compatible";
 
@@ -257,8 +258,12 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
   if (!resolved) throw new AiGatewayError("not_configured");
   const price = await priceFor(route.provider, route.model);
   if (!price) throw new AiGatewayError("price_missing");
-  const system = request.promptExtras ? `${request.system}\n\n${request.promptExtras}` : request.system;
-  const estimate = estimateCostUsd(system, request.user, route.maxOutputTokens, price);
+  const systemText = request.promptExtras
+    ? `${request.system}\n\n${request.promptExtras}`
+    : blueprintPromptSlice(request.stage)
+      ? `${request.system}\n\n${blueprintPromptSlice(request.stage)}`
+      : request.system;
+  const estimate = estimateCostUsd(systemText, request.user, route.maxOutputTokens, price);
   await checkBudget(request.buildId, estimate);
   if (process.env.NODE_ENV === "production" && options.transport) throw new AiGatewayError("transport_refused");
   const transport = options.transport ?? testTransport ?? realTransport;
@@ -274,7 +279,7 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
         provider: route.provider,
         apiKey: resolved.key,
         model: route.model,
-        system,
+        system: systemText,
         user: request.user,
         maxOutputTokens: route.maxOutputTokens,
         temperature: route.temperature,

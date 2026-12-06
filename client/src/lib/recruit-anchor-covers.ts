@@ -128,6 +128,8 @@ const COVERS: Readonly<Record<string, RecruitAnchorCover>> = {
   },
 };
 
+export const RECRUIT_ANCHOR_COVERS: Readonly<Record<string, RecruitAnchorCover>> = COVERS;
+
 /** The explicit cover for a recruit anchor, or null when it uses the navy fallback. */
 export function recruitAnchorCover(slug: string | null | undefined): RecruitAnchorCover | null {
   const key = (slug ?? "").trim().toLowerCase();

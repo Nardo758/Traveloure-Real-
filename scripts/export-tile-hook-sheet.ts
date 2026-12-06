@@ -20,7 +20,8 @@ if (process.env.NODE_ENV === "production") {
 const args = process.argv.slice(2);
 const cityIndex = args.indexOf("--city");
 const city = (cityIndex >= 0 ? args[cityIndex + 1] : "Kyoto")?.trim() || "Kyoto";
-const OUT = "deepseek-rebuild-pack/hooks/kyoto-hook-sheet.json";
+const citySlug = city.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const OUT = `deepseek-rebuild-pack/hooks/${citySlug}-hook-sheet.json`;
 const BASE = process.env.DISCOVER_BASE_URL?.replace(/\/$/, "") || "http://localhost:5055";
 
 const { locationViewService } = await import("../server/services/location-view.service");

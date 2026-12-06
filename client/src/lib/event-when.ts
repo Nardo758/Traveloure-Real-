@@ -6,7 +6,8 @@ const CITY_TIME_ZONE: Readonly<Record<string, string>> = {
   kyoto: "Asia/Tokyo",
 };
 
-export function eventCityTimeZone(city: string | null | undefined): string {
+export function eventCityTimeZone(city: string | null | undefined, timeZone?: string | null): string {
+  if (timeZone) return timeZone;
   return CITY_TIME_ZONE[String(city ?? "").trim().toLowerCase()] ?? "UTC";
 }
 
@@ -26,9 +27,9 @@ function dateIso(value: string): string | null {
 }
 
 /** Today's calendar date in the event city's zone, as YYYY-MM-DD. */
-export function todayInCity(now: Date, city: string | null | undefined): string {
+export function todayInCity(now: Date, city: string | null | undefined, timeZone?: string | null): string {
   const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: eventCityTimeZone(city),
+    timeZone: eventCityTimeZone(city, timeZone),
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -60,12 +61,13 @@ export function eventWhenText(input: {
   firstDate: string | null | undefined;
   lastDate?: string | null;
   city?: string | null;
+  timeZone?: string | null;
   now?: Date;
 }): string | null {
   const first = input.firstDate ? dateIso(input.firstDate) : null;
   if (!first) return null;
   const last = input.lastDate ? dateIso(input.lastDate) ?? first : first;
-  const today = todayInCity(input.now ?? new Date(), input.city);
+  const today = todayInCity(input.now ?? new Date(), input.city, input.timeZone);
   if (last < today) return weekdayMonthDay(first);
   if (first <= today) {
     return last === today ? "Last day today" : `Now until ${monthDay(last)}`;

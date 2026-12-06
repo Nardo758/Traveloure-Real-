@@ -64,15 +64,26 @@ export function tileHookKey(item: { kind?: string | null; data?: any } | null | 
 }
 
 /** A reason the hook may not be used, or null when it is acceptable. */
-export function tileHookProblem(textValue: string): string | null {
+export function tileHookProblem(textValue: string, options: { forbiddenNames?: readonly string[] } = {}): string | null {
   const raw = typeof textValue === "string" ? textValue : "";
   const value = raw.trim();
   if (!value) return "empty";
   if (value.length > TILE_HOOK_MAX) return `longer than ${TILE_HOOK_MAX} characters`;
   if (/[\r\n]/.test(raw)) return "contains a line break";
+  if (/[^\x20-\x7E]/.test(value)) return "contains a non-ASCII character";
   if (/https?/i.test(value) || /www\./i.test(value)) return "contains a link";
   if (value.includes("@")) return "contains an @ handle";
-  if (/\d:\d{2}/.test(value)) return "contains a clock time";
-  if (/[$€£¥]\s*\d/.test(value)) return "contains a price";
+  if (/\d:\d{2}/.test(value) || /\b(?:1[0-2]|0?[1-9])(?::[0-5]\d)?\s*(?:am|pm)\b/i.test(value) || /\bopen until\b/i.test(value)) return "contains an hour";
+  if (/\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/i.test(value)) return "contains a date";
+  if (/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day|sday|nesday|rsday|urday)?\b/i.test(value)) return "contains a date";
+  if (/\b\d{4}-\d{2}-\d{2}\b/.test(value) || /\b(?:19|20)\d{2}\b/.test(value)) return "contains a date";
+  if (/\b\d{1,2}(?:st|nd|rd|th)\b/i.test(value)) return "contains a date";
+  if (/[$€£¥]\s*\d/.test(value) || /\b(?:yen|usd|eur|free entry)\b/i.test(value)) return "contains a price";
+  for (const name of options.forbiddenNames ?? []) {
+    const trimmed = name.trim();
+    if (!trimmed) continue;
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`\\b${escaped}\\b`, "i").test(value)) return `names the area ${trimmed}`;
+  }
   return null;
 }

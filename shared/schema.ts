@@ -10884,7 +10884,7 @@ export const tileHooks = pgTable("tile_hooks", {
 }, (table) => [
   check("tile_hooks_hook_len", sql`char_length(${table.hook}) <= 90`),
   check("tile_hooks_status_check", sql`${table.status} IN ('draft', 'approved')`),
-  check("tile_hooks_source_check", sql`${table.source} IN ('staff', 'expert')`),
+  check("tile_hooks_source_check", sql`${table.source} IN ('staff', 'expert', 'market_builder')`),
   check(
     "tile_hooks_approved_fields_check",
     sql`${table.status} <> 'approved' OR (${table.approvedBy} IS NOT NULL AND ${table.approvedOn} IS NOT NULL)`,
@@ -10976,6 +10976,49 @@ export const aiCallLog = pgTable("ai_call_log", {
   index("ai_call_log_created_idx").on(table.createdAt),
 ]);
 export type AiCallLog = typeof aiCallLog.$inferSelect;
+
+// Market Builder P3 (migrations 465/466): per-market timezone/fallback and per-area covers.
+export const marketProfiles = pgTable("market_profiles", {
+  marketSlug: text("market_slug").primaryKey(),
+  city: text("city").notNull(),
+  country: text("country").notNull(),
+  timeZone: text("time_zone").notNull(),
+  fallbackAreaLabel: text("fallback_area_label"),
+  description: text("description"),
+  status: text("status").notNull().default("building"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("market_profiles_status_check", sql`${table.status} IN ('building', 'preview', 'live', 'held')`),
+]);
+export type MarketProfile = typeof marketProfiles.$inferSelect;
+
+export const areaCovers = pgTable("area_covers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  city: text("city").notNull(),
+  areaSlug: text("area_slug").notNull(),
+  url: text("url").notNull(),
+  author: text("author").notNull(),
+  authorUrl: text("author_url").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  licence: text("licence").notNull(),
+  licenceUrl: text("licence_url").notNull(),
+  creditAuthor: text("credit_author").notNull(),
+  creditPrefix: text("credit_prefix").notNull(),
+  creditSeparator: text("credit_separator").notNull(),
+  creditLicence: text("credit_licence"),
+  creditSuffix: text("credit_suffix").notNull(),
+  unsplashDownloadLocation: text("unsplash_download_location"),
+  approvedBy: text("approved_by"),
+  approvedOn: date("approved_on"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("area_covers_city_area_slug").on(table.city, table.areaSlug),
+]);
+export type AreaCover = typeof areaCovers.$inferSelect;
+
 
 
 

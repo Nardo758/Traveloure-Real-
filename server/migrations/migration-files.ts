@@ -2379,4 +2379,10 @@ export const MIGRATION_FILES = [
   "463_ai_stage_models_and_prices.sql",
   // 464 — Market Builder P2: prompt-free call log. Additive.
   "464_ai_call_log.sql",
+  // 465 - market profiles + eight timezone parity rows. Additive.
+  "465_market_profiles.sql",
+  // 466 - area covers + seven Kyoto parity rows. Additive.
+  "466_area_covers.sql",
+  // 467 - tile_hooks source widening. Constraint swap is idempotent.
+  "467_tile_hooks_source.sql",
 ] as const;

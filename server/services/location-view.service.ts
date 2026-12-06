@@ -24,7 +24,7 @@ import { notConciergePoolListingSql } from "./expert-routability";
 import { notTestOwnerListingSql } from "./test-account";
 import { publicListingOwnerSql } from "./public-listing-owner";
 import { notRideListingSql } from "./ride-listings";
-import { cityNeighborhoods, travelPulseHiddenGems, providerServices, serviceProviderForms, serviceCategories, expertNeighborhoods, users, dmoRawContent, dmoExtractedPlaces, travelPulseCalendarEvents, feverEventCache } from "@shared/schema";
+import { cityNeighborhoods, travelPulseHiddenGems, providerServices, serviceProviderForms, serviceCategories, expertNeighborhoods, users, dmoRawContent, dmoExtractedPlaces, travelPulseCalendarEvents, feverEventCache, marketProfiles, areaCovers } from "@shared/schema";
 import { eq, sql, and, or, isNull, ilike, inArray, notInArray, asc, desc, gte } from "drizzle-orm";
 import { travelPulseService } from "./travelpulse.service";
 import { feverService } from "./fever.service";
@@ -54,6 +54,7 @@ import { stripLegacyCrowdFields } from "@shared/public-crowd";
 import { tileHookKey } from "@shared/tile-hook";
 import { localDate } from "@shared/city-events";
 import { loadApprovedTileHooks } from "./tile-hooks.service";
+import { fallbackAreaFor } from "@shared/market-blueprint";
 import { filterPastEventsForCity } from "./city-events.service";
 import { getMarketByCityName, timezoneForMarket } from "./trend-engine/operating-markets";
 
@@ -231,6 +232,9 @@ export interface LocationViewPayload {
    */
   market: string | null;
   marketOpen: boolean;
+  cityTimeZone?: string;
+  fallbackArea?: { name: string; slug: string; tagline: string };
+  areaCovers?: Record<string, any>;
 }
 
 /** CITY-1: the reduced payload for an operating market that is not open (no gems, events, listings or stubs). */
@@ -912,6 +916,32 @@ class LocationViewService {
       market,
       marketOpen: true,
     });
+
+    // P3: the market's own timezone, fallback label and area covers. A profile is authoritative;
+    // the static operating-market zone remains the fallback for a city not yet profiled.
+    const [profile] = await db
+      .select()
+      .from(marketProfiles)
+      .where(sql`lower(${marketProfiles.city}) = lower(${cityName})`)
+      .limit(1);
+    const covers = await db.select().from(areaCovers).where(eq(areaCovers.city, cityName));
+    payload.cityTimeZone = profile?.timeZone ?? timezoneForMarket(market ?? getMarketByCityName(cityName)?.marketKey);
+    payload.fallbackArea = fallbackAreaFor(cityName, profile?.fallbackAreaLabel);
+    payload.areaCovers = Object.fromEntries(covers.map((cover) => [cover.areaSlug, {
+      slug: cover.areaSlug,
+      url: cover.url,
+      author: cover.author,
+      authorUrl: cover.authorUrl,
+      sourceUrl: cover.sourceUrl,
+      licence: cover.licence,
+      licenceUrl: cover.licenceUrl,
+      creditAuthor: cover.creditAuthor,
+      creditPrefix: cover.creditPrefix,
+      creditSeparator: cover.creditSeparator,
+      creditLicence: cover.creditLicence,
+      creditSuffix: cover.creditSuffix,
+      ...(cover.unsplashDownloadLocation ? { unsplashDownloadLocation: cover.unsplashDownloadLocation } : {}),
+    }]));
 
     // D5 (2026-12-05): the feed itself drops events whose last day is before the city's today.
     // The city's own events already pass this in city-events.service; this covers the partner half

@@ -4,6 +4,17 @@
  */
 export const FALLBACK_AREA = { name: "Kyoto", slug: "more-in-kyoto", tagline: "More in Kyoto" } as const;
 
+/** A city's own fallback, from the payload when present, else the city name. */
+export function fallbackAreaFor(
+  city: string,
+  payload?: { fallbackArea?: { name: string; slug: string; tagline: string } | null } | null,
+): { name: string; slug: string; tagline: string } {
+  if (payload?.fallbackArea) return payload.fallbackArea;
+  const name = city.trim() || "Kyoto";
+  const slug = `more-in-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`;
+  return { name, slug, tagline: `More in ${name}` };
+}
+
 /** Slug/name/hyphen variants collapse to one key. Empty means "no area value". */
 export function normalizeAreaKey(value: unknown): string {
   return String(value ?? "")

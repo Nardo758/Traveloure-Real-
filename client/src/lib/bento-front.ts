@@ -115,7 +115,7 @@ export function bentoHook(item: FeedItem): string | null {
 }
 
 /** A3: exactly one meta line, or none. */
-export function bentoMeta(item: FeedItem, city?: string | null): BentoMetaPart[] {
+export function bentoMeta(item: FeedItem, city?: string | null, timeZone?: string | null): BentoMetaPart[] {
   const data = record(item.data);
   switch (item.kind) {
     case "loose-gem": {
@@ -128,6 +128,7 @@ export function bentoMeta(item: FeedItem, city?: string | null): BentoMetaPart[]
         firstDate: data.date ?? data.firstDate,
         lastDate: data.lastDate ?? data.endDate ?? data.date ?? data.firstDate,
         city: city ?? data.city ?? data.eventCity,
+        timeZone,
       });
       if (when) parts.push({ text: when });
       const venue = text(data.venueName);
@@ -186,13 +187,13 @@ function firstText(value: unknown): string {
 }
 
 /** A5: the marks that qualify what the front shows, and nothing else. */
-export function bentoFront(item: FeedItem, opts: { shownPhotoUrl?: string | null; purchasesAllowed?: boolean; city?: string | null } = {}): BentoFront {
+export function bentoFront(item: FeedItem, opts: { shownPhotoUrl?: string | null; purchasesAllowed?: boolean; city?: string | null; timeZone?: string | null } = {}): BentoFront {
   const data = record(item.data);
   const shownPhotoUrl = opts.shownPhotoUrl ?? null;
   return {
     badge: bentoBadge(item),
     hook: bentoHook(item),
-    meta: bentoMeta(item, opts.city),
+    meta: bentoMeta(item, opts.city, opts.timeZone),
     price: bentoPrice(item),
     referencePhoto: Boolean(shownPhotoUrl && isReferencePhoto({ url: shownPhotoUrl })),
     featured: item.kind === "vendor-service" && data.isFeatured === true,
