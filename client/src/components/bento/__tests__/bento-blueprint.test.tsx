@@ -254,6 +254,16 @@ test("D7 the non-link Book is navy-outlined; Details keeps its grey outline", ()
   assert.match(BENTO_ACTION_DETAILS, /border-\[#DAD6CC\]/);
 });
 
+test("Book sends itemCity=the feed city, never the area; itemArea carries the area", () => {
+  const place = render(actions(item("loose-gem", { placeName: "Tenryu-ji", city: "Kyoto" })));
+  assert.match(place, /itemCity=Kyoto/);
+  assert.match(place, /itemArea=Test/);
+  assert.equal(place.includes("itemCity=Test"), false);
+  const event = render(actions(item("event", { title: "Kodai-ji", city: "Kyoto" })));
+  assert.match(event, /eventCity=Kyoto/);
+  assert.equal(event.includes("eventCity=Test"), false);
+});
+
 test("BP one hook line and no coral class anywhere in the fixtures", () => {
   for (const fixture of [placePhoto, eventTicket, service, readyMade, expert]) {
     const html = render(tile(fixture, { imageUrl: fixture === placePhoto ? IMAGE : null }));

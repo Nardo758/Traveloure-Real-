@@ -44,6 +44,7 @@ export function bentoConciergeHref(input: {
   id?: string | null;
   title: string;
   city: string;
+  area?: string | null;
   kind?: string | null;
 }): string {
   const params = new URLSearchParams({
@@ -51,6 +52,7 @@ export function bentoConciergeHref(input: {
     item: input.title,
     itemCity: input.city,
   });
+  if (input.area) params.set("itemArea", input.area);
   if (input.id) params.set("itemId", String(input.id));
   if (input.kind) params.set("itemKind", String(input.kind));
   return `/services?${params.toString()}`;

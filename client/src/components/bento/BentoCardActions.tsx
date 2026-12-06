@@ -46,13 +46,14 @@ export function BentoCardActions({
   const title = bentoDisplayTitle(item);
   const id = String(item?.id ?? title);
   const isEvent = kind === "event";
-  const tileCity = areaName || city;
+  const feedCity = city || areaName;
+  const tileArea = areaName || city;
   const bookingUrl = bentoBookingUrl(item);
 
   const eventFacts: EventTicketFacts = {
     id,
     title,
-    city: tileCity,
+    city: feedCity,
     firstDate: data.firstDate ?? data.date ?? null,
     lastDate: data.lastDate ?? null,
     venue: data.venueName ?? data.venue ?? null,
@@ -68,13 +69,13 @@ export function BentoCardActions({
   ) : (
     <PlanActions
       site="bento"
-      city={city || tileCity}
+      city={feedCity}
       bookingShown
       book={{
         variant: "instant",
         testId: "bento-book-" + id,
         className: bookingUrl ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK,
-        href: bookingUrl ?? bentoConciergeHref({ id, title, city: tileCity, kind }),
+        href: bookingUrl ?? bentoConciergeHref({ id, title, city: feedCity, area: tileArea, kind }),
         external: Boolean(bookingUrl && /^https?:/i.test(bookingUrl)),
       }}
     />
@@ -92,7 +93,7 @@ export function BentoCardActions({
         type: isEvent ? "event" : "gem",
         id,
         title,
-        city: tileCity,
+        city: feedCity,
         placeable: true,
         bookable: true,
         hasExpert: true,
@@ -102,7 +103,7 @@ export function BentoCardActions({
       add={
         <PlanActions
           site="bento"
-          city={city || tileCity}
+          city={feedCity}
           save={{
             placeable: true,
             testId: "bento-add-" + id,
