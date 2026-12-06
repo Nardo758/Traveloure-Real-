@@ -4,6 +4,7 @@ import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { earnerProfilePath } from "@/lib/earner-address";
 import { GemImageCredit, servicePriceDisplay } from "@/components/city-feed-card";
 import { BENTO_SHADOW_CLASSNAME } from "./BentoTile";
+import type { RecruitAnchorCover } from "@/lib/recruit-anchor-covers";
 
 export interface AnchorExpert {
   id?: string | number;
@@ -31,13 +32,16 @@ export function BentoAnchor({
   expert,
   photo = null,
   creditGem = null,
+  coverCredit = null,
 }: {
   area: string;
   expert?: AnchorExpert | null;
   /** The (already page-deduped) photo this anchor may show, or null for the navy fallback. */
   photo?: string | null;
-  /** A6: the gem whose stored photo the anchor borrows — its credit is drawn as the last line. */
+  /** A6: the gem whose stored photo the anchor borrows - its credit is drawn as the last line. */
   creditGem?: any | null;
+  /** P5-6c: an explicit recruit cover's credit, linked below the Apply button. */
+  coverCredit?: RecruitAnchorCover | null;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
   const isExpert = Boolean(expert);
@@ -103,7 +107,17 @@ export function BentoAnchor({
             </Link>
           )}
         </div>
-        {creditGem && showImage ? (
+        {coverCredit && showImage ? (
+          <div className="mt-2 text-[10px] leading-snug text-white/80 [&_a]:text-white/80 [&_a]:underline">
+            <a href={coverCredit.sourceUrl} target="_blank" rel="noopener noreferrer">
+              {coverCredit.author}
+            </a>{" "}
+            / Unsplash,{" "}
+            <a href={coverCredit.licenceUrl} target="_blank" rel="noopener noreferrer">
+              {coverCredit.licence}
+            </a>
+          </div>
+        ) : creditGem && showImage ? (
           <div className="mt-2 text-[10px] leading-snug text-white/80 [&_p]:text-white/80 [&_a]:text-white/80 [&_a]:underline">
             <GemImageCredit gem={creditGem} photoUrl={image} />
           </div>

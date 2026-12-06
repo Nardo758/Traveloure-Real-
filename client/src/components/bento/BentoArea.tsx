@@ -9,7 +9,7 @@ import type { BentoPlacement } from "@/lib/bento-spans";
 import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
 import { bentoBadgeIsGeneric, bentoFront } from "@/lib/bento-front";
 import { useBookingActionsShown } from "@/lib/signup-mode";
-import { recruitAnchorBorrowsGemPhoto } from "@/lib/recruit-anchor-covers";
+import { recruitAnchorBorrowsGemPhoto, recruitAnchorCover } from "@/lib/recruit-anchor-covers";
 
 /** Renders explicit layoutBento placements. No span maths here. */
 export function BentoArea({
@@ -46,12 +46,11 @@ export function BentoArea({
   const anchorIsExpert = anchorPlacement
     ? anchorPlacement.item?.kind === "expert" || anchorPlacement.item?.kind === "lead-expert"
     : false;
+  const anchorCover = anchorPlacement && !anchorIsExpert ? recruitAnchorCover(slug) : null;
   const anchorOwnPhoto = anchorPlacement
     ? anchorIsExpert
       ? (anchorPlacement.item?.data as any)?.profileImageUrl || photoOf(anchorPlacement.item)
-      : recruitAnchorBorrowsGemPhoto(slug)
-        ? photoOf(anchorPlacement.item)
-        : null
+      : anchorCover?.url ?? (recruitAnchorBorrowsGemPhoto(slug) ? photoOf(anchorPlacement.item) : null)
     : null;
   let anchorPhoto: string | null = anchorOwnPhoto;
   let photoDonor: any = null;
@@ -66,7 +65,7 @@ export function BentoArea({
   // A6: the gem whose stored photo the anchor shows — its credit is the anchor's last line. A
   // gradient anchor (the Pontocho recruit, P5-6a) has no photo, so it carries no credit.
   const anchorItem = anchorPlacement?.item ?? null;
-  const creditGem = !anchorPhoto
+  const creditGem = !anchorPhoto || anchorCover
     ? null
     : anchorItem && (anchorItem.kind === "loose-gem" || anchorItem.kind === "gem")
       ? anchorItem.data
@@ -107,7 +106,7 @@ export function BentoArea({
           const isExpert = kind === "expert" || kind === "lead-expert";
           return (
             <div key={key} className="bento-cell" style={style} data-bento-container="A" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
-              <BentoAnchor area={area} expert={isExpert ? d : null} photo={anchorPhoto} creditGem={creditGem} />
+              <BentoAnchor area={area} expert={isExpert ? d : null} photo={anchorPhoto} creditGem={creditGem} coverCredit={anchorCover} />
             </div>
           );
         }

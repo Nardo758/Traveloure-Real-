@@ -60,8 +60,9 @@ function renderArea(): string {
   );
 }
 
-/** P5-6c: the Pontocho recruit anchor must not borrow the gem's Smiley.toerist photo. */
+/** P5-6c: the Pontocho recruit anchor uses its Unsplash cover, never the gem's Smiley.toerist photo. */
 const SMILEY_STEM = "Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg";
+const PONTOCHO_COVER = "photo-1758781929323-7c1b1dd380cb";
 const smileyGem = {
   kind: "loose-gem",
   id: "pontocho-gem",
@@ -163,7 +164,8 @@ describe("B4 bento area render", () => {
       tileChunks(renderAnchor("pontocho")).find((chunk) => chunk.includes('data-bento-container="A"')) ?? "";
     assert.ok(pontochoAnchor.length > 0, "the anchor rendered");
     const pontochoArticle = /<article[^>]*data-testid="bento-anchor"[^>]*>/.exec(pontochoAnchor)?.[0] ?? "";
-    assert.match(pontochoArticle, /data-photo="fallback"/, "Pontocho shows the gradient");
+    assert.match(pontochoArticle, /data-photo="photo"/, "Pontocho shows its cover");
+    assert.ok(pontochoArticle.includes(PONTOCHO_COVER), "the Unsplash cover URL is used");
     assert.equal(pontochoArticle.includes(SMILEY_STEM), false, "the gem photo is not borrowed");
     // Another area keeps the existing borrowed cover (only Pontocho is opted out).
     const otherAnchor =
@@ -171,6 +173,16 @@ describe("B4 bento area render", () => {
     const otherArticle = /<article[^>]*data-testid="bento-anchor"[^>]*>/.exec(otherAnchor)?.[0] ?? "";
     assert.match(otherArticle, /data-photo="photo"/);
     assert.ok(otherArticle.includes(SMILEY_STEM), "the other area still borrows the gem photo");
+  });
+
+  it("P5-6c the Pontocho cover credit is linked author + licence", () => {
+    const anchor =
+      tileChunks(renderAnchor("pontocho")).find((chunk) => chunk.includes('data-bento-container="A"')) ?? "";
+    assert.match(anchor, /Thien Nguyen/);
+    assert.match(anchor, /href="https:\/\/unsplash\.com\/photos\/4kXzahbiiJc"/);
+    assert.match(anchor, /Unsplash License/);
+    assert.match(anchor, /href="https:\/\/unsplash\.com\/license"/);
+    assert.equal(anchor.includes("Smiley.toerist"), false);
   });
 
   it("B3 Book is drawn by the shared three-slot row, not by the engine's mode filter", () => {
