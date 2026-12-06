@@ -21,17 +21,10 @@ import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import type { DetailsActionKey, DetailsFact } from "@/lib/details";
 import { DETAILS_BOOK_CLASS, DETAILS_BOOK_LIVE_CLASS, licenceUrlFor } from "@/lib/details";
+import { eventWhenText } from "@/lib/event-when";
 
-const eventWhenUs = (first: string, last: string): string => {
-  const fmt = (d: string) =>
-    new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  return first === last ? fmt(first) : `${fmt(first)} – ${fmt(last)}`;
-};
+const eventWhenUs = (first: string, last: string, city: string): string =>
+  eventWhenText({ firstDate: first, lastDate: last, city }) ?? first;
 
 const ACTION_INK = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
 const ACTION_LINE = { borderColor: "var(--earn-border, #DAD9D1)" } as const;
@@ -209,7 +202,7 @@ export function EventDetails({
       organizer={organizer}
       actions={actions}
       facts={[
-        { label: "When", value: eventWhenUs(event.firstDate, event.lastDate), source: "" },
+        { label: "When", value: eventWhenUs(event.firstDate, event.lastDate, event.city), source: "" },
         ...(area ? [{ label: "Area", value: area, source: "" }] : []),
         ...(extraFacts ?? []),
       ]}

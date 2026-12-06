@@ -542,6 +542,7 @@ function BentoGroup({
         placements={placements}
         actionsFor={actionsFor}
         photoFor={photoFor}
+        city={city}
         onOpen={openDetails}
         seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined}
         onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined}
