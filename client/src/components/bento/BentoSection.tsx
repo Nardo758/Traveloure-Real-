@@ -48,7 +48,7 @@ export function BentoSection({
           <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--coral-text)", fontFamily: MONO }}>
             {area.toUpperCase()} {"\u00B7"} {count}
           </div>
-          <h3 className="mt-1 line-clamp-2 break-words text-[22px] font-semibold leading-[1.15] sm:line-clamp-1 sm:text-[24px]" style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}>
+          <h3 className="mt-1 line-clamp-2 break-words text-[22px] font-semibold leading-[1.15] sm:line-clamp-1 sm:text-[24px]" style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES, scrollMarginTop: "calc(var(--chrome-nav-h) + 2px)" }}>
             {title}
           </h3>
         </div>
