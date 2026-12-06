@@ -9,6 +9,7 @@
 import type { FeedItem } from "./feed-stream";
 import { neighbourhoodIsUnstocked, neighbourhoodSectionNeedsWantedTile } from "./feed-stream";
 import { buildBentoTiles } from "./bento-spans";
+import { FALLBACK_AREA } from "./feed-area";
 import type { BentoPlacement } from "./bento-spans";
 
 export interface BentoTileInput {
@@ -40,7 +41,7 @@ export function prepareBentoGroup(
   city: string,
   floatAnchor: boolean = true,
 ): BentoGroupPrep | null {
-  if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood)) return null;
+  if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood) && neighbourhood.slug !== FALLBACK_AREA.slug) return null;
   const runItems = taggedRun.map((entry) => entry.item);
   const needsWanted = neighbourhoodSectionNeedsWantedTile(neighbourhood, runItems);
   // A no-expert section gets its own recruit anchor (no item) and keeps every organic item as a
@@ -54,12 +55,12 @@ export function prepareBentoGroup(
   if (placed.length === 0) return null;
 
   const areaName: string = neighbourhood?.name ?? neighbourhood?.neighborhood_name ?? city;
-  if (areaName === city) return null;
+  const areaSlug = String(neighbourhood?.slug ?? neighbourhood?.id ?? "");
+  if (areaName === city && areaSlug !== FALLBACK_AREA.slug) return null;
   // A description is never a headline (item 16): only a short, single-phrase tagline stands in.
   const candidate = String(neighbourhood?.tagline ?? neighbourhood?.description ?? "").trim().replace(/\.$/, "");
   const rawAreaTitle = candidate && candidate.length <= 44 && !/\u2014[:;(]/.test(candidate) ? candidate : areaName;
   const areaTitle = String(rawAreaTitle);
-  const areaSlug = String(neighbourhood?.slug ?? neighbourhood?.id ?? "");
 
   const tiles: BentoTileInput[] = placed.map((tile) => ({
     item: tile.item,

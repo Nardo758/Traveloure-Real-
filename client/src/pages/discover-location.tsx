@@ -2,6 +2,7 @@ import { useDebouncedValue, DISCOVER_THEME_DEBOUNCE_MS } from "@/hooks/use-debou
 import { SPINE_CHIPS, effectiveSpineFilter, shownSpineChips } from "@/lib/spine-chips";
 import { DISCOVER_HEADLINE_COPY } from "@shared/copy-2026-10-31";
 import { neighbourhoodHomeKey } from "@/lib/wanted-slot-link";
+import { FALLBACK_AREA, feedItemAreaKey, normalizeAreaKey } from "@/lib/feed-area";
 import { heroEyebrowFragments } from "@/lib/hero-eyebrow";
 import { formatTripDates } from "@/lib/trip-dates";
 import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
@@ -688,33 +689,44 @@ function FeedRenderer({
   type Section = GroupSection | SepSection;
 
   const sections: Section[] = [];
-  let currentGroup: FeedItem[] = [];
-  let currentNeighbourhood: any | null = null;
-
-  const flushGroup = () => {
-    if (currentGroup.length > 0 || currentNeighbourhood) {
-      sections.push({ type: "group", items: [...currentGroup], neighbourhood: currentNeighbourhood });
-    }
-    currentGroup = [];
-    currentNeighbourhood = null;
+  const streamItems: FeedItem[] = [];
+  const areaGroups = new Map<string, GroupSection>();
+  const addGroup = (neighbourhood: any): GroupSection => {
+    const section: GroupSection = { type: "group", items: [], neighbourhood };
+    sections.push(section);
+    const key = normalizeAreaKey(neighbourhoodHomeKey(neighbourhood));
+    if (key && !areaGroups.has(key)) areaGroups.set(key, section);
+    return section;
+  };
+  const fallback: GroupSection = {
+    type: "group",
+    items: [],
+    neighbourhood: { ...FALLBACK_AREA, id: FALLBACK_AREA.slug },
   };
 
   for (const item of renderableItems) {
     if (item.kind === "neighborhood") {
-      flushGroup();
-      currentNeighbourhood = item.data;
+      const section = addGroup(item.data);
       // The neighbourhood's own gems lead its bento run (single rendering).
       // A ready-made carried on the neighbourhood record joins that run; the
       // hero rule floats it when no eligible expert is in the section.
-      currentGroup.push(...nestedGemItems(item.data), ...nestedReadyMadeItems(item.data));
+      section.items.push(...nestedGemItems(item.data), ...nestedReadyMadeItems(item.data));
     } else if (item.kind === "city-separator") {
-      flushGroup();
       sections.push({ type: "city-separator", item });
     } else {
-      currentGroup.push(item);
+      streamItems.push(item);
     }
   }
-  flushGroup();
+
+  // A card's section is its OWN stored area, never the stream position before the next marker.
+  // No area value -> the named fallback, never a neighbouring area. This is deliberately decided
+  // before prepareBentoGroup/layoutBento, so an anchor slot can never re-home a card.
+  for (const item of streamItems) {
+    const key = feedItemAreaKey(item);
+    const target = (key ? areaGroups.get(key) : undefined) ?? fallback;
+    target.items.push(item);
+  }
+  if (fallback.items.length > 0) sections.push(fallback);
 
   // Phase 2d: a wanted slot NAMES a specific neighbourhood — re-home it to that
   // neighbourhood's own section. Composition places injected panels by cadence,
