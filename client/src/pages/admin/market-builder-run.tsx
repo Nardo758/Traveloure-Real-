@@ -17,11 +17,13 @@ export default function AdminMarketBuilderRunPage() {
   };
   if (!data) return <div className="p-6 text-sm">{error ?? "Loading\u2026"}</div>;
   const b = data.build;
+  const pct = Math.max(0, Math.min(100, (Number(b.spentUsd) / Math.max(Number(b.budgetUsdCap), 0.01)) * 100));
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-5">
       <Link href="/admin/market-builder" className="text-sm underline">{"\u2190"} All runs</Link>
       <div><h1 className="text-2xl font-semibold">{b.city}</h1><p className="text-sm text-muted-foreground">{b.status} {"\u00B7"} {b.currentStage ?? "no stage"} {"\u00B7"} ${Number(b.spentUsd).toFixed(2)} / ${Number(b.budgetUsdCap).toFixed(2)}</p></div>
       <p className="text-xs">Blueprint {b.blueprintVersion} {"\u00B7"} <code>{b.blueprintHash}</code></p>
+      <div data-testid="spend-bar" className="h-2 w-full overflow-hidden rounded bg-muted"><div className="h-full bg-slate-900" style={{ width: `${pct}%` }} /></div>
       {b.lastErrorClass && <p className="text-sm text-red-700">Error: {b.lastErrorClass}</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!owner && <p className="text-sm text-muted-foreground">Owner-only: Cancel, Resume and Raise budget are disabled for your role.</p>}

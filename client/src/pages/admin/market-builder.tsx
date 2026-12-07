@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function AdminMarketBuilderPage() {
   const { user } = useAuth();
+  const [, navigate] = useLocation();
   const [builds, setBuilds] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ city: "", country: "", timeZone: "Asia/Tokyo", budgetUsd: "25" });
@@ -14,7 +15,7 @@ export default function AdminMarketBuilderPage() {
     const res = await fetch("/api/admin/market-builder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, budgetUsd: Number(form.budgetUsd) }) });
     if (!res.ok) { setError("Could not start build"); return; }
     const data = await res.json();
-    window.location.href = `/admin/market-builder/${data.build.id}`;
+    navigate(`/admin/market-builder/${data.build.id}`);
   };
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
