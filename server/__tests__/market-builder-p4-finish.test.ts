@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { marketBuilds, marketBuildSteps, marketBuildArtifacts, marketBuildGates } from "@shared/schema";
-import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater, raiseBuildBudget } from "../services/market-builder/queue";
+import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater, raiseBuildBudget, StartBuildError } from "../services/market-builder/queue";
 import { runOneStep } from "../services/market-builder/runner";
-import { registerTestStage } from "../services/market-builder/stages";
+import { registerTestStage, unregisterStageForTest } from "../services/market-builder/stages";
 import { AiGatewayError } from "../services/ai-gateway";
 
 const slug = `p4test-focus-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -119,4 +119,16 @@ test("F6 raise budget refuses at/below current or spent and accepts higher", asy
     assert.equal(await raiseBuildBudget(build.id, 30), true);
     assert.equal(await raiseBuildBudget(build.id, 30), false);
   } finally { await cleanup(); }
+});
+
+test("F6 start with no stages refuses no_stages_registered", async () => {
+  unregisterStageForTest("noop");
+  try {
+    await assert.rejects(
+      () => startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" }),
+      (e: any) => e instanceof StartBuildError && e.code === "no_stages_registered",
+    );
+  } finally {
+    registerTestStage({ stage: "noop", plan: async () => ["noop-1"], run: async (_b, chunkKey) => [{ chunkKey, data: { ok: true }, authoredBy: "ai:noop" }] });
+  }
 });

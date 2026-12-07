@@ -47,3 +47,9 @@ export function registerTestStage(handler: StageHandler): void {
   if (process.env.NODE_ENV === "production") throw new Error("[market-builder] test stages are refused in production");
   registerStage(handler);
 }
+
+/** Test-only removal, used to prove start refuses when no stage is registered. */
+export function unregisterStageForTest(stage: string): void {
+  if (process.env.NODE_ENV === "production") throw new Error("[market-builder] test stages are refused in production");
+  stages.delete(stage);
+}
