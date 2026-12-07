@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { marketBuilds, marketBuildSteps, marketBuildArtifacts, marketBuildGates } from "@shared/schema";
-import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater } from "../services/market-builder/queue";
+import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater, raiseBuildBudget } from "../services/market-builder/queue";
 import { runOneStep } from "../services/market-builder/runner";
 import { registerTestStage } from "../services/market-builder/stages";
 import { AiGatewayError } from "../services/ai-gateway";
@@ -108,5 +108,15 @@ test("F5 completeStep twice is idempotent; lost conditional writes nothing", asy
     await completeStep(s2.id, [{ chunkKey: s2.chunkKey, data: { lost: true }, authoredBy: "ai:noop" }]);
     const lost = await db.select().from(marketBuildArtifacts).where(and(eq(marketBuildArtifacts.buildId, build2.id), eq(marketBuildArtifacts.chunkKey, s2.chunkKey)));
     assert.equal(lost.length, 0);
+  } finally { await cleanup(); }
+});
+
+test("F6 raise budget refuses at/below current or spent and accepts higher", async () => {
+  try {
+    const build = await startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" });
+    assert.equal(await raiseBuildBudget(build.id, 25), false);
+    assert.equal(await raiseBuildBudget(build.id, 24), false);
+    assert.equal(await raiseBuildBudget(build.id, 30), true);
+    assert.equal(await raiseBuildBudget(build.id, 30), false);
   } finally { await cleanup(); }
 });
