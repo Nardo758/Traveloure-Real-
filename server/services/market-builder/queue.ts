@@ -124,8 +124,10 @@ export async function completeStep(stepId: string, artifacts: Array<{ chunkKey: 
   const remaining = await db.select({ id: marketBuildSteps.id }).from(marketBuildSteps)
     .where(and(eq(marketBuildSteps.buildId, step.buildId), inArray(marketBuildSteps.status, ["pending", "running", "failed"])));
   if (remaining.length === 0) {
-    await db.update(marketBuilds).set({ status: "awaiting_gate", currentStage: step.stage, updatedAt: new Date() }).where(eq(marketBuilds.id, step.buildId));
-    await db.insert(marketBuildGates).values({ buildId: step.buildId, gate: "G4" }).onConflictDoNothing();
+    const changed = await db.update(marketBuilds).set({ status: "awaiting_gate", currentStage: step.stage, updatedAt: new Date() })
+      .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])))
+      .returning({ id: marketBuilds.id });
+    if (changed.length > 0) await db.insert(marketBuildGates).values({ buildId: step.buildId, gate: "G4" }).onConflictDoNothing();
   }
 }
 
@@ -144,7 +146,8 @@ export async function failStep(stepId: string, errorClass: string, retryAfter?: 
   await db.update(marketBuildSteps)
     .set({ status: "failed", lastErrorClass: errorClass, retryAfter: retryAfter ?? new Date(0), leaseUntil: null, updatedAt: new Date() })
     .where(eq(marketBuildSteps.id, stepId));
-  await db.update(marketBuilds).set({ status: "running", lastErrorClass: errorClass, updatedAt: new Date() }).where(eq(marketBuilds.id, step.buildId));
+  await db.update(marketBuilds).set({ status: "running", lastErrorClass: errorClass, updatedAt: new Date() })
+    .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
   return "retry";
 }
 
@@ -179,7 +182,8 @@ export async function retryStepLater(stepId: string, delayMs: number, errorClass
   await db.update(marketBuildSteps)
     .set({ status: "failed", lastErrorClass: errorClass, retryAfter: new Date(Date.now() + Math.max(0, delayMs)), leaseUntil: null, updatedAt: new Date() })
     .where(eq(marketBuildSteps.id, stepId));
-  await db.update(marketBuilds).set({ status: "running", lastErrorClass: null, updatedAt: new Date() }).where(eq(marketBuilds.id, step.buildId));
+  await db.update(marketBuilds).set({ status: "running", lastErrorClass: null, updatedAt: new Date() })
+    .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
 }
 
 export interface StartBuildInput {

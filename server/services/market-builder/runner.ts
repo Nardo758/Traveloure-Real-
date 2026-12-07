@@ -2,7 +2,7 @@
  * Market Builder P4 runner: claim one durable step, run its registered stage outside the claim
  * transaction, then complete or release it. No gate verdicts are decided here.
  */
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db";
 import { marketBuildSteps, marketBuilds } from "@shared/schema";
 import { MARKET_BUILD_INLINE_SLEEP_MAX_MS } from "@shared/market-builder";
@@ -21,7 +21,8 @@ export class RetryLaterError extends Error {
 export async function runOneStep(now: Date = new Date()): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
   const step = await claimNextStep(now);
   if (!step) return { ran: false };
-  await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: now }).where(eq(marketBuilds.id, step.buildId));
+  await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: now })
+    .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
   await extendStepLease(step.id, now);
   const handler = getStage(step.stage);
   if (!handler) {
@@ -32,6 +33,17 @@ export async function runOneStep(now: Date = new Date()): Promise<{ ran: boolean
     const [build] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);
     if (!build) throw new Error("build_missing");
     const artifacts = await handler.run(build, step.chunkKey);
+    const [fresh] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);
+    if (fresh && fresh.status === "cancelled") {
+      await db.update(marketBuildSteps).set({ status: "dead", leaseUntil: null, updatedAt: new Date() }).where(eq(marketBuildSteps.id, step.id));
+      return { ran: true, stepId: step.id, result: "dead" };
+    }
+    if (fresh && (fresh.status === "paused_budget" || fresh.status === "paused_error")) {
+      await db.update(marketBuildSteps)
+        .set({ status: "pending", attempts: sql`GREATEST(${marketBuildSteps.attempts} - 1, 0)`, leaseUntil: null, updatedAt: new Date() })
+        .where(eq(marketBuildSteps.id, step.id));
+      return { ran: true, stepId: step.id, result: "retry" };
+    }
     await completeStep(step.id, artifacts);
     return { ran: true, stepId: step.id, result: "done" };
   } catch (err: any) {
