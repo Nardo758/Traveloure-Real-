@@ -247,7 +247,8 @@ export async function seedCityEvents(
   let filled = 0;
   let renamed = 0;
   for (const entry of entries) {
-    let built = buildCityEventRow(entry, candidates, partnerHosts, thresholdKm);
+    const entryZone = await marketTimeZoneFor(getMarketByCityName(entry.city.trim())?.marketKey);
+    let built = buildCityEventRow(entry, candidates, partnerHosts, thresholdKm, entryZone);
     if ("refused" in built) {
       refused.push({ sourceId: entry.sourceId, reason: built.refused });
       logger.warn({ sourceId: entry.sourceId, reason: built.refused }, "[city-events] seed entry refused");
@@ -287,7 +288,7 @@ export async function seedCityEvents(
         continue;
       }
       const relocated = hit
-        ? buildCityEventRow({ ...entry, venueLat: hit.lat, venueLng: hit.lng }, candidates, partnerHosts, thresholdKm)
+        ? buildCityEventRow({ ...entry, venueLat: hit.lat, venueLng: hit.lng }, candidates, partnerHosts, thresholdKm, entryZone)
         : built;
       const next = "row" in relocated ? relocated.row : built.row;
       const changed = await db
@@ -321,7 +322,7 @@ export async function seedCityEvents(
         continue;
       }
       if (hit) {
-        const rebuilt = buildCityEventRow({ ...entry, venueLat: hit.lat, venueLng: hit.lng }, candidates, partnerHosts, thresholdKm);
+        const rebuilt = buildCityEventRow({ ...entry, venueLat: hit.lat, venueLng: hit.lng }, candidates, partnerHosts, thresholdKm, entryZone);
         if ("row" in rebuilt) built = rebuilt;
         located.push({ sourceId: entry.sourceId, matchedName: hit.matchedName });
       } else {
