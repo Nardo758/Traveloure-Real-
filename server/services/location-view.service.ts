@@ -56,6 +56,7 @@ import { localDate } from "@shared/city-events";
 import { loadApprovedTileHooks } from "./tile-hooks.service";
 import { fallbackAreaFor } from "@shared/market-blueprint";
 import { invalidateMarketTimeZoneCache } from "./market-timezone.service";
+import { slugifyMarket } from "@shared/market-builder";
 import { filterPastEventsForCity } from "./city-events.service";
 import { getMarketByCityName, timezoneForMarket } from "./trend-engine/operating-markets";
 
@@ -392,7 +393,7 @@ export function invalidateLocationViewCache(cityName: string | null | undefined)
 /** One invalidation point for market profile and cover writes. */
 export function invalidateMarketViewCaches(cityName: string | null | undefined): void {
   invalidateLocationViewCache(cityName);
-  invalidateMarketTimeZoneCache(cityName);
+  invalidateMarketTimeZoneCache(slugifyMarket(cityName ?? ""));
 }
 
 class LocationViewService {

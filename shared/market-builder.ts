@@ -10,3 +10,8 @@ export const MARKET_BUILD_INLINE_SLEEP_MAX_MS = 30_000;
 export type ActiveBuildStatus = (typeof ACTIVE_BUILD_STATUSES)[number];
 export type MarketBuildStatus = (typeof MARKET_BUILD_STATUSES)[number];
 export type MarketBuildStepStatus = (typeof MARKET_BUILD_STEP_STATUSES)[number];
+
+/** ONE market-slug rule for queue.ts, the timezone cache and invalidation. */
+export function slugifyMarket(value: string): string {
+  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}

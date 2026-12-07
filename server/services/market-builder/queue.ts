@@ -19,7 +19,9 @@ import {
   MARKET_BUILD_DEFAULT_BUDGET_USD,
   MARKET_BUILD_MAX_ATTEMPTS,
   MARKET_BUILD_STEP_LEASE_MS,
+  slugifyMarket,
 } from "@shared/market-builder";
+export { slugifyMarket } from "@shared/market-builder";
 import { withAdvisoryXactLock } from "../../utils/advisory-lock";
 import { MARKET_BLUEPRINT_VERSION, marketBlueprintHash } from "@shared/market-blueprint";
 import { getStage } from "./stages";
@@ -32,9 +34,6 @@ export function isAiStage(stage: string): boolean {
   return AI_STAGES.has(stage);
 }
 
-export function slugifyMarket(value: string): string {
-  return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
 
 export async function defaultBudgetCap(): Promise<number> {
   const [row] = await db.execute(sql`SELECT setting_value FROM platform_settings WHERE setting_key = 'market_builder_default_budget_usd' LIMIT 1`)
