@@ -151,8 +151,10 @@ async function event(id: string): Promise<Resolved> {
   let title = clean(row?.title);
   let venueName = clean(row?.venueName);
   let point = row ? pointOf(row.latitude, row.longitude) : null;
-  let eventDate = row ? eventDayInMarket(row.startDate, resolveMarketSlug(row.city ?? "")) : null;
-  let eventEndDate = row ? eventDayInMarket(row.endDate, resolveMarketSlug(row.city ?? "")) : null;
+  const rowMarket = resolveMarketSlug(row?.city ?? "");
+  const rowZone = await marketTimeZoneFor(rowMarket);
+  let eventDate = row ? eventDayInMarket(row.startDate, rowMarket, rowZone) : null;
+  let eventEndDate = row ? eventDayInMarket(row.endDate, rowMarket, rowZone) : null;
   let rowCity: string | null = row?.city ?? null;
   if (!row || !title) {
     const live = await feverLookup(id).catch(() => null);
@@ -162,8 +164,10 @@ async function event(id: string): Promise<Resolved> {
     rowCity = clean((live as any).city?.name) || null;
     venueName = clean(live.venue?.name);
     point = pointOf(live.venue?.coordinates?.lat, live.venue?.coordinates?.lng);
-    eventDate = eventDayInMarket((live as any).dates?.startDate ?? null, resolveMarketSlug((live as any).city?.name ?? ""));
-    eventEndDate = eventDayInMarket((live as any).dates?.endDate ?? null, resolveMarketSlug((live as any).city?.name ?? ""));
+    const liveMarket = resolveMarketSlug((live as any).city?.name ?? "");
+    const liveZone = await marketTimeZoneFor(liveMarket);
+    eventDate = eventDayInMarket((live as any).dates?.startDate ?? null, liveMarket, liveZone);
+    eventEndDate = eventDayInMarket((live as any).dates?.endDate ?? null, liveMarket, liveZone);
   }
   return accept({
     ...base(title, point),
@@ -319,16 +323,18 @@ export async function resolvePlanItemRef(
     default: return refuse("unknown_kind");
   }
   if (out.ok && isCityMismatch(out.source.rowCity, ctx.markets)) return refuse("city_mismatch");
+  const placementMarket = out.ok ? resolveMarketSlug(out.source.rowCity ?? ref.city) : null;
+  const placementZone = out.ok ? await marketTimeZoneFor(placementMarket) : undefined;
   // A-29 (CAP-2 Phase 2): an event's start is a PLACEMENT HINT from the card. The row's own start wins; the hint's day
   // is used only when the row states none (a live Fever answer with no dates). It never sets a time.
   if (out.ok && (ref.kind === "event" || ref.kind === "city_event") && !out.source.eventDate && ref.placement?.starts_at) {
-    out.source.eventDate = eventDayInMarket(ref.placement.starts_at, resolveMarketSlug(out.source.rowCity ?? ref.city));
+    out.source.eventDate = eventDayInMarket(ref.placement.starts_at, placementMarket, placementZone);
   }
   // QA round 3 major 1 — THE CARD-END RULE: the card's end date is used only when the row has no end AND the start also
   // came from the card. Never a row start with a card end: the two would come from different sources, and the pair
   // could claim an overlap neither source states. The row's own end always wins.
-  if (out.ok && (ref.kind === "event" || ref.kind === "city_event") && !out.source.eventEndDate && ref.placement?.ends_at && ref.placement?.starts_at && out.source.eventDate === eventDayInMarket(ref.placement.starts_at, resolveMarketSlug(out.source.rowCity ?? ref.city))) {
-    out.source.eventEndDate = eventDayInMarket(ref.placement.ends_at, resolveMarketSlug(out.source.rowCity ?? ref.city));
+  if (out.ok && (ref.kind === "event" || ref.kind === "city_event") && !out.source.eventEndDate && ref.placement?.ends_at && ref.placement?.starts_at && out.source.eventDate === eventDayInMarket(ref.placement.starts_at, placementMarket, placementZone)) {
+    out.source.eventEndDate = eventDayInMarket(ref.placement.ends_at, placementMarket, placementZone);
   }
   return out;
 }
