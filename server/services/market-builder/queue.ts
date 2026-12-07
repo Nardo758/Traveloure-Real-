@@ -3,7 +3,7 @@
  * lease is 10 minutes. At most one running step per build, and at most one running AI stage
  * system-wide (the stage `noop` is the only registered non-AI stage).
  */
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   marketBuildArtifacts,
@@ -46,6 +46,17 @@ export async function defaultBudgetCap(): Promise<number> {
 export async function claimNextStep(now: Date = new Date()): Promise<MarketBuildStep | null> {
   return withAdvisoryXactLock(CLAIM_LOCK, async () => {
     const lease = new Date(now.getTime() + MARKET_BUILD_STEP_LEASE_MS);
+    const exhausted = await db.update(marketBuildSteps)
+      .set({ status: "dead", leaseUntil: null, updatedAt: now })
+      .where(and(
+        inArray(marketBuildSteps.status, ["pending", "failed", "running"]),
+        gte(marketBuildSteps.attempts, MARKET_BUILD_MAX_ATTEMPTS),
+      ))
+      .returning({ buildId: marketBuildSteps.buildId });
+    if (exhausted.length > 0) {
+      await db.update(marketBuilds).set({ status: "paused_error", lastErrorClass: "attempts_exhausted", updatedAt: now })
+        .where(and(inArray(marketBuilds.id, exhausted.map((row) => row.buildId)), inArray(marketBuilds.status, ["queued", "running"])));
+    }
     await db.update(marketBuildSteps)
       .set({ status: "failed", retryAfter: new Date(0), leaseUntil: null, updatedAt: now })
       .where(and(eq(marketBuildSteps.status, "running"), lt(marketBuildSteps.leaseUntil, now)));
@@ -179,6 +190,10 @@ export async function deadStep(stepId: string, errorClass: string): Promise<void
 export async function retryStepLater(stepId: string, delayMs: number, errorClass = "retry_later"): Promise<void> {
   const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.id, stepId)).limit(1);
   if (!step) return;
+  if (step.attempts >= MARKET_BUILD_MAX_ATTEMPTS) {
+    await deadStep(stepId, errorClass);
+    return;
+  }
   await db.update(marketBuildSteps)
     .set({ status: "failed", lastErrorClass: errorClass, retryAfter: new Date(Date.now() + Math.max(0, delayMs)), leaseUntil: null, updatedAt: new Date() })
     .where(eq(marketBuildSteps.id, stepId));
