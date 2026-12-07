@@ -158,7 +158,7 @@ export async function failStep(stepId: string, errorClass: string, retryAfter?: 
       .where(eq(marketBuildSteps.id, stepId));
     await db.update(marketBuilds)
       .set({ status: "paused_error", lastErrorClass: errorClass, updatedAt: new Date() })
-      .where(eq(marketBuilds.id, step.buildId));
+      .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
     return "dead";
   }
   await db.update(marketBuildSteps)

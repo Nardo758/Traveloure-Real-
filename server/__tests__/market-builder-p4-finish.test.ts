@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { marketBuilds, marketBuildSteps, marketBuildArtifacts, marketBuildGates } from "@shared/schema";
-import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater, raiseBuildBudget, StartBuildError } from "../services/market-builder/queue";
+import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater, raiseBuildBudget, failStep, StartBuildError } from "../services/market-builder/queue";
 import { runOneStep } from "../services/market-builder/runner";
 import { registerTestStage, unregisterStageForTest } from "../services/market-builder/stages";
 import { AiGatewayError } from "../services/ai-gateway";
@@ -141,6 +141,28 @@ test("P4 fix: running step with unexpired lease is not killed at attempt cap", a
     assert.equal(await claimNextStep(), null);
     const [after] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.id, step.id));
     assert.equal(after.status, "running");
+  } finally { await cleanup(); }
+});
+
+test("P4 fix: failStep at cap never flips cancelled or paused_budget", async () => {
+  try {
+    const a = await setup("noop");
+    const [sa] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.buildId, a.id));
+    await db.update(marketBuilds).set({ status: "cancelled" }).where(eq(marketBuilds.id, a.id));
+    await db.update(marketBuildSteps).set({ attempts: 5, status: "running" }).where(eq(marketBuildSteps.id, sa.id));
+    await failStep(sa.id, "stage_failed");
+    const [ca] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, a.id));
+    assert.equal(ca.status, "cancelled");
+    await cancelBuild(a.id, null);
+
+    const b = await setup("noop");
+    const [sb] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.buildId, b.id));
+    await db.update(marketBuilds).set({ status: "paused_budget" }).where(eq(marketBuilds.id, b.id));
+    await db.update(marketBuildSteps).set({ attempts: 5, status: "running" }).where(eq(marketBuildSteps.id, sb.id));
+    await failStep(sb.id, "stage_failed");
+    await retryStepLater(sb.id, 1000);
+    const [cb] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, b.id));
+    assert.equal(cb.status, "paused_budget");
   } finally { await cleanup(); }
 });
 
