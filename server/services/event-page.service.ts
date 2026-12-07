@@ -39,7 +39,7 @@ import { loadEventGuideFacts, type EventGuideFacts } from "./blog-event-facts.se
 import { verifiedLocalIds } from "./landing-billboard.service";
 import { getExpertHookCities } from "./platform-flags";
 
-import { eventHasEnded } from "@shared/market-today";
+import { marketTimeZoneFor } from "./market-timezone.service";
 
 export const MORE_IN_CITY_MAX = 6;
 
@@ -80,6 +80,7 @@ export function composeEventPage(
   cityRows: readonly CityEvent[] = [],
   // SH-1 item 4: the admin's outside-the-city distance; null = unset.
   thresholdKm: number | null = null,
+  zones?: ReadonlyMap<string, string>,
 ): EventPagePayload {
   const event = eventPageCard(row, now, thresholdKm);
   const url = facts.event.ticketUrl;
@@ -88,9 +89,10 @@ export function composeEventPage(
     [row, ...cityRows.filter((r) => r.id !== row.id && !r.withdrawnAt && isRenderableCityEvent(r))].map((r) => toCityEventCard(r, null, now)),
     row.seriesKey,
   );
-  const series = isShowSeries(showDates) ? seriesShowLabel(showDates, localDate(now, timezoneForMarket(event.marketKey))) : null;
+  const zone = zones?.get(event.marketKey ?? "") ?? timezoneForMarket(event.marketKey);
+  const series = isShowSeries(showDates) ? seriesShowLabel(showDates, localDate(now, zone)) : null;
   // SH-1 Launch Q14.3: ended = every show (or the run's last day) before the market's today.
-  const ended = eventHasEnded(isShowSeries(showDates) ? showDates : [event.lastDate], event.marketKey, now);
+  const ended = (isShowSeries(showDates) ? showDates : [event.lastDate]).every((d) => d < localDate(now, zone));
   return {
     event,
     countdown: series ?? eventPageCountdown(countdownLabel(event.daysUntil)),
@@ -144,5 +146,8 @@ export async function loadEventPage(sourceId: string, deps: EventPageDeps = {}):
   const hookCities = marketKey ? await (deps.expertHookCities ?? getExpertHookCities)() : [];
   const switchOn = !!marketKey && hookCities.includes(marketKey);
   const verified = switchOn ? await (deps.verifiedCount ?? countVerifiedLocals)(marketKey!) : 0;
-  return composeEventPage(row, facts, composeMoreInCity(others, row.id, now), verified, now, others, await loadOutsideCityThresholdKm());
+  const zones = new Map<string, string>();
+  const keys = Array.from(new Set([marketKey, ...others.map((r) => toCityEventCard(r, null, now).marketKey)].filter((k): k is string => !!k)));
+  await Promise.all(keys.map(async (k) => { zones.set(k, await marketTimeZoneFor(k)); }));
+  return composeEventPage(row, facts, composeMoreInCity(others, row.id, now), verified, now, others, await loadOutsideCityThresholdKm(), zones);
 }

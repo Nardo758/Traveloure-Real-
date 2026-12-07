@@ -21,6 +21,7 @@ import { db } from "../db";
 import { getLaunchMarketSlug } from "./platform-flags";
 import { resolveLaunchMarket } from "@shared/ticker";
 import { marketToday } from "@shared/market-today";
+import { marketTimeZoneFor } from "./market-timezone.service";
 import { cityEvents, cityNeighborhoods, type InsertCityEvent, type CityEvent } from "@shared/schema";
 import {
   CITY_EVENTS_WINDOW_DAYS,
@@ -469,11 +470,10 @@ export async function listUpcomingCityEvents(now: Date = new Date(), limit = 24)
   // E-7 (ruling, Nov 5, 2026): the ONE resolver, with the marquee fallback — the order (and so the 24-card slice) is
   // the one the strip and the picker read, even when the setting is unset.
   const marquee = resolveLaunchMarket([await getLaunchMarketSlug()], { fallbackToMarquee: true })?.slug ?? null;
-  const cards = orderUpcomingCards(
-    renderable.map((r) => toCityEventCard(r, r.neighbourhoodId ? names.get(r.neighbourhoodId) ?? null : null, now, thresholdKm)),
-    marquee,
-    now,
-  );
+  const marketCards = renderable.map((r) => toCityEventCard(r, r.neighbourhoodId ? names.get(r.neighbourhoodId) ?? null : null, now, thresholdKm));
+  const keys = Array.from(new Set(marketCards.map((c) => c.marketKey).filter((k): k is string => !!k)));
+  const zones = new Map(await Promise.all(keys.map(async (k) => [k, await marketTimeZoneFor(k)] as const)));
+  const cards = orderUpcomingCards(marketCards, marquee, now, zones);
   return { windowDays: CITY_EVENTS_WINDOW_DAYS, total: cards.length, events: cards.slice(0, limit) };
 }
 
@@ -482,8 +482,13 @@ export function orderUpcomingCards<T extends { marketKey: string | null; firstDa
   cards: readonly T[],
   marquee: string | null,
   now: Date,
+  zones?: ReadonlyMap<string, string>,
 ): T[] {
-  const live = cards.filter((c) => c.lastDate >= marketToday(c.marketKey, now));
+  const live = cards.filter((c) => {
+    const zone = c.marketKey ? zones?.get(c.marketKey) : undefined;
+    const today = zone ? localDate(now, zone) : marketToday(c.marketKey, now);
+    return c.lastDate >= today;
+  });
   const rank = (c: T) => (marquee && c.marketKey === marquee ? 0 : 1);
   return live
     .map((c, i) => ({ c, i }))
