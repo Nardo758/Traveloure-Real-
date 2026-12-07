@@ -33,7 +33,7 @@ export default function AdminMarketBuilderPage() {
         {builds.map((b) => (
           <Link key={b.id} href={`/admin/market-builder/${b.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-muted/40">
             <span><strong>{b.city}</strong> <span className="text-muted-foreground">{b.marketSlug}</span></span>
-            <span className="text-sm">{b.status} · ${Number(b.spentUsd).toFixed(2)} / ${Number(b.budgetUsdCap).toFixed(2)}</span>
+            <span className="text-sm">{b.status} {"\u00B7"} ${Number(b.spentUsd).toFixed(2)} / ${Number(b.budgetUsdCap).toFixed(2)}</span>
           </Link>
         ))}
       </div>

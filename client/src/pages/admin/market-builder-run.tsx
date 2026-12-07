@@ -15,13 +15,13 @@ export default function AdminMarketBuilderRunPage() {
     if (!res.ok) { setError("Action refused"); return; }
     await load();
   };
-  if (!data) return <div className="p-6 text-sm">{error ?? "Loading…"}</div>;
+  if (!data) return <div className="p-6 text-sm">{error ?? "Loading\u2026"}</div>;
   const b = data.build;
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-5">
-      <Link href="/admin/market-builder" className="text-sm underline">← All runs</Link>
-      <div><h1 className="text-2xl font-semibold">{b.city}</h1><p className="text-sm text-muted-foreground">{b.status} · {b.currentStage ?? "no stage"} · ${Number(b.spentUsd).toFixed(2)} / ${Number(b.budgetUsdCap).toFixed(2)}</p></div>
-      <p className="text-xs">Blueprint {b.blueprintVersion} · <code>{b.blueprintHash}</code></p>
+      <Link href="/admin/market-builder" className="text-sm underline">{"\u2190"} All runs</Link>
+      <div><h1 className="text-2xl font-semibold">{b.city}</h1><p className="text-sm text-muted-foreground">{b.status} {"\u00B7"} {b.currentStage ?? "no stage"} {"\u00B7"} ${Number(b.spentUsd).toFixed(2)} / ${Number(b.budgetUsdCap).toFixed(2)}</p></div>
+      <p className="text-xs">Blueprint {b.blueprintVersion} {"\u00B7"} <code>{b.blueprintHash}</code></p>
       {b.lastErrorClass && <p className="text-sm text-red-700">Error: {b.lastErrorClass}</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!owner && <p className="text-sm text-muted-foreground">Owner-only: Cancel, Resume and Raise budget are disabled for your role.</p>}
@@ -32,12 +32,12 @@ export default function AdminMarketBuilderRunPage() {
       </div>
       <h2 className="font-medium">Stages</h2>
       <div className="divide-y rounded border">
-        {data.steps.map((s: any) => <div key={s.id} className="flex justify-between gap-3 p-3 text-sm"><span>{s.stage} · {s.chunkKey}</span><span>{s.status} · attempts {s.attempts}</span></div>)}
+        {data.steps.map((s: any) => <div key={s.id} className="flex justify-between gap-3 p-3 text-sm"><span>{s.stage} {"\u00B7"} {s.chunkKey}</span><span>{s.status} {"\u00B7"} attempts {s.attempts}</span></div>)}
         {data.steps.length === 0 && <p className="p-3 text-sm text-muted-foreground">No steps.</p>}
       </div>
       <h2 className="font-medium">Gates</h2>
       <div className="divide-y rounded border">
-        {data.gates.map((g: any) => <div key={g.id} className="p-3 text-sm">{g.gate} · {g.status}</div>)}
+        {data.gates.map((g: any) => <div key={g.id} className="p-3 text-sm">{g.gate} {"\u00B7"} {g.status}</div>)}
       </div>
     </div>
   );
