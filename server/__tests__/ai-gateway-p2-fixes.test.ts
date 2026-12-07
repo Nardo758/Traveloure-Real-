@@ -8,7 +8,7 @@ import fs from "node:fs";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db";
 import { aiCallLog, aiCostTracking, aiModelPrices, aiStageModels, users } from "@shared/schema";
-import { callStage, AiGatewayError, priceFor } from "../services/ai-gateway";
+import { callStage, AiGatewayError, isUuid, priceFor } from "../services/ai-gateway";
 import { blueprintPromptSlice } from "@shared/market-blueprint";
 import { putStageHandler, putPriceHandler, ownerOnly } from "../routes/admin-ai-models.routes";
 
@@ -245,4 +245,15 @@ test("ai_call_log schema has no prompt/response text column", async () => {
   const rows: any = await db.execute(sql`SELECT column_name FROM information_schema.columns WHERE table_name = 'ai_call_log'`);
   const names = (rows.rows ?? rows).map((r: any) => String(r.column_name)).sort();
   assert.deepEqual(names, ["build_id", "cost_usd", "created_at", "error_class", "id", "input_tokens", "model", "ok", "output_tokens", "provider", "stage", "usage_missing"]);
+});
+
+test("isUuid accepts any canonical version and rejects non-ids", () => {
+  assert.equal(isUuid("550e8400-e29b-41d4-a716-446655440000"), true);
+  assert.equal(isUuid("01890f47-7c00-7abc-8def-0123456789ab"), true);
+  assert.equal(isUuid("550E8400-E29B-41D4-A716-446655440000"), true);
+  assert.equal(isUuid("00000000-0000-0000-0000-000000000000"), true);
+  assert.equal(isUuid("test-p2-monthly"), false);
+  assert.equal(isUuid(""), false);
+  assert.equal(isUuid("550e8400-e29b-41d4-a716-446655440000x"), false);
+  assert.equal(isUuid(123 as any), false);
 });
