@@ -8,8 +8,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
 import { cityEvents } from "@shared/schema";
-import { isRenderableCityEvent } from "@shared/city-events";
-import { eventHasEnded } from "@shared/market-today";
+import { isRenderableCityEvent, localDate } from "@shared/city-events";
+import { marketTimeZoneFor } from "./market-timezone.service";
 import { toCityEventCard } from "./city-events.service";
 import { pickLiveEvent } from "./event-page.service";
 
@@ -27,6 +27,7 @@ export async function checkMintEvent(eventSourceId: string, now: Date = new Date
         .filter((r) => isRenderableCityEvent(r))
         .map((r) => toCityEventCard(r, null, now).lastDate)
     : [card.lastDate];
-  if (eventHasEnded(siblings, card.marketKey, now)) return { ok: false, reason: "event_ended" };
+  const zone = await marketTimeZoneFor(card.marketKey);
+  if (siblings.every((d) => d < localDate(now, zone))) return { ok: false, reason: "event_ended" };
   return { ok: true, marketKey: card.marketKey };
 }

@@ -18,6 +18,9 @@ test("F7 profile zone wins, cache invalidates by slug, and event day uses that z
     const zone = await marketTimeZoneFor(slug);
     assert.equal(zone, "America/New_York");
     assert.equal(eventDayInMarket("2026-12-07T02:00:00Z", slug, zone), "2026-12-06");
+    const kyoto = await marketTimeZoneFor("kyoto");
+    assert.equal(kyoto, "Asia/Tokyo");
+    assert.equal(eventDayInMarket("2026-12-07T16:30:00Z", "kyoto", kyoto), "2026-12-08");
     assert.equal(await marketTimeZoneFor("p4test-unprofiled"), "UTC");
   } finally {
     await db.delete(marketProfiles).where(eq(marketProfiles.marketSlug, slug));
