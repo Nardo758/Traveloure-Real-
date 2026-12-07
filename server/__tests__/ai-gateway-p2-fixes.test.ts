@@ -13,7 +13,7 @@ import { blueprintPromptSlice } from "@shared/market-blueprint";
 import { putStageHandler, putPriceHandler, ownerOnly } from "../routes/admin-ai-models.routes";
 
 const MASTER = Buffer.alloc(32, 9).toString("base64");
-const TEST_EFFECTIVE = new Date().toISOString().slice(0, 10);
+const TEST_EFFECTIVE = "2000-01-01";
 const TEST_MODEL = "deepseek-chat";
 const BASE = "http://localhost:5055";
 const builds: string[] = [];

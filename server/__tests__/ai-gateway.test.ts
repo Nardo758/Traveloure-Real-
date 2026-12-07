@@ -22,7 +22,7 @@ import {
 
 const MASTER = Buffer.alloc(32, 9).toString("base64");
 const OWNER = "test-owner-id";
-const TEST_EFFECTIVE = new Date().toISOString().slice(0, 10);
+const TEST_EFFECTIVE = "2000-01-01";
 const TEST_MODEL = "deepseek-chat";
 const TEST_BUILD = `test-p2-${Date.now()}`;
 let priceIds: string[] = [];
@@ -31,11 +31,18 @@ async function cleanupCalls() {
   await db.delete(aiCallLog).where(eq(aiCallLog.buildId, TEST_BUILD));
 }
 
-before(() => {
+before(async () => {
   process.env.AI_KEYS_MASTER_KEY = MASTER;
   process.env.DEEPSEEK_API_KEY = "sk-test-FAKE-p2-deepseek-9Z9Z";
   process.env.ANTHROPIC_API_KEY = "sk-test-FAKE-p2-anthropic-9Z9Z";
   process.env.XAI_API_KEY = "sk-test-FAKE-p2-xai-9Z9Z";
+  if (!(await priceFor("deepseek", "deepseek-chat"))) {
+    const [row] = await db.insert(aiModelPrices).values({
+      provider: "deepseek", model: "deepseek-chat", inputUsdPerMtok: "0.10", outputUsdPerMtok: "0.20",
+      effectiveFrom: TEST_EFFECTIVE, enteredBy: OWNER,
+    }).returning({ id: aiModelPrices.id });
+    priceIds.push(row.id);
+  }
 });
 
 after(async () => {
