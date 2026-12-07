@@ -5,7 +5,8 @@ import { marketProfiles } from "@shared/schema";
 import { MARKET_TIMEZONES } from "@shared/market-today";
 
 test("market_profiles seeds: Kyoto live, the other seven building, zones match MARKET_TIMEZONES", async () => {
-  const rows = await db.select().from(marketProfiles);
+  const seedSlugs = ["kyoto", "goa", "mumbai", "jaipur", "edinburgh", "porto", "bogota", "cartagena"];
+  const rows = (await db.select().from(marketProfiles)).filter((r) => seedSlugs.includes(r.marketSlug));
   assert.equal(rows.length, 8);
   assert.equal(rows.find((r) => r.marketSlug === "kyoto")?.status, "live");
   for (const row of rows) {
