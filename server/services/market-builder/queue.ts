@@ -43,12 +43,13 @@ export async function defaultBudgetCap(): Promise<number> {
   return Number.isFinite(n) && n > 0 ? n : MARKET_BUILD_DEFAULT_BUDGET_USD;
 }
 
-export async function claimNextStep(now: Date = new Date()): Promise<MarketBuildStep | null> {
+export async function claimNextStep(now: Date = new Date(), buildId?: string): Promise<MarketBuildStep | null> {
   return withAdvisoryXactLock(CLAIM_LOCK, async () => {
     const lease = new Date(now.getTime() + MARKET_BUILD_STEP_LEASE_MS);
     const exhausted = await db.update(marketBuildSteps)
       .set({ status: "dead", leaseUntil: null, updatedAt: now })
       .where(and(
+        buildId ? eq(marketBuildSteps.buildId, buildId) : undefined,
         gte(marketBuildSteps.attempts, MARKET_BUILD_MAX_ATTEMPTS),
         or(
           inArray(marketBuildSteps.status, ["pending", "failed"]),
@@ -62,13 +63,14 @@ export async function claimNextStep(now: Date = new Date()): Promise<MarketBuild
     }
     await db.update(marketBuildSteps)
       .set({ status: "failed", retryAfter: new Date(0), leaseUntil: null, updatedAt: now })
-      .where(and(eq(marketBuildSteps.status, "running"), lt(marketBuildSteps.leaseUntil, now)));
+      .where(and(buildId ? eq(marketBuildSteps.buildId, buildId) : undefined, eq(marketBuildSteps.status, "running"), lt(marketBuildSteps.leaseUntil, now)));
     const result: any = await db.execute(sql`
       WITH candidate AS (
         SELECT s.id
         FROM market_build_steps s
         JOIN market_builds b ON b.id = s.build_id
         WHERE b.status IN ('queued', 'running')
+          ${buildId ? sql`AND s.build_id = ${buildId}` : sql``}
           AND (
             (s.status IN ('pending', 'failed') AND (s.retry_after IS NULL OR s.retry_after <= ${now}))
             OR (s.status = 'running' AND s.lease_until IS NOT NULL AND s.lease_until < ${now})

@@ -18,8 +18,8 @@ export class RetryLaterError extends Error {
   }
 }
 
-export async function runOneStep(now: Date = new Date()): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
-  const step = await claimNextStep(now);
+export async function runOneStep(now: Date = new Date(), buildId?: string): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
+  const step = await claimNextStep(now, buildId);
   if (!step) return { ran: false };
   await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: now })
     .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
