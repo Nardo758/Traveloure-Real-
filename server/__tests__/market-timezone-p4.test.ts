@@ -6,6 +6,7 @@ import { marketProfiles } from "@shared/schema";
 import { invalidateMarketTimeZoneCache, marketTimeZoneFor } from "../services/market-timezone.service";
 import { eventDayInMarket } from "../services/guest-item-source.service";
 import { orderUpcomingCards } from "../services/city-events.service";
+import { invalidateMarketViewCaches } from "../services/location-view.service";
 
 const slug = `p4test-two-word-${Date.now()}`;
 
@@ -37,4 +38,20 @@ test("F7 multi-market list drops each event by its own zone", () => {
   ];
   const zones = new Map([["kyoto", "Asia/Tokyo"], ["p4test-ny", "America/New_York"]]);
   assert.deepEqual(orderUpcomingCards(cards, null, now, zones).map((c) => c.id), ["ny"]);
+});
+
+test("F7 two-word city invalidates by slug", async () => {
+  const city = `New York P4 Test ${Date.now()}`;
+  const citySlug = city.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  try {
+    await db.insert(marketProfiles).values({ marketSlug: citySlug, city, country: "Testland", timeZone: "Asia/Tokyo", status: "building" });
+    assert.equal(await marketTimeZoneFor(citySlug), "Asia/Tokyo");
+    await db.update(marketProfiles).set({ timeZone: "America/New_York" }).where(eq(marketProfiles.marketSlug, citySlug));
+    assert.equal(await marketTimeZoneFor(citySlug), "Asia/Tokyo");
+    invalidateMarketViewCaches(city);
+    assert.equal(await marketTimeZoneFor(citySlug), "America/New_York");
+  } finally {
+    await db.delete(marketProfiles).where(eq(marketProfiles.marketSlug, citySlug));
+    invalidateMarketViewCaches(city);
+  }
 });
