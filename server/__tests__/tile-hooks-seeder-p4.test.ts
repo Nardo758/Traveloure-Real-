@@ -9,6 +9,7 @@ import { seedTileHooksFromFile } from "../services/tile-hooks.service";
 test("F9 seeder is idempotent and never overwrites a market_builder row", async () => {
   const file = JSON.parse(fs.readFileSync("server/data/tile-hooks.json", "utf8"));
   const key = file[0].subjectKey;
+  await seedTileHooksFromFile(undefined, { info: () => {}, error: () => {}, warn: () => {} } as any);
   const [snapshot] = await db.select().from(tileHooks).where(eq(tileHooks.subjectKey, key));
   assert.ok(snapshot, "seeded row exists");
   const staffBefore = (await db.select().from(tileHooks)).filter((r) => r.source === "staff").length;
