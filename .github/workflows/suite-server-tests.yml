@@ -1,4 +1,4 @@
-name: Suite Server Tests
+﻿name: Suite Server Tests
 
 # server/__tests__ closed as a CLASS (ledger 2026-09-15-orphans-t8-t9-server-tests-class).
 # Its own workflow file, not a build.yml job: this job boots the production bundle with
@@ -32,7 +32,7 @@ permissions:
 jobs:
   suite-server-tests:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
-    name: suite-server-tests (server/__tests__ as a class — DB + app)
+    name: suite-server-tests (server/__tests__ as a class â€” DB + app)
     runs-on: ${{ github.event.repository.private && vars.CI_RUNNER || 'ubuntu-26.04' }}
     timeout-minutes: 60
     env:
@@ -48,11 +48,11 @@ jobs:
       # R161 PF6 signs a Connect-endpoint delivery with the stub the server's Connect rail verifies with.
       STRIPE_CONNECT_WEBHOOK_SECRET_TEST: whsec_ci_stub_no_real_calls
       # `tier2-security-audit.http.test.ts` THROWS AT IMPORT without this, and
-      # without it the mutation-auth-shaped audits skip themselves — the
+      # without it the mutation-auth-shaped audits skip themselves â€” the
       # green-but-vacuous shape triage note 3 forbids wiring.
       TIER2_DEV_AUDIT_OK: '1'
       # K4 reconciles kyoto-temples@traveloure.test only when this secret is set.
-      # Unset → that one test skips. No hard-coded fallback.
+      # Unset â†’ that one test skips. No hard-coded fallback.
       KYOTO_FIXTURE_PASSWORD: ${{ secrets.KYOTO_FIXTURE_PASSWORD }}
     steps:
       - uses: actions/checkout@v5.1.0
@@ -76,7 +76,7 @@ jobs:
       # cannot run it, and listing the file inside a shard would fail that whole shard.
       # Cloned here, before the app boots, so CREATE DATABASE ... TEMPLATE has no other
       # sessions. The proof boots its own router and does not use the production bundle.
-      - name: QA admin password reset — own disposable database (node:test)
+      - name: QA admin password reset â€” own disposable database (node:test)
         env:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/qa_admin_reset
           NODE_ENV: test
@@ -127,19 +127,19 @@ jobs:
             echo "attempt $i/60: waiting... ($result)"; sleep 5
           done
           echo "::error::Server did not become ready within 5 minutes"; exit 1
-      # T-9 — the `server/__tests__` CLASS. Every suite in the directory that
+      # T-9 â€” the `server/__tests__` CLASS. Every suite in the directory that
       # can honestly run is named here, in four alphabetical steps so a failure
       # points at a short list rather than at 226 files. The files are NAMED
       # rather than globbed for one reason and it is not style: six of them must
       # NOT run in this job, and `scripts/check-test-files-wired.cjs` cannot
-      # follow a shell substitution (`$(ls … | grep -v …)`), so an exclusion
+      # follow a shell substitution (`$(ls â€¦ | grep -v â€¦)`), so an exclusion
       # expressed that way would make the whole directory read as UNREACHABLE.
       # The six, each with its reason, are listed at the end of this job.
       #
-      # NO STEP ORDER IS LOAD-BEARING. The one ordering hazard this lane found —
+      # NO STEP ORDER IS LOAD-BEARING. The one ordering hazard this lane found â€”
       # `GET /api/discover/location/:city` is served from an in-process 5-minute
       # cache keyed by city, and `fp1-console-defects`'s B4-b asserts the payload
-      # contains rows it has just created — was fixed IN THE SUITE: B4-b now
+      # contains rows it has just created â€” was fixed IN THE SUITE: B4-b now
       # seeds and reads a RUN-UNIQUE city of its own. Do not reintroduce an
       # order dependency here.
       # F7 (#1820): a paid or confirmed booking never moves backward on a Stripe event.
@@ -173,7 +173,7 @@ jobs:
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/signup-welcome-outbox.db.test.ts
       - name: AUTH-1 reset links revoke earlier links; neutral registration (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/auth-three-defects.db.test.ts
-      - name: LW-1f ticker rails — public read, no dead links, audited admin writes (node:test)
+      - name: LW-1f ticker rails â€” public read, no dead links, audited admin writes (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/ticker.db.test.ts
       # Launch item 12 (ledger `2026-11-09-staging-item12-seeds`): the staging access gate (pure) and the staging QA seed.
       - name: Staging access gate + QA seed gate (node:test, pure)
@@ -181,97 +181,97 @@ jobs:
       # The provider display name reads users.handle - never the users.username column that has
       # never existed (server/__tests__/provider-name-fallback.test.ts). Pure: the drizzle table
       # and the service source, no database and no port.
-      - name: Provider display name — handle fallback, no users.username (node:test, pure)
+      - name: Provider display name â€” handle fallback, no users.username (node:test, pure)
         run: npx tsx --test server/__tests__/provider-name-fallback.test.ts
       # Ledger `2026-11-09-deploy-env-secrets`: per-deployment ENVIRONMENT + bucket, fail closed in a deployment.
-      - name: Deployment environment — fail closed, boot line, .replit carries no per-deployment value (node:test, pure)
+      - name: Deployment environment â€” fail closed, boot line, .replit carries no per-deployment value (node:test, pure)
         run: npx tsx --test server/__tests__/deploy-env.test.ts
-      - name: Staging QA seed — accounts, routable expert, wedding plan, idempotent (node:test)
+      - name: Staging QA seed â€” accounts, routable expert, wedding plan, idempotent (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/staging-qa-seed.db.test.ts
-      - name: ED-1 footer Blog link — published-count gate, fail-closed (node:test)
+      - name: ED-1 footer Blog link â€” published-count gate, fail-closed (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/blog-footer-count.db.test.ts
-      - name: LW-1h waitlist retention — opening stamp, never-converted rows only, audited deletes (node:test)
+      - name: LW-1h waitlist retention â€” opening stamp, never-converted rows only, audited deletes (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/waitlist-retention.db.test.ts
-      - name: Row 210 guest data retention — past-N only, host delete, guest request, audit count, unset N (node:test)
+      - name: Row 210 guest data retention â€” past-N only, host delete, guest request, audit count, unset N (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/guest-data-retention.db.test.ts
-      - name: GATE-1B guest plan — create, save, dates/party, claim, retention, market gate (node:test)
+      - name: GATE-1B guest plan â€” create, save, dates/party, claim, retention, market gate (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/guest-plan.db.test.ts
-      - name: QA round 3 Major 4 — the guest create keeps the stated party on an existing plan (node:test)
+      - name: QA round 3 Major 4 â€” the guest create keeps the stated party on an existing plan (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/qa3-guest-party.db.test.ts
-      - name: Lane 1 guest save rail — source kinds, unknown source refused, one item per source, one plan per session (node:test)
+      - name: Lane 1 guest save rail â€” source kinds, unknown source refused, one item per source, one plan per session (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/lane1-guest-save.db.test.ts
-      - name: Lane 6 guest cookie — httpOnly cookie primary, header only when cookies are off, claim never mints (node:test)
+      - name: Lane 6 guest cookie â€” httpOnly cookie primary, header only when cookies are off, claim never mints (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/lane6-guest-cookie.db.test.ts
-      - name: QA round 4 R4-1 — only the create mints a guest session (node:test)
+      - name: QA round 4 R4-1 â€” only the create mints a guest session (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/r4-guest-session.db.test.ts
-      - name: Lane 3 occasion — no invented occasion, slug kept through guest plan and claim, occasion PATCH stores it (node:test)
+      - name: Lane 3 occasion â€” no invented occasion, slug kept through guest plan and claim, occasion PATCH stores it (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/lane3-occasion.db.test.ts
-      - name: Lane 4 places — /places redirects and not-found, per-city chips, city match (node:test)
+      - name: Lane 4 places â€” /places redirects and not-found, per-city chips, city match (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/lane4-places.db.test.ts
-      - name: Lane 7 guest plan delete — admin only, unclaimed guest plans only, audit-logged (node:test)
+      - name: Lane 7 guest plan delete â€” admin only, unclaimed guest plans only, audit-logged (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/lane7-guest-plan-delete.db.test.ts
-      - name: Cut-list #1 slice C — guest Undo / Change day (own item only, one 404), claim makes bookable items cart lines (node:test)
+      - name: Cut-list #1 slice C â€” guest Undo / Change day (own item only, one 404), claim makes bookable items cart lines (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/cutlist1-slice-c-guest-items.db.test.ts
-      - name: Cut-list #1 slice D — claim in place, one cart line per bookable item, a projection failure never undoes the claim (node:test)
+      - name: Cut-list #1 slice D â€” claim in place, one cart line per bookable item, a projection failure never undoes the claim (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/guest-claim-cart-lines.db.test.ts
-      - name: R3-15 migration 440 — six gem descriptions lose "perfect", idempotent, seeds match (node:test)
+      - name: R3-15 migration 440 â€” six gem descriptions lose "perfect", idempotent, seeds match (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/r3-followups.db.test.ts
-      - name: FU-R3-1 — /places lists the city page's gems (travel_pulse_hidden_gems, not withdrawn) (node:test)
+      - name: FU-R3-1 â€” /places lists the city page's gems (travel_pulse_hidden_gems, not withdrawn) (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/fu-r3-places-gems.db.test.ts
-      - name: Round 3 guest save rail — 200 with the item, Fever ids, occasion in place, no stored default party (node:test)
+      - name: Round 3 guest save rail â€” 200 with the item, Fever ids, occasion in place, no stored default party (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/r3-guest-save.db.test.ts
-      - name: Round 3 follow-ups 2 — listed events cached by id, an event saves onto its own day with a pin (node:test)
+      - name: Round 3 follow-ups 2 â€” listed events cached by id, an event saves onto its own day with a pin (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/r3-followups-2.db.test.ts
-      - name: CAP-2 Phase 1 — PlanItemRef per kind on the guest rail, server identity and point, forged point ignored, every reason code (node:test)
+      - name: CAP-2 Phase 1 â€” PlanItemRef per kind on the guest rail, server identity and point, forged point ignored, every reason code (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/cap2-phase1.db.test.ts
-      - name: CAP-2 Phase 2 — Plan around it lands the city event as an item; an event start hint fills the day only when the row has none (node:test)
+      - name: CAP-2 Phase 2 â€” Plan around it lands the city event as an item; an event start hint fills the day only when the row has none (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/cap2-phase2.db.test.ts
-      - name: CAP-2 Phase 3 — the public guest-capabilities read is waitlist-aware, Hire needs an area expert, no price (node:test)
+      - name: CAP-2 Phase 3 â€” the public guest-capabilities read is waitlist-aware, Hire needs an area expert, no price (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/cap2-phase3.db.test.ts
-      - name: Round 4 R4-1 — the city page lists its city_events rows with no partner key; a listed row saves as city_event with its day and pin (node:test)
+      - name: Round 4 R4-1 â€” the city page lists its city_events rows with no partner key; a listed row saves as city_event with its day and pin (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/round4-events.db.test.ts
-      - name: Round 4b — an event outside a plan's confirmed dates is refused; an undated plan takes the event's own day at its time; Saved to plan reads the plan's items (node:test)
+      - name: Round 4b â€” an event outside a plan's confirmed dates is refused; an undated plan takes the event's own day at its time; Saved to plan reads the plan's items (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/round4b.db.test.ts
-      - name: QA round 4 R4-9 — a stop's day past the plan's end is refused unplaceable and named day_past_plan_end on both rails (node:test)
+      - name: QA round 4 R4-9 â€” a stop's day past the plan's end is refused unplaceable and named day_past_plan_end on both rails (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/r4-day-past-end.db.test.ts
-      - name: PLAN-1 Phase 1 — the guest view carries the occasion label, end time and listing / partner ids (one DTO) (node:test)
+      - name: PLAN-1 Phase 1 â€” the guest view carries the occasion label, end time and listing / partner ids (one DTO) (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/plan1-phase1.db.test.ts
-      - name: PLAN-1 Phase 2 — a map-created plan carries the server-owned opensOn key; a client cannot set or erase it (node:test)
+      - name: PLAN-1 Phase 2 â€” a map-created plan carries the server-owned opensOn key; a client cannot set or erase it (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/plan1-phase2.db.test.ts
-      - name: Migration 439 Kyoto events seed — seven factchecked rows, idempotent, all in Kyoto (node:test)
+      - name: Migration 439 Kyoto events seed â€” seven factchecked rows, idempotent, all in Kyoto (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/kyoto-events-439.db.test.ts
-      - name: Migration 442 Kyoto event venue points — seven OSM points, fill only a NULL point, rerun changes nothing, Plan around it lands the pin (node:test)
+      - name: Migration 442 Kyoto event venue points â€” seven OSM points, fill only a NULL point, rerun changes nothing, Plan around it lands the pin (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/kyoto-event-venues-442.db.test.ts
-      - name: Migration 443 Kyoto event times — four rows, time of day only, blanks untouched, rerun changes nothing, Plan around it at 17:30 (node:test)
+      - name: Migration 443 Kyoto event times â€” four rows, time of day only, blanks untouched, rerun changes nothing, Plan around it at 17:30 (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/kyoto-event-times-443.db.test.ts
-      - name: Round 3 entry and city — recent plans order only; the occasion PATCH derives event_type from the slug (node:test)
+      - name: Round 3 entry and city â€” recent plans order only; the occasion PATCH derives event_type from the slug (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/r3-entry-city.db.test.ts
-      - name: Round 2 — upcoming events end today or later, marquee first, limit after order (node:test)
+      - name: Round 2 â€” upcoming events end today or later, marquee first, limit after order (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/round2-upcoming-order.test.ts
-      - name: Round 2 N-2 — sign-up without consent is refused; consent recorded only when true (node:test)
+      - name: Round 2 N-2 â€” sign-up without consent is refused; consent recorded only when true (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/signup-consent.db.test.ts
-      - name: S-22 waitlist apply path — live city invite once, held when EMAIL_SENDS_ENABLED is off (node:test)
+      - name: S-22 waitlist apply path â€” live city invite once, held when EMAIL_SENDS_ENABLED is off (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/s22-waitlist-apply.db.test.ts
       - name: GH-1 Google hours never stored or read; outcome rows in whole cents (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/gh1-no-google-hours.db.test.ts
-      - name: CP-3 share image prints the author's own /r/ link — this trip only, /t/ otherwise (node:test)
+      - name: CP-3 share image prints the author's own /r/ link â€” this trip only, /t/ otherwise (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/cp3-share-image-ref.db.test.ts
-      - name: §8 phone delivery — calendar feed links, reset, 410 after the trip, no prices or leg times, DST (node:test)
+      - name: Â§8 phone delivery â€” calendar feed links, reset, 410 after the trip, no prices or leg times, DST (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/phone-delivery.db.test.ts
       - name: GC-1 Google coordinates never drawn on a non-Google rendering; no minutes or distances on images (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/gc1-google-coords.db.test.ts
-      - name: Sign in with Apple — id_token and account link (node:test)
+      - name: Sign in with Apple â€” id_token and account link (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/apple-id-token.test.ts server/__tests__/apple-sign-in.http.test.ts
       - name: server/__tests__ 1/4 (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/admin-exception-refund.db.test.ts server/__tests__/admin-kind-reflects-refunds.db.test.ts server/__tests__/admin-qa-alerting.test.ts server/__tests__/admin-qa-password-reset.test.ts server/__tests__/admin-query-role-changes.test.ts server/__tests__/audit-log-all.db.test.ts server/__tests__/adopt-stop.db.test.ts server/__tests__/adopt-stop-write-and-apply-to-cart-flag.db.test.ts server/__tests__/adopt-version-semantics.db.test.ts server/__tests__/advisor-conversation-context.test.ts server/__tests__/affiliate-booking-trip-link.contract.test.ts server/__tests__/affiliate-commission-unknown.test.ts server/__tests__/affiliate-reconciliation-matching.test.ts server/__tests__/affiliate-reconciliation-token-adoption.test.ts server/__tests__/affiliate-reconciliation-travelpayouts.test.ts server/__tests__/affiliate-revenue-output-contract.test.ts server/__tests__/affiliate-subid-attribution.test.ts server/__tests__/ai-draft-eligibility.test.ts server/__tests__/ai-error-sanitizer.test.ts server/__tests__/ai-upstream-errors.test.ts server/__tests__/fb1-optimized-itineraries-off.test.ts server/__tests__/ai-json-parse.test.ts server/__tests__/ai-rate-limit-coverage.test.ts server/__tests__/discover-read-rate-limit.test.ts server/__tests__/kyoto-gem-covers.db.test.ts server/__tests__/ai-waitlist-routes.db.test.ts server/__tests__/assignment-notice-optout.db.test.ts server/__tests__/audit-log-atomicity.unit.test.ts server/__tests__/authored-item-price-contract.db.test.ts server/__tests__/availability-model.db.test.ts server/__tests__/background-check-flags-repair.db.test.ts server/__tests__/kyoto-1796-followups.db.test.ts server/__tests__/kyoto-1796-item7.db.test.ts server/__tests__/balance-payer-atomicity.db.test.ts server/__tests__/balance-payer.test.ts server/__tests__/benchmark-facts-denorm.db.test.ts server/__tests__/boot-removals.db.test.ts server/__tests__/boot-seed-rules.db.test.ts server/__tests__/boot-seed-warm.db.test.ts server/__tests__/blog-draft.db.test.ts server/__tests__/blog-lifecycle.db.test.ts server/__tests__/blog-reactions-ask.db.test.ts server/__tests__/booking-agent-claim.db.test.ts server/__tests__/booking-agent-confirmed.db.test.ts server/__tests__/booking-ai-price-guard.test.ts server/__tests__/booking-alert-outbox.db.test.ts server/__tests__/booking-auto-complete.db.test.ts server/__tests__/booking-birth-provenance.db.test.ts server/__tests__/booking-completion-machinery.db.test.ts server/__tests__/booking-confirm-payment-idempotency.test.ts server/__tests__/booking-decline-payment.test.ts server/__tests__/booking-decline-reason.test.ts server/__tests__/booking-eligibility-gates.db.test.ts server/__tests__/booking-fee-bootstrap-and-split-fallback.db.test.ts server/__tests__/booking-mode-status.db.test.ts server/__tests__/booking-status-vocabulary.db.test.ts server/__tests__/boot-log-ordering.test.ts server/__tests__/build-info.test.ts server/__tests__/bundle-component-linking.db.test.ts server/__tests__/calendar-date-client.test.ts server/__tests__/cancel-preview-matrix.db.test.ts server/__tests__/cart-priceless-listing.http.test.ts server/__tests__/cart-quantity-admission.http.test.ts server/__tests__/cart-trip-handoff.db.test.ts server/__tests__/category-key-repair.db.test.ts server/__tests__/checkout-claim-sweep.db.test.ts server/__tests__/checkout-keeps-partner-lines.db.test.ts server/__tests__/checkout-payment-promotion.db.test.ts server/__tests__/city-case-match.db.test.ts server/__tests__/city-events.db.test.ts server/__tests__/city-events-seed.db.test.ts server/__tests__/events-calendar.db.test.ts server/__tests__/event-page.db.test.ts server/__tests__/billboard-verified-locals.db.test.ts server/__tests__/pool-listings-not-public.db.test.ts server/__tests__/test-account-exclusion.db.test.ts server/__tests__/public-service-ids.http.test.ts server/__tests__/stay-pick.db.test.ts server/__tests__/stay-pick-est-fallback.db.test.ts server/__tests__/stay-pick-triggers.test.ts server/__tests__/stay-closeness-config.test.ts server/__tests__/stay-link.db.test.ts server/__tests__/liteapi-sync.db.test.ts server/__tests__/liteapi-rates.db.test.ts server/__tests__/liteapi-booking.db.test.ts server/__tests__/bot-proposals.db.test.ts server/__tests__/slice0-staff-roles.db.test.ts server/__tests__/cn1-concierge-listing.db.test.ts server/__tests__/cn1c-service-type-filter.db.test.ts server/__tests__/cn1d-concierge-accept-http.db.test.ts server/__tests__/cn1d-ui-server-reads.db.test.ts server/__tests__/cn1d-concierge-checkout.db.test.ts server/__tests__/cn1e-concierge-tasks.db.test.ts server/__tests__/cn1e-ui-server-reads.db.test.ts server/__tests__/concierge-admin-signal.test.ts server/__tests__/confirm-honesty.test.ts server/__tests__/console-sigma-kyoto-bench.http.test.ts server/__tests__/console-sigma-lead-confirm-notify.http.test.ts server/__tests__/console-sigma-reorder-divergence.db.test.ts server/__tests__/console-sigma-workspace-machine.http.test.ts server/__tests__/contact-rails.test.ts server/__tests__/contract-stats.test.ts server/__tests__/coordination-fee-refund-guard.test.ts server/__tests__/coordination-ledger-gap-review.test.ts server/__tests__/coordination-refund-credit-release.test.ts server/__tests__/cors-allowlist.test.ts server/__tests__/cp1-public-payloads.http.test.ts server/__tests__/cp1-teasers.http.test.ts server/__tests__/custom-venues-owner-scope.test.ts server/__tests__/dashboard-refund-reads-refunded.db.test.ts server/__tests__/dates-confirmed.db.test.ts server/__tests__/admin-audit-digest.db.test.ts server/__tests__/dead-email-digest.db.test.ts server/__tests__/demand-onepager-approval.test.ts server/__tests__/demand-onepager-render.test.ts server/__tests__/demand-onepager.test.ts server/__tests__/demand-rollup.test.ts server/__tests__/anchor-writers-wall-clock.db.test.ts server/__tests__/anchor-readers-wall-clock.test.ts server/__tests__/show-series.db.test.ts server/__tests__/sh1-launch-pr5.db.test.ts server/__tests__/venue-city.db.test.ts server/__tests__/optimization-fee-free-retimes.test.ts server/__tests__/row307-service-type-review.db.test.ts server/__tests__/cn1c-ui-discover-service-type.db.test.ts server/__tests__/opta-anchors-event-day.db.test.ts server/__tests__/cn1f-concierge-payout-hold.db.test.ts server/__tests__/p1-waitlist-purchase-gate.db.test.ts server/__tests__/ps4-occasion-draft-slug.db.test.ts server/__tests__/cn1g-concierge-retired.db.test.ts
       - name: server/__tests__ 2/4 (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/demand-test-exclusion.test.ts server/__tests__/demand-test-exclusion-qa-domain.test.ts server/__tests__/deposit-captured-resolution.test.ts server/__tests__/deposit-checkout.db.test.ts server/__tests__/discover-impressions.db.test.ts server/__tests__/dispute-hardening.db.test.ts server/__tests__/ea-plans-delegate.db.test.ts server/__tests__/earner-no-response.db.test.ts server/__tests__/earnings-release-idempotency.db.test.ts server/__tests__/email-delivery-targets.db.test.ts server/__tests__/email-outbox.test.ts server/__tests__/email-outbox-expiry.test.ts server/__tests__/email-changed-notices.db.test.ts server/__tests__/email-outbox-readdress.db.test.ts server/__tests__/email-suppression.db.test.ts server/__tests__/email-suppression.http.test.ts server/__tests__/critical-email-outbox.test.ts server/__tests__/evidence-scorer-cost-tracking.test.ts server/__tests__/ex1-expert-console.http.test.ts server/__tests__/launch-waitlist.http.test.ts server/__tests__/expert-application-content-gate.test.ts server/__tests__/expert-application-race.db.test.ts server/__tests__/expert-application-xss-sanitize.http.test.ts server/__tests__/expert-attribution-and-accept-diary.db.test.ts server/__tests__/expert-booking-request-guard.test.ts server/__tests__/expert-booking-request-rate.db.test.ts server/__tests__/earner-rating.test.ts server/__tests__/earn-keep-rates.db.test.ts server/__tests__/admin-bookings-list.db.test.ts server/__tests__/expert-form-verification-strip.test.ts server/__tests__/expert-hireable.db.test.ts server/__tests__/expert-note-separation.db.test.ts server/__tests__/expert-profile-xss-regression.http.test.ts server/__tests__/expert-scrape-jobs-gate.db.test.ts server/__tests__/expert-inbox-questions.db.test.ts server/__tests__/expert-work-protected.test.ts server/__tests__/experts-public-projection.test.ts server/__tests__/f2-verification-gate.http.test.ts server/__tests__/fee-band-admin-guards.test.ts server/__tests__/fee-preview-entitlement.http.test.ts server/__tests__/fee-resolution-authority.db.test.ts server/__tests__/fever-no-generated-events.test.ts server/__tests__/fp1-console-defects.db.test.ts server/__tests__/free-draft-no-optimizer.test.ts server/__tests__/fp3-property-room-edit.db.test.ts server/__tests__/fp5-console-agreement.db.test.ts server/__tests__/fp5-payout-threshold.test.ts server/__tests__/form-status-is-not-a-gate.test.ts server/__tests__/form-status-transition.db.test.ts server/__tests__/from-state-guards.db.test.ts server/__tests__/gem-promotion.db.test.ts server/__tests__/generated-itinerary-atomicity.db.test.ts server/__tests__/generated-itinerary-normalization.test.ts server/__tests__/guest-cart-becomes-plan.http.test.ts server/__tests__/guest-invite-landing.test.ts server/__tests__/row263-guest-invite-no-recommendations.test.ts server/__tests__/row280a-invite-plan.db.test.ts server/__tests__/guest-invite-mailer.test.ts server/__tests__/guest-invite-send.db.test.ts server/__tests__/rsvp-accommodation-by-answer.test.ts server/__tests__/rsvp-accommodation-by-answer.http.test.ts server/__tests__/guest-trip-mint-responds.http.test.ts server/__tests__/hire-advisor-guards.test.ts server/__tests__/ics-calendar.test.ts server/__tests__/image-data-url-validation.test.ts server/__tests__/internal-spa-fallback-exemption.test.ts server/__tests__/item-affiliate-link.db.test.ts server/__tests__/item-comments-write-status.db.test.ts server/__tests__/item-delete-booked-guard.test.ts server/__tests__/item-event-link.db.test.ts server/__tests__/item-removed-diary.db.test.ts server/__tests__/item-order-tiebreak.db.test.ts server/__tests__/itinerary-item-rail-unification.db.test.ts server/__tests__/journey-suite-negatives.http.test.ts server/__tests__/landing-moment-persistence.db.test.ts server/__tests__/landing-moments-prompt.test.ts server/__tests__/landing-moments.db.test.ts server/__tests__/leads-door-and-trip-read-gate.db.test.ts server/__tests__/leg-write-access.db.test.ts server/__tests__/legacy-rail-closed.test.ts server/__tests__/legacy-rail-traveler-charge.test.ts server/__tests__/listing-report-audit.db.test.ts server/__tests__/admin-ops-audit.db.test.ts server/__tests__/row172a-trip-timezone.db.test.ts server/__tests__/row209-held-guest-invites.db.test.ts server/__tests__/support-intake.db.test.ts server/__tests__/report-context.db.test.ts server/__tests__/gap9-screens.db.test.ts server/__tests__/live-help.db.test.ts server/__tests__/log-header-allowlist.test.ts server/__tests__/lost-chargeback-guard.db.test.ts server/__tests__/market-insights.db.test.ts server/__tests__/mid-trip-purchase-versions.db.test.ts server/__tests__/mint-market-slug-invariant.test.ts server/__tests__/neighborhood-claims-copy.test.ts server/__tests__/neighborhood-claims.db.test.ts server/__tests__/no-payment-no-earnings.db.test.ts server/__tests__/occasion-drafts.db.test.ts server/__tests__/offering-activation-gate.test.ts server/__tests__/offering-archetype-fixtures.db.test.ts server/__tests__/offering-commerce-contract.test.ts server/__tests__/offering-contract-snapshot.test.ts server/__tests__/offering-type-clamp.test.ts server/__tests__/row280c-slip-rsvp-by.db.test.ts server/__tests__/wlb-provider-signup-gate.test.ts server/__tests__/wlb-provider-signup-gate.db.test.ts server/__tests__/open-signup-market-waitlist.db.test.ts server/__tests__/row220-geocode-provider-error-alert.test.ts server/__tests__/row244-stay-day-closeness.test.ts server/__tests__/cost-source.test.ts server/__tests__/row100-job-stale-alert.db.test.ts server/__tests__/row98-webhook-dedupe.db.test.ts server/__tests__/row98-webhook-replay.db.test.ts server/__tests__/row179-upsell-line.test.ts
-      - name: OSRM VM route proxy allowlist — OP1–OP6 (node:test)
+      - name: OSRM VM route proxy allowlist â€” OP1â€“OP6 (node:test)
         run: node --test --test-concurrency=1 infra/osrm/proxy.test.mjs
       - name: server/__tests__ 3/4 (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/one-trip-write-resolver.db.test.ts server/__tests__/optimization-preview-auth.http.test.ts server/__tests__/optimize-one-tap-saved-card.test.ts server/__tests__/paid-pin-fallback.db.test.ts server/__tests__/paid-pin-fallback.http.test.ts server/__tests__/maps-billing-tiers.test.ts server/__tests__/routing-adapter-contract.test.ts server/__tests__/osrm-routing-adapter.test.ts server/__tests__/open-place-coords.test.ts server/__tests__/lg1-wikidata-lookup.test.ts server/__tests__/lg1-open-coords-engine.db.test.ts server/__tests__/lg1-open-coords-rekey.db.test.ts server/__tests__/lg2-route-matrix-delete.test.ts server/__tests__/lg2-open-coord-review.db.test.ts server/__tests__/lg2-admin-entry.db.test.ts server/__tests__/routing-recheck.test.ts server/__tests__/google-legs-rebuild.db.test.ts server/__tests__/google-writers-open-coords.db.test.ts server/__tests__/routing-call-count.test.ts server/__tests__/tc0-transport-commission-band.db.test.ts server/__tests__/plan-legs-engine.db.test.ts server/__tests__/p0-legs-baseline.db.test.ts server/__tests__/tc3a-ride-item.db.test.ts server/__tests__/tc3-ride-seed.db.test.ts server/__tests__/tc3b-ride-recommender.db.test.ts server/__tests__/live-directions.db.test.ts server/__tests__/p0c-plancard-legs-skipped.db.test.ts server/__tests__/m374-echoed-leg-mode.db.test.ts server/__tests__/p0c-card-snapshot-refresh.db.test.ts server/__tests__/bp1-booking-path.db.test.ts server/__tests__/p0d-leg-coverage.db.test.ts server/__tests__/p0e-seasonal-hours.db.test.ts server/__tests__/ap1-save-then-warn.db.test.ts server/__tests__/st1-ride-flag.db.test.ts server/__tests__/leg-recheck.db.test.ts server/__tests__/leg-options.db.test.ts server/__tests__/lg1-leg-options-provenance.db.test.ts server/__tests__/airport-legs.db.test.ts server/__tests__/lb8-card-anchor-stops.db.test.ts server/__tests__/cms1-screens.db.test.ts server/__tests__/moderation-report-notification.db.test.ts server/__tests__/verification-automation-webhook.db.test.ts server/__tests__/ops-alert.db.test.ts server/__tests__/optimizer-run-records.db.test.ts server/__tests__/oauth-state.test.ts server/__tests__/optimization-confirm-ownership.test.ts server/__tests__/optimization-fee-determinism.db.test.ts server/__tests__/optimize-preview-on-slip.test.ts server/__tests__/qa3-preview-not-checked.test.ts server/__tests__/optimizer-activity-geocoder.test.ts server/__tests__/optimizer-gap-ledger.db.test.ts server/__tests__/optimizer-run-authorization.test.ts server/__tests__/optimizer-run-predicate.test.ts server/__tests__/optimizer-segmentation-bridge.test.ts server/__tests__/optimizer-variant-reconciliation.test.ts server/__tests__/out-of-band-refund.db.test.ts server/__tests__/parse-activity-time.test.ts server/__tests__/participant-write-rail.test.ts server/__tests__/pay-balance-idempotency.test.ts server/__tests__/payer-reads-plancard.db.test.ts server/__tests__/payment-on-record-writers.test.ts server/__tests__/payment-method-posture.test.ts server/__tests__/saved-card-oneclick-no-redirect.test.ts server/__tests__/payout-parity-route.http.test.ts server/__tests__/payout-dispute-guard.db.test.ts server/__tests__/payout-parity.db.test.ts server/__tests__/payout-setup.test.ts server/__tests__/payout-setup.db.test.ts server/__tests__/pending-events-drain.db.test.ts server/__tests__/pending-events.test.ts server/__tests__/phase1-security.http.test.ts server/__tests__/plan-guest-roster.test.ts server/__tests__/plan-item-units.test.ts server/__tests__/plan-proposal-charge.db.test.ts server/__tests__/plan-proposals.db.test.ts server/__tests__/plan-redelivery-reopens-review.db.test.ts server/__tests__/planning-tolls-ledger.db.test.ts server/__tests__/plancard-origin-exposure.test.ts server/__tests__/platform-payment-failed.db.test.ts server/__tests__/platform-refund-webhook.signed.db.test.ts server/__tests__/platform-webhook-processed.db.test.ts server/__tests__/posting-opportunities-frame.http.test.ts server/__tests__/pricing-bundle.db.test.ts server/__tests__/privileged-field-completeness-strip.test.ts server/__tests__/profile-saves-read-back.http.test.ts server/__tests__/proposal-apply-authorization.test.ts server/__tests__/provider-approval-email.test.ts server/__tests__/provider-directory-listings.test.ts server/__tests__/provider-money-hardening.db.test.ts server/__tests__/provider-office-location.db.test.ts server/__tests__/provider-rejection-email.test.ts server/__tests__/public-user-id.test.ts server/__tests__/publish-verification-hold.http.test.ts server/__tests__/qa2-notification-slot-durability.db.test.ts server/__tests__/r07-drop-seasonal-highlights.db.test.ts server/__tests__/rails-attribution.db.test.ts server/__tests__/rc11-first-message.db.test.ts server/__tests__/ready-made-announce-marker.test.ts server/__tests__/ready-made-author-filter.http.test.ts server/__tests__/ready-made-clone-fields.db.test.ts server/__tests__/ready-made-provenance.db.test.ts server/__tests__/ready-made-leg-gate.db.test.ts server/__tests__/handoff-lifecycle.db.test.ts server/__tests__/handoff-hold-release.db.test.ts server/__tests__/handoff-failed-booking.db.test.ts server/__tests__/smoke13-handoff-money.db.test.ts server/__tests__/expert-routability.test.ts server/__tests__/expert-routability-surfaces.db.test.ts server/__tests__/ready-made-readiness.db.test.ts server/__tests__/ready-made-preview.db.test.ts server/__tests__/ready-made-share-image.test.ts server/__tests__/ready-made-clone-legs.db.test.ts server/__tests__/refund-retry-convergence.test.ts server/__tests__/refund-merged-design.db.test.ts server/__tests__/refunded-item-status.db.test.ts server/__tests__/regenerate-booking-guard.db.test.ts server/__tests__/registration-flag-gate.test.ts server/__tests__/oauth-email-merge.test.ts server/__tests__/traveler-signup-switch.test.ts server/__tests__/resolve-earner-by-handle.db.test.ts server/__tests__/retry-failed-payment.db.test.ts server/__tests__/review-moderation-atomicity.db.test.ts server/__tests__/role-audit-atomicity.db.test.ts server/__tests__/role-transition.test.ts server/__tests__/runtime-health-admin-reach.test.ts server/__tests__/runtime-health-secrets.test.ts server/__tests__/s11-stay-booking.db.test.ts server/__tests__/saved-place-shares.db.test.ts server/__tests__/s8-property-builder.db.test.ts server/__tests__/pb2-property-patch-rooms.db.test.ts server/__tests__/pb1-property-category-city.db.test.ts server/__tests__/service-attestations.http.test.ts server/__tests__/listing-banned-wording.http.test.ts server/__tests__/service-booking-counters.db.test.ts server/__tests__/service-content-translation.http.test.ts server/__tests__/service-delete-archive.db.test.ts server/__tests__/service-delete-guard.db.test.ts server/__tests__/service-deliverable.http.test.ts server/__tests__/service-detail-traveler-representation.http.test.ts server/__tests__/service-display-options.http.test.ts server/__tests__/service-duplicate-and-tourism-fix.db.test.ts server/__tests__/service-logistics-capture.http.test.ts server/__tests__/af1-transport-token-leak.db.test.ts server/__tests__/af2-catalog-token-leak.db.test.ts server/__tests__/tc2-affiliate-legs.db.test.ts server/__tests__/px1-partner-link-secrets.db.test.ts server/__tests__/px1b-partner-token-redaction.db.test.ts server/__tests__/vd1-viator-live.db.test.ts server/__tests__/vd1b-viator-add-to-plan.db.test.ts server/__tests__/px2-public-partner-price.db.test.ts server/__tests__/affiliate-product-by-id.db.test.ts server/__tests__/route-param-shadow.test.ts server/__tests__/row292a-provider-payout-block.db.test.ts server/__tests__/row293-unsubscribe-link.test.ts server/__tests__/sh1-fever-public.db.test.ts server/__tests__/sh1-expert-availability.db.test.ts server/__tests__/traveler-doors.db.test.ts server/__tests__/fb1-expert-hook.db.test.ts server/__tests__/slip-teaser-events.db.test.ts server/__tests__/fb1-checker-open-coords.test.ts server/__tests__/fb1-checker-open-coords.db.test.ts server/__tests__/fb1-plan-check-parity.db.test.ts server/__tests__/fb1-version-gate.db.test.ts server/__tests__/fb1-sequencing-windows.test.ts server/__tests__/lg2-gion-titles.db.test.ts server/__tests__/fb1-fixed-by-tap.db.test.ts server/__tests__/fb1-apply-days-callers.test.ts server/__tests__/fb1-prompt-cleanup.test.ts server/__tests__/fb1-free-retime.db.test.ts server/__tests__/fb1-closed-dates.db.test.ts server/__tests__/fb1-busy-bus.db.test.ts server/__tests__/fb1-timed-entry.db.test.ts server/__tests__/live-markets.db.test.ts server/__tests__/sh1-seed-copy.db.test.ts
       # VD-1: the live Viator sandbox contract runs nightly in viator-sandbox-contract.yml, never on a PR
-      # (a third-party outage must not turn every PR red). V1–V5 above run on fixtures.
+      # (a third-party outage must not turn every PR red). V1â€“V5 above run on fixtures.
       - name: server/__tests__ 4/4 (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/service-logistics-never-clobber.http.test.ts server/__tests__/service-price-floor.test.ts server/__tests__/session-async-fields.http.test.ts server/__tests__/share-image-bundle.http.test.ts server/__tests__/share-link-price-redaction.http.test.ts server/__tests__/share-local-projection.http.test.ts server/__tests__/share-money-redaction.test.ts server/__tests__/share-traveler-note.http.test.ts server/__tests__/share-traveler-note.test.ts server/__tests__/shared-cache-flush-expired.db.test.ts server/__tests__/short-links-frame.http.test.ts server/__tests__/signup-source-record.db.test.ts server/__tests__/email-template-allowlist.test.ts server/__tests__/email-single-exit.test.ts server/__tests__/signup-verification-email-gate.db.test.ts server/__tests__/slip-add-to-trip-targeting.db.test.ts server/__tests__/slip-grounding-matcher.test.ts server/__tests__/slip-stay-projection.db.test.ts server/__tests__/slot-units.db.test.ts server/__tests__/stale-authorized-sweep.db.test.ts server/__tests__/stay-release-all-nights.db.test.ts server/__tests__/stay-reroute.db.test.ts server/__tests__/storefront-booking-actions.db.test.ts server/__tests__/storefront-gems-shared.db.test.ts server/__tests__/storefront-role-agnostic.http.test.ts server/__tests__/stripe-connect-reminder.test.ts server/__tests__/gap9-payout-admin.test.ts server/__tests__/gap9-payout-admin.db.test.ts server/__tests__/stripe-non-cart-terminal-webhooks.db.test.ts server/__tests__/checkout-session-fulfillment.test.ts server/__tests__/stripe-intent-key.test.ts server/__tests__/stripe-customer-create.test.ts server/__tests__/stripe-key-policy.test.ts server/__tests__/stripe-key-resolver.unit.test.ts server/__tests__/stripe-refs-earner-leak.http.test.ts server/__tests__/suggestion-listing-activity-email.db.test.ts server/__tests__/test-seed-endpoint-gate.test.ts server/__tests__/tier2-security-audit.http.test.ts server/__tests__/trailhead-t3-affiliate-matcher.test.ts server/__tests__/trailhead-t3-pass-runner.test.ts server/__tests__/trailhead-t3-provider-matcher.test.ts server/__tests__/trailhead-t4-publish-gate.test.ts server/__tests__/transport-payment-intent.db.test.ts server/__tests__/transfer-link-tracked.db.test.ts server/__tests__/travel-surcharge.db.test.ts server/__tests__/transport-leg-authoring.db.test.ts server/__tests__/transport-leg-review.db.test.ts server/__tests__/traveler-charge-composition.test.ts server/__tests__/traveler-fee-ledger.db.test.ts server/__tests__/traveler-fee-refund.db.test.ts server/__tests__/travelpayouts-statistics.test.ts server/__tests__/travelpulse-calendar-ingest.test.ts server/__tests__/trip-advisor-row.test.ts server/__tests__/trip-card-snapshot-render.db.test.ts server/__tests__/trip-commission-band-edit.http.test.ts server/__tests__/trip-context-extraction.test.ts server/__tests__/trip-destinations.service.test.ts server/__tests__/trip-entitlement-source.db.test.ts server/__tests__/trip-entitlement.db.test.ts server/__tests__/trip-finalize.db.test.ts server/__tests__/trip-final-airport-snapshot.db.test.ts server/__tests__/final-airport-leg-reader.test.ts server/__tests__/final-airport-leg-forward.db.test.ts server/__tests__/final-airport-leg-route.db.test.ts server/__tests__/on-trip-map.db.test.ts server/__tests__/trip-pass-suppression.db.test.ts server/__tests__/trip-pdf-render.test.ts server/__tests__/trip-segmentation.test.ts server/__tests__/trips-list-final-version.db.test.ts server/__tests__/two-surfaces-lifecycle.db.test.ts server/__tests__/unified-search.db.test.ts server/__tests__/upsell-click-payload.db.test.ts server/__tests__/user-experience-order.test.ts server/__tests__/user-experience-ownership.db.test.ts server/__tests__/user-preferences-writer.db.test.ts server/__tests__/user-suspension.db.test.ts server/__tests__/vendor-creator-filter.test.ts server/__tests__/vendors-read-scope.test.ts server/__tests__/login-email-no-clear.db.test.ts server/__tests__/verified-email-action-gate.test.ts server/__tests__/verified-email-change-paths.test.ts server/__tests__/verified-email-expert-contact.http.test.ts server/__tests__/verified-email-expert-contact.test.ts server/__tests__/verified-email-password-reset.db.test.ts server/__tests__/password-changed-notice.db.test.ts server/__tests__/verified-email-payout-gate.db.test.ts server/__tests__/verified-email-payout-gate.test.ts server/__tests__/version-per-option.db.test.ts server/__tests__/waitlist-consent.db.test.ts server/__tests__/row294-marketing-consent.db.test.ts server/__tests__/wait1-multi-market.db.test.ts server/__tests__/city1-market-gate.db.test.ts server/__tests__/copy1-experts-live.db.test.ts server/__tests__/row303a-tile-detail-panel.db.test.ts server/__tests__/waitlist-referral.db.test.ts server/__tests__/web-push.db.test.ts server/__tests__/websocket-auth.db.test.ts server/__tests__/wegotrip-catalog.test.ts server/__tests__/well-known-static.test.ts server/__tests__/apex-to-www-redirect.test.ts server/__tests__/trip-capabilities.route.test.ts
       # Row 101: checkout and booking creates require a verified email only while
@@ -297,10 +297,10 @@ jobs:
           done
           JOURNEY_BASE_URL=http://127.0.0.1:5001 npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/verified-email-checkout-gate.http.test.ts
       - name: Market Builder P1-P4 suites (node:test)
-        run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/ai-credentials.test.ts server/__tests__/ai-credentials-dev-owner.test.ts server/__tests__/ai-gateway.test.ts server/__tests__/ai-gateway-p2-fixes.test.ts server/__tests__/ai-gateway-adapters.test.ts server/__tests__/market-blueprint-kyoto-conformance.db.test.ts server/__tests__/market-blueprint-p3.test.ts server/__tests__/market-profiles-seed.db.test.ts server/__tests__/market-builder-p4.test.ts server/__tests__/market-builder-p4-finish.test.ts server/__tests__/market-builder-internal.test.ts server/__tests__/market-builder-artifacts.test.ts server/__tests__/market-builder-f10.test.ts server/__tests__/market-builder-c1-c3.test.ts server/__tests__/market-timezone-p4.test.ts server/__tests__/tile-hooks-file.test.ts server/__tests__/tile-hooks-loader.db.test.ts server/__tests__/tile-hooks-read.db.test.ts server/__tests__/tile-hooks-seeder-p4.test.ts server/__tests__/location-view-c4-c5.test.ts
+        run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/ai-credentials.test.ts server/__tests__/ai-credentials-dev-owner.test.ts server/__tests__/ai-gateway.test.ts server/__tests__/ai-gateway-p2-fixes.test.ts server/__tests__/ai-gateway-adapters.test.ts server/__tests__/market-blueprint-kyoto-conformance.db.test.ts server/__tests__/market-blueprint-p3.test.ts server/__tests__/market-profiles-seed.db.test.ts server/__tests__/market-builder-p4.test.ts server/__tests__/market-builder-p4-finish.test.ts server/__tests__/market-builder-internal.test.ts server/__tests__/market-builder-artifacts.test.ts server/__tests__/market-builder-f10.test.ts server/__tests__/market-builder-c1-c3.test.ts server/__tests__/market-timezone-p4.test.ts server/__tests__/tile-hooks-file.test.ts server/__tests__/tile-hooks-loader.db.test.ts server/__tests__/tile-hooks-read.db.test.ts server/__tests__/tile-hooks-seeder-p4.test.ts server/__tests__/location-view-c4-c5.test.ts server/__tests__/city-events-zone-p4.test.ts
       # The vitest files in the same directory. `tsx --test` cannot load them at
       # all and vitest cannot run a node:test file, so a directory is only ONE
-      # runner when it happens to be — the §18d one-runner rule.
+      # runner when it happens to be â€” the Â§18d one-runner rule.
       - name: Resend diagnostic route authorization (DB-backed auth imports)
         run: npx tsx --test --test-force-exit server/__tests__/resend-diagnostic-route.test.ts
       - name: server/__tests__ (vitest suites)
@@ -310,28 +310,29 @@ jobs:
       # (server/__tests__/admin-offering-type-writes.db.test.ts). Handler-level, no port; the
       # R4-8: the guest rail refuses a reversed window with the same 400 code as the signed-in rail.
       # Pure (source pins + the service schema); needs no database.
-      - name: Guest date guard — end before start answers end_before_start (node:test, pure)
+      - name: Guest date guard â€” end before start answers end_before_start (node:test, pure)
         run: npx tsx --test server/__tests__/r4-8-guest-date-guard.test.ts
       # rows it writes carry its pid and are removed in after().
-      - name: Admin offering-type writes — service and expert families (node:test, DB)
+      - name: Admin offering-type writes â€” service and expert families (node:test, DB)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/admin-offering-type-writes.db.test.ts
       # NOT RUN HERE, and each is a decision rather than an oversight:
-      #   * e2e-purge-fk-naming.db.test.ts — its SUBJECT is purgeE2EAccountsFromProd,
+      #   * e2e-purge-fk-naming.db.test.ts â€” its SUBJECT is purgeE2EAccountsFromProd,
       #     which neutralises EVERY @traveloure.test account. That includes the four
       #     ci-* accounts this job's own seed creates and three suites above log in
       #     as, and the listings those accounts own cascade away with them. It keeps
       #     its own isolated job (.github/workflows/e2e-purge-gate.yml).
-      #   * reconciliation-detection.db.test.ts and reconciliation-run-tallies.db.test.ts —
+      #   * reconciliation-detection.db.test.ts and reconciliation-run-tallies.db.test.ts â€”
       #     both assert that a CLEAN platform yields ZERO drift exceptions, which no
       #     suite sharing a database with 230 others can honestly claim. Already
       #     wired in their own jobs.
-      #   * checkout-oneclick.stripe.db.test.ts — skips all 3 tests without a real
+      #   * checkout-oneclick.stripe.db.test.ts â€” skips all 3 tests without a real
       #     Stripe test key. Already wired (journey-suite.yml); running it here
       #     would add a vacuous pass, not coverage.
-      #   * deposit-cancel.db.test.ts — 5 tests, 5 SKIPPED without a real Stripe test
+      #   * deposit-cancel.db.test.ts â€” 5 tests, 5 SKIPPED without a real Stripe test
       #     key. STILL AN ORPHAN, deliberately: wiring a suite a job cannot execute
       #     satisfies the inventory and protects nothing.
-      #   * deliverable-protected-rail.http.test.ts — needs the app started with
+      #   * deliverable-protected-rail.http.test.ts â€” needs the app started with
       #     OBJECT_STORAGE_DRIVER=memory, and that test driver is refused when
       #     NODE_ENV=production (server/infrastructure/object-storage.ts). A
       #     production-bundle job cannot satisfy it BY CONSTRUCTION. STILL AN ORPHAN.
+

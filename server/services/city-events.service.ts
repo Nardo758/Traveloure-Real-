@@ -110,6 +110,7 @@ export function buildCityEventRow(
   partnerHosts: readonly string[],
   // SH-1 item 4: the admin's outside-the-city distance (`loadOutsideCityThresholdKm`); null = unset.
   thresholdKm: number | null = null,
+  timeZone?: string | null,
 ): { row: InsertCityEvent } | { refused: CityEventRefusal } {
   if (!entry.sourceId || !entry.sourceId.trim()) return { refused: "empty_source_id" };
   const market = getMarketByCityName(entry.city.trim());
@@ -133,7 +134,7 @@ export function buildCityEventRow(
     if (why) return { refused: "affiliate_ticket_url" };
   }
 
-  const tz = timezoneForMarket(market.marketKey);
+  const tz = timeZone ?? timezoneForMarket(market.marketKey);
   const lat = entry.venueLat ?? null;
   const lng = entry.venueLng ?? null;
   return {
@@ -392,9 +393,9 @@ export function placeCityEvent(row: Pick<CityEvent, "city" | "venueLocality" | "
   });
 }
 
-export function toCityEventCard(row: CityEvent, neighbourhood: string | null, now: Date, thresholdKm: number | null = null): CityEventCard {
+export function toCityEventCard(row: CityEvent, neighbourhood: string | null, now: Date, thresholdKm: number | null = null, timeZone?: string | null): CityEventCard {
   const market = getMarketByCityName(row.city);
-  const tz = timezoneForMarket(market?.marketKey);
+  const tz = timeZone ?? timezoneForMarket(market?.marketKey);
   const startsAt = new Date(row.startsAt);
   const endsAt = row.endsAt ? new Date(row.endsAt) : null;
   const firstDate = localDate(startsAt, tz);
@@ -533,7 +534,8 @@ export async function listCityEventsForLocation(
       ),
     )
     .orderBy(asc(cityEvents.startsAt));
-  const today = localDate(now, timezoneForMarket(market.marketKey));
+  const zone = await marketTimeZoneFor(market.marketKey);
+  const today = localDate(now, zone);
   const hoodIds = Array.from(new Set(rows.map((r) => r.neighbourhoodId).filter((x): x is string => !!x)));
   const hoodNames = new Map<string, string>();
   if (hoodIds.length > 0) {
@@ -542,7 +544,7 @@ export async function listCityEventsForLocation(
   }
   return rows
     .filter((r) => isRenderableCityEvent(r))
-    .map((r) => ({ c: toCityEventCard(r, r.neighbourhoodId ? hoodNames.get(r.neighbourhoodId) ?? null : null, now), located: r.venueLat != null && r.venueLng != null, lat: r.venueLat, lng: r.venueLng }))
+    .map((r) => ({ c: toCityEventCard(r, r.neighbourhoodId ? hoodNames.get(r.neighbourhoodId) ?? null : null, now, null, zone), located: r.venueLat != null && r.venueLng != null, lat: r.venueLat, lng: r.venueLng }))
     .filter(({ c }) => c.lastDate >= today)
     .slice(0, limit)
     .map(({ c, located, lat, lng }) => ({
