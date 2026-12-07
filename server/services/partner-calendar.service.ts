@@ -66,6 +66,11 @@ function defaultDeps(): PartnerCalendarDeps {
   };
 }
 
+/** Profile-first calendar day for a partner market; exported for the zone test. */
+export async function partnerCalendarToday(marketKey: string | null | undefined, now: Date = new Date()): Promise<string> {
+  return localDate(now, await marketTimeZoneFor(marketKey));
+}
+
 async function withinDeadline<T>(work: Promise<T>, deadlineAt: number, nowMs: () => number): Promise<T | "timeout"> {
   const left = deadlineAt - nowMs();
   if (left <= 0) return "timeout";
@@ -141,8 +146,7 @@ async function collect(
       continue;
     }
     if (areas === "timeout") return { events: composePartnerCalendarEvents(sources, months), cacheable: false };
-    const zone = await marketTimeZoneFor(city.marketKey);
-    const today = localDate(now, zone);
+    const today = await partnerCalendarToday(city.marketKey, now);
     found.forEach((event, i) => sources.push(toSource(event, areas[i], city, today, partnerName)));
   }
   return { events: composePartnerCalendarEvents(sources, months), cacheable };
