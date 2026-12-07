@@ -214,7 +214,7 @@ export interface StartBuildInput {
 }
 
 export class StartBuildError extends Error {
-  constructor(public code: "invalid" | "zone_mismatch" | "active_exists" | "profile_conflict") {
+  constructor(public code: "invalid" | "zone_mismatch" | "active_exists" | "profile_conflict" | "no_stages_registered") {
     super(code);
     this.name = "StartBuildError";
   }
@@ -239,7 +239,7 @@ export async function startBuild(input: StartBuildInput): Promise<MarketBuild> {
   const slug = slugifyMarket(city);
   const [profile] = await db.select().from(marketProfiles).where(eq(marketProfiles.marketSlug, slug)).limit(1);
   if (profile && profile.timeZone !== timeZone) throw new StartBuildError("zone_mismatch");
-  if (!getStage("noop")) throw new StartBuildError("invalid");
+  if (!getStage("noop")) throw new StartBuildError("no_stages_registered");
 
   try {
     const build = await db.transaction(async (tx) => {
@@ -335,7 +335,7 @@ export async function resumeBuild(id: string): Promise<boolean> {
 
 export async function raiseBuildBudget(id: string, capUsd: number): Promise<boolean> {
   const [build] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, id)).limit(1);
-  if (!build || !(capUsd > 0) || capUsd <= Number(build.spentUsd)) return false;
+  if (!build || !(capUsd > 0) || capUsd <= Number(build.spentUsd) || capUsd <= Number(build.budgetUsdCap)) return false;
   await db.update(marketBuilds).set({ budgetUsdCap: String(capUsd), updatedAt: new Date() }).where(eq(marketBuilds.id, id));
   return true;
 }
