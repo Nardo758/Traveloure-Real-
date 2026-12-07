@@ -25,6 +25,8 @@
  * coordinates are never read on this path.
  */
 import { marketToday } from "@shared/market-today";
+import { localDate } from "@shared/city-events";
+import { marketTimeZoneFor } from "./market-timezone.service";
 import { MARKET_TIMEZONES, resolveMarketSlug } from "./trend-engine/operating-markets";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
@@ -66,17 +68,17 @@ const refuse = (reason: PlanItemRejectReason): Resolved => ({ ok: false, reason 
 const accept = (source: ResolvedPlanSource): Resolved => ({ ok: true, source });
 
 /** R3-17, pure: an instant → its calendar day in the market's own zone (UTC with no market). Null for no instant. */
-export function eventDayInMarket(start: Date | string | null | undefined, marketKey: string | null | undefined): string | null {
+export function eventDayInMarket(start: Date | string | null | undefined, marketKey: string | null | undefined, timeZone?: string | null): string | null {
   if (start == null || start === "") return null;
   const d = start instanceof Date ? start : new Date(start);
   if (Number.isNaN(d.getTime())) return null;
-  return marketToday(marketKey, d);
+  return timeZone ? localDate(d, timeZone) : marketToday(marketKey, d);
 }
 
 /** A-29, pure: an instant → its "HH:MM" wall clock in the market's zone. Null for no instant or no market zone. */
-export function eventTimeInMarket(start: Date | string | null | undefined, marketKey: string | null | undefined): string | null {
-  if (start == null || start === "" || !marketKey) return null;
-  const tz = MARKET_TIMEZONES[marketKey];
+export function eventTimeInMarket(start: Date | string | null | undefined, marketKey: string | null | undefined, timeZone?: string | null): string | null {
+  if (start == null || start === "" || (!marketKey && !timeZone)) return null;
+  const tz = timeZone ?? MARKET_TIMEZONES[marketKey!];
   if (!tz) return null;
   const d = start instanceof Date ? start : new Date(start);
   if (Number.isNaN(d.getTime())) return null;
@@ -190,6 +192,7 @@ async function cityEvent(id: string): Promise<Resolved> {
   const title = clean(row.title);
   if (!title) return refuse("unplaceable");
   const market = resolveMarketSlug(row.city ?? "");
+  const zone = await marketTimeZoneFor(market);
   return accept({
     ...base(title, pointOf(row.venueLat, row.venueLng)),
     locationName: clean(row.venue) || title,
@@ -197,9 +200,9 @@ async function cityEvent(id: string): Promise<Resolved> {
     ...NO_LINK,
     contentType: "city_event",
     contentId: id,
-    eventDate: eventDayInMarket(row.startsAt, market),
-    eventEndDate: eventDayInMarket(row.endsAt, market),
-    startTime: row.startTimeKnown === true ? eventTimeInMarket(row.startsAt, market) : null,
+    eventDate: eventDayInMarket(row.startsAt, market, zone),
+    eventEndDate: eventDayInMarket(row.endsAt, market, zone),
+    startTime: row.startTimeKnown === true ? eventTimeInMarket(row.startsAt, market, zone) : null,
     rowCity: row.city,
   });
 }
