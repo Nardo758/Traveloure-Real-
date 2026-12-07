@@ -22,10 +22,14 @@ export type AiStage = (typeof AI_STAGES)[number];
 export type GatewayErrorCode = "not_configured" | "price_missing" | "budget_refused" | "provider_error" | "transport_refused";
 export class AiGatewayError extends Error {
   readonly code: GatewayErrorCode;
-  constructor(code: GatewayErrorCode) {
+  readonly retryable?: boolean;
+  readonly errorClass?: string | null;
+  constructor(code: GatewayErrorCode, options: { retryable?: boolean; errorClass?: string | null } = {}) {
     super(code);
     this.name = "AiGatewayError";
     this.code = code;
+    this.retryable = options.retryable;
+    this.errorClass = options.errorClass ?? null;
   }
 }
 
@@ -315,7 +319,7 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
         } catch {
           logger.error({ stage: request.stage, provider: route.provider, model: route.model }, "[ai-gateway] failed-call log insert failed");
         }
-        throw new AiGatewayError("provider_error");
+        throw new AiGatewayError("provider_error", { retryable, errorClass: lastClass });
       }
       const base = RETRY_DELAYS_MS[attempt];
       const jittered = Math.floor(random() * base);
@@ -323,7 +327,7 @@ export async function callStage(request: GatewayRequest, options: CallOptions = 
       await sleep(Math.min(MAX_RETRY_DELAY_MS, Math.max(jittered, retryAfter ?? 0)));
     }
   }
-  if (!response) throw new AiGatewayError("provider_error");
+  if (!response) throw new AiGatewayError("provider_error", { retryable: true, errorClass: lastClass });
 
   const usage = response.usage;
   const usageMissing = !usage;

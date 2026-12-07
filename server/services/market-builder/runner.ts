@@ -6,8 +6,8 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { marketBuildSteps, marketBuilds } from "@shared/schema";
 import { MARKET_BUILD_INLINE_SLEEP_MAX_MS } from "@shared/market-builder";
-import { callStage, type CallOptions } from "../ai-gateway";
-import { claimNextStep, completeStep, extendStepLease, failStep, retryStepLater } from "./queue";
+import { callStage, AiGatewayError, type CallOptions } from "../ai-gateway";
+import { claimNextStep, completeStep, deadStep, extendStepLease, failStep, pauseForBudget, retryStepLater } from "./queue";
 import { logger } from "../../infrastructure/logger";
 import { getStage } from "./stages";
 
@@ -18,7 +18,7 @@ export class RetryLaterError extends Error {
   }
 }
 
-export async function runOneStep(now: Date = new Date()): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" }> {
+export async function runOneStep(now: Date = new Date()): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
   const step = await claimNextStep(now);
   if (!step) return { ran: false };
   await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: now }).where(eq(marketBuilds.id, step.buildId));
@@ -38,6 +38,18 @@ export async function runOneStep(now: Date = new Date()): Promise<{ ran: boolean
     if (err instanceof RetryLaterError) {
       await retryStepLater(step.id, err.delayMs);
       return { ran: true, stepId: step.id, result: "retry" };
+    }
+    if (err instanceof AiGatewayError) {
+      if (err.code === "budget_refused") {
+        await pauseForBudget(step.id);
+        return { ran: true, stepId: step.id, result: "paused" };
+      }
+      if (err.code === "provider_error" && err.retryable === true) {
+        await retryStepLater(step.id, 15 * 60_000, err.errorClass ?? "provider_error");
+        return { ran: true, stepId: step.id, result: "retry" };
+      }
+      await deadStep(step.id, err.errorClass ?? err.code);
+      return { ran: true, stepId: step.id, result: "dead" };
     }
     const result = await failStep(step.id, err?.code ?? "stage_failed");
     logger.error({ err: err?.message, code: err?.code, stepId: step.id, stage: step.stage }, "[market-builder] step failed");

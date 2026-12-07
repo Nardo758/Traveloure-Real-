@@ -148,6 +148,31 @@ export async function failStep(stepId: string, errorClass: string, retryAfter?: 
   return "retry";
 }
 
+/** Budget refusal: undo the claim attempt, return the step to pending, pause the build. */
+export async function pauseForBudget(stepId: string): Promise<void> {
+  const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.id, stepId)).limit(1);
+  if (!step) return;
+  await db.transaction(async (tx) => {
+    await tx.update(marketBuildSteps)
+      .set({ status: "pending", attempts: sql`GREATEST(${marketBuildSteps.attempts} - 1, 0)`, leaseUntil: null, retryAfter: null, updatedAt: new Date() })
+      .where(and(eq(marketBuildSteps.id, stepId), eq(marketBuildSteps.status, "running")));
+    await tx.update(marketBuilds)
+      .set({ status: "paused_budget", updatedAt: new Date() })
+      .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
+  });
+}
+
+/** Non-retryable failure: dead at once, pause the build. */
+export async function deadStep(stepId: string, errorClass: string): Promise<void> {
+  const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.id, stepId)).limit(1);
+  if (!step) return;
+  await db.transaction(async (tx) => {
+    await tx.update(marketBuildSteps).set({ status: "dead", lastErrorClass: errorClass, leaseUntil: null, updatedAt: new Date() }).where(eq(marketBuildSteps.id, stepId));
+    await tx.update(marketBuilds).set({ status: "paused_error", lastErrorClass: errorClass, updatedAt: new Date() })
+      .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
+  });
+}
+
 export async function retryStepLater(stepId: string, delayMs: number, errorClass = "retry_later"): Promise<void> {
   const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.id, stepId)).limit(1);
   if (!step) return;
