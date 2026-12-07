@@ -118,28 +118,32 @@ export async function extendStepLease(stepId: string, now: Date = new Date()): P
 }
 
 export async function completeStep(stepId: string, artifacts: Array<{ chunkKey: string; data: Record<string, unknown>; authoredBy: string }>): Promise<void> {
-  const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.id, stepId)).limit(1);
-  if (!step) return;
-  for (const artifact of artifacts) {
-    await db.insert(marketBuildArtifacts).values({
-      buildId: step.buildId,
-      stage: step.stage,
-      chunkKey: artifact.chunkKey,
-      data: artifact.data,
-      authoredBy: artifact.authoredBy,
-    });
-  }
-  await db.update(marketBuildSteps)
-    .set({ status: "done", leaseUntil: null, retryAfter: null, updatedAt: new Date() })
-    .where(eq(marketBuildSteps.id, stepId));
-  const remaining = await db.select({ id: marketBuildSteps.id }).from(marketBuildSteps)
-    .where(and(eq(marketBuildSteps.buildId, step.buildId), inArray(marketBuildSteps.status, ["pending", "running", "failed"])));
-  if (remaining.length === 0) {
-    const changed = await db.update(marketBuilds).set({ status: "awaiting_gate", currentStage: step.stage, updatedAt: new Date() })
-      .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])))
-      .returning({ id: marketBuilds.id });
-    if (changed.length > 0) await db.insert(marketBuildGates).values({ buildId: step.buildId, gate: "G4" }).onConflictDoNothing();
-  }
+  await db.transaction(async (tx) => {
+    const [step] = await tx.update(marketBuildSteps)
+      .set({ status: "done", leaseUntil: null, retryAfter: null, updatedAt: new Date() })
+      .where(and(eq(marketBuildSteps.id, stepId), eq(marketBuildSteps.status, "running")))
+      .returning();
+    if (!step) return;
+    for (const artifact of artifacts) {
+      // One step may write several artifacts only if each has a distinct chunk_key for
+      // (build, stage, version); see the P5 design note in REPORT-P4-FINISH.md.
+      await tx.insert(marketBuildArtifacts).values({
+        buildId: step.buildId,
+        stage: step.stage,
+        chunkKey: artifact.chunkKey,
+        data: artifact.data,
+        authoredBy: artifact.authoredBy,
+      }).onConflictDoNothing();
+    }
+    const remaining = await tx.select({ id: marketBuildSteps.id }).from(marketBuildSteps)
+      .where(and(eq(marketBuildSteps.buildId, step.buildId), inArray(marketBuildSteps.status, ["pending", "running", "failed"])));
+    if (remaining.length === 0) {
+      const changed = await tx.update(marketBuilds).set({ status: "awaiting_gate", currentStage: step.stage, updatedAt: new Date() })
+        .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])))
+        .returning({ id: marketBuilds.id });
+      if (changed.length > 0) await tx.insert(marketBuildGates).values({ buildId: step.buildId, gate: "G4" }).onConflictDoNothing();
+    }
+  });
 }
 
 export async function failStep(stepId: string, errorClass: string, retryAfter?: Date): Promise<"retry" | "dead"> {
