@@ -12,7 +12,7 @@ test("F10 real concurrent claims return distinct steps", async () => {
   const cities = [1, 2, 3].map((n) => `${base}-${n}`);
   try {
     const builds = await Promise.all(cities.map((city) => startBuild({ city, country: "Testland", timeZone: "Asia/Tokyo" })));
-    const steps = await Promise.all([claimNextStep(), claimNextStep(), claimNextStep()]);
+    const steps = await Promise.all(builds.map((build) => claimNextStep(new Date(), build.id)));
     const ids = steps.filter(Boolean).map((s) => s!.id);
     assert.equal(ids.length, 3);
     assert.equal(new Set(ids).size, 3);

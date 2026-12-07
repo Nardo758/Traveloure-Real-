@@ -20,10 +20,10 @@ test("F10 C1 one AI step system-wide and one per build", async () => {
   const a = await setup(`${base}-a`);
   const b = await setup(`${base}-b`);
   try {
-    const first = await claimNextStep();
+    const first = await claimNextStep(new Date(), a.id);
     assert.ok(first);
     assert.equal(first!.buildId, a.id);
-    assert.equal(await claimNextStep(), null, "another build's AI step must not run");
+    assert.equal(await claimNextStep(new Date(), b.id), null, "another build's AI step must not run");
   } finally {
     await cancelBuild(a.id, null); await cancelBuild(b.id, null);
     await db.delete(marketBuilds).where(eq(marketBuilds.marketSlug, `${base}-a`));
@@ -35,9 +35,9 @@ test("F10 C1 second step of one build waits; C3 seeded profile unchanged, new ci
   const city = `${base}-c`;
   const build = await setup(city, ["c1", "c2"]);
   try {
-    const first = await claimNextStep();
+    const first = await claimNextStep(new Date(), build.id);
     assert.ok(first?.buildId === build.id);
-    assert.equal(await claimNextStep(), null, "second step of a running build must not run");
+    assert.equal(await claimNextStep(new Date(), build.id), null, "second step of a running build must not run");
   } finally { await cancelBuild(build.id, null); await db.delete(marketBuilds).where(eq(marketBuilds.id, build.id)); }
 
   const [seedBefore] = await db.select().from(marketProfiles).where(eq(marketProfiles.marketSlug, "goa"));

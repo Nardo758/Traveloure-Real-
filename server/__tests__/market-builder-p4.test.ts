@@ -23,7 +23,7 @@ test("S0 validation, one active build, default cap and blueprint stamp", async (
     await assert.rejects(() => startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" }), (e: any) => e instanceof StartBuildError && e.code === "active_exists");
     await assert.rejects(() => startBuild({ city: "Other p4", country: "X", timeZone: "Not/AZone" }), (e: any) => e.code === "invalid");
     await assert.rejects(() => startBuild({ city: "Other p4", country: "X", timeZone: "UTC", budgetUsd: 0 }), (e: any) => e.code === "invalid");
-    const result = await runOneStep();
+    const result = await runOneStep(new Date(), build.id);
     assert.equal(result.ran, true);
     assert.equal(result.result, "done");
     const [row] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, build.id));
@@ -36,25 +36,25 @@ test("S0 validation, one active build, default cap and blueprint stamp", async (
 test("concurrent claims do not return the same step; done steps never re-run", async () => {
   try {
     const build = await startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" });
-    const first = await claimNextStep();
+    const first = await claimNextStep(new Date(), build.id);
     assert.equal(first?.buildId, build.id);
     await completeStep(first!.id, [{ chunkKey: first!.chunkKey, data: {}, authoredBy: "ai:noop" }]);
-    assert.equal(await claimNextStep(), null, "done step is not re-run");
+    assert.equal(await claimNextStep(new Date(), build.id), null, "done step is not re-run");
   } finally { await cleanup(); }
 });
 
 test("expired lease is re-claimed, five failures dead and pause, resume requeues", async () => {
   try {
     const build = await startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" });
-    const step = await claimNextStep();
+    const step = await claimNextStep(new Date(), build.id);
     assert.ok(step);
     await db.update(marketBuildSteps).set({ leaseUntil: new Date(0) }).where(eq(marketBuildSteps.id, step!.id));
-    const reclaimed = await claimNextStep();
+    const reclaimed = await claimNextStep(new Date(), build.id);
     assert.equal(reclaimed?.id, step!.id);
     for (let i = 0; i < 5; i++) {
       await failStep(step!.id, "stage_failed");
       if (i < 3) {
-        const next = await claimNextStep();
+        const next = await claimNextStep(new Date(), build.id);
         assert.equal(next?.id, step!.id);
       }
     }
@@ -72,6 +72,6 @@ test("cancel stops claiming", async () => {
   try {
     const build = await startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" });
     assert.equal(await cancelBuild(build.id, null), true);
-    assert.equal(await claimNextStep(), null);
+    assert.equal(await claimNextStep(new Date(), build.id), null);
   } finally { await cleanup(); }
 });
