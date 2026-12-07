@@ -14,7 +14,7 @@ import type { FeverEvent } from "./fever.service";
 import { feverService } from "./fever.service";
 import { resolveFeverAreas, type FeverArea } from "./fever-area";
 import { approvedFeverPartnerName } from "./fever-partner-name";
-import { timezoneForMarket } from "./trend-engine/operating-markets";
+import { marketTimeZoneFor } from "./market-timezone.service";
 
 const CACHE_MS = 5 * 60 * 1000;
 /** R4-2: the one in-flight background partner refresh. */
@@ -141,7 +141,8 @@ async function collect(
       continue;
     }
     if (areas === "timeout") return { events: composePartnerCalendarEvents(sources, months), cacheable: false };
-    const today = localDate(now, timezoneForMarket(city.marketKey));
+    const zone = await marketTimeZoneFor(city.marketKey);
+    const today = localDate(now, zone);
     found.forEach((event, i) => sources.push(toSource(event, areas[i], city, today, partnerName)));
   }
   return { events: composePartnerCalendarEvents(sources, months), cacheable };
