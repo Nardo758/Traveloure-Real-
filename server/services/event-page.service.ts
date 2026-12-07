@@ -57,12 +57,12 @@ export function eventPageCard(row: CityEvent, now: Date, thresholdKm: number | n
 }
 
 /** Pure. Other live events in the city that have not ended (local last date ≥ today), soonest first. */
-export function composeMoreInCity(rows: readonly CityEvent[], selfId: string, now: Date, max = MORE_IN_CITY_MAX): EventPageMoreRow[] {
+export function composeMoreInCity(rows: readonly CityEvent[], selfId: string, now: Date, max = MORE_IN_CITY_MAX, timeZone?: string | null): EventPageMoreRow[] {
   const out: Array<EventPageMoreRow & { startsAt: string }> = [];
   for (const r of rows) {
     if (r.id === selfId || r.withdrawnAt || !isRenderableCityEvent(r)) continue;
     const card = toCityEventCard(r, null, now);
-    if (card.lastDate < localDate(now, timezoneForMarket(card.marketKey))) continue;
+    if (card.lastDate < localDate(now, timeZone ?? timezoneForMarket(card.marketKey))) continue;
     // SH-1 Launch item 13: the whole card, with its source id — the row is the shared EventRow.
     out.push({ ...card, sourceId: r.sourceId });
   }
@@ -149,5 +149,5 @@ export async function loadEventPage(sourceId: string, deps: EventPageDeps = {}):
   const zones = new Map<string, string>();
   const keys = Array.from(new Set([marketKey, ...others.map((r) => toCityEventCard(r, null, now).marketKey)].filter((k): k is string => !!k)));
   await Promise.all(keys.map(async (k) => { zones.set(k, await marketTimeZoneFor(k)); }));
-  return composeEventPage(row, facts, composeMoreInCity(others, row.id, now), verified, now, others, await loadOutsideCityThresholdKm(), zones);
+  return composeEventPage(row, facts, composeMoreInCity(others, row.id, now, MORE_IN_CITY_MAX, marketKey ? zones.get(marketKey) : undefined), verified, now, others, await loadOutsideCityThresholdKm(), zones);
 }
