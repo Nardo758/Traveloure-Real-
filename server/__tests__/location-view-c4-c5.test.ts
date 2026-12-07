@@ -27,6 +27,8 @@ test("C4/C5 unapproved cover hidden, approved shown, cache reflects profile chan
     const second: any = await locationViewService.getLocationView(city, null, {});
     assert.equal(second.areaCovers["test-area"]?.url, "https://example.test/cover.jpg");
     assert.equal(second.fallbackArea.tagline, "New fallback");
+    const closed: any = await locationViewService.getLocationView("Bogota", null, {});
+    assert.equal(closed.areaCovers, undefined, "closed market still gets the reduced view");
   } finally {
     await db.delete(areaCovers).where(eq(areaCovers.city, city));
     await db.delete(marketProfiles).where(eq(marketProfiles.marketSlug, slug));
