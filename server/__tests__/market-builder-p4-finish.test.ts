@@ -132,3 +132,27 @@ test("F6 start with no stages refuses no_stages_registered", async () => {
     registerTestStage({ stage: "noop", plan: async () => ["noop-1"], run: async (_b, chunkKey) => [{ chunkKey, data: { ok: true }, authoredBy: "ai:noop" }] });
   }
 });
+
+test("P4 fix: running step with unexpired lease is not killed at attempt cap", async () => {
+  try {
+    const build = await setup("noop");
+    const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.buildId, build.id));
+    await db.update(marketBuildSteps).set({ status: "running", attempts: 5, leaseUntil: new Date(Date.now() + 60_000) }).where(eq(marketBuildSteps.id, step.id));
+    assert.equal(await claimNextStep(), null);
+    const [after] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.id, step.id));
+    assert.equal(after.status, "running");
+  } finally { await cleanup(); }
+});
+
+test("P4 fix: five real claims through runOneStep end dead + paused_error", async () => {
+  registerTestStage({ stage: "extract", plan: async () => ["chunk-1"], run: async () => { throw new Error("stage_failed"); } });
+  try {
+    const build = await setup("extract");
+    for (let i = 0; i < 5; i++) await runOneStep();
+    const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.buildId, build.id));
+    const [row] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, build.id));
+    assert.equal(step.status, "dead");
+    assert.equal(step.attempts, 5);
+    assert.equal(row.status, "paused_error");
+  } finally { await cleanup(); }
+});

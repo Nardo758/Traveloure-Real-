@@ -3,7 +3,7 @@
  * lease is 10 minutes. At most one running step per build, and at most one running AI stage
  * system-wide (the stage `noop` is the only registered non-AI stage).
  */
-import { and, asc, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "../../db";
 import {
   marketBuildArtifacts,
@@ -49,8 +49,11 @@ export async function claimNextStep(now: Date = new Date()): Promise<MarketBuild
     const exhausted = await db.update(marketBuildSteps)
       .set({ status: "dead", leaseUntil: null, updatedAt: now })
       .where(and(
-        inArray(marketBuildSteps.status, ["pending", "failed", "running"]),
         gte(marketBuildSteps.attempts, MARKET_BUILD_MAX_ATTEMPTS),
+        or(
+          inArray(marketBuildSteps.status, ["pending", "failed"]),
+          and(eq(marketBuildSteps.status, "running"), lt(marketBuildSteps.leaseUntil, now)),
+        ),
       ))
       .returning({ buildId: marketBuildSteps.buildId });
     if (exhausted.length > 0) {
