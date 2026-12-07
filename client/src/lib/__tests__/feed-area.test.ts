@@ -56,12 +56,13 @@ test("adding or removing a recruit anchor never changes a content item's section
   }
 });
 
-test("an unstocked fallback is kept and an unstocked non-fallback is dropped, for Testville and Kyoto", () => {
+test("an empty group renders nothing; an empty non-fallback is dropped too", () => {
   for (const [city, fallback, other] of [
     ["Testville", { name: "Testville", slug: "more-in-testville" }, { name: "Gion", slug: "gion" }],
     ["Kyoto", { name: "Kyoto", slug: "more-in-kyoto" }, { name: "Gion", slug: "gion" }],
   ] as const) {
-    assert.ok(prepareBentoGroup([], fallback, city), `${city} unstocked fallback kept`);
+    // Blueprint §1: "No cell is ever left empty." An empty group has no panel to render.
+    assert.equal(prepareBentoGroup([], fallback, city), null, `${city} empty fallback renders nothing`);
     assert.equal(prepareBentoGroup([], other, city), null, `${city} unstocked non-fallback dropped`);
   }
 });
