@@ -67,12 +67,14 @@ test("1 seeded routes match the six defaults; an unknown stage is not_configured
   await assert.rejects(() => callStage({ stage: "not-a-stage" as any, system: "s", user: "u" }), (e: any) => e instanceof AiGatewayError && e.code === "not_configured");
 });
 
-test("2 a stage with no price row refuses; a priced stage can run", async (t) => {
+test("2 a stage with no price row refuses; a priced stage can run", async () => {
   await cleanupCalls();
-  if (await priceFor("deepseek", TEST_MODEL)) {
-    t.skip("a real deepseek-chat price already exists; refusing to modify it");
-    return;
-  }
+  // Remove only this suite's own fixture row; a real row is never touched.
+  await db.delete(aiModelPrices).where(and(
+    eq(aiModelPrices.provider, "deepseek"),
+    eq(aiModelPrices.model, TEST_MODEL),
+    eq(aiModelPrices.effectiveFrom, TEST_EFFECTIVE),
+  ));
   await assert.rejects(() => callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD }), (e: any) => e.code === "price_missing");
   const [inserted] = await db.insert(aiModelPrices).values({
     provider: "deepseek", model: TEST_MODEL, inputUsdPerMtok: "0.10", outputUsdPerMtok: "0.20",
