@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 
+const FRIENDLY_START_ERRORS: Record<string, string> = {
+  invalid: "Check the city, country, time zone and budget.",
+  zone_mismatch: "This city already has a different time zone.",
+  active_exists: "A run is already active for this city.",
+  no_stages_registered: "No builder stages are available.",
+  not_allowed: "This action is not allowed for the run's current state.",
+};
+
 export default function AdminMarketBuilderPage() {
   const { user } = useAuth();
   const [, navigate] = useLocation();
@@ -13,7 +21,11 @@ export default function AdminMarketBuilderPage() {
   const start = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await fetch("/api/admin/market-builder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, budgetUsd: Number(form.budgetUsd) }) });
-    if (!res.ok) { setError("Could not start build"); return; }
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setError(FRIENDLY_START_ERRORS[body?.error] ?? "Could not start build");
+      return;
+    }
     const data = await res.json();
     navigate(`/admin/market-builder/${data.build.id}`);
   };
