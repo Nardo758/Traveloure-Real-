@@ -69,21 +69,23 @@ test("1 seeded routes match the six defaults; an unknown stage is not_configured
 
 test("2 a stage with no price row refuses; a priced stage can run", async () => {
   await cleanupCalls();
-  // Remove only this suite's own fixture row; a real row is never touched.
-  await db.delete(aiModelPrices).where(and(
-    eq(aiModelPrices.provider, "deepseek"),
-    eq(aiModelPrices.model, TEST_MODEL),
-    eq(aiModelPrices.effectiveFrom, TEST_EFFECTIVE),
-  ));
-  await assert.rejects(() => callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD }), (e: any) => e.code === "price_missing");
-  const [inserted] = await db.insert(aiModelPrices).values({
-    provider: "deepseek", model: TEST_MODEL, inputUsdPerMtok: "0.10", outputUsdPerMtok: "0.20",
-    effectiveFrom: TEST_EFFECTIVE, enteredBy: OWNER,
-  }).returning({ id: aiModelPrices.id });
-  priceIds.push(inserted.id);
-  const price = await priceFor("deepseek", TEST_MODEL);
-  assert.equal(price?.input, 0.1);
-  assert.equal(price?.output, 0.2);
+  // Isolate from any real deepseek-chat row: snapshot, remove, restore in finally.
+  const real = await db.select().from(aiModelPrices).where(and(eq(aiModelPrices.provider, "deepseek"), eq(aiModelPrices.model, TEST_MODEL)));
+  try {
+    await db.delete(aiModelPrices).where(and(eq(aiModelPrices.provider, "deepseek"), eq(aiModelPrices.model, TEST_MODEL)));
+    await assert.rejects(() => callStage({ stage: "review", system: "s", user: "u", buildId: TEST_BUILD }), (e: any) => e.code === "price_missing");
+    const [inserted] = await db.insert(aiModelPrices).values({
+      provider: "deepseek", model: TEST_MODEL, inputUsdPerMtok: "0.10", outputUsdPerMtok: "0.20",
+      effectiveFrom: TEST_EFFECTIVE, enteredBy: OWNER,
+    }).returning({ id: aiModelPrices.id });
+    priceIds.push(inserted.id);
+    const price = await priceFor("deepseek", TEST_MODEL);
+    assert.equal(price?.input, 0.1);
+    assert.equal(price?.output, 0.2);
+  } finally {
+    await db.delete(aiModelPrices).where(and(eq(aiModelPrices.provider, "deepseek"), eq(aiModelPrices.model, TEST_MODEL)));
+    if (real.length > 0) await db.insert(aiModelPrices).values(real);
+  }
 });
 
 test("3 stub usage passes through; missing usage invents no token counts and marks usage_missing", async () => {
