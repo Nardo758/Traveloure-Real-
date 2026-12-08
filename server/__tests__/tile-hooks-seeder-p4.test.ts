@@ -31,4 +31,8 @@ test("F9 seeder is idempotent and never overwrites a market_builder row", async 
   }
   const staffAfter = (await db.select().from(tileHooks)).filter((r) => r.source === "staff").length;
   assert.equal(staffAfter, staffBefore);
+  const [beforeSecond] = await db.select().from(tileHooks).where(eq(tileHooks.subjectKey, key));
+  await seedTileHooksFromFile(undefined, log as any);
+  const [afterSecond] = await db.select().from(tileHooks).where(eq(tileHooks.subjectKey, key));
+  assert.equal(afterSecond.updatedAt.getTime(), beforeSecond.updatedAt.getTime(), "second run touches no staff row");
 });

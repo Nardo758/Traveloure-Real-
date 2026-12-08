@@ -20,6 +20,9 @@ test("F8 duplicate version rejected; supersede links v2 and marks v1 superseded;
   try {
     const { build, gate, a } = await setup();
     await assert.rejects(() => db.insert(marketBuildArtifacts).values({ buildId: build.id, stage: "noop", chunkKey: "a", version: 1, data: {}, authoredBy: "x" }));
+    const dup = await db.insert(marketBuildArtifacts).values({ buildId: build.id, stage: "noop", chunkKey: "a", version: 1, data: {}, authoredBy: "x" }).onConflictDoNothing().returning();
+    assert.equal(dup.length, 0);
+    await assert.rejects(() => db.insert(marketBuildArtifacts).values({ buildId: build.id, stage: "noop", chunkKey: "bad", version: 99, status: "unknown", data: {}, authoredBy: "x" }));
     const v2 = await supersedeArtifact(a.id, { z: 9 }, "ai:noop");
     const [old] = await db.select().from(marketBuildArtifacts).where(eq(marketBuildArtifacts.id, a.id));
     assert.equal(v2.version, 2);
