@@ -9,3 +9,4 @@ All strings below are **UNAPPROVED**. Leon approves wording separately.
 - `active_exists`: A run is already active for this city.
 - `no_stages_registered`: No builder stages are available.
 - `not_allowed`: This action is not allowed for the run's current state.
+- Tokyo preset button: Tokyo (Asia/Tokyo).

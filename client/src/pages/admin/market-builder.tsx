@@ -40,6 +40,7 @@ export default function AdminMarketBuilderPage() {
         <input required type="number" min="1" step="0.01" value={form.budgetUsd} onChange={(e) => setForm({ ...form, budgetUsd: e.target.value })} className="border rounded px-3 py-2" />
         <button className="rounded bg-slate-900 px-4 py-2 text-white">Start build</button>
       </form>
+      <button type="button" onClick={() => setForm({ ...form, city: "Tokyo", country: "Japan", timeZone: "Asia/Tokyo" })} className="w-fit rounded border px-3 py-1.5 text-sm">Tokyo (Asia/Tokyo)</button>
       <p className="text-xs text-muted-foreground">Default budget $25. Tokyo preset: Asia/Tokyo. Owner-only Cancel/Resume/Raise budget.</p>
       <div className="divide-y rounded-lg border">
         {builds.length === 0 && <p className="p-4 text-sm text-muted-foreground">No runs yet.</p>}
