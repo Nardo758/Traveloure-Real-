@@ -11,6 +11,7 @@ import {
   marketBuildSteps,
   marketBuilds,
   marketProfiles,
+  aiCallLog,
   type MarketBuild,
   type MarketBuildStep,
 } from "@shared/schema";
@@ -339,7 +340,11 @@ export async function resumeBuild(id: string): Promise<boolean> {
 
 export async function raiseBuildBudget(id: string, capUsd: number): Promise<boolean> {
   const [build] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, id)).limit(1);
-  if (!build || !(capUsd > 0) || capUsd <= Number(build.spentUsd) || capUsd <= Number(build.budgetUsdCap)) return false;
+  if (!build) return false;
+  const [spent] = await db.select({ total: sql<string>`COALESCE(SUM(${aiCallLog.costUsd}), 0)` }).from(aiCallLog).where(eq(aiCallLog.buildId, id));
+  const spentUsd = Number(spent?.total ?? 0);
+  await db.update(marketBuilds).set({ spentUsd: String(spentUsd), updatedAt: new Date() }).where(eq(marketBuilds.id, id));
+  if (!(capUsd > 0) || capUsd <= spentUsd || capUsd <= Number(build.budgetUsdCap)) return false;
   await db.update(marketBuilds).set({ budgetUsdCap: String(capUsd), updatedAt: new Date() }).where(eq(marketBuilds.id, id));
   return true;
 }

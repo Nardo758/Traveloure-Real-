@@ -29,21 +29,25 @@ export async function startHandler(req: any, res: any) {
 }
 async function mutation(req: any, res: any, fn: (id: string) => Promise<boolean>, action: string, body?: any) {
   try {
+    const before = await getBuild(req.params.id);
     const ok = await fn(req.params.id);
     if (!ok) return res.status(409).json({ error: "not_allowed" });
-    await recordAdminAudit({ actorId: getUserId(req) as string, actorRole: req.staffActor?.role ?? "admin", action, resourceType: "market_build", resourceId: req.params.id, metadata: body ?? {} });
+    await recordAdminAudit({ actorId: getUserId(req) as string, actorRole: req.staffActor?.role ?? "admin", action, resourceType: "market_build", resourceId: req.params.id, metadata: { ...(body ?? {}), previousStatus: before?.build.status ?? null, previousBudgetUsdCap: before?.build.budgetUsdCap ?? null } });
     return res.json({ ok: true });
   } catch { return res.status(500).json({ error: "Could not update build" }); }
 }
 router.get("/api/admin/market-builder", isAuthenticated, listHandler);
-router.post("/api/admin/market-builder", isAuthenticated, startHandler);
-router.get("/api/admin/market-builder/:id", isAuthenticated, getHandler);
-router.post("/api/admin/market-builder/:id/cancel", isAuthenticated, ownerOnly, (req, res) => mutation(req, res, (id) => cancelBuild(id, getUserId(req)), "market_builder.cancel"));
-router.post("/api/admin/market-builder/:id/resume", isAuthenticated, ownerOnly, (req, res) => mutation(req, res, resumeBuild, "market_builder.resume"));
-router.post("/api/admin/market-builder/:id/raise-budget", isAuthenticated, ownerOnly, (req, res) => {
+export const cancelHandler = (req: any, res: any) => mutation(req, res, (id) => cancelBuild(id, getUserId(req)), "market_builder.cancel");
+export const resumeHandler = (req: any, res: any) => mutation(req, res, resumeBuild, "market_builder.resume");
+export const raiseBudgetHandler = (req: any, res: any) => {
   const cap = Number(req.body?.budgetUsdCap);
   if (!(cap > 0)) return res.status(400).json({ error: "invalid_budget" });
   return mutation(req, res, (id) => raiseBuildBudget(id, cap), "market_builder.raise_budget", { budgetUsdCap: cap });
-});
+};
+router.post("/api/admin/market-builder", isAuthenticated, startHandler);
+router.get("/api/admin/market-builder/:id", isAuthenticated, getHandler);
+router.post("/api/admin/market-builder/:id/cancel", isAuthenticated, ownerOnly, cancelHandler);
+router.post("/api/admin/market-builder/:id/resume", isAuthenticated, ownerOnly, resumeHandler);
+router.post("/api/admin/market-builder/:id/raise-budget", isAuthenticated, ownerOnly, raiseBudgetHandler);
 
 export default router;
