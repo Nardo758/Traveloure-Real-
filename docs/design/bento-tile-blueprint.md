@@ -234,7 +234,7 @@ Good for, curated by, via, Free, From, days.
 Badges: Eat, Stay, Photo spot, EVENT, READY-MADE.
 Anchor: NEIGHBORHOOD LEAD, LOCAL EXPERT, "{area}, the way {name} walks it",
 "Become {area}'s lead expert", Plan with, from, View profile, Apply.
-Panel: CONCIERGE, Optimize (RULED, Leon, 2026-12-05).
+Panel: none in the feed (Concierge Optimize removed).
 Section header: "{AREA}" and the count, "See all in {area}".
 Details: Curated by, Hosted by, When, Hours, Admission, Good for.
 Anything not on this list needs Leon before it ships.

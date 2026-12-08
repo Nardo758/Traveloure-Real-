@@ -3,7 +3,6 @@ import { BentoSection } from "./BentoSection";
 import { BentoAnchor } from "./BentoAnchor";
 import { BentoTile, type TileView } from "./BentoTile";
 import { BentoWideTile } from "./BentoWideTile";
-import { BentoPanel } from "./BentoPanel";
 import { BentoMeta } from "./BentoMeta";
 import type { BentoPlacement } from "@/lib/bento-spans";
 import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
@@ -154,13 +153,7 @@ export function BentoArea({
           );
         }
 
-        if (p.container === "P") {
-          return (
-            <div key={key} className="bento-cell" style={style} data-bento-container="P" data-photo-own={ownPhoto} data-photo-donor={donatedPhoto}>
-              <BentoPanel title={titleText} line={d.description || ""} />
-            </div>
-          );
-        }
+        if (p.container === "P") return null;
 
         // S container: the default 1x1 tile.
         const view: TileView = {
