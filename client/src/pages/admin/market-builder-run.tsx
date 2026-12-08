@@ -33,10 +33,10 @@ export default function AdminMarketBuilderRunPage() {
         <button disabled={!owner} onClick={() => { const n = prompt("New cap (USD)", String(b.budgetUsdCap)); if (n) void post("raise-budget", { budgetUsdCap: Number(n) }); }} className="rounded border px-3 py-2 disabled:opacity-50">Raise budget</button>
       </div>
       <h2 className="font-medium">Stages</h2>
-      <div className="divide-y rounded border">
-        {data.steps.map((s: any) => <div key={s.id} className="flex justify-between gap-3 p-3 text-sm"><span>{s.stage} {"\u00B7"} {s.chunkKey}</span><span>{s.status} {"\u00B7"} attempts {s.attempts}</span></div>)}
-        {data.steps.length === 0 && <p className="p-3 text-sm text-muted-foreground">No steps.</p>}
-      </div>
+      <ol data-testid="stage-timeline" className="space-y-0 rounded border p-3">
+        {data.steps.map((s: any) => <li key={s.id} className="relative flex justify-between gap-3 border-l-2 border-slate-300 py-2 pl-4 text-sm"><span className="absolute -left-[5px] top-3 h-2 w-2 rounded-full bg-slate-700" /><span>{s.stage} {"\u00B7"} {s.chunkKey}</span><span>{s.status} {"\u00B7"} attempts {s.attempts}</span></li>)}
+        {data.steps.length === 0 && <li className="p-3 text-sm text-muted-foreground">No steps.</li>}
+      </ol>
       <h2 className="font-medium">Gates</h2>
       <div className="divide-y rounded border">
         {data.gates.map((g: any) => <div key={g.id} className="p-3 text-sm">{g.gate} {"\u00B7"} {g.status}</div>)}
