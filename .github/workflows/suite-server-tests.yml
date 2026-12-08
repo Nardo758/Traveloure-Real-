@@ -1,4 +1,4 @@
-﻿name: Suite Server Tests
+name: Suite Server Tests
 
 # server/__tests__ closed as a CLASS (ledger 2026-09-15-orphans-t8-t9-server-tests-class).
 # Its own workflow file, not a build.yml job: this job boots the production bundle with
@@ -303,6 +303,8 @@ jobs:
       # runner when it happens to be â€” the Â§18d one-runner rule.
       - name: Resend diagnostic route authorization (DB-backed auth imports)
         run: npx tsx --test --test-force-exit server/__tests__/resend-diagnostic-route.test.ts
+      - name: Market Builder rollback proof (vitest)
+        run: npx vitest run --root . server/__tests__/market-builder-rollback.test.ts
       - name: server/__tests__ (vitest suites)
         run: npx vitest run --root . server/__tests__/concierge-suggest-add.test.ts server/__tests__/config-completeness.test.ts server/__tests__/coordination-credit.test.ts server/__tests__/db-role-authorization.test.ts server/__tests__/egress-guard.test.ts server/__tests__/event-coordination.test.ts server/__tests__/expert-profile-xss.http.test.ts server/__tests__/robots-txt.test.ts
       # The admin offering-type writes. Both families answered 500 on every write until the

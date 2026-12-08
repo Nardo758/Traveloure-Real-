@@ -26,6 +26,7 @@ export { slugifyMarket } from "@shared/market-builder";
 import { withAdvisoryXactLock } from "../../utils/advisory-lock";
 import { MARKET_BLUEPRINT_VERSION, marketBlueprintHash } from "@shared/market-blueprint";
 import { getStage } from "./stages";
+import { insertArtifact } from "./artifact-store";
 import { invalidateMarketViewCaches } from "../location-view.service";
 
 const CLAIM_LOCK = "traveloure:market-builder:claim";
@@ -132,13 +133,13 @@ export async function completeStep(stepId: string, artifacts: Array<{ chunkKey: 
     for (const artifact of artifacts) {
       // One step may write several artifacts only if each has a distinct chunk_key for
       // (build, stage, version); see the P5 design note in REPORT-P4-FINISH.md.
-      await tx.insert(marketBuildArtifacts).values({
+      await insertArtifact(tx, {
         buildId: step.buildId,
         stage: step.stage,
         chunkKey: artifact.chunkKey,
         data: artifact.data,
         authoredBy: artifact.authoredBy,
-      }).onConflictDoNothing();
+      });
     }
     const remaining = await tx.select({ id: marketBuildSteps.id }).from(marketBuildSteps)
       .where(and(eq(marketBuildSteps.buildId, step.buildId), inArray(marketBuildSteps.status, ["pending", "running", "failed"])));
