@@ -516,7 +516,7 @@ export function ServiceCard({
   const priceValue = service.price != null && service.price !== "" ? parseFloat(service.price) : NaN;
   const price = Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null;
   const reviewCount = service.reviewCount || 0;
-  const location = service.location || "Remote";
+  const location = service.location && service.location !== "Unknown" ? service.location : null;
   // E1 (cosmetic-public-surfaces dispatch): a seed row with no category fell through to the raw
   // `deliveryMethodEnum` token ("in_person", "pdf") as the visible "service type" text. Humanize
   // it through the one shared mapper rather than printing the wire value; an unrecognized method
@@ -600,11 +600,15 @@ export function ServiceCard({
               <>
                 <Clock className="w-3 h-3 shrink-0" />
                 <span>{service.deliveryTimeframe}</span>
-                <span aria-hidden="true">·</span>
               </>
             )}
-            <MapPin className="w-3 h-3 shrink-0" />
-            <span data-testid={`text-location-${service.id}`}>{location}</span>
+            {service.deliveryTimeframe && location ? <span aria-hidden="true">{"\u00B7"}</span> : null}
+            {location ? (
+              <>
+                <MapPin className="w-3 h-3 shrink-0" />
+                <span data-testid={`text-location-${service.id}`}>{location}</span>
+              </>
+            ) : null}
           </div>
 
           {/* Facts row — 3 cols, mono (card family). */}
@@ -618,12 +622,12 @@ export function ServiceCard({
                 <div className="text-[10px] text-[color:var(--earn-muted)]">per service</div>
               </div>
             )}
-            <div>
-              <div className="text-[13px] font-semibold text-[color:var(--earn-ink)]">
-                {reviewCount > 0 ? rating.toFixed(1) : "New"}
+            {reviewCount > 0 && rating > 0 ? (
+              <div>
+                <div className="text-[13px] font-semibold text-[color:var(--earn-ink)]">{rating.toFixed(1)}</div>
+                <div className="text-[10px] text-[color:var(--earn-muted)]">rating</div>
               </div>
-              <div className="text-[10px] text-[color:var(--earn-muted)]">guest rating</div>
-            </div>
+            ) : null}
             <div className="min-w-0">
               <div className="text-[13px] font-semibold text-[color:var(--earn-ink)] truncate">{serviceType}</div>
               <div className="text-[10px] text-[color:var(--earn-muted)]">service type</div>
@@ -778,7 +782,6 @@ const SURFACE_META: Record<MarketplaceSurface, { icon: LucideIcon; title: string
 // A plain link list, current one filled navy — not a tab with state (2026-08-25-surface-rail;
 // 2026-08-23-marketplace-ungroup still holds).
 const MARKETPLACE_RAIL: { key: MarketplaceSurface; label: string }[] = [
-  { key: "travelpulse", label: "Destinations" },
   { key: "packages", label: "Ready-Made" },
   { key: "events", label: "Events" },
   { key: "services", label: "Services" },

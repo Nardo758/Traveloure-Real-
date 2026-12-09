@@ -327,8 +327,13 @@ export async function reportAiUpstreamError(
 }
 
 /** The distinct body a non-retryable failure is answered with — no retry prompt, no retry-after. */
-export function nonRetryableAiFailureBody(): { message: string; retryable: false; code: "ai_unavailable" } {
-  return { message: AI_NONRETRYABLE_MESSAGE, retryable: false, code: "ai_unavailable" };
+export function nonRetryableAiFailureBody(reason = "unknown_failure"): {
+  message: string;
+  retryable: false;
+  code: "ai_unavailable";
+  reason: string;
+} {
+  return { message: AI_NONRETRYABLE_MESSAGE, retryable: false, code: "ai_unavailable", reason };
 }
 
 /** True when `err` is a classified non-retryable upstream failure (used to skip fallbacks/alternatives). */
@@ -337,9 +342,10 @@ export function isNonRetryableAiError(err: unknown): boolean {
 }
 
 /**
- * The ONE route-side answer to an AI failure (§18 rule 1): report it, then a NON-RETRYABLE upstream
- * failure gets the distinct 502 body, and everything else keeps the existing sanitized 503 with the
- * circuit breaker's retry-after — byte-for-byte what these routes answered before this lane.
+ * The ONE route-side answer to an AI failure (§18 rule 1): report it, answer a non-retryable
+ * failure with the distinct 502, and reserve the 503 "high demand" sentence for an actual
+ * rate limit or overload. A missing key, a timeout, a 5xx or any unclassified failure gets the
+ * 502 "Planning is temporarily unavailable." body with a typed reason.
  */
 export async function aiFailureResponse(
   err: unknown,
@@ -348,8 +354,21 @@ export async function aiFailureResponse(
 ): Promise<{ status: number; body: Record<string, unknown> }> {
   const c = await reportAiUpstreamError(err, ctx, deps);
   if (c?.errorClass === "non_retryable") {
-    return { status: AI_NONRETRYABLE_STATUS, body: nonRetryableAiFailureBody() };
+    return { status: AI_NONRETRYABLE_STATUS, body: nonRetryableAiFailureBody(c.errorType) };
   }
-  const { sanitizeAiProviderFailure, retryAfterSecondsFromError } = await import("../utils/ai-error-sanitizer");
-  return { status: 503, body: { ...sanitizeAiProviderFailure(retryAfterSecondsFromError(err)) } };
+  // LEGACY-1: "high demand" is a claim about the provider. Only an actual rate limit or an
+  // overloaded provider may say it. A timeout, a 5xx, a missing key or an unclassified failure
+  // is "Planning is temporarily unavailable." with its own typed reason.
+  if (c?.errorType === "rate_limited" || c?.errorType === "overloaded") {
+    const { sanitizeAiProviderFailure, retryAfterSecondsFromError } = await import("../utils/ai-error-sanitizer");
+    return {
+      status: 503,
+      body: { ...sanitizeAiProviderFailure(retryAfterSecondsFromError(err)), reason: c.errorType },
+    };
+  }
+  const text = String((err as any)?.message ?? "");
+  const reason = /ANTHROPIC_API_KEY is not configured|API key is not configured/i.test(text)
+    ? "missing_key"
+    : c?.errorType ?? "unknown_failure";
+  return { status: AI_NONRETRYABLE_STATUS, body: nonRetryableAiFailureBody(reason) };
 }

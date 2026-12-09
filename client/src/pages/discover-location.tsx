@@ -12,7 +12,7 @@ import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price"
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
-import { useDefaultCityPath, useMarketStatusSettings } from "@/lib/signup-mode";
+import { useMarketStatusSettings } from "@/lib/signup-mode";
 import { ClosedMarketCityView } from "@/components/waitlist/WaitlistMarkets";
 import { ServiceTypeFilter } from "@/components/service-type-filter";
 import { SERVICE_TYPE_FILTER_PARAM, emptyServiceTypeLine, readFailureMessage, serviceTypeFromUrl, withServiceType } from "@/lib/service-type-filter";
@@ -113,7 +113,6 @@ const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
 const MARKETPLACE_RAIL: { key: string; label: string; url: string }[] = [
-  { key: "travelpulse", label: "Destinations", url: "/destinations" },
   { key: "packages", label: "Ready-Made", url: "/ready-made" },
   { key: "events", label: "Events", url: "/events" },
   { key: "services", label: "Services", url: "/services" },
@@ -164,8 +163,6 @@ function HeroBand({
 
   // D1/D3: the Marketplace rail's Destinations tab lands on the default city feed, and the header
   // carries a small link back to the full /destinations grid.
-  const defaultCityPath = useDefaultCityPath();
-
   const Tile = NAV_LEAF_ICONS["Destinations"] ?? Palmtree;
 
   return (
@@ -200,14 +197,6 @@ function HeroBand({
                 >
                   <span data-testid="text-city-name">{displayCity}</span>
                 </h1>
-                <Link
-                  href="/destinations"
-                  className="text-[12.5px] font-semibold hover:underline"
-                  style={{ color: "var(--coral-text)" }}
-                  data-testid="link-all-destinations-feed"
-                >
-                  All destinations {"\u2192"}
-                </Link>
               </div>
               {subLine && (
                 <p className="text-sm text-[color:var(--earn-muted)] mt-1 max-w-[60ch]" data-testid="text-hero-subline">
@@ -245,13 +234,11 @@ function HeroBand({
             </p>
             <div className="flex flex-wrap md:justify-end gap-1.5" style={{ fontFamily: EARN_MONO }}>
               {MARKETPLACE_RAIL.map(({ key, label, url }) => {
-                const active = key === "travelpulse";
-                // D1: the Destinations tab opens the default city feed; the grid keeps /destinations.
-                const href = key === "travelpulse" ? defaultCityPath : url;
+                const active = false;
                 return (
                   <Link
                     key={key}
-                    href={href}
+                    href={url}
                     className={cn(
                       "text-[12px] font-medium px-2.5 py-1 rounded-md transition-colors",
                       active

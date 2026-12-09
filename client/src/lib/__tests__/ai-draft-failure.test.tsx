@@ -96,12 +96,21 @@ describe("a real model failure still shows on the draft", () => {
     }
   });
 
-  it("F5 the slip's draft doors mount the alert the hook returns", () => {
+  it("F5 the slip's draft doors mount the alert the hook returns, with a retry action", () => {
     const hook = fs.readFileSync(new URL("../../components/plan/useSlipFreeDraft.tsx", import.meta.url), "utf8");
     const rail = fs.readFileSync(new URL("../../components/plancard/SlipRail.tsx", import.meta.url), "utf8");
     const empty = fs.readFileSync(new URL("../../components/plan/SlipEmptyStart.tsx", import.meta.url), "utf8");
-    assert.match(hook, /failureAlert: failure \? <AiDraftFailureAlert notice=\{failure\} \/> : null/);
+    assert.match(hook, /<AiDraftFailureAlert[\s\S]*notice=\{failure\}[\s\S]*onRetry=/);
     assert.match(rail, /\{draft\.failureAlert\}/);
     assert.match(empty, /\{draft\.failureAlert\}/);
+  });
+
+  it("F6 the alert's only action is Try again, and no add-it-yourself path is offered", () => {
+    const html = renderToString(
+      <AiDraftFailureAlert notice={{ title: "We couldn't draft this plan.", description: "Planning is temporarily unavailable." }} onRetry={() => {}} />,
+    ).replace(/&#x27;|&#39;/g, "'");
+    assert.match(html, /Try again/);
+    assert.match(html, /data-testid="ai-draft-retry"/);
+    assert.doesNotMatch(html, /build it yourself|add it yourself|manual/i);
   });
 });

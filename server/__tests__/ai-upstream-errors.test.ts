@@ -116,7 +116,7 @@ test("U5: a provider error wrapped in a cause (the itinerary generator's shape) 
   assert.equal(c?.errorType, "credit_balance");
 });
 
-test("U6: non-upstream failures are not classified, recorded or alerted, and keep the 503", async () => {
+test("U6: non-upstream failures are not classified, recorded or alerted, and get the honest 502", async () => {
   const h = harness();
   const parse = new Error("Anthropic itinerary: no JSON object found");
   assert.equal(classifyAiUpstreamError(parse), null);
@@ -124,10 +124,22 @@ test("U6: non-upstream failures are not classified, recorded or alerted, and kee
   breaker.code = "AI_SERVICE_TEMPORARILY_UNAVAILABLE";
   breaker.retryAfterSeconds = 17;
   const out = await aiFailureResponse(breaker, ctx, h.deps);
-  assert.equal(out.status, 503);
-  assert.equal(out.body.retryAfterSeconds, 17);
+  assert.equal(out.status, 502);
+  assert.equal(out.body.reason, "unknown_failure");
+  assert.equal("retryAfterSeconds" in out.body, false);
+  assert.doesNotMatch(String(out.body.message), /high demand/i);
   assert.equal(h.records.length, 0);
   assert.equal(h.alerts.length, 0);
+});
+
+test("U6b: a missing key is a typed 502, never high demand", async () => {
+  const h = harness();
+  const out = await aiFailureResponse(new Error("ANTHROPIC_API_KEY is not configured."), ctx, h.deps);
+  assert.equal(out.status, 502);
+  assert.equal(out.body.reason, "missing_key");
+  assert.equal(out.body.retryable, false);
+  assert.doesNotMatch(String(out.body.message), /high demand/i);
+  assert.equal("retryAfterSeconds" in out.body, false);
 });
 
 test("U7: classification table — retryable vs non-retryable statuses", () => {

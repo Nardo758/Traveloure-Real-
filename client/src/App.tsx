@@ -161,6 +161,7 @@ const ResetPasswordPage = lazy(() => import("@/pages/reset-password"));
 const VerifyEmailPage = lazy(() => import("@/pages/verify-email"));
 const ExpertsPage = lazy(() => import("@/pages/experts"));
 const DiscoverPage = lazy(() => import("@/pages/discover"));
+const DestinationsRedirect = lazy(() => import("@/pages/destinations-redirect"));
 const EventDetailPage = lazy(() => import("@/pages/event-detail"));
 const DiscoverLocationPage = lazy(() => import("@/pages/discover-location"));
 const ContactPage = lazy(() => import("@/pages/contact"));
@@ -502,7 +503,7 @@ function ChatWithRoleLayout() {
 // /discover link meaningful: ?tab= maps onto the surface route, everything else is
 // forwarded verbatim. Unknown/absent tab → Destinations (the old default tab).
 const DISCOVER_TAB_ROUTES: Record<string, string> = {
-  travelpulse: "/destinations",
+  travelpulse: "/",
   packages: "/ready-made",
   events: "/events",
   services: "/services",
@@ -531,7 +532,7 @@ function DiscoverRedirect() {
   const params = new URLSearchParams(search);
   const tab = params.get("tab") ?? "";
   params.delete("tab");
-  const base = DISCOVER_TAB_ROUTES[tab] ?? "/destinations";
+  const base = DISCOVER_TAB_ROUTES[tab] ?? "/";
   const qs = params.toString();
   return <Redirect to={`${base}${qs ? `?${qs}` : ""}`} />;
 }
@@ -696,7 +697,7 @@ function Router() {
         <CatalogueSearchRedirect />
       </Route>
       <Route path="/destinations">
-        <BrowseShell><DiscoverPage surface="travelpulse" /></BrowseShell>
+        <DestinationsRedirect />
       </Route>
       <Route path="/ready-made">
         <BrowseShell><DiscoverPage surface="packages" /></BrowseShell>

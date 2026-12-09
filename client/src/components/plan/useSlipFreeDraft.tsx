@@ -165,6 +165,14 @@ export function useSlipFreeDraft(trip: FreeDraftTripInput, tripId: string): Slip
     disabledReason,
     asksDatesFirst,
     datesPanel,
-    failureAlert: failure ? <AiDraftFailureAlert notice={failure} /> : null,
+    failureAlert: failure ? (
+      <AiDraftFailureAlert
+        notice={failure}
+        onRetry={() => {
+          setFailure(null);
+          start();
+        }}
+      />
+    ) : null,
   };
 }

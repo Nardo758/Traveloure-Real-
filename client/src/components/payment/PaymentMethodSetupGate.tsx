@@ -75,13 +75,22 @@ function PaymentMethodPromptBar({ onDismiss }: { onDismiss: () => void }) {
     const el = ref.current;
     const root = typeof document !== "undefined" ? document.documentElement : null;
     if (!el || !root) return;
-    const publish = () => root.style.setProperty(PAYMENT_PROMPT_OFFSET_VAR, `${el.offsetHeight}px`);
+    const body = document.body;
+    const previousPadding = body.style.paddingBottom;
+    const publish = () => {
+      const height = el.offsetHeight;
+      root.style.setProperty(PAYMENT_PROMPT_OFFSET_VAR, `${height}px`);
+      // LEGACY-1: the bar is fixed, so its own height must be reserved at the end of the page.
+      // Without this the last card, button or footer can sit under it at either width.
+      body.style.paddingBottom = `${height}px`;
+    };
     publish();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(publish) : null;
     ro?.observe(el);
     return () => {
       ro?.disconnect();
       root.style.removeProperty(PAYMENT_PROMPT_OFFSET_VAR);
+      body.style.paddingBottom = previousPadding;
     };
   }, []);
   return (

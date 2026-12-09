@@ -1,7 +1,8 @@
+import { Button } from "@/components/ui/button";
 import type { AiDraftFailureNotice } from "@/lib/slip-free-draft";
 
-/** The traveler-facing error for a real model failure (502 `ai_unavailable` or 503 high demand). */
-export function AiDraftFailureAlert({ notice }: { notice: AiDraftFailureNotice }) {
+/** The traveler-facing error for a real model failure. Retry is the only action. */
+export function AiDraftFailureAlert({ notice, onRetry }: { notice: AiDraftFailureNotice; onRetry?: () => void }) {
   return (
     <div
       role="alert"
@@ -12,6 +13,18 @@ export function AiDraftFailureAlert({ notice }: { notice: AiDraftFailureNotice }
         {notice.title}
       </p>
       <p data-testid="ai-draft-failure-message">{notice.description}</p>
+      {onRetry ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="mt-2"
+          onClick={onRetry}
+          data-testid="ai-draft-retry"
+        >
+          Try again
+        </Button>
+      ) : null}
     </div>
   );
 }
