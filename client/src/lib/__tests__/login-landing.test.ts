@@ -30,7 +30,10 @@ test("travelerHome is the most recently updated plan board, else /?start=1", () 
   ];
   assert.equal(travelerHome(plans), "/plans/done?surface=r3", "the last updated plan still has a board");
   assert.equal(travelerHome(plans, "older"), "/plans/older?surface=r3", "an explicit binding wins");
-  assert.equal(travelerHome([]), "/?start=1");
+  assert.equal(travelerHome(plans, null, "newer"), "/plans/newer?surface=r3", "last-opened wins over updated time");
+  assert.equal(travelerHome(plans, "done", "newer"), "/plans/done?surface=r3", "binding wins over last-opened");
+  assert.equal(travelerHome(plans, null, "gone"), "/plans/done?surface=r3", "a stale last-opened id is ignored");
+  assert.equal(travelerHome([], null, "newer"), "/?start=1");
   assert.equal(travelerHome(null), "/?start=1");
 });
 

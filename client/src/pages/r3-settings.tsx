@@ -11,6 +11,8 @@ import { BOARD_CELL, BOARD_DANGER, BOARD_INK, BOARD_LINE } from "@/components/r3
 import { R3TopBar } from "@/components/r3/TopBar";
 import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { useAuth } from "@/hooks/use-auth";
+import { useTravelerHomePath } from "@/hooks/use-traveler-home";
+import { travelerHomePlanId } from "@/lib/traveler-home";
 import { useR3SurfaceState } from "@/lib/r3-surface";
 import { r3DeletionRequestBody } from "@/lib/r3-settings";
 import { apiRequest } from "@/lib/queryClient";
@@ -27,6 +29,9 @@ export function R3SettingsPage() {
     queryKey: ["/api/trips"],
     enabled: surface,
   });
+  const homePath = useTravelerHomePath();
+  const homeId = travelerHomePlanId(homePath);
+  const homePlan = homeId ? (plans ?? []).find((p) => p.id === homeId) ?? { id: homeId } : null;
 
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [rowDisabled, setRowDisabled] = useState(false);
@@ -48,7 +53,7 @@ export function R3SettingsPage() {
 
   return (
     <div data-testid="r3-settings-page" data-state="ready">
-      <R3TopBar tone="site" tripId={null} plan={null} plans={plans ?? []} />
+      <R3TopBar tone="site" tripId={homeId} plan={homePlan} plans={plans ?? []} />
       <main className={STANDALONE_PAGE_FRAME}>
         <StandalonePageTitle className="mb-4" testId="text-page-title">Settings</StandalonePageTitle>
         <div className="rounded-xl border p-4" style={cardStyle}>

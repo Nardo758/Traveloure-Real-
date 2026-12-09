@@ -12,6 +12,8 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMinWidth } from "@/hooks/use-min-width";
+import { useAuth } from "@/hooks/use-auth";
+import { LAST_OPENED_PLAN_KEY } from "@/lib/traveler-home";
 import { countOptimizableItems, slipOptimizeDisabledReason } from "@/lib/slip-plan-actions";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
@@ -125,6 +127,20 @@ function Chip({ label, value, testId }: { label: string; value: string; testId: 
 
 export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: string }) {
   const desktop = useMinWidth(1024);
+  const { user } = useAuth();
+  const { data: accountPlans } = useQuery<Array<{ id: string }>>({
+    queryKey: ["/api/trips"],
+    enabled: !!user,
+  });
+  // The one write: the R3 board is open on this plan and the plan belongs to the signed-in account.
+  useEffect(() => {
+    if (!user || !tripId || !Array.isArray(accountPlans) || !accountPlans.some((p) => p.id === tripId)) return;
+    try {
+      window.localStorage.setItem(LAST_OPENED_PLAN_KEY, tripId);
+    } catch {
+      /* blocked storage: travelerHome falls back to updated time */
+    }
+  }, [user, tripId, accountPlans]);
   const trip: any = (data as any)?.trip ?? {};
   const stops = r3Stops(data);
   // RULING (Nov 29 2026): the pre-pay refusal counts the items the OPTIMIZER would read, through the rail's own helper.

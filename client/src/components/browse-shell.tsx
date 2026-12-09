@@ -12,16 +12,17 @@ import { headerDatesTarget, headerPlanState } from "@/lib/header-plan";
  * arm — `useActivePlan` and `headerPlanState` / `headerDatesTarget` (`@/lib/header-plan`); no guest read, because a
  * signed-in member has no guest plan.
  */
-export function SignedInTripStrip() {
+export function SignedInTripStrip({ bound: forcedBound }: { bound?: string | null } = {}) {
   const { trips, bound, loading } = useActivePlan();
+  const effectiveBound = forcedBound !== undefined ? forcedBound : bound;
   const planState = headerPlanState({
     isSignedIn: true,
     guestStatus: "idle",
     guestPlan: null,
     trips: loading ? undefined : (trips ?? []),
-    bound,
+    bound: effectiveBound,
   });
-  const datesTarget = headerDatesTarget(planState, { guestPlan: null, trips: trips ?? null, bound });
+  const datesTarget = headerDatesTarget(planState, { guestPlan: null, trips: trips ?? null, bound: effectiveBound });
   return <TripStrip planState={planState} datesTarget={datesTarget} signedIn />;
 }
 

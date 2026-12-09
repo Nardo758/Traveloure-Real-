@@ -557,6 +557,13 @@ function TravelerHomeRedirect() {
   return <Redirect to={home} replace />;
 }
 
+/** A traveler's /dashboard goes through travelerHome; expert, provider and admin /dashboard stay unchanged. */
+function DashboardEntry() {
+  const { user, isLoading } = useAuth();
+  if (!isLoading && user && (user.role === "user" || user.role === "traveler")) return <TravelerHomeRedirect />;
+  return <ProtectedRoute component={Dashboard} />;
+}
+
 /** `/plans/past` is the R3 list. `?surface=legacy` goes to the plan list. */
 function R3PastPlansEntry() {
   const search = useSearch();
@@ -1010,7 +1017,7 @@ function Router() {
         {() => <ProtectedRoute component={DashboardListing} />}
       </Route>
       <Route path="/dashboard">
-        {() => <ProtectedRoute component={Dashboard} />}
+        <DashboardEntry />
       </Route>
       <Route path="/my-trips">
         <TravelerHomeRedirect />

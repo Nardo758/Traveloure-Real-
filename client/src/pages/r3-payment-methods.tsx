@@ -11,6 +11,8 @@ import { RemovePaymentMethodDialog } from "@/components/payment/RemovePaymentMet
 import { AddCardDialog } from "@/components/payment/AddCardDialog";
 import { useSavedPayment, type SavedCard } from "@/hooks/use-saved-payment";
 import { usePaymentMethodActions } from "@/hooks/use-payment-method-actions";
+import { useTravelerHomePath } from "@/hooks/use-traveler-home";
+import { travelerHomePlanId } from "@/lib/traveler-home";
 import { savedPaymentMethodLabel } from "@shared/saved-payment-method";
 import { useR3SurfaceState } from "@/lib/r3-surface";
 
@@ -25,6 +27,9 @@ export function R3PaymentMethodsPage() {
     queryKey: ["/api/trips"],
     enabled: show,
   });
+  const homePath = useTravelerHomePath();
+  const homeId = travelerHomePlanId(homePath);
+  const homePlan = homeId ? (plans ?? []).find((p) => p.id === homeId) ?? { id: homeId } : null;
   const [removeTarget, setRemoveTarget] = useState<SavedCard | null>(null);
 
   // After an add the default arrives from the webhook a moment later: when a refresh shows exactly one method and no
@@ -55,7 +60,7 @@ export function R3PaymentMethodsPage() {
 
   return (
     <div data-testid="r3-payment-methods" data-state={state} data-rechecks={rechecks}>
-      <R3TopBar tripId={null} plan={null} plans={plans ?? []} />
+      <R3TopBar tone="site" tripId={homeId} plan={homePlan} plans={plans ?? []} />
       <main className="mx-auto max-w-[760px] px-4 py-8">
         <div className="rounded-xl border p-4" style={{ backgroundColor: BOARD_CELL, borderColor: BOARD_LINE }}>
           <Link href="/settings?surface=r3" className="text-[13px]" style={{ color: BOARD_TEXT }} data-testid="r3-pm-back">
