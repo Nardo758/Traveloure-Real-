@@ -15,6 +15,7 @@ import { FixedDayControl } from "@/components/plan/FixedPlanControls";
 import { DayBusyBusLine } from "@/components/plan/DayBlock";
 import { busyBusDayLine } from "@shared/busy-bus";
 import { r3FixedStopNote, type R3FixedTime } from "@/lib/r3-occasion-columns";
+import { itemTypeIcon } from "@/lib/item-type-icon";
 import type { FixedPlanView } from "@/lib/fixed-plan";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns, r3Ideas } from "@/lib/r3-surface";
@@ -55,9 +56,13 @@ export function DaysBoard({
   fixedTimes = [],
   fixedPlan = null,
   onFixedTime,
+  onAddDay,
+  onAddIdea,
 }: {
   data: SlipData;
   tripId?: string;
+  onAddDay?: (day: number) => void;
+  onAddIdea?: () => void;
   fixedTimes?: readonly R3FixedTime[];
   fixedPlan?: FixedPlanView | null;
   onFixedTime?: (line: R3FixedTime) => void;
@@ -95,14 +100,17 @@ export function DaysBoard({
             <article key={idea?.id ?? `idea-${i}`} className="rounded-lg border bg-card p-2" style={{ borderColor: BOARD_LINE }} data-testid="r3-idea-card">
               <div className="flex items-start gap-1">
                 <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {(() => { const Icon = itemTypeIcon(idea); return <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()}
                 <p className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-foreground">{String(idea?.name ?? idea?.title ?? "")}</p>
                 <button type="button" aria-label="More" className="mt-0.5 shrink-0 text-muted-foreground" data-testid="r3-idea-menu"><MoreHorizontal className="h-3.5 w-3.5" /></button>
               </div>
             </article>
           ))}
-          <button type="button" className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed py-1.5 text-[12px] text-muted-foreground" style={{ borderColor: BOARD_LINE }} data-testid="r3-ideas-add">
-            <Plus className="h-3 w-3" /> Add
-          </button>
+          {onAddIdea ? (
+            <button type="button" className="flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-dashed text-[12px] text-muted-foreground" style={{ borderColor: BOARD_LINE }} onClick={onAddIdea} data-testid="r3-ideas-add">
+              <Plus className="h-3 w-3" /> Add
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -171,7 +179,10 @@ export function DaysBoard({
                   <div className="flex items-start gap-1">
                     <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] text-muted-foreground" data-testid="r3-stop-time">{stopTime(stop)}</p>
+                      <div className="flex items-center gap-1">
+                        {(() => { const Icon = itemTypeIcon(stop); return <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()}
+                        <p className="text-[11px] text-muted-foreground" data-testid="r3-stop-time">{stopTime(stop)}</p>
+                      </div>
                       <div className="flex flex-wrap items-start gap-x-1 gap-y-1">
                         {/* The name keeps at least 70% of the column: a tag that cannot fit beside it drops underneath,
                             and the name never yields width to it (so it never sets one letter per line). */}
@@ -221,9 +232,11 @@ export function DaysBoard({
               );
             })}
             {col.stops.length === 0 && fixed.length === 0 ? <p className="text-[12px] text-muted-foreground" data-testid="r3-day-empty">Nothing here yet</p> : null}
-            <button type="button" className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed py-1.5 text-[12px] text-muted-foreground" style={{ borderColor: BOARD_LINE }} data-testid="r3-day-add">
-              <Plus className="h-3 w-3" /> Add
-            </button>
+            {onAddDay ? (
+              <button type="button" className="flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-dashed text-[12px] text-muted-foreground" style={{ borderColor: BOARD_LINE }} onClick={() => onAddDay(col.day)} data-testid="r3-day-add">
+                <Plus className="h-3 w-3" /> Add
+              </button>
+            ) : null}
           </div>
         </section>
         );

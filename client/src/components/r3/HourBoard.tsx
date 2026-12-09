@@ -8,9 +8,10 @@
  * Ledger `2026-12-02-r3-occasion-layouts-shell`. PR A draws no backup card, rain plan, surprise
  * switch or interest chips — the model has no line kind for them.
  */
-import { Lock } from "lucide-react";
+import { Lock, Plus } from "lucide-react";
 import { BOARD_COLUMN, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_SINGLE_ADD, R3_SINGLE_CAPTION, type R3HourLine } from "@/lib/r3-occasion-columns";
+import { itemTypeIcon } from "@/lib/item-type-icon";
 
 /**
  * The hour list is the canonical boards' LEFT column (V17 / V18). PR B's side panels fill the right;
@@ -22,10 +23,18 @@ export function HourBoard({
   lines,
   mode,
   onFixedTime,
+  onAdd,
+  hasStops = true,
+  ideas = [],
+  onAddIdea,
 }: {
   lines: readonly R3HourLine[];
   mode: "hours" | "single";
   onFixedTime?: (line: R3HourLine) => void;
+  onAdd?: () => void;
+  hasStops?: boolean;
+  ideas?: readonly any[];
+  onAddIdea?: () => void;
 }) {
   const single = mode === "single";
   return (
@@ -109,6 +118,9 @@ export function HourBoard({
             data-moment-highlight={isMoment ? "true" : undefined}
           >
             <div className="flex items-baseline gap-2">
+              {line.itemType ? (
+                (() => { const Icon = itemTypeIcon({ type: line.itemType }); return <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()
+              ) : null}
               {line.time ? (
                 <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground" data-testid="r3-hour-time">
                   {line.time}
@@ -143,15 +155,66 @@ export function HourBoard({
         })}
       </div>
 
+      {!single && !hasStops ? (
+        <p className="mt-2 text-[12px] text-muted-foreground" data-testid="r3-hour-empty">Nothing here yet</p>
+      ) : null}
+      {!single && onAdd ? (
+        <button
+          type="button"
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-dashed text-[12px] text-muted-foreground"
+          style={{ borderColor: BOARD_LINE }}
+          onClick={onAdd}
+          data-testid="r3-hour-add"
+        >
+          <Plus className="h-3 w-3" /> Add
+        </button>
+      ) : null}
+
       {single ? (
         <button
           type="button"
           className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed py-1.5 text-[12px] text-muted-foreground"
           style={{ borderColor: BOARD_LINE }}
+          onClick={onAdd}
           data-testid="r3-single-add"
         >
           {R3_SINGLE_ADD}
         </button>
+      ) : null}
+
+      {!single && ideas ? (
+        <section className="mt-4" data-testid="r3-hour-ideas">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="text-[12px] font-semibold" style={{ color: BOARD_INK }}>Ideas</p>
+            <span className="text-[11px] text-muted-foreground" data-testid="r3-hour-ideas-count">
+              {ideas.length} {"\u00B7"} no time yet
+            </span>
+          </div>
+          {ideas.length > 0 ? (
+            <div className="mt-2 space-y-2">
+              {ideas.map((idea, i) => {
+                const Icon = itemTypeIcon(idea);
+                return (
+                  <div key={String(idea?.id ?? `idea-${i}`)} className="flex min-h-10 items-center gap-2 rounded-lg border bg-card px-2.5 py-2" style={{ borderColor: BOARD_LINE }}>
+                    <Icon className="h-4 w-4 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />
+                    <p className="min-w-0 flex-1 truncate text-[13px] font-medium">{String(idea?.name ?? idea?.title ?? "")}</p>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
+          {onAddIdea ? (
+            <button
+              type="button"
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-dashed text-[12px] text-muted-foreground"
+              style={{ borderColor: BOARD_LINE }}
+              onClick={onAddIdea}
+              data-testid="r3-hour-ideas-add"
+            >
+              <Plus className="h-3 w-3" /> Add
+            </button>
+          ) : null}
+        </section>
       ) : null}
     </section>
   );

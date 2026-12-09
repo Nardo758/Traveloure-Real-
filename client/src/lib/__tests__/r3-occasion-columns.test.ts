@@ -7,6 +7,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { BedDouble, CalendarDays, Camera, Coffee, ConciergeBell, Footprints, Landmark, MapPin, Mountain, Music, ShoppingBag, TrainFront, Trees, UserRound, Utensils, Waves, Wine } from "lucide-react";
+import { itemTypeIcon } from "../item-type-icon";
 import {
   R3_EVENT_ADD,
   R3_EVENT_UNASSIGNED,
@@ -207,4 +209,27 @@ test("V17 fixed: overlap notes and precedence", () => {
   assert.equal(r3FixedStopNote({ startTime: "12:00" }, fixed, "2026-12-10"), "After you leave.");
   assert.equal(r3FixedStopNote({ startTime: "15:00", durationMinutes: 90 }, fixed, "2026-12-09"), "This overlaps Dinner.");
   assert.equal(r3FixedStopNote({ startTime: "14:00", durationMinutes: 180 }, fixed, "2026-12-09"), "Before you arrive.");
+});
+
+test("item icon: every type maps by the item's own type, never its theme", () => {
+  assert.equal(itemTypeIcon({ kind: "event" }), CalendarDays);
+  assert.equal(itemTypeIcon({ kind: "service" }), ConciergeBell);
+  assert.equal(itemTypeIcon({ kind: "expert" }), UserRound);
+  assert.equal(itemTypeIcon({ kind: "hotel" }), BedDouble);
+  assert.equal(itemTypeIcon({ type: "restaurant" }), Utensils);
+  assert.equal(itemTypeIcon({ type: "cafe" }), Coffee);
+  assert.equal(itemTypeIcon({ type: "bar" }), Wine);
+  assert.equal(itemTypeIcon({ type: "temple" }), Landmark);
+  assert.equal(itemTypeIcon({ type: "museum" }), Landmark);
+  assert.equal(itemTypeIcon({ type: "park" }), Trees);
+  assert.equal(itemTypeIcon({ type: "shop" }), ShoppingBag);
+  assert.equal(itemTypeIcon({ type: "photo spot" }), Camera);
+  assert.equal(itemTypeIcon({ type: "nature" }), Mountain);
+  assert.equal(itemTypeIcon({ type: "onsen" }), Waves);
+  assert.equal(itemTypeIcon({ type: "station" }), TrainFront);
+  assert.equal(itemTypeIcon({ type: "tour" }), Footprints);
+  assert.equal(itemTypeIcon({ type: "theater" }), Music);
+  assert.equal(itemTypeIcon({ type: "mystery" }), MapPin);
+  assert.equal(itemTypeIcon({ type: "mystery", theme: "cultural_heritage" }), Landmark, "an unknown type falls back to the theme icon");
+  assert.equal(itemTypeIcon({ type: "restaurant", placeType: "temple" }), Utensils, "the item type wins over a temple theme");
 });

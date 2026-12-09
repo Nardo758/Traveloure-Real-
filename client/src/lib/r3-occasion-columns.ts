@@ -41,6 +41,8 @@ export interface R3EventItemInput {
   startTime?: string | null;
   time?: string | null;
   endTime?: string | null;
+  type?: string | null;
+  itemType?: string | null;
   userExperienceId?: string | null;
   locked?: boolean;
   /** A line that already states its role, e.g. "Caterer: not hired". Passed through verbatim. */
@@ -178,6 +180,8 @@ export interface R3HourItemInput {
   title?: string | null;
   startTime?: string | null;
   time?: string | null;
+  type?: string | null;
+  itemType?: string | null;
   locked?: boolean;
   /** A genuinely booked reservation row (presence is the booked state). */
   booked?: boolean;
@@ -227,6 +231,8 @@ export interface R3HourLine {
   anchorId?: string;
   dayKey?: string;
   where?: string;
+  /** The stop's own type, for its icon. */
+  itemType?: string;
   /** The overlap note a stop carries; fixed rows never carry one. */
   fixedNote?: string;
 }
@@ -366,6 +372,7 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
       time: clock(item.startTime ?? item.time),
       label: String(item.name ?? item.title ?? "").trim(),
       status: item.locked === true ? "fixed" : undefined,
+      itemType: item.itemType ?? item.type ?? undefined,
       fixedNote: r3FixedStopNote(item, facts.fixedTimes, facts.dayKey ?? facts.fixedTimes?.[0]?.dayKey) ?? undefined,
     });
   }

@@ -43,7 +43,7 @@ test("the picker applies byMostRecentlyUpdated to its rows BEFORE preselectAddPl
   const src = fs.readFileSync("client/src/components/plan-picker.tsx", "utf8");
   assert.match(src, /import \{ byMostRecentlyUpdated \} from "@\/lib\/active-plan"/, "the one order is imported");
   const orderedAt = src.indexOf("const plans = byMostRecentlyUpdated(");
-  const preselectAt = src.indexOf("preselectAddPlan(plans.map(toOpenPlanRef), item)");
+  const preselectAt = src.indexOf("preselectAddPlan(orderedPlans.map(toOpenPlanRef), item)");
   assert.ok(orderedAt > 0, "the list is ordered by the shared rule");
   assert.ok(preselectAt > orderedAt, "and it is ordered BEFORE the preselect reads the first fit");
 });
@@ -53,4 +53,12 @@ test("R4b-2 still stands: the picker asks with one plan, and no door was changed
   assert.doesNotMatch(src, /plans\.length === 1/, "no single-plan auto-select was introduced");
   // The rule lives in trip-target and its absence of a single-plan branch is pinned elsewhere;
   // this assertion keeps the picker from growing one.
+});
+
+test("the open (or last-opened) plan is listed first and preselected", () => {
+  const src = fs.readFileSync("client/src/components/plan-picker.tsx", "utf8");
+  assert.match(src, /LAST_OPENED_PLAN_KEY/);
+  assert.match(src, /const orderedPlans = homePlan \? \[homePlan,/);
+  assert.match(src, /const preselect = homePlan/);
+  assert.match(src, /orderedPlans\.map/);
 });

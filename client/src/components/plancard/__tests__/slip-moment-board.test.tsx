@@ -24,6 +24,8 @@ import { ToolsTray } from "@/components/plan/ToolsTray";
 import type { ToolKey } from "@shared/group-manifest";
 import { SlipHeaderMeta } from "../SlipHeaderMeta";
 import { ReservationSheet, hourOptions, planDays, splitAnchor } from "@/components/r3/ReservationSheet";
+import { HourBoard } from "@/components/r3/HourBoard";
+import { addTargetLine } from "@/components/r3/AddItemPicker";
 
 (globalThis as any).React = React;
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -155,5 +157,27 @@ describe("Reservation sheet", () => {
     assert.match(hour, /r3-hour-fixed/);
     assert.doesNotMatch(hour, /GripVertical|StopMenu|draggable/);
     assert.match(hour, /onFixedTime/);
+  });
+
+  it("R5 an empty hour list still renders, with both Add controls and the Ideas count", () => {
+    const html = renderToString(
+      React.createElement(HourBoard, {
+        lines: [],
+        mode: "hours",
+        hasStops: false,
+        ideas: [],
+        onAdd: () => {},
+        onAddIdea: () => {},
+      }),
+    );
+    assert.match(html, /data-testid="r3-hour-empty"/);
+    assert.match(html, /data-testid="r3-hour-add"/);
+    assert.match(html, /data-testid="r3-hour-ideas-add"/);
+    assert.match(text(html), /0 · no time yet/);
+  });
+
+  it("R6 the picker target line follows the chosen day or Ideas", () => {
+    assert.equal(addTargetLine({ dayNumber: 1, label: "Tue 8 Dec" }), "Adding to: Tue 8 Dec");
+    assert.equal(addTargetLine({ dayNumber: null, label: "Ideas" }), "Adding to: Ideas");
   });
 });

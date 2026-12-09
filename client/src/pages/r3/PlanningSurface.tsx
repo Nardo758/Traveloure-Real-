@@ -15,9 +15,11 @@ import { useMinWidth } from "@/hooks/use-min-width";
 import { useAuth } from "@/hooks/use-auth";
 import { LAST_OPENED_PLAN_KEY } from "@/lib/traveler-home";
 import { countOptimizableItems, slipOptimizeDisabledReason } from "@/lib/slip-plan-actions";
-import { ArrowLeft, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { primaryAnchorItemId, useOptionSets } from "@/components/plancard/SlipOptionSets";
+import { AddItemPicker, type AddItemTarget } from "@/components/r3/AddItemPicker";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FixedDayControl, FixedPlanBar, useFixedPlan } from "@/components/plan/FixedPlanControls";
 import { DayBusyBusLine } from "@/components/plan/DayBlock";
 import { busyBusDayLine } from "@shared/busy-bus";
@@ -82,7 +84,7 @@ import { BOARD_CELL, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
 import { stopStateFor } from "@/lib/r3-stop-state";
 import { apiRequest } from "@/lib/queryClient";
 import { DaysMapPanel } from "@/components/plan/DaysMapPanel";
-import { r3Columns, r3IdeaCount, r3MapCounts, r3Stops } from "@/lib/r3-surface";
+import { r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3Stops } from "@/lib/r3-surface";
 import { daysMapCountLine } from "@/lib/days-map";
 import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
 import { useSlipFreeDraft } from "@/components/plan/useSlipFreeDraft";
@@ -171,6 +173,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     return { kind: "stay" as const, name: String((stay as any)?.name ?? (stay as any)?.title ?? "Your stay"), lat, lng, coordSource: (stay as any)?.coordSource ?? null };
   })();
   const ideas = r3IdeaCount(data);
+  const ideaItems = r3Ideas(data);
   const lodging = stops.find((s) => /lodging|hotel|stay/i.test(String(s?.type ?? ""))) ??
     stops.find((s) => /lodging|hotel|stay/i.test(String(s?.kind ?? "")));
   const dayCount = Math.max(0, ((data as any)?.days ?? []).length);
@@ -366,6 +369,13 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     : [];
   const [openTool, setOpenTool] = useState<ToolKey | null>(null);
   const [openToolAnchorId, setOpenToolAnchorId] = useState<string | null>(null);
+  const [addTarget, setAddTarget] = useState<AddItemTarget | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const openAddFor = (dayNumber: number | null, label: string) => {
+    if (!canEditBoard) return;
+    setAddTarget({ dayNumber, label });
+    setAddOpen(true);
+  };
   const openFixedTime = (line: { anchorId?: string }) => {
     if (!canEditBoard || !line.anchorId) return;
     setOpenToolAnchorId(line.anchorId);
@@ -637,8 +647,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         data-r3-part="p0"
         data-occasion-pending="true"
         data-occasion-resolved="false"
+        data-board-loading="true"
       >
-        <div className="h-24 rounded-xl border border-border bg-card" aria-hidden="true" />
+        <Skeleton className="h-3 w-36" />
+        <Skeleton className="mt-3 h-9 w-2/3" />
+        <Skeleton className="mt-2 h-4 w-48" />
+        <div className="mt-4 flex gap-2">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-11 w-28 rounded-full" />)}
+        </div>
+        {layout.columns === "hours" || layout.columns === "single" ? (
+          <div className="mt-6 space-y-2">
+            {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-14 w-full rounded-lg" />)}
+          </div>
+        ) : (
+          <div className="mt-6 flex gap-3">
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-56 w-[180px] shrink-0 rounded-xl" />)}
+          </div>
+        )}
       </div>
     );
   }
@@ -656,7 +681,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         <header className="space-y-2" data-testid="r3-occasion-header">
           {desktop ? null : (
             <div className="flex items-center justify-between">
-              <button type="button" aria-label="Back" className="p-1 text-foreground" data-testid="r3-back"><ArrowLeft className="h-5 w-5" /></button>
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
               <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
             </div>
@@ -759,7 +783,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         ) : (
           <>
             <div className="flex items-center justify-between">
-              <button type="button" aria-label="Back" className="p-1 text-foreground" data-testid="r3-back"><ArrowLeft className="h-5 w-5" /></button>
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
               <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
             </div>
@@ -884,7 +907,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "hours" ? (
             <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
               <div className={`min-w-0 flex-1 ${R3_HOUR_BOARD_MAX}`}>
-                <HourBoard lines={hourLines} mode="hours" onFixedTime={canEditBoard ? openFixedTime : undefined} />
+                <HourBoard
+                  lines={hourLines}
+                  mode="hours"
+                  onFixedTime={canEditBoard ? openFixedTime : undefined}
+                  hasStops={stops.length > 0}
+                  ideas={ideaItems}
+                  onAdd={canEditBoard && columns[0] ? () => openAddFor(columns[0].day, columns[0].label.replace(" \u00B7 ", " ")) : undefined}
+                  onAddIdea={canEditBoard ? () => openAddFor(null, "Ideas") : undefined}
+                />
                 <EstimateStrip line={estimate} amount={estimateAmount} />
               </div>
               {checklistModel ? (
@@ -918,6 +949,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           fixedTimes={fixedTimes}
           fixedPlan={fixedPlan}
           onFixedTime={canEditBoard ? openFixedTime : undefined}
+          onAddDay={canEditBoard ? (day) => {
+            const col = columns.find((c) => c.day === day);
+            openAddFor(day, (col?.label ?? `Day ${day}`).replace(" \u00B7 ", " "));
+          } : undefined}
+          onAddIdea={canEditBoard ? () => openAddFor(null, "Ideas") : undefined}
         />
       ) : null}
           {!occasionMode && layout.panels.includes("map") && (desktop || phoneTab === "map") ? (
@@ -1003,6 +1039,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 isOwner={(data as any)?.tripRole === "owner"}
               />
       ) : null}
+
+      <AddItemPicker
+        open={addOpen}
+        onOpenChange={setAddOpen}
+        tripId={tripId}
+        destination={trip?.destination ?? null}
+        target={addTarget}
+      />
 
       {occasionMode ? null : (
       <footer
