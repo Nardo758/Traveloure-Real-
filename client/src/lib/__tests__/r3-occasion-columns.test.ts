@@ -13,6 +13,8 @@ import {
   R3_SINGLE_ADD,
   R3_SINGLE_CAPTION,
   r3EventColumns,
+  r3FixedStopNote,
+  r3FixedTimes,
   r3HourLines,
   r3LegLine,
 } from "../r3-occasion-columns";
@@ -164,4 +166,45 @@ test("leg lines never invent a duration", () => {
   assert.equal(r3LegLine({ mode: "walk" }, 0), null);
   assert.equal(r3LegLine({ mode: "taxi", durationMinutes: 0 }, 0), null);
   assert.equal(r3LegLine({ mode: "train", durationMinutes: 20 }, 0), null, "an unknown mode draws no leg line");
+});
+
+test("V17 fixed: arrival/departure/reservation map, hotels and wedding types do not", () => {
+  const fixed = r3FixedTimes([
+    { id: "a", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00", location: "Kyoto Station" },
+    { id: "d", anchorType: "flight_departure", anchorDatetime: "2026-12-11T11:00:00" },
+    { id: "r", anchorType: "dinner_reservation", anchorDatetime: "2026-12-09T19:00:00", description: "Dinner at Kikunoi", location: "Kikunoi" },
+    { id: "h", anchorType: "hotel_checkin", anchorDatetime: "2026-12-09T15:00:00" },
+    { id: "w", anchorType: "ceremony_time", anchorDatetime: "2026-12-09T16:00:00" },
+  ], "Kyoto, Japan");
+  assert.deepEqual(fixed.map((f) => [f.fixedKind, f.hour, f.label]), [
+    ["arrival", "15:00", "Arrival in Kyoto"],
+    ["departure", "11:00", "Departure"],
+    ["reservation", "19:00", "Dinner at Kikunoi"],
+  ]);
+  assert.equal(fixed[0].where, "Kyoto Station");
+});
+
+test("V17 fixed: same hour sorts the fixed row before a stop", () => {
+  const lines = r3HourLines({
+    items: [{ id: "s", name: "Kodai-ji", startTime: "15:00" }],
+    fixedTimes: r3FixedTimes([
+      { id: "a", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00" },
+    ], "Kyoto"),
+    dayKey: "2026-12-09",
+  });
+  assert.deepEqual(lines.map((l) => l.kind), ["fixed", "line"]);
+  assert.equal(lines[0].fixedKind, "arrival");
+  assert.equal(lines[1].kind, "line");
+});
+
+test("V17 fixed: overlap notes and precedence", () => {
+  const fixed = r3FixedTimes([
+    { id: "a", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00" },
+    { id: "d", anchorType: "flight_departure", anchorDatetime: "2026-12-10T11:00:00" },
+    { id: "r", anchorType: "custom", anchorDatetime: "2026-12-09T16:00:00", description: "Dinner" },
+  ], "Kyoto");
+  assert.equal(r3FixedStopNote({ startTime: "14:00" }, fixed, "2026-12-09"), "Before you arrive.");
+  assert.equal(r3FixedStopNote({ startTime: "12:00" }, fixed, "2026-12-10"), "After you leave.");
+  assert.equal(r3FixedStopNote({ startTime: "15:00", durationMinutes: 90 }, fixed, "2026-12-09"), "This overlaps Dinner.");
+  assert.equal(r3FixedStopNote({ startTime: "14:00", durationMinutes: 180 }, fixed, "2026-12-09"), "Before you arrive.");
 });

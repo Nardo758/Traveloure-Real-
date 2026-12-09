@@ -8,6 +8,7 @@
  * Ledger `2026-12-02-r3-occasion-layouts-shell`. PR A draws no backup card, rain plan, surprise
  * switch or interest chips — the model has no line kind for them.
  */
+import { Lock } from "lucide-react";
 import { BOARD_COLUMN, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_SINGLE_ADD, R3_SINGLE_CAPTION, type R3HourLine } from "@/lib/r3-occasion-columns";
 
@@ -20,9 +21,11 @@ export const R3_HOUR_BOARD_MAX = "max-w-[760px]";
 export function HourBoard({
   lines,
   mode,
+  onFixedTime,
 }: {
   lines: readonly R3HourLine[];
   mode: "hours" | "single";
+  onFixedTime?: (line: R3HourLine) => void;
 }) {
   const single = mode === "single";
   return (
@@ -41,6 +44,57 @@ export function HourBoard({
       <div className={single ? "mt-2 space-y-2" : "space-y-2"}>
         {lines.map((line) => {
           const isMoment = line.kind === "moment";
+          const isFixed = line.kind === "fixed";
+          if (isFixed) {
+            const fixedRow = (
+              <>
+                <span className="flex items-start justify-center pt-0.5" role="img" aria-label="Fixed time">
+                  <Lock className="h-3.5 w-3.5" style={{ color: BOARD_INK }} aria-hidden="true" />
+                </span>
+                <span className="pt-0.5 text-[13px] font-bold tabular-nums" style={{ fontFamily: "'Geist Mono', ui-monospace, monospace", color: BOARD_INK }} data-testid="r3-hour-time">
+                  {line.time}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-hour-label">
+                    {line.label}
+                  </span>
+                  {line.where ? (
+                    <span className="mt-0.5 block truncate text-[12px] text-muted-foreground" data-testid="r3-hour-where">
+                      {line.where}
+                    </span>
+                  ) : null}
+                </span>
+              </>
+            );
+            const rowClass =
+              "grid min-h-14 w-full grid-cols-[20px_52px_1fr] items-start gap-2 rounded-lg border-l-[3px] px-2.5 py-2 text-left sm:grid-cols-[24px_64px_1fr]";
+            const rowStyle = { backgroundColor: BOARD_FILL, borderLeftColor: BOARD_INK } as const;
+            return onFixedTime ? (
+              <button
+                key={line.id}
+                type="button"
+                className={rowClass}
+                style={rowStyle}
+                onClick={() => onFixedTime(line)}
+                data-testid="r3-hour-fixed"
+                data-fixed-kind={line.fixedKind}
+                data-fixed-anchor={line.anchorId}
+              >
+                {fixedRow}
+              </button>
+            ) : (
+              <div
+                key={line.id}
+                className={rowClass}
+                style={rowStyle}
+                data-testid="r3-hour-fixed"
+                data-fixed-kind={line.fixedKind}
+                data-fixed-anchor={line.anchorId}
+              >
+                {fixedRow}
+              </div>
+            );
+          }
           return (
           <div
             key={line.id}
@@ -74,6 +128,11 @@ export function HourBoard({
                 </span>
               ) : null}
             </div>
+            {line.fixedNote ? (
+              <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">
+                {line.fixedNote}
+              </p>
+            ) : null}
             {line.note ? (
               <p className="mt-1 text-[11px] text-muted-foreground" data-testid="r3-moment-note">
                 {line.note}

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Loader2,
@@ -121,9 +121,11 @@ export interface ReservationSheetProps {
   trip: ReservationSheetTrip;
   isOwner: boolean;
   builtAroundName?: string | null;
+  /** A fixed row's anchor opens that row's Change form. */
+  initialAnchorId?: string | null;
 }
 
-export function ReservationSheet({ tripId, trip, isOwner, builtAroundName }: ReservationSheetProps) {
+export function ReservationSheet({ tripId, trip, isOwner, builtAroundName, initialAnchorId }: ReservationSheetProps) {
   const queryClient = useQueryClient();
   const readOnly = !isOwner || !!trip.finalizedAt;
   const days = useMemo(() => planDays(trip), [trip.startDate, trip.endDate, trip.datesConfirmed]);
@@ -196,6 +198,19 @@ export function ReservationSheet({ tripId, trip, isOwner, builtAroundName }: Res
   function openReservation(anchor: ReservationAnchor | null) {
     openForm("reservation", anchor, anchor?.anchorType ?? "custom");
   }
+
+  const openedInitial = useRef<string | null>(null);
+  useEffect(() => {
+    if (!initialAnchorId || readOnly || anchorsQuery.isLoading) return;
+    if (openedInitial.current === initialAnchorId) return;
+    const anchor = anchors.find((a) => a.id === initialAnchorId);
+    if (!anchor) return;
+    openedInitial.current = initialAnchorId;
+    if (anchor.anchorType === "flight_arrival") openArrival(anchor);
+    else if (anchor.anchorType === "flight_departure") openDeparture(anchor);
+    else openReservation(anchor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialAnchorId, anchors, anchorsQuery.isLoading, readOnly]);
 
   function closeForm() {
     setForm(null);

@@ -149,4 +149,11 @@ describe("Reservation sheet", () => {
     assert.match(out, /Dinner at Kikunoi/);
     assert.ok(out.includes("Add a reservation"));
   });
+
+  it("R4 the fixed row has no drag handle and no overflow menu", () => {
+    const hour = readFileSync("client/src/components/r3/HourBoard.tsx", "utf8");
+    assert.match(hour, /r3-hour-fixed/);
+    assert.doesNotMatch(hour, /GripVertical|StopMenu|draggable/);
+    assert.match(hour, /onFixedTime/);
+  });
 });

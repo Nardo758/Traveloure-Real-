@@ -6,6 +6,7 @@
  * Ledger `2026-12-02-r3-occasion-layouts-shell`. §13: every line is a fact the plan already holds.
  * A missing venue, time, place or end time OMITS its line/segment; nothing is filled in.
  */
+import { anchorWallClockMs } from "@shared/anchor-time";
 import { r3SingleDate } from "@/lib/r3-occasion-chrome";
 
 const WALK = "walk";
@@ -191,23 +192,106 @@ export interface R3MomentInput {
   pinned?: boolean;
 }
 
+export interface R3FixedTime {
+  kind: "fixed";
+  fixedKind: "arrival" | "departure" | "reservation";
+  anchorId: string;
+  dayKey: string;
+  hour: string;
+  label: string;
+  where?: string;
+}
+
 export interface R3HourFacts {
   items?: readonly R3HourItemInput[] | null;
   legs?: readonly R3LegInput[] | null;
   moment?: R3MomentInput | null;
   /** The plan's own end time ("HH:MM"), when it states one. */
   endTime?: string | null;
+  /** Saved fixed times (reservation sheet Parts B and C). */
+  fixedTimes?: readonly R3FixedTime[] | null;
+  /** The board's one day, for the stop overlap note. */
+  dayKey?: string | null;
 }
 
 export interface R3HourLine {
   id: string;
-  kind: "moment" | "line" | "transfer" | "booking" | "gap" | "end";
+  kind: "moment" | "line" | "transfer" | "booking" | "gap" | "end" | "fixed";
   time: string;
   label: string;
   /** The moment's pinned note: `Kept · won't be moved`. */
   note?: string;
   /** `Fixed` (V17 reservation) / `fixed` (V18 line) / `gap`. */
   status?: "Fixed" | "fixed" | "gap";
+  fixedKind?: "arrival" | "departure" | "reservation";
+  anchorId?: string;
+  dayKey?: string;
+  where?: string;
+  /** The overlap note a stop carries; fixed rows never carry one. */
+  fixedNote?: string;
+}
+
+/** Map the reservation anchors onto the board's fixed-time vocabulary. */
+export function r3FixedTimes(
+  anchors: readonly any[] | null | undefined,
+  city: string | null | undefined,
+): R3FixedTime[] {
+  const cityName = String(city ?? "").split(",")[0].trim();
+  const out: R3FixedTime[] = [];
+  for (const anchor of anchors ?? []) {
+    const type = String(anchor?.anchorType ?? "");
+    const fixedKind =
+      type === "flight_arrival" ? "arrival" :
+      type === "flight_departure" ? "departure" :
+      type === "custom" || type === "dinner_reservation" || type === "pre_booked_tour" ? "reservation" :
+      null;
+    if (!fixedKind) continue;
+    const ms = anchorWallClockMs(anchor?.anchorDatetime);
+    if (!Number.isFinite(ms)) continue;
+    const iso = new Date(ms).toISOString();
+    const hour = iso.slice(11, 16);
+    const name = String(anchor?.description ?? "").trim() || String(anchor?.location ?? "").trim();
+    out.push({
+      kind: "fixed",
+      fixedKind,
+      anchorId: String(anchor?.id ?? ""),
+      dayKey: iso.slice(0, 10),
+      hour,
+      label:
+        fixedKind === "arrival"
+          ? cityName ? `Arrival in ${cityName}` : "Arrival"
+          : fixedKind === "departure"
+            ? "Departure"
+            : name || "Reservation",
+      ...(typeof anchor?.location === "string" && anchor.location.trim() ? { where: anchor.location.trim() } : {}),
+    });
+  }
+  return out;
+}
+
+/** The one overlap note a stop may carry. Arrival wins over departure, which wins over a reservation. */
+export function r3FixedStopNote(
+  stop: any,
+  fixedTimes: readonly R3FixedTime[] | null | undefined,
+  dayKey: string | null | undefined,
+): string | null {
+  const start = minutesOf(clock(stop?.startTime ?? stop?.time));
+  if (start === null || !dayKey) return null;
+  const sameDay = (fixedTimes ?? []).filter((f) => f.dayKey === dayKey);
+  const arrival = sameDay.find((f) => f.fixedKind === "arrival");
+  const departure = sameDay.find((f) => f.fixedKind === "departure");
+  const arrivalMin = arrival ? minutesOf(arrival.hour) : null;
+  const departureMin = departure ? minutesOf(departure.hour) : null;
+  if (arrivalMin !== null && start < arrivalMin) return "Before you arrive.";
+  if (departureMin !== null && start >= departureMin) return "After you leave.";
+  const duration = Number(stop?.durationMinutes);
+  const end = start + (Number.isFinite(duration) && duration > 0 ? duration : 0);
+  const clash = sameDay.find((f) => {
+    if (f.fixedKind !== "reservation") return false;
+    const at = minutesOf(f.hour);
+    return at !== null && at >= start && at <= end;
+  });
+  return clash ? `This overlaps ${clash.label}.` : null;
 }
 
 const minutesLabel = (leg: R3LegInput): number | null => {
@@ -282,6 +366,7 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
       time: clock(item.startTime ?? item.time),
       label: String(item.name ?? item.title ?? "").trim(),
       status: item.locked === true ? "fixed" : undefined,
+      fixedNote: r3FixedStopNote(item, facts.fixedTimes, facts.dayKey ?? facts.fixedTimes?.[0]?.dayKey) ?? undefined,
     });
   }
 
@@ -289,6 +374,20 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
     const line = leg ? r3LegLine(leg, i) : null;
     if (line) lines.push(line);
   });
+
+  for (const fixed of facts.fixedTimes ?? []) {
+    if (!fixed?.anchorId || !minutesOf(fixed.hour)) continue;
+    lines.push({
+      id: `r3-fixed-${fixed.anchorId}`,
+      kind: "fixed",
+      time: fixed.hour,
+      label: fixed.label,
+      fixedKind: fixed.fixedKind,
+      anchorId: fixed.anchorId,
+      dayKey: fixed.dayKey,
+      where: fixed.where,
+    });
+  }
 
   // Time order, with untimed lines after timed ones in the order they arrived.
   const ordered = lines
@@ -305,6 +404,11 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
       if (at === null && bt === null) return a.i - b.i;
       if (at === null) return 1;
       if (bt === null) return -1;
+      if (at === bt) {
+        const af = a.line.kind === "fixed";
+        const bf = b.line.kind === "fixed";
+        if (af !== bf) return af ? -1 : 1;
+      }
       return at - bt || a.i - b.i;
     })
     .map(({ line }) => line);

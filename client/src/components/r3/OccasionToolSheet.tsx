@@ -24,6 +24,7 @@ export function OccasionToolSheet({
   isHidden,
   isOwner = false,
   builtAroundName = null,
+  initialAnchorId = null,
   width = 512,
 }: {
   tool: ToolKey | null;
@@ -36,6 +37,7 @@ export function OccasionToolSheet({
   isHidden: boolean;
   isOwner?: boolean;
   builtAroundName?: string | null;
+  initialAnchorId?: string | null;
   width?: 480 | 512;
 }) {
   // `whereToStay` is the one sheet body the tray's own caller resolves on the slip. On this board the
@@ -52,7 +54,7 @@ export function OccasionToolSheet({
   };
   const content = tool
     ? tool === "the_reservation"
-      ? <ReservationSheet tripId={tripId} trip={trip} isOwner={isOwner} builtAroundName={builtAroundName} />
+      ? <ReservationSheet tripId={tripId} trip={trip} isOwner={isOwner} builtAroundName={builtAroundName} initialAnchorId={initialAnchorId} />
       : toolContent(tool, props)
     : null;
   return (

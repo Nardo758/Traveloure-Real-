@@ -8,9 +8,14 @@
  * tag, and a removed stop is filtered out while its 10 seconds run. Board text only, all DRAFT.
  */
 import { useState } from "react";
-import { GripVertical, MoreHorizontal, Plus } from "lucide-react";
+import { GripVertical, Lock, MoreHorizontal, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
-import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
+import { BOARD_COLUMN, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
+import { FixedDayControl } from "@/components/plan/FixedPlanControls";
+import { DayBusyBusLine } from "@/components/plan/DayBlock";
+import { busyBusDayLine } from "@shared/busy-bus";
+import { r3FixedStopNote, type R3FixedTime } from "@/lib/r3-occasion-columns";
+import type { FixedPlanView } from "@/lib/fixed-plan";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { r3Columns, r3Ideas } from "@/lib/r3-surface";
 import { r3StopIsBookable } from "@/lib/r3-no-dates";
@@ -46,8 +51,16 @@ export function DaysBoard({
   noDates = false,
   whoBadges = false,
   partySize = null,
+  tripId,
+  fixedTimes = [],
+  fixedPlan = null,
+  onFixedTime,
 }: {
   data: SlipData;
+  tripId?: string;
+  fixedTimes?: readonly R3FixedTime[];
+  fixedPlan?: FixedPlanView | null;
+  onFixedTime?: (line: R3FixedTime) => void;
   role?: string | null;
   quotes?: readonly QuoteForState[];
   hiddenIds?: ReadonlySet<string>;
@@ -93,7 +106,20 @@ export function DaysBoard({
         </div>
       </section>
 
-      {columns.map((col) => (
+      {columns.map((col) => {
+        const stops = col.stops.filter((s: any) => !hiddenIds?.has(String(s?.id ?? "")));
+        const fixed = fixedTimes.filter((f) => f.dayKey === col.dateKey);
+        const rows = [
+          ...fixed.map((f) => ({ fixed: f as R3FixedTime | null, stop: null as any, i: 0, time: f.hour })),
+          ...stops.map((stop: any, i: number) => ({ fixed: null as R3FixedTime | null, stop, i, time: stopTime(stop) })),
+        ].sort((a, b) => {
+          const at = a.time ? a.time.slice(0, 5) : "";
+          const bt = b.time ? b.time.slice(0, 5) : "";
+          if (at && bt && at !== bt) return at.localeCompare(bt);
+          if (!!a.fixed !== !!b.fixed) return a.fixed ? -1 : 1;
+          return a.i - b.i;
+        });
+        return (
         <section
           key={col.day}
           className="shrink-0 rounded-xl border p-3"
@@ -105,9 +131,41 @@ export function DaysBoard({
             <p className="text-[12px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-day-label">{col.label}</p>
             <span className="text-[11px] text-muted-foreground" data-testid="r3-day-count">{`${col.stops.length} ${col.stops.length === 1 ? "stop" : "stops"}`}</span>
           </header>
+          <DayBusyBusLine
+            dayKey={String(col.day)}
+            text={col.busyBus ? busyBusDayLine(col.busyBus as any) : null}
+            className="mt-0.5 text-[12px] text-muted-foreground"
+          />
+          {tripId ? <FixedDayControl tripId={tripId} view={fixedPlan} day={col.day} /> : null}
           <div className="mt-2 space-y-2">
-            {col.stops.filter((s: any) => !hiddenIds?.has(String(s?.id ?? ""))).map((stop: any, i: number) => {
+            {rows.map((row) => {
+              if (row.fixed) {
+                const fixedLine = row.fixed;
+                const inner = (
+                  <>
+                    <Lock className="h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-label="Fixed time" />
+                    <span className="shrink-0 text-[12px] font-bold tabular-nums" style={{ fontFamily: "'Geist Mono', ui-monospace, monospace", color: BOARD_INK }}>{fixedLine.hour}</span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold" style={{ color: BOARD_INK }}>{fixedLine.label}</span>
+                  </>
+                );
+                const shared = {
+                  className: "flex min-h-10 w-full items-center gap-2 rounded-md border-l-[3px] px-2 text-left",
+                  style: { backgroundColor: BOARD_FILL, borderLeftColor: BOARD_INK },
+                  "data-testid": "r3-hour-fixed",
+                  "data-compact": "true",
+                  "data-fixed-kind": fixedLine.fixedKind,
+                  "data-fixed-anchor": fixedLine.anchorId,
+                } as const;
+                return onFixedTime ? (
+                  <button key={`fixed-${fixedLine.anchorId}`} type="button" {...shared} onClick={() => onFixedTime(fixedLine)}>{inner}</button>
+                ) : (
+                  <div key={`fixed-${fixedLine.anchorId}`} {...shared}>{inner}</div>
+                );
+              }
+              const stop = row.stop;
+              const i = row.i;
               const state: StopState | null = stopStateFor(stop, quotes);
+              const clash = r3FixedStopNote(stop, fixedTimes, col.dateKey);
               return (
                 <article key={stop?.id ?? `${col.day}-${i}`} className="rounded-lg border bg-card p-2" style={{ borderColor: BOARD_LINE }} data-testid="r3-stop-card" data-stop-id={String(stop?.id ?? "")}>
                   <div className="flex items-start gap-1">
@@ -124,6 +182,7 @@ export function DaysBoard({
                           </span>
                         ) : null}
                       </div>
+                      {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : null}
                       {whoBadges ? (
                         <p className="mt-1 w-fit rounded-full px-1.5 py-0.5 text-[10px] leading-tight" style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }} data-testid="r3-who-badge">
                           {r3WhoBadge(stop, partySize)}
@@ -161,13 +220,14 @@ export function DaysBoard({
                 </article>
               );
             })}
-            {col.stops.length === 0 ? <p className="text-[12px] text-muted-foreground" data-testid="r3-day-empty">Nothing here yet</p> : null}
+            {col.stops.length === 0 && fixed.length === 0 ? <p className="text-[12px] text-muted-foreground" data-testid="r3-day-empty">Nothing here yet</p> : null}
             <button type="button" className="flex w-full items-center justify-center gap-1 rounded-lg border border-dashed py-1.5 text-[12px] text-muted-foreground" style={{ borderColor: BOARD_LINE }} data-testid="r3-day-add">
               <Plus className="h-3 w-3" /> Add
             </button>
           </div>
         </section>
-      ))}
+        );
+      })}
 
       {moveStop ? (
         <MoveStopSheet

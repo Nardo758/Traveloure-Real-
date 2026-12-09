@@ -18,6 +18,9 @@ import { countOptimizableItems, slipOptimizeDisabledReason } from "@/lib/slip-pl
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { primaryAnchorItemId, useOptionSets } from "@/components/plancard/SlipOptionSets";
+import { FixedDayControl, FixedPlanBar, useFixedPlan } from "@/components/plan/FixedPlanControls";
+import { DayBusyBusLine } from "@/components/plan/DayBlock";
+import { busyBusDayLine } from "@shared/busy-bus";
 import { NEXT_QUESTION_COPY, NEXT_QUESTION_SKIP, type NextQuestionFacts, type NextQuestionKey } from "@/lib/next-question";
 import {
   isOccasionLayout,
@@ -47,7 +50,7 @@ import {
   type R3ChromeFacts,
   type R3ChromeItem,
 } from "@/lib/r3-occasion-chrome";
-import { r3EventColumns, r3HourLines } from "@/lib/r3-occasion-columns";
+import { r3EventColumns, r3FixedTimes, r3HourLines, type R3FixedTime } from "@/lib/r3-occasion-columns";
 import {
   r3ChecklistDue,
   r3ChecklistModel,
@@ -228,6 +231,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // the owner their own roster/party/contracts/anchors. `waitlist` still gates the quote/expert-help
   // money rails below.
   const isOwner = r3OwnerFactGate(role);
+  const finalized = !!trip?.finalizedAt;
+  const canEditBoard = isOwner && !finalized;
+  const fixedPlan = useFixedPlan(tripId, canEditBoard);
   const optionSetsQuery = useOptionSets(tripId, isOwner);
   const primaryAnchorId = primaryAnchorItemId(optionSetsQuery.data?.sets);
   const primaryAnchorItem = primaryAnchorId
@@ -244,7 +250,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     occasionMode && isOwner && (layout.group === "hosted_events" || layout.group === "celebrations") && !occasionHidden;
   const partyEnabled = occasionMode && isOwner && layout.group === "group_travel" && !occasionHidden;
   const contractsEnabled = occasionMode && isOwner && layout.group === "hosted_events";
-  const anchorsEnabled = occasionMode && isOwner && layout.group === "moments";
+  const anchorsEnabled = !!tripId;
   // The checklist is owner-only and never shared, e-mailed or shown to guests, so a hidden
   // occasion (the proposal) still shows it to its owner. The hidden-occasion gate stays on the
   // guest roster, travel party, contracts and invites above.
@@ -268,6 +274,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     queryKey: [`/api/trips/${tripId}/anchors`],
     enabled: anchorsEnabled,
   });
+  const fixedTimes: R3FixedTime[] = r3FixedTimes(anchors, trip?.destination ?? null);
   const { data: checklistData } = useQuery<{ items?: PlanChecklistItemLike[] }>({
     queryKey: [`/api/trips/${tripId}/checklist`],
     enabled: checklistEnabled,
@@ -300,6 +307,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   };
   const eventColumns = layout.columns === "events" ? r3EventColumns(planEvents, planItems) : [];
   const planLegs = (((data as any)?.days ?? []) as any[]).flatMap((d: any) => (Array.isArray(d?.transports) ? d.transports : []));
+  const hourDayKey = columns[0]?.dateKey ?? "";
+  const hourFixedTimes = fixedTimes.filter((f) => !hourDayKey || f.dayKey === hourDayKey);
   const hourLines =
     layout.columns === "hours"
       ? // The moment comes ONLY from the plan's own `proposal_moment` anchor (PR B). A reservation's
@@ -308,6 +317,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           items: planItems,
           legs: planLegs,
           moment: layout.group === "moments" ? r3MomentFromAnchors(anchors) : null,
+          fixedTimes: hourFixedTimes,
+          dayKey: hourDayKey,
         })
       : [];
   const lastEndTime = planItems
@@ -321,6 +332,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           items: planItems,
           legs: planLegs,
           endTime: lastEndTime ?? null,
+          fixedTimes: hourFixedTimes,
+          dayKey: hourDayKey,
         })
       : [];
   const planCurrency = ((data as any)?.budget?.currency as string | null | undefined) ?? null;
@@ -352,6 +365,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     ? r3ToolChips(layout.tools, chromeFacts, { panelKeys })
     : [];
   const [openTool, setOpenTool] = useState<ToolKey | null>(null);
+  const [openToolAnchorId, setOpenToolAnchorId] = useState<string | null>(null);
+  const openFixedTime = (line: { anchorId?: string }) => {
+    if (!canEditBoard || !line.anchorId) return;
+    setOpenToolAnchorId(line.anchorId);
+    setOpenTool("the_reservation");
+  };
   // D1: an on-board panel chip scrolls to and focuses the panel. Every other live chip opens its
   // existing sheet; a coming-soon chip never reaches here.
   const openToolChip = (key: ToolKey) => {
@@ -671,6 +690,16 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   <p className="mt-1 text-[13px] text-muted-foreground" data-testid="r3-built-around">Built around {builtAroundName}</p>
                 )
               ) : null}
+              {layout.columns === "hours" && columns[0] ? (
+                <div className="mt-1 space-y-1">
+                  <DayBusyBusLine
+                    dayKey={String(columns[0].day)}
+                    text={columns[0].busyBus ? busyBusDayLine(columns[0].busyBus as any) : null}
+                    className="text-[12px] text-muted-foreground"
+                  />
+                  <FixedDayControl tripId={tripId} view={fixedPlan} day={columns[0].day} />
+                </div>
+              ) : null}
             </div>
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
               <button
@@ -745,7 +774,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       </header>
       )}
 
-      {occasionMode ? <ToolChipBar chips={toolChips} onOpen={openToolChip} /> : null}
+      {occasionMode ? (
+        <div className="flex items-start justify-between gap-3">
+          <ToolChipBar chips={toolChips} onOpen={openToolChip} />
+          <FixedPlanBar tripId={tripId} view={fixedPlan} />
+        </div>
+      ) : null}
       {/* RULING on #2174: V17 draws its estimate UNDER the hour list; V16/V18 keep it under the bar. */}
       {occasionMode && layout.columns !== "hours" ? <EstimateStrip line={estimate} amount={estimateAmount} /> : null}
 
@@ -850,7 +884,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "hours" ? (
             <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
               <div className={`min-w-0 flex-1 ${R3_HOUR_BOARD_MAX}`}>
-                <HourBoard lines={hourLines} mode="hours" />
+                <HourBoard lines={hourLines} mode="hours" onFixedTime={canEditBoard ? openFixedTime : undefined} />
                 <EstimateStrip line={estimate} amount={estimateAmount} />
               </div>
               {checklistModel ? (
@@ -861,7 +895,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "single" ? (
             <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
               <div className="min-w-0 flex-1">
-                <HourBoard lines={singleLines} mode="single" />
+                <HourBoard lines={singleLines} mode="single" onFixedTime={canEditBoard ? openFixedTime : undefined} />
               </div>
               {checklistModel ? (
                 <ChecklistPanel tripId={tripId} items={checklistModel.items} countdown={checklistModel.countdown} />
@@ -880,6 +914,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           noDates={noDates}
           whoBadges={layout.group === "group_travel"}
           partySize={travelerCount}
+          tripId={tripId}
+          fixedTimes={fixedTimes}
+          fixedPlan={fixedPlan}
+          onFixedTime={canEditBoard ? openFixedTime : undefined}
         />
       ) : null}
           {!occasionMode && layout.panels.includes("map") && (desktop || phoneTab === "map") ? (
@@ -995,7 +1033,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       {occasionMode ? (
         <OccasionToolSheet
           tool={openTool}
-          onClose={() => setOpenTool(null)}
+          onClose={() => {
+            setOpenTool(null);
+            setOpenToolAnchorId(null);
+          }}
           tripId={tripId}
           group={layout.group}
           occasionSlug={occasion?.slug ?? null}
@@ -1011,6 +1052,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           isHidden={occasionHidden}
           isOwner={isOwner}
           builtAroundName={builtAroundName}
+          initialAnchorId={openToolAnchorId}
           width={openTool === "the_reservation" ? 480 : 512}
         />
       ) : null}
