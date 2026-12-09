@@ -144,6 +144,15 @@ export function isSharablePlan(plan: { userId?: string | null; hiddenOccasion?: 
 }
 
 /**
+ * The sentence a day carries for the stops it does not show. The count is above zero when this is
+ * called. ONE stop is singular, everything else is plural, so the page can never render "1 stops".
+ */
+export function planSharePrivateStopsLine(n: number): string {
+  const count = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+  return count === 1 ? "1 stop is private and not shown." : `${count} stops are private and not shown.`;
+}
+
+/**
  * Field names the public payload must never carry (design section 6). The leak test collects every
  * key that carries a value (`collectKeysWithValues`) and asserts none of these is present. This is a
  * KEY list: values are checked separately against the plan/owner/token they came from.

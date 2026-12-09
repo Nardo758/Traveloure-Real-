@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { CalendarDays, Lock, MapPin } from "lucide-react";
 import { SEOHead } from "@/components/seo-head";
-import type { PlanShareStatus, PublicPlanSharePayload } from "@shared/plan-share";
+import { planSharePrivateStopsLine, type PlanShareStatus, type PublicPlanSharePayload } from "@shared/plan-share";
 
 type ViewState =
   | { kind: "loading" }
@@ -460,7 +460,7 @@ export function PlanShareView({ data, token }: { data: PublicPlanSharePayload; t
               ) : null}
               {typeof day.localCount === "number" && day.localCount > 0 ? (
                 <p className="mt-2 text-[13px] text-muted-foreground" data-testid="plan-share-private">
-                  {day.localCount} stops are private and not shown.
+                  {planSharePrivateStopsLine(day.localCount)}
                 </p>
               ) : null}
             </section>

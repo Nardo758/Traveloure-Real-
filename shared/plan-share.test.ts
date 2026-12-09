@@ -19,6 +19,7 @@ import {
   mintPlanShareManageKey,
   mintPlanShareToken,
   planShareExpiresAt,
+  planSharePrivateStopsLine,
   planShareTokenLooksValid,
   sha256Hex,
 } from "./plan-share";
@@ -180,5 +181,15 @@ describe("the forbidden public key list", () => {
 
   it("is unique, so a leak test can read it as a set", () => {
     assert.equal(new Set(FORBIDDEN_PUBLIC_KEYS).size, FORBIDDEN_PUBLIC_KEYS.length);
+  });
+});
+
+describe("the private stops sentence", () => {
+  it("uses the singular form for exactly one stop", () => {
+    assert.equal(planSharePrivateStopsLine(1), "1 stop is private and not shown.");
+  });
+
+  it("uses the plural form for two stops", () => {
+    assert.equal(planSharePrivateStopsLine(2), "2 stops are private and not shown.");
   });
 });

@@ -1,5 +1,6 @@
 -- 475 - Shareable plan link, RSVPs, per-event RSVPs and hearts (ledger 2026-12-08-plan-share-rsvp; Leon approved the
 -- behaviour Dec 8 2026; this SQL awaits his approval).
+-- SQL approved for push with this lane (Dec 9).
 --
 -- FOUR new tables, born empty. Additive only: nothing existing is altered, nothing is backfilled, no default rows.
 -- Idempotent per AUTHORING.md (IF NOT EXISTS everywhere). No CHECK: value sets are app-enforced in
