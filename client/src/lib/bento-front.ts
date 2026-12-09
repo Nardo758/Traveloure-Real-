@@ -82,36 +82,52 @@ export function bentoBadgeIsGeneric(label: string | null | undefined): boolean {
 }
 
 /** A2: one short hook, from the fields the kind actually carries. */
+export function isRawFactLine(value: string | null | undefined): boolean {
+  const body = text(value);
+  if (!body) return false;
+  if (/https?:\/\//i.test(body) || /\bsource\s*:/i.test(body)) return true;
+  const cues = [/[¥$]\s?\d/, /\b\d{1,2}[:.]\d{2}\b/, /\badmission\b/i, /\bhours?\b/i, /\bopen(?:s|ing)?\b/i];
+  return cues.filter((re) => re.test(body)).length >= 2;
+}
+
 export function bentoHook(item: FeedItem): string | null {
   const data = record(item.data);
   // H4: the approved, authored line is the hook; the old first-match chain is the fallback.
   const authored = text(data.hook);
   if (authored) return authored;
+  let fallback: string | null = null;
   switch (item.kind) {
     case "loose-gem": {
       const bestFor = list(data.bestFor);
-      if (bestFor.length > 0) return `Good for ${bestFor[0]}`;
-      return bentoFirstSentence(data.whyLocalsLoveIt || data.description);
+      fallback = bestFor.length > 0 ? `Good for ${bestFor[0]}` : bentoFirstSentence(data.whyLocalsLoveIt || data.description);
+      break;
     }
     case "event":
-      return bentoFirstSentence(data.description);
+      fallback = bentoFirstSentence(data.description);
+      break;
     case "vendor-service":
     case "supply-hotel":
     case "supply-activity":
-      return text(data.tagline) || text(data.shortDescription) || bentoFirstSentence(data.description);
+      fallback = text(data.tagline) || text(data.shortDescription) || bentoFirstSentence(data.description);
+      break;
     case "package":
-      return text(data.subtitle) || text(data.summary) || bentoFirstSentence(data.description);
+      fallback = text(data.subtitle) || text(data.summary) || bentoFirstSentence(data.description);
+      break;
     case "expert":
     case "lead-expert":
-      return text(data.headline) || bentoFirstSentence(data.bio);
+      fallback = text(data.headline) || bentoFirstSentence(data.bio);
+      break;
     case "recommendation": {
       // The engine candidate may sit under `candidate`; its tagline is the card's old one-liner.
       const src = record(data.candidate && typeof data.candidate === "object" ? data.candidate : data);
-      return bentoFirstSentence(src.tagline) || bentoFirstSentence(src.reason);
+      fallback = bentoFirstSentence(src.tagline) || bentoFirstSentence(src.reason);
+      break;
     }
     default:
-      return null;
+      fallback = null;
   }
+  // A fallback that reads like a raw facts line (hours, prices, a source URL) is not copy.
+  return isRawFactLine(fallback) ? null : fallback;
 }
 
 /** A3: exactly one meta line, or none. */

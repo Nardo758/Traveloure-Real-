@@ -289,3 +289,9 @@ test("BP one hook line and no coral class anywhere in the fixtures", () => {
     assert.equal(html.includes(CORAL_CLASS), false);
   }
 });
+test("a raw hours/price/source fallback never renders as a hook", () => {
+  const raw = item("loose-gem", { placeName: "Tenryu-ji", description: "Garden opens 8:30 and admission is Y500. Source: https://example.test" });
+  assert.equal(bentoHook(raw as any), null);
+  const clean = item("loose-gem", { placeName: "Tenryu-ji", description: "A Zen temple by the western hills." });
+  assert.equal(bentoHook(clean as any), "A Zen temple by the western hills.");
+});
