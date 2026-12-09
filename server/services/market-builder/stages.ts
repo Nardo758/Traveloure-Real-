@@ -3,6 +3,7 @@
  * else; later phases add typed handlers. Production refuses the noop stage.
  */
 import type { MarketBuild } from "@shared/schema";
+import { callStage } from "../ai-gateway";
 
 export interface StageArtifact {
   chunkKey: string;
@@ -10,10 +11,16 @@ export interface StageArtifact {
   authoredBy: string;
 }
 
+export interface StageContext {
+  stepId: string;
+  now: () => Date;
+  gateway: typeof callStage;
+}
+
 export interface StageHandler {
   stage: string;
   plan(build: MarketBuild): Promise<string[]>;
-  run(build: MarketBuild, chunkKey: string): Promise<StageArtifact[]>;
+  run(build: MarketBuild, chunkKey: string, ctx?: StageContext): Promise<StageArtifact[]>;
 }
 
 const stages = new Map<string, StageHandler>();
