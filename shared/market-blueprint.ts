@@ -8,6 +8,46 @@ import { TILE_HOOK_MAX, tileHookProblem } from "./tile-hook";
 
 export const MARKET_BLUEPRINT_VERSION = "2026-12-06.1";
 
+export const CONTENT_SOURCE_TIERS = ["traveloure", "official", "open_data", "partner", "lookup"] as const;
+export const CONTENT_FIELDS = {
+  place: {
+    required: ["placeName", "city", "country", "area", "hook"],
+    optional: ["address", "latitude", "longitude", "description", "whyLocalsLoveIt", "hours", "admission", "bestFor", "sourceUrl", "photos", "curatedByExpertId"],
+  },
+  event: {
+    required: ["title", "city", "venue", "startsAt", "area"],
+    optional: ["endsAt", "ticketUrl", "blurb", "cardLine", "billedArtists", "organizer", "photos", "venueLat", "venueLng", "venueLocality"],
+  },
+  area: {
+    required: ["name", "slug", "city", "country", "centroid", "radiusKm"],
+    optional: ["description", "adjacentKeys", "leadExpertTarget"],
+  },
+} as const;
+
+export function contentLabel(sourceType: string, author?: string | null): string {
+  if (sourceType !== "traveloure") return "";
+  return author ? `Curated by ${author}` : "by Traveloure";
+}
+
+export function mergeFirstParty(existing: { sourceType: string; value?: unknown } | null, incoming: { sourceType: string; value?: unknown }): { sourceType: string; value?: unknown } {
+  if (!existing) return incoming;
+  if (incoming.sourceType === "traveloure") return incoming;
+  return existing;
+}
+
+export function provenanceProblem(row: any): string | null {
+  if (!row) return "missing provenance";
+  if (!CONTENT_SOURCE_TIERS.includes(row.sourceType)) return "unknown source tier";
+  if (row.sourceType === "lookup" && (row.quote || row.licence || row.licenceUrl || row.authoredBy)) return "lookup stores more than a pointer";
+  if (row.sourceType === "traveloure" && !row.authoredBy) return "traveloure field has no author";
+  if ((row.sourceType === "official" || row.sourceType === "open_data") && row.text && !row.quote) return "required quote missing";
+  if ((row.sourceType === "official" || row.sourceType === "open_data") && row.text && row.quote && row.fetchedText && !String(row.fetchedText).includes(String(row.quote))) return "quote not on site";
+  if (row.photo && row.sourceType !== "traveloure" && (!row.author || !row.licence)) return "third-party photo missing author or licence";
+  if (row.status === "legacy_unknown" && row.newBuilderRow) return "new builder row cannot be legacy_unknown";
+  return null;
+}
+
+
 export const CONTAINER_SIZES = {
   A: { columns: 2, rows: 2 },
   S: { columns: 1, rows: 1 },

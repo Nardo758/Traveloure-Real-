@@ -44,6 +44,16 @@ test("the real blueprint doc carries every pinned excerpt and the module matches
   assert.match(marketBlueprintHash(), /^[0-9a-f]{8}$/);
 });
 
+test("the content blueprint doc carries its pinned excerpts", () => {
+  const content = fs.readFileSync(path.resolve(process.cwd(), "docs/market-content-blueprint.md"), "utf8");
+  for (const pin of [
+    "| `traveloure` | First-party",
+    "| `lookup` | Google Places, Eventbrite, similar |",
+    "A pointer only",
+    "No migration in this project writes those rows.",
+  ]) assert.ok(content.includes(pin), `content excerpt missing: ${pin}`);
+});
+
 test("removing a pinned excerpt from a copy makes the drift check fail", () => {
   const original = fs.readFileSync(DOC, "utf8");
   const copy = original.replace(PINS[3], "removed");
