@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "generatedBy": "scripts/generate-mutation-auth-coverage.ts",
   "manifest": "generated/security/mutation-auth-manifest.json",
-  "manifestSha256": "bb2e5fd4aff5e6c39e3e6bd24dd9ea67fe6cf081ee152ab00777f2d0c9a22c8b",
+  "manifestSha256": "ebd6dfedf6901c7d181f59c2d5af32602af705cbeda392570058d4221e1a8400",
   "evidence": {
     "path": "generated/security/mutation-auth-evidence.json",
     "state": "fresh",
-    "timestamp": "2026-12-06T23:21:09.371Z"
+    "timestamp": "2026-12-09T02:42:45.696Z"
   },
   "totals": {
     "tested": 387,
-    "total": 770,
-    "remaining": 383,
+    "total": 771,
+    "remaining": 384,
     "categories": {
       "payments": {
         "tested": 29,
@@ -19,7 +19,7 @@
       },
       "admin": {
         "tested": 166,
-        "total": 222
+        "total": 223
       },
       "user-data": {
         "tested": 192,
@@ -5994,7 +5994,7 @@
       "path": "/api/admin/market-builder",
       "effectivePath": "/api/admin/market-builder",
       "source": "server/routes/admin-market-builder.routes.ts",
-      "line": 39,
+      "line": 48,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6016,7 +6016,7 @@
       "path": "/api/admin/market-builder/:id/cancel",
       "effectivePath": "/api/admin/market-builder/:id/cancel",
       "source": "server/routes/admin-market-builder.routes.ts",
-      "line": 41,
+      "line": 50,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6034,11 +6034,33 @@
     },
     {
       "method": "POST",
+      "rawPath": "/api/admin/market-builder/:id/gates/:gate",
+      "path": "/api/admin/market-builder/:id/gates/:gate",
+      "effectivePath": "/api/admin/market-builder/:id/gates/:gate",
+      "source": "server/routes/admin-market-builder.routes.ts",
+      "line": 65,
+      "risk": "admin",
+      "expectedAuth": "required",
+      "expectedRoles": [
+        "admin"
+      ],
+      "expectedOwnership": "unknown",
+      "expectedBoundary": "admin-role",
+      "ownershipApplies": false,
+      "fixtureStatus": "unknown",
+      "testStatus": "unknown",
+      "diagnostics": [],
+      "key": "POST /api/admin/market-builder/:id/gates/:gate",
+      "tested": false,
+      "reason": "Not run: fresh admin live-matrix evidence for this endpoint is absent."
+    },
+    {
+      "method": "POST",
       "rawPath": "/api/admin/market-builder/:id/raise-budget",
       "path": "/api/admin/market-builder/:id/raise-budget",
       "effectivePath": "/api/admin/market-builder/:id/raise-budget",
       "source": "server/routes/admin-market-builder.routes.ts",
-      "line": 43,
+      "line": 52,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [
@@ -6060,7 +6082,7 @@
       "path": "/api/admin/market-builder/:id/resume",
       "effectivePath": "/api/admin/market-builder/:id/resume",
       "source": "server/routes/admin-market-builder.routes.ts",
-      "line": 42,
+      "line": 51,
       "risk": "admin",
       "expectedAuth": "required",
       "expectedRoles": [

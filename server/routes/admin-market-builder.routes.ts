@@ -5,6 +5,7 @@ import { getUserId } from "../utils/auth";
 import { recordAdminAudit } from "../services/admin-query.service";
 import { ownerOnly } from "./admin-ai-models.routes";
 import { cancelBuild, getBuild, listBuilds, raiseBuildBudget, resumeBuild, startBuild, StartBuildError } from "../services/market-builder/queue";
+import { decideGate, GateError } from "../services/market-builder/gates";
 
 const router = Router();
 
@@ -49,5 +50,18 @@ router.get("/api/admin/market-builder/:id", isAuthenticated, getHandler);
 router.post("/api/admin/market-builder/:id/cancel", isAuthenticated, ownerOnly, cancelHandler);
 router.post("/api/admin/market-builder/:id/resume", isAuthenticated, ownerOnly, resumeHandler);
 router.post("/api/admin/market-builder/:id/raise-budget", isAuthenticated, ownerOnly, raiseBudgetHandler);
+export const gateHandler = async (req: any, res: any) => {
+  try {
+    const decision = req.body?.decision;
+    if (decision !== "approved" && decision !== "changes_requested") return res.status(400).json({ error: "invalid_decision" });
+    await decideGate(req.params.id, req.params.gate, decision, getUserId(req) as string);
+    await recordAdminAudit({ actorId: getUserId(req) as string, actorRole: req.staffActor?.role ?? "owner", action: "market_builder.gate", resourceType: "market_build", resourceId: req.params.id, metadata: { gate: req.params.gate, decision } });
+    return res.json({ ok: true });
+  } catch (err: any) {
+    if (err instanceof GateError) return res.status(err.code === "not_found" ? 404 : 409).json({ error: err.code });
+    return res.status(500).json({ error: "Could not decide gate" });
+  }
+};
+router.post("/api/admin/market-builder/:id/gates/:gate", isAuthenticated, ownerOnly, gateHandler);
 
 export default router;

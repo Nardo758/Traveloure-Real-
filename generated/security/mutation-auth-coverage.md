@@ -4,13 +4,13 @@ Generated deterministically from `generated/security/mutation-auth-manifest.json
 
 ## Coverage summary
 
-- **Tested: 387/770**; remaining: **383**.
-- Admin: **166/222**; payments: **29/31**; user-data: **192/257**; other: **0/260**.
+- **Tested: 387/771**; remaining: **384**.
+- Admin: **166/223**; payments: **29/31**; user-data: **192/257**; other: **0/260**.
 
 ## Methodology and live evidence
 
 - Every unique `METHOD effectivePath` in the manifest receives exactly one tested/untested disposition; duplicate registrations are normalized to one reachable endpoint.
-- Evidence state: **fresh**; manifest SHA-256: `bb2e5fd4aff5e6c39e3e6bd24dd9ea67fe6cf081ee152ab00777f2d0c9a22c8b`; run timestamp: 2026-12-06T23:21:09.371Z.
+- Evidence state: **fresh**; manifest SHA-256: `ebd6dfedf6901c7d181f59c2d5af32602af705cbeda392570058d4221e1a8400`; run timestamp: 2026-12-09T02:42:45.696Z.
 - `admin`: **passed**, 166 exact endpoint keys, context `admin`.
 - `highrisk-unauthenticated`: **passed**, 286 exact endpoint keys, context `unauthenticated`.
 - `expert-provider-wrong-role`: **passed**, 56 exact endpoint keys, context `wrong-role`.
@@ -136,10 +136,11 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/admin/experience-themes | admin | admin-role | server/routes/experience-themes.routes.ts:56 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/expert-applications/:id/city-knowledge/retake | admin | admin-role | server/routes/city-knowledge.routes.ts:134 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/handoffs/:id/assign | admin | admin-role | server/routes/handoff.routes.ts:469 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/market-builder | admin | admin-role | server/routes/admin-market-builder.routes.ts:39 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/market-builder/:id/cancel | admin | admin-role | server/routes/admin-market-builder.routes.ts:41 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/market-builder/:id/raise-budget | admin | admin-role | server/routes/admin-market-builder.routes.ts:43 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
-| POST /api/admin/market-builder/:id/resume | admin | admin-role | server/routes/admin-market-builder.routes.ts:42 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/market-builder | admin | admin-role | server/routes/admin-market-builder.routes.ts:48 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/market-builder/:id/cancel | admin | admin-role | server/routes/admin-market-builder.routes.ts:50 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/market-builder/:id/gates/:gate | admin | admin-role | server/routes/admin-market-builder.routes.ts:65 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/market-builder/:id/raise-budget | admin | admin-role | server/routes/admin-market-builder.routes.ts:52 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
+| POST /api/admin/market-builder/:id/resume | admin | admin-role | server/routes/admin-market-builder.routes.ts:51 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/neighborhood-claims/:id/ratify | admin | admin-role | server/routes/neighborhood-claims.routes.ts:237 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/neighborhood-claims/:id/rescore | admin | admin-role | server/routes/neighborhood-claims.routes.ts:288 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | POST /api/admin/neighborhood-claims/:id/return | admin | admin-role | server/routes/neighborhood-claims.routes.ts:263 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |

@@ -7,7 +7,8 @@ import { buildAreaArtifacts } from "./s1-area";
 import { admitSuggestions } from "./s2-sources";
 import { groundedField, NOT_ON_SITE, prepareEvents } from "./s3-extract";
 import { assignArea } from "./s4-area";
-import { selectPhotos, photoProblem } from "./s5-photos";
+import { assertGateApproved } from "./gates";
+import { selectPhotos, photoProblem, heuristicRank } from "./s5-photos";
 
 const FIELD_MAP = { name: "placeName", city: "city", hours: "hours", description: "description" };
 
@@ -123,6 +124,16 @@ registerStage({
 });
 
 registerStage({
+  stage: "hooks",
+  plan: async () => ["hooks"],
+  run: async (build) => {
+    await assertGateApproved(build.id, "G1");
+    return [];
+  },
+});
+
+
+registerStage({
   stage: "photos",
   plan: async () => ["photos"],
   run: async (build, chunkKey, ctx) => {
@@ -130,7 +141,7 @@ registerStage({
     const commons = await ctx!.adapters.photo.searchCommons(build.city).catch(() => []);
     const raw = [...unsplash, ...commons];
     let ranked: any[];
-    try { ranked = await ctx!.adapters.photo.rank(raw); } catch { ranked = raw.slice().sort((a, b) => Number(b.width ?? 0) - Number(a.width ?? 0)); }
+    try { ranked = await ctx!.adapters.photo.rank(raw); } catch { ranked = heuristicRank(raw, [build.city]); }
     const selected = selectPhotos(ranked, "tile");
     const feedUrls = new Set(selected.map((p) => p.url));
     const out: any[] = selected.map((photo, i) => ({ chunkKey, subjectKey: `photo-${i}`, authoredBy: "open_data:s5", data: { kind: "photo_candidate", ...photo } }));

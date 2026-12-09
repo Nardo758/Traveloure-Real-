@@ -1,11 +1,11 @@
 # Mounted mutation authorization inventory
 
-Generated from `server/routes.ts`. **778** raw mounted mutation registrations and **770** unique METHOD+normalizedPath pairs were found.
+Generated from `server/routes.ts`. **779** raw mounted mutation registrations and **771** unique METHOD+normalizedPath pairs were found.
 
-The unique-pair count is **+224** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
+The unique-pair count is **+225** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
 
-Category totals: payments 31; admin 222; user-data 257; other 260.
-Boundary totals: admin-role 222; session-self 373; resource-owner 105; signature 7; public-or-system 63; unknown 0.
+Category totals: payments 31; admin 223; user-data 257; other 260.
+Boundary totals: admin-role 223; session-self 373; resource-owner 105; signature 7; public-or-system 63; unknown 0.
 
 | Method | Normalized path | Risk | Boundary | Ownership applicable | Expected ownership | Registrations | Fixture | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -120,10 +120,11 @@ Boundary totals: admin-role 222; session-self 373; resource-owner 105; signature
 | PATCH | `/api/admin/lead-routing-logs/:id/override` | admin | admin-role | no | unknown | `server/routes/admin.routes.ts:9274` | unknown | unknown |
 | POST | `/api/admin/leads/:expertRequestId/assign` | admin | admin-role | no | unknown | `server/routes/admin.routes.ts:9354` | unknown | unknown |
 | POST | `/api/admin/leads/:expertRequestId/confirm` | admin | admin-role | no | unknown | `server/routes/admin.routes.ts:9457` | unknown | unknown |
-| POST | `/api/admin/market-builder` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:39` | unknown | unknown |
-| POST | `/api/admin/market-builder/:id/cancel` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:41` | unknown | unknown |
-| POST | `/api/admin/market-builder/:id/raise-budget` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:43` | unknown | unknown |
-| POST | `/api/admin/market-builder/:id/resume` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:42` | unknown | unknown |
+| POST | `/api/admin/market-builder` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:48` | unknown | unknown |
+| POST | `/api/admin/market-builder/:id/cancel` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:50` | unknown | unknown |
+| POST | `/api/admin/market-builder/:id/gates/:gate` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:65` | unknown | unknown |
+| POST | `/api/admin/market-builder/:id/raise-budget` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:52` | unknown | unknown |
+| POST | `/api/admin/market-builder/:id/resume` | admin | admin-role | no | unknown | `server/routes/admin-market-builder.routes.ts:51` | unknown | unknown |
 | POST | `/api/admin/markets` | admin | admin-role | no | unknown | `server/routes/admin-markets.routes.ts:187` | unknown | unknown |
 | POST | `/api/admin/markets/:slug/refresh-geography` | admin | admin-role | no | unknown | `server/routes/admin-markets.routes.ts:284` | unknown | unknown |
 | PATCH | `/api/admin/message-reports/:id` | admin | admin-role | no | unknown | `server/routes/admin.routes.ts:8440` | unknown | unknown |

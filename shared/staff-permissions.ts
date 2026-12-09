@@ -140,7 +140,7 @@ export const OWNER_ONLY_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/api\/admin\/ai-keys(?:\/.*)?$/,
   /^\/api\/admin\/ai-models(?:\/.*)?$/,
   /^\/api\/admin\/ai-model-prices(?:\/.*)?$/,
-  /^\/api\/admin\/market-builder\/[^/]+\/(?:cancel|resume|raise-budget)$/,
+  /^\/api\/admin\/market-builder\/[^/]+\/(?:cancel|resume|raise-budget|gates\/[^/]+)$/,
   /^\/api\/admin\/staff\/[^/]+\/(?:role|markets)$/,
 ];
 
