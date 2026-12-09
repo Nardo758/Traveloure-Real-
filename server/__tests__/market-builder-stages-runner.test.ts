@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import crypto from "node:crypto";
 import { db } from "../db";
-import { marketBuilds, marketBuildSteps, marketBuildArtifacts } from "@shared/schema";
+import { marketBuilds, marketBuildSteps, marketBuildArtifacts, travelPulseHiddenGems, cityEvents, cityNeighborhoods } from "@shared/schema";
 import { startBuild } from "../services/market-builder/queue";
 import { runOneStep } from "../services/market-builder/runner";
 import { checkBlueprint } from "@shared/market-blueprint";
@@ -11,8 +12,18 @@ import { checkBlueprint } from "@shared/market-blueprint";
 const fixture = JSON.parse(fs.readFileSync("server/__tests__/fixtures/market-builder/tokyo-s1-s3.json", "utf8"));
 const city = `p4test-tokyo-${Date.now()}`;
 
+async function liveRowsHash(): Promise<string> {
+  const [gems, events, hoods] = await Promise.all([
+    db.select().from(travelPulseHiddenGems),
+    db.select().from(cityEvents),
+    db.select().from(cityNeighborhoods),
+  ]);
+  const rows = [...gems, ...events, ...hoods].sort((a: any, b: any) => String(a.id).localeCompare(String(b.id)));
+  return crypto.createHash("sha256").update(JSON.stringify(rows)).digest("hex");
+}
+
 test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates", async () => {
-  const before: any = await db.execute(sql`SELECT count(*)::int AS n FROM travel_pulse_hidden_gems`);
+  const beforeHash = await liveRowsHash();
   const build = await startBuild({ city, country: "Japan", timeZone: "Asia/Tokyo" });
   try {
     await db.delete(marketBuildSteps).where(eq(marketBuildSteps.buildId, build.id));
@@ -43,6 +54,6 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
   } finally {
     await db.delete(marketBuilds).where(eq(marketBuilds.id, build.id));
   }
-  const after: any = await db.execute(sql`SELECT count(*)::int AS n FROM travel_pulse_hidden_gems`);
-  assert.equal(after.rows?.[0]?.n ?? after[0]?.n, before.rows?.[0]?.n ?? before[0]?.n);
+  const afterHash = await liveRowsHash();
+  assert.equal(afterHash, beforeHash, "live content rows unchanged");
 });
