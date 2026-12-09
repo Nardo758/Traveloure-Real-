@@ -21,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { NAV_LEAF_ICONS } from "@/components/layout";
 // L1 / LD 45 (7): the page's chrome is the console shell for a signed-in
 // traveler, the public Layout for a guest — one chooser, never per-page.
-import { BrowseShell } from "@/components/browse-shell";
+import { CityFeedShell } from "@/components/city-feed-shell";
 import { buildServicesBrowseHref, SERVICES_BROWSE_THEME_PARAM } from "@/lib/services-browse";
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
 import { parseDiscoverThemeParam } from "@shared/experience-themes";
@@ -1567,14 +1567,14 @@ export default function DiscoverLocationPage() {
 
   if (!city) {
     return (
-      <BrowseShell>
+      <CityFeedShell>
         <div className="container mx-auto px-4 py-12 max-w-3xl">
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>No city specified.</AlertDescription>
           </Alert>
         </div>
-      </BrowseShell>
+      </CityFeedShell>
     );
   }
 
@@ -1584,14 +1584,14 @@ export default function DiscoverLocationPage() {
   if (data && cityFeedGate(data) === "waitlist" && data.market) {
     const closedCity = OPERATING_MARKETS.find((m) => m.marketKey === data.market)?.cityName ?? data.city;
     return (
-      <BrowseShell>
+      <CityFeedShell>
         <ClosedMarketCityView market={data.market} cityName={closedCity} settings={marketStatusSettings} />
-      </BrowseShell>
+      </CityFeedShell>
     );
   }
 
   return (
-    <BrowseShell>
+    <CityFeedShell>
       {sharedGemId ? (
         <SharedGemDetails city={city} gemId={sharedGemId} onClose={closeSharedGem} onAdd={handleAdd} />
       ) : null}
@@ -1786,6 +1786,6 @@ export default function DiscoverLocationPage() {
           onOpenChange={setAddToExperienceOpen}
         />
       </div>
-    </BrowseShell>
+    </CityFeedShell>
   );
 }

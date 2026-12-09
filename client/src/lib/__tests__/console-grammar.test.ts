@@ -24,8 +24,8 @@
  *       public Layout for a guest — never per-route improvisation.
  *   T5  The three ruled routes use it: App.tsx wraps `/experts` and `/cart` in
  *       BrowseShell (guests keep the public chrome — `/cart` is the ruled guest
- *       fallback, LD 45 (4)), and discover-location renders BrowseShell for its
- *       own chrome instead of importing Layout.
+ *       fallback, LD 45 (4)). Discover-location moved to CityFeedShell (Lane 3),
+ *       which preserves the V24 bar + Trip Strip and draws no console sidebar.
  *
  * Pure static pins: no DOM, no DB, no fetch — every pin reads the shipped source
  * as text with comments stripped (a removal explained in a comment must not
@@ -100,7 +100,8 @@ describe("console grammar — one scope, tokens only", () => {
       assert.ok(!block.includes("<Layout>"), `${path} must not hard-wrap the public Layout`);
     }
     const dl = codeClient("pages/discover-location.tsx");
-    assert.ok(dl.includes("<BrowseShell>"), "discover-location must render its chrome through BrowseShell");
+    assert.ok(dl.includes("<CityFeedShell>"), "discover-location must render its chrome through CityFeedShell");
+    assert.ok(!dl.includes("<BrowseShell>"), "discover-location must not use the old browse shell");
     assert.ok(!/import\s*\{[^}]*\bLayout\b[^}]*\}\s*from\s*"@\/components\/layout"/.test(dl),
       "discover-location must not import the public Layout directly");
   });

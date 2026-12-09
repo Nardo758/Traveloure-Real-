@@ -12,7 +12,7 @@ import { headerDatesTarget, headerPlanState } from "@/lib/header-plan";
  * arm — `useActivePlan` and `headerPlanState` / `headerDatesTarget` (`@/lib/header-plan`); no guest read, because a
  * signed-in member has no guest plan.
  */
-function SignedInTripStrip() {
+export function SignedInTripStrip() {
   const { trips, bound, loading } = useActivePlan();
   const planState = headerPlanState({
     isSignedIn: true,
