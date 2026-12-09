@@ -20,7 +20,12 @@ export function r3OwnerFactGate(role: string | null | undefined): boolean {
 
 export interface PlanGuestRosterLike {
   guests?: ReadonlyArray<{ rsvp?: Record<string, string | null | undefined> | null }> | null;
-  totals?: { invited?: number | null; attending?: number | null } | null;
+  totals?: {
+    invited?: number | null;
+    attending?: number | null;
+    linkReplies?: number | null;
+    linkGoingHeadcount?: number | null;
+  } | null;
 }
 
 /**
@@ -29,7 +34,7 @@ export interface PlanGuestRosterLike {
  */
 export function r3RosterFacts(
   roster: PlanGuestRosterLike | null | undefined,
-): { total: number; coming: number; replied: number } | null {
+): { total: number; coming: number; replied: number; linkReplies: number; linkGoingHeadcount: number } | null {
   if (!roster || !roster.totals) return null;
   const total = Number(roster.totals.invited);
   if (!Number.isFinite(total) || total <= 0) return null;
@@ -37,12 +42,16 @@ export function r3RosterFacts(
   let replied = 0;
   for (const guest of roster.guests ?? []) {
     const rsvps = Object.values(guest?.rsvp ?? {});
-    if (rsvps.some((v) => v === "attending" || v === "declined")) replied += 1;
+    if (rsvps.some((v) => v === "attending" || v === "maybe" || v === "declined")) replied += 1;
   }
+  const linkReplies = Number(roster.totals.linkReplies ?? 0);
+  const linkGoingHeadcount = Number(roster.totals.linkGoingHeadcount ?? 0);
   return {
     total,
     coming: Number.isFinite(coming) && coming > 0 ? coming : 0,
     replied,
+    linkReplies: Number.isFinite(linkReplies) && linkReplies > 0 ? linkReplies : 0,
+    linkGoingHeadcount: Number.isFinite(linkGoingHeadcount) && linkGoingHeadcount > 0 ? linkGoingHeadcount : 0,
   };
 }
 

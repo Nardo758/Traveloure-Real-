@@ -21,6 +21,28 @@ export interface PlanShareLinkState {
   url: string | null;
 }
 
+export interface PlanShareOwnerRsvp {
+  id: string;
+  name: string;
+  email: string | null;
+  status: "going" | "maybe" | "declined";
+  partySize: number;
+  dietaryNotes: string | null;
+  eventAnswers: Array<{ experienceId: string; status: "going" | "maybe" | "declined" }>;
+}
+
+export interface PlanShareOwnerRsvpList {
+  replies: PlanShareOwnerRsvp[];
+  summary: { going: number; maybe: number; declined: number; goingHeadcount: number; goingAndMaybeHeadcount: number };
+  heartCounts: Record<string, number>;
+}
+
+const RSVP_LABEL: Record<PlanShareOwnerRsvp["status"], string> = {
+  going: "Going",
+  maybe: "Maybe",
+  declined: "Can't make it",
+};
+
 const BOARD_LINE = "var(--r3-board-line)";
 const BOARD_INK = "var(--r3-board-ink)";
 
@@ -37,10 +59,13 @@ export function SharePopover({
   tripId,
   trigger,
   align = "end",
+  showDietary = false,
 }: {
   tripId: string;
   trigger: ReactElement;
   align?: "start" | "center" | "end";
+  /** Dietary notes are owner-only and only render on the guest-list boards. */
+  showDietary?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -53,7 +78,18 @@ export function SharePopover({
     retry: false,
   });
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey });
+  const rsvpKey = [`/api/trips/${tripId}/share-rsvps`];
+  const { data: rsvpList } = useQuery<PlanShareOwnerRsvpList>({
+    queryKey: rsvpKey,
+    queryFn: async () => (await apiRequest("GET", `/api/trips/${tripId}/share-rsvps`)).json() as Promise<PlanShareOwnerRsvpList>,
+    enabled: open && !!tripId && state?.active === true,
+    retry: false,
+  });
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey: rsvpKey });
+  };
 
   const enable = useMutation({
     mutationFn: async () => (await apiRequest("POST", `/api/trips/${tripId}/share-link`)).json() as Promise<PlanShareLinkState>,
@@ -67,8 +103,28 @@ export function SharePopover({
     mutationFn: async () => (await apiRequest("DELETE", `/api/trips/${tripId}/share-link`)).json(),
     onSuccess: () => void refresh(),
   });
+  const toggleClosed = useMutation({
+    mutationFn: async (closed: boolean) =>
+      (await apiRequest("PATCH", `/api/trips/${tripId}/share-link`, { rsvpClosed: closed })).json(),
+    onSuccess: () => void refresh(),
+  });
+  const deleteReply = useMutation({
+    mutationFn: async (rsvpId: string) =>
+      (await apiRequest("DELETE", `/api/trips/${tripId}/share-rsvps/${encodeURIComponent(rsvpId)}`)).json(),
+    onSuccess: () => void refresh(),
+  });
+  const deleteAll = useMutation({
+    mutationFn: async () => (await apiRequest("DELETE", `/api/trips/${tripId}/share-rsvps`)).json(),
+    onSuccess: () => void refresh(),
+  });
 
-  const busy = enable.isPending || reset.isPending || disable.isPending;
+  const busy =
+    enable.isPending ||
+    reset.isPending ||
+    disable.isPending ||
+    toggleClosed.isPending ||
+    deleteReply.isPending ||
+    deleteAll.isPending;
   const active = state?.active === true;
   const url = absoluteUrl(state?.url ?? null);
 
@@ -151,6 +207,68 @@ export function SharePopover({
             >
               Turn off link
             </button>
+
+            <div className="border-t pt-2" style={{ borderColor: BOARD_LINE }} data-testid="share-replies">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[12px] text-foreground" data-testid="share-rsvp-counts">
+                  {(rsvpList?.summary.going ?? 0)} going{", "}{(rsvpList?.summary.maybe ?? 0)} maybe
+                </p>
+                <label className="flex items-center gap-1 text-[12px] text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={state?.rsvpClosed === true}
+                    onChange={(event) => toggleClosed.mutate(event.target.checked)}
+                    disabled={busy}
+                    data-testid="share-close-replies"
+                  />
+                  Close replies
+                </label>
+              </div>
+
+              {(rsvpList?.replies ?? []).length > 0 ? (
+                <ul className="mt-2 max-h-56 divide-y overflow-y-auto" data-testid="share-reply-list">
+                  {(rsvpList?.replies ?? []).map((reply) => (
+                    <li key={reply.id} className="py-2" data-testid="share-reply">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-medium text-foreground">{reply.name}</p>
+                          <p className="text-[12px] text-muted-foreground">
+                            {RSVP_LABEL[reply.status]}
+                            {" \u00b7 "}x{reply.partySize}
+                          </p>
+                          {showDietary && reply.dietaryNotes ? (
+                            <p className="text-[12px] text-muted-foreground">{reply.dietaryNotes}</p>
+                          ) : null}
+                        </div>
+                        <button
+                          type="button"
+                          className="shrink-0 text-[12px] font-medium text-muted-foreground underline underline-offset-2 disabled:opacity-50"
+                          onClick={() => deleteReply.mutate(reply.id)}
+                          disabled={busy}
+                          data-testid="share-delete-reply"
+                        >
+                          Delete reply
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {(rsvpList?.replies ?? []).length > 0 ? (
+                <button
+                  type="button"
+                  className="mt-2 h-9 w-full rounded-lg px-3 text-[12px] font-medium text-muted-foreground disabled:opacity-50"
+                  onClick={() => {
+                    if (window.confirm("Delete all replies")) deleteAll.mutate();
+                  }}
+                  disabled={busy}
+                  data-testid="share-delete-all"
+                >
+                  Delete all replies
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </PopoverContent>

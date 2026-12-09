@@ -22,4 +22,17 @@ same day. The approvedBy column is deliberately not filled with a name in this r
 | D14 | Who's-coming chip on group travel | Shows `{going} going` from link RSVPs when the link is on and at least one RSVP exists; otherwise the existing travel-party figure. The two populations are never added together. | Dec 8 2026 | - |
 | D15 | Caps | RSVPs per plan capped at 500; hearts per voter per plan capped at 60. App-enforced. | Dec 8 2026 | - |
 
+## Batch 2 implementation rows
+
+| # | Decision | Choice | Approved | approvedBy |
+|---|---|---|---|---|
+| B2-1 | Which boards ask per-event RSVP questions | `hosted_events`, `celebrations` and `moments`. `trips` and `group_travel` refuse an event answer. | Dec 8 2026 | - |
+| B2-2 | Where a dietary note is accepted | `hosted_events` and `celebrations` only; dropped everywhere else. Owner-only. | Dec 8 2026 | - |
+| B2-3 | The friend's manage key | A random 32-byte key returned once; only its SHA-256 is stored; it travels in `X-Plan-Share-Manage`, never the path or query. | Dec 8 2026 | - |
+| B2-4 | Remove after the link is off or expired | Allowed. Edit and create need a live link with replies open. | Dec 8 2026 | - |
+| B2-5 | Reply cap | 500 per plan, checked under a lock; 409 `rsvp_cap`. | Dec 8 2026 | - |
+| B2-6 | Owner reply list and deletes | Owner tier before any read, no-store. Deletes are scoped to the plan and write a count-only audit row. | Dec 8 2026 | - |
+| B2-7 | How link replies join the guest list | One row per reply with key `rsvp:<id>`, never merged by email; `maybe` is a roster value. | Dec 8 2026 | - |
+| B2-8 | Retention cutoff | Replies and hearts are erased N days after the plan's `end_date` in the plan's own zone; N is the admin setting with no code default. | Dec 8 2026 | - |
+
 Migration: `server/migrations/475_plan_share_rsvp.sql`. Batch 1 ledger: `REPORT-PLAN-SHARE-1.md`.

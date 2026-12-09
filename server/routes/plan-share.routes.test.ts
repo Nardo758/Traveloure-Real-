@@ -29,7 +29,7 @@ const { pool, db } = await import("../db");
 const { setupAuth } = await import("../replit_integrations/auth/replitAuth");
 const { registerAuthRoutes } = await import("../replit_integrations/auth/routes");
 const { setupEmailAuth } = await import("../replit_integrations/auth/emailAuth");
-const { planShareLinks, trips, experienceTypes, funnelEvents, itineraryItems, userExperiences, users } = await import("@shared/schema");
+const { planShareLinks, planShareRsvps, planShareRsvpEvents, trips, experienceTypes, funnelEvents, itineraryItems, userExperiences, users } = await import("@shared/schema");
 const { logger } = await import("../infrastructure/logger");
 const { FORBIDDEN_PUBLIC_KEYS, mintPlanShareToken } = await import("@shared/plan-share");
 const { collectKeysWithValues } = await import("@shared/share-projection");
@@ -561,5 +561,102 @@ describe("public plan read: headers, allowlist and no leaks", () => {
     const block = captured.find((row) => row.path === "/api/plan-share/[token]");
     assert.ok(block, `expected a redacted block log, saw ${JSON.stringify(captured)}`);
     assert.ok(!JSON.stringify(captured).includes(token), "the limiter log carried the token");
+  });
+});
+
+describe("owner RSVP list, headcount and delete", () => {
+  async function makeRsvp(tripId: string, values: Record<string, unknown>): Promise<string> {
+    const [row] = await db
+      .insert(planShareRsvps)
+      .values({
+        tripId,
+        name: "A guest",
+        status: "going",
+        partySize: 1,
+        manageTokenSha256: crypto.randomBytes(32).toString("hex"),
+        ...values,
+      } as any)
+      .returning({ id: planShareRsvps.id });
+    return row.id;
+  }
+
+  it("is owner-only, no-store, sums party size and counts maybe separately", async () => {
+    const owner = await signIn("rsvp-owner");
+    const other = await signIn("rsvp-other");
+    const tripId = await makeTrip({ userId: owner.userId });
+    await makeRsvp(tripId, { name: "Ada", email: "ada@example.com", status: "going", partySize: 2 });
+    await makeRsvp(tripId, { name: "Ben", status: "maybe", partySize: 3 });
+    await makeRsvp(tripId, { name: "Cy", status: "declined", partySize: 1 });
+
+    const list = await request(server, "GET", `/api/trips/${tripId}/share-rsvps`, { cookie: owner.cookie });
+    assert.equal(list.status, 200, JSON.stringify(list.data));
+    assert.equal(list.headers["cache-control"], "no-store");
+    assert.equal(list.data.replies.length, 3);
+    assert.deepEqual(list.data.summary, {
+      going: 1,
+      maybe: 1,
+      declined: 1,
+      goingHeadcount: 2,
+      goingAndMaybeHeadcount: 5,
+    });
+
+    const foreign = await request(server, "GET", `/api/trips/${tripId}/share-rsvps`, { cookie: other.cookie });
+    assert.equal(foreign.status, 404);
+    const anonymous = await request(server, "GET", `/api/trips/${tripId}/share-rsvps`);
+    assert.equal(anonymous.status, 401);
+  });
+
+  it("deletes one reply scoped to the plan, cascades event answers, and audits a count only", async () => {
+    const owner = await signIn("rsvp-delete");
+    const tripId = await makeTrip({ userId: owner.userId });
+    const otherTrip = await makeTrip({ userId: owner.userId });
+    const occasion = await makeExperienceType("shown");
+    const eventId = await makeEvent(owner.userId, occasion.id, tripId, { title: "Ceremony" });
+
+    const rsvpId = await makeRsvp(tripId, { name: "Ada Secret", email: "ada-secret@example.com", status: "going" });
+    await db.insert(planShareRsvpEvents).values({
+      rsvpId,
+      experienceId: eventId,
+      status: "going",
+    } as any);
+    const foreignRsvp = await makeRsvp(otherTrip, { name: "Other" });
+
+    const foreignDelete = await request(server, "DELETE", `/api/trips/${tripId}/share-rsvps/${foreignRsvp}`, {
+      cookie: owner.cookie,
+    });
+    assert.equal(foreignDelete.status, 404);
+    assert.equal((await db.select().from(planShareRsvps).where(eq(planShareRsvps.id, foreignRsvp))).length, 1);
+
+    const deleted = await request(server, "DELETE", `/api/trips/${tripId}/share-rsvps/${rsvpId}`, { cookie: owner.cookie });
+    assert.equal(deleted.status, 200);
+    assert.equal((await db.select().from(planShareRsvpEvents).where(eq(planShareRsvpEvents.rsvpId, rsvpId))).length, 0);
+
+    const audits = await db.execute(sql`
+      SELECT metadata::text AS meta FROM access_audit_logs
+      WHERE action = 'guest_data_erased' AND resource_id = ${rsvpId}
+    `);
+    assert.equal(audits.rows.length, 1);
+    const meta = (audits.rows[0] as { meta: string }).meta;
+    assert.ok(!meta.includes("Ada Secret"));
+    assert.ok(!meta.includes("ada-secret@example.com"));
+    assert.ok(meta.includes("\"count\": 1") || meta.includes("\"count\":1"));
+    await db.execute(sql`DELETE FROM access_audit_logs WHERE resource_id = ${rsvpId}`);
+  });
+
+  it("deletes all replies for the plan and leaves another plan alone", async () => {
+    const owner = await signIn("rsvp-delete-all");
+    const tripId = await makeTrip({ userId: owner.userId });
+    const otherTrip = await makeTrip({ userId: owner.userId });
+    await makeRsvp(tripId, { name: "One" });
+    await makeRsvp(tripId, { name: "Two" });
+    await makeRsvp(otherTrip, { name: "Keep" });
+
+    const deleted = await request(server, "DELETE", `/api/trips/${tripId}/share-rsvps`, { cookie: owner.cookie });
+    assert.equal(deleted.status, 200);
+    assert.equal(deleted.data.deleted, 2);
+    assert.equal((await db.select().from(planShareRsvps).where(eq(planShareRsvps.tripId, tripId))).length, 0);
+    assert.equal((await db.select().from(planShareRsvps).where(eq(planShareRsvps.tripId, otherTrip))).length, 1);
+
+    await db.execute(sql`DELETE FROM access_audit_logs WHERE resource_id = ${tripId}`);
   });
 });
