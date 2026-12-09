@@ -31,18 +31,20 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
       { buildId: build.id, stage: "area", chunkKey: "areas", status: "pending" },
       { buildId: build.id, stage: "source", chunkKey: "sources", status: "pending" },
       { buildId: build.id, stage: "extract", chunkKey: "extract", status: "pending" },
+      { buildId: build.id, stage: "assign", chunkKey: "assign", status: "pending" },
     ]);
     const adapters: any = {
       geo: {
         extractMarketGeography: async () => ({ points: [{ entityId: "ueno", lat: 35.7, lng: 139.7 }] }),
         extractNeighborhoods: async () => [{ slug: "ueno", osmNodeId: "1", lat: 35.7, lng: 139.7 }],
         matchCentroid: () => null,
+        regeocode: async () => ({ lat: 35.7, lng: 139.7 }),
       },
       research: { suggestSources: async () => fixture.suggestions },
       fetch: { crawlDmoSource: async () => fixture.page },
-      extract: { extractFields: async () => fixture.fields },
+      extract: { extractFields: async () => ({ ...fixture.fields, events: fixture.events }) },
     };
-    for (let i = 0; i < 3; i++) await runOneStep(new Date(), build.id, { adapters });
+    for (let i = 0; i < 4; i++) await runOneStep(new Date(), build.id, { adapters });
     const artifacts = await db.select().from(marketBuildArtifacts).where(eq(marketBuildArtifacts.buildId, build.id));
     assert.ok(artifacts.length >= 4, `artifacts ${artifacts.length}`);
     for (const artifact of artifacts) assert.equal(checkBlueprint([{ kind: "area", data: artifact.data as any }], "G1").ok, true);
@@ -50,6 +52,9 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
     assert.equal(sourceRows.length, 1, "lookup suggestion refused");
     const extractRows = artifacts.filter((a) => a.stage === "extract");
     assert.ok(extractRows.some((a) => (a.data as any).value === "NOT ON SITE"));
+    assert.ok(extractRows.some((a) => (a.data as any).kind === "event" && (a.data as any).id === "future"));
+    assert.equal(extractRows.some((a) => (a.data as any).kind === "event" && (a.data as any).id === "past"), false);
+    assert.ok(artifacts.some((a) => a.stage === "assign" && (a.data as any).areaSlug === "ueno"));
     assert.equal((await runOneStep(new Date(), build.id, { adapters })).ran, false);
   } finally {
     await db.delete(marketBuilds).where(eq(marketBuilds.id, build.id));

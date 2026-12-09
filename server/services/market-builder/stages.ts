@@ -12,7 +12,7 @@ export interface StageArtifact {
 }
 
 export interface StageAdapters {
-  geo: { extractMarketGeography: (...args: any[]) => any; extractNeighborhoods: (...args: any[]) => any; matchCentroid: (...args: any[]) => any };
+  geo: { extractMarketGeography: (...args: any[]) => any; extractNeighborhoods: (...args: any[]) => any; matchCentroid: (...args: any[]) => any; regeocode: (city: string, country: string) => Promise<{ lat: number | null; lng: number | null }> };
   research: { suggestSources: (build: MarketBuild) => Promise<any> };
   fetch: { crawlDmoSource: (url: string) => Promise<any> };
   extract: { extractFields: (page: any, fieldMap: any) => Promise<any> };

@@ -11,5 +11,9 @@
     "name": { "value": "Ueno Park", "quote": "Ueno Park" },
     "hours": { "value": "5am", "quote": "opens at 5am" },
     "description": { "value": "A museum park", "quote": "not on the page" }
-  }
+  },
+  "events": [
+    { "id": "past", "startsAt": "2000-01-01T10:00:00Z", "endsAt": "2000-01-01T12:00:00Z" },
+    { "id": "future", "startsAt": "2099-01-01T10:00:00Z", "endsAt": "2099-01-01T12:00:00Z" }
+  ]
 }

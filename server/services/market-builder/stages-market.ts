@@ -5,7 +5,8 @@ import { marketBuildArtifacts } from "@shared/schema";
 import { registerStage } from "./stages";
 import { buildAreaArtifacts } from "./s1-area";
 import { admitSuggestions } from "./s2-sources";
-import { groundedField, NOT_ON_SITE } from "./s3-extract";
+import { groundedField, NOT_ON_SITE, prepareEvents } from "./s3-extract";
+import { assignArea } from "./s4-area";
 
 const FIELD_MAP = { name: "placeName", city: "city", hours: "hours", description: "description" };
 
@@ -76,7 +77,37 @@ registerStage({
           },
         });
       }
+      if (Array.isArray((extracted as any)?.events)) {
+        const kept = await prepareEvents((extracted as any).events, build.marketSlug, ctx!.now());
+        for (const event of kept) {
+          out.push({
+            chunkKey,
+            subjectKey: `${source.id}:event:${event.id}`,
+            authoredBy: "ai:extract",
+            data: {
+              kind: "event",
+              id: event.id,
+              startsAt: event.startsAt,
+              endsAt: event.endsAt,
+              firstDate: event.firstDate,
+              lastDate: event.lastDate,
+              provenance: [{ source_type: data.sourceType, source_id: source.id, source_url: data.url, licence: null, quote: null, fetched_at: ctx!.now().toISOString() }],
+            },
+          });
+        }
+      }
     }
     return out;
+  },
+});
+
+registerStage({
+  stage: "assign",
+  plan: async () => ["assign"],
+  run: async (build, chunkKey, ctx) => {
+    const centroids = await ctx!.adapters.geo.extractNeighborhoods(build.city, build.country);
+    const coords = await ctx!.adapters.geo.regeocode(build.city, build.country);
+    const result = assignArea(coords, centroids ?? [], build.marketSlug);
+    return [{ chunkKey, subjectKey: "area-assignment", authoredBy: "open_data:s4", data: result }];
   },
 });

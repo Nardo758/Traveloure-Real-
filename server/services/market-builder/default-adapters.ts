@@ -9,6 +9,13 @@ export const defaultStageAdapters: StageAdapters = {
     extractMarketGeography: (bbox: any, fetchImpl?: any) => extractMarketGeography(bbox, fetchImpl),
     extractNeighborhoods: (bbox: any, fetchImpl?: any) => extractNeighborhoods(bbox, fetchImpl),
     matchCentroid: (point: any, centroids: any) => matchCentroid(point, centroids),
+    regeocode: async (city, country) => {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}`;
+      const response = await fetch(url, { headers: { "user-agent": "TraveloureMarketBuilder/1.0" } });
+      if (!response.ok) return { lat: null, lng: null };
+      const rows: any = await response.json();
+      return { lat: Number(rows?.[0]?.lat) || null, lng: Number(rows?.[0]?.lon) || null };
+    },
   },
   research: {
     suggestSources: async (build) => {
