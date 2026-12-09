@@ -325,11 +325,6 @@ export default function BookingConfirmationPage() {
           </>
         )}
 
-        {state === 'no_params' && (
-          <>
-            <p className="text-gray-500">Taking you home.</p>
-          </>
-        )}
       </div>
     </div>
   );
