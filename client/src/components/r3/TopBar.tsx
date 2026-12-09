@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { Bell, ChevronDown } from "lucide-react";
 import { UpdatesPanel } from "@/components/r3/UpdatesPanel";
+import { TraveloureLogo } from "@/components/ui/traveloure-logo";
 import { BOARD_CELL, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { PLAN_START_HREF } from "@/lib/plan-entry";
 import { r3PastPlans } from "@/lib/r3-past";
@@ -44,21 +45,25 @@ export function R3TopBar({ plan, plans, tripId }: { plan: BarPlan | null; plans:
     <div className="relative z-30 bg-transparent" data-testid="r3-topbar">
       <div className="mx-auto max-w-[1152px] px-3 pt-3">
         <div className="relative flex h-14 items-center gap-3 rounded-xl border px-3" style={{ borderColor: BOARD_LINE, backgroundColor: BOARD_CELL }}>
-          <Link href="/" className="hidden text-[13px] font-bold tracking-[0.12em] lg:block" style={{ color: BOARD_INK }} data-testid="r3-bar-brand">
-            TRAVELOURE
+          <Link
+            href="/"
+            className="ml-1 mr-1 inline-flex w-24 shrink-0 items-center lg:w-[132px] [&_img]:h-auto [&_img]:w-full"
+            data-testid="r3-bar-brand"
+          >
+            <TraveloureLogo />
           </Link>
 
           {/* the switcher trigger and its menu share one relative box, so the panel sits under the button */}
-          <div className="relative">
+          <div className="relative min-w-0 flex-1 lg:flex-none">
             <button
               type="button"
               onClick={() => setOpenPanel((p) => (p === "plans" ? null : "plans"))}
               aria-expanded={openPanel === "plans"}
-              className="flex min-h-11 items-center gap-2 rounded-full border px-3 text-[13px] font-medium"
+              className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-full border px-3 text-[13px] font-medium lg:w-auto lg:max-w-[170px]"
               style={{ borderColor: BOARD_LINE, color: BOARD_INK }}
               data-testid="r3-plan-switcher-button"
             >
-              <span className="max-w-[170px] truncate">{plan?.title ?? (tripId ? "Your plan" : "Start a plan")}</span>
+              <span className="min-w-0 truncate">{plan?.title ?? (tripId ? "Your plan" : "Start a plan")}</span>
               {tripId ? <span className="hidden text-[12px] text-muted-foreground sm:inline">{when || "No dates yet"}</span> : null}
               <ChevronDown className="h-4 w-4" />
             </button>
