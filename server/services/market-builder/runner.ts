@@ -41,6 +41,7 @@ export async function runOneStep(now: Date = new Date(), buildId?: string, deps:
       research: { ...defaultStageAdapters.research, ...(deps.adapters?.research ?? {}) },
       fetch: { ...defaultStageAdapters.fetch, ...(deps.adapters?.fetch ?? {}) },
       extract: { ...defaultStageAdapters.extract, ...(deps.adapters?.extract ?? {}) },
+      photo: { ...defaultStageAdapters.photo, ...(deps.adapters?.photo ?? {}) },
     };
     const artifacts = await handler.run(build, step.chunkKey, { stepId: step.id, now: deps.now ?? (() => new Date()), gateway: deps.gateway ?? callStage, adapters });
     const [fresh] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);

@@ -32,6 +32,7 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
       { buildId: build.id, stage: "source", chunkKey: "sources", status: "pending" },
       { buildId: build.id, stage: "extract", chunkKey: "extract", status: "pending" },
       { buildId: build.id, stage: "assign", chunkKey: "assign", status: "pending" },
+      { buildId: build.id, stage: "photos", chunkKey: "photos", status: "pending" },
     ]);
     const adapters: any = {
       geo: {
@@ -43,8 +44,15 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
       research: { suggestSources: async () => fixture.suggestions },
       fetch: { crawlDmoSource: async () => fixture.page },
       extract: { extractFields: async () => ({ ...fixture.fields, events: fixture.events }) },
+      photo: { searchUnsplash: async () => [{ author: "a", licence: "Unsplash License", url: "https://upload.wikimedia.org/x/640px-a.jpg" }], commonsImageInfo: async () => [], rank: async (c: any[]) => c },
     };
-    for (let i = 0; i < 4; i++) await runOneStep(new Date(), build.id, { adapters });
+    for (let i = 0; i < 3; i++) await runOneStep(new Date(), build.id, { adapters });
+    await db.insert(marketBuildArtifacts).values([
+      { buildId: build.id, stage: "extract", chunkKey: "extract", subjectKey: "place-a", data: { kind: "place", id: "a", coords: { lat: 35.7, lng: 139.7 } }, authoredBy: "test" },
+      { buildId: build.id, stage: "extract", chunkKey: "extract", subjectKey: "place-b", data: { kind: "place", id: "b", coords: null }, authoredBy: "test" },
+    ]);
+    await runOneStep(new Date(), build.id, { adapters });
+    await runOneStep(new Date(), build.id, { adapters });
     const artifacts = await db.select().from(marketBuildArtifacts).where(eq(marketBuildArtifacts.buildId, build.id));
     assert.ok(artifacts.length >= 4, `artifacts ${artifacts.length}`);
     for (const artifact of artifacts) assert.equal(checkBlueprint([{ kind: "area", data: artifact.data as any }], "G1").ok, true);
@@ -55,8 +63,10 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
     assert.ok(extractRows.some((a) => (a.data as any).value === "NOT ON SITE"));
     assert.ok(extractRows.some((a) => (a.data as any).kind === "event" && (a.data as any).id === "future"));
     assert.equal(extractRows.some((a) => (a.data as any).kind === "event" && (a.data as any).id === "past"), false);
-    assert.ok(artifacts.some((a) => a.stage === "assign" && (a.data as any).areaSlug === "ueno"));
-    assert.equal((await runOneStep(new Date(), build.id, { adapters })).ran, false);
+    const assigned = artifacts.filter((a) => a.stage === "assign");
+    assert.ok(assigned.some((a) => (a.data as any).areaMethod === "source"));
+    assert.ok(assigned.some((a) => (a.data as any).areaMethod === "geocode"));
+    assert.ok(artifacts.some((a) => a.stage === "photos" && (a.data as any).kind === "photo_candidate"));    assert.equal((await runOneStep(new Date(), build.id, { adapters })).ran, false);
   } finally {
     await db.delete(marketBuilds).where(eq(marketBuilds.id, build.id));
   }

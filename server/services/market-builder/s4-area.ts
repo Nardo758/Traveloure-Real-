@@ -10,7 +10,7 @@ export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number
   return Math.round(2 * 6371000 * Math.asin(Math.sqrt(h)));
 }
 
-export function assignArea(point: GeoPoint, centroids: readonly Centroid[], citySlug: string): { areaSlug: string; areaMethod: "source_coords" | "fallback"; areaDistanceM: number | null; match: "matched" | "ambiguous" | "unmatched" } {
+export function assignArea(point: GeoPoint, centroids: readonly Centroid[], citySlug: string, method: "source" | "geocode" = "source"): { areaSlug: string; areaMethod: "source" | "geocode" | "fallback"; areaDistanceM: number | null; match: "matched" | "ambiguous" | "unmatched" } {
   if (point.lat == null || point.lng == null) return { areaSlug: `more-in-${citySlug}`, areaMethod: "fallback", areaDistanceM: null, match: "unmatched" };
   const ranked = centroids.map((c) => ({ c, d: distanceMeters({ lat: point.lat!, lng: point.lng! }, c) })).sort((a, b) => a.d - b.d);
   if (ranked.length === 0) return { areaSlug: `more-in-${citySlug}`, areaMethod: "fallback", areaDistanceM: null, match: "unmatched" };
@@ -18,5 +18,5 @@ export function assignArea(point: GeoPoint, centroids: readonly Centroid[], city
   const tied = ranked.filter((r) => Math.abs(r.d - best.d) < 1);
   if (tied.length > 1) return { areaSlug: `more-in-${citySlug}`, areaMethod: "fallback", areaDistanceM: best.d, match: "ambiguous" };
   if (best.d > best.c.radiusKm * 1000) return { areaSlug: `more-in-${citySlug}`, areaMethod: "fallback", areaDistanceM: best.d, match: "unmatched" };
-  return { areaSlug: best.c.slug, areaMethod: "source_coords", areaDistanceM: best.d, match: "matched" };
+  return { areaSlug: best.c.slug, areaMethod: method, areaDistanceM: best.d, match: "matched" };
 }

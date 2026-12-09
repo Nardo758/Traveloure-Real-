@@ -28,6 +28,9 @@ export function buildAreaArtifacts(
         match: area ? "matched" : "ambiguous",
         areaSlug: area?.slug ?? null,
         osmNodeId: area?.osmNodeId ?? null,
+        lat: area?.lat ?? null,
+        lng: area?.lng ?? null,
+        radiusKm: area?.radiusKm ?? 1.5,
         provenance: area ? [{ sourceType: "open_data", sourceId: area.osmNodeId, licence: "ODbL", licenceUrl: "https://opendatacommons.org/licenses/odbl/1-0/" }] : [],
       },
     };

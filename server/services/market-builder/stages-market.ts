@@ -7,6 +7,7 @@ import { buildAreaArtifacts } from "./s1-area";
 import { admitSuggestions } from "./s2-sources";
 import { groundedField, NOT_ON_SITE, prepareEvents } from "./s3-extract";
 import { assignArea } from "./s4-area";
+import { selectPhotos } from "./s5-photos";
 
 const FIELD_MAP = { name: "placeName", city: "city", hours: "hours", description: "description" };
 
@@ -105,9 +106,34 @@ registerStage({
   stage: "assign",
   plan: async () => ["assign"],
   run: async (build, chunkKey, ctx) => {
-    const centroids = await ctx!.adapters.geo.extractNeighborhoods(build.city, build.country);
-    const coords = await ctx!.adapters.geo.regeocode(build.city, build.country);
-    const result = assignArea(coords, centroids ?? [], build.marketSlug);
-    return [{ chunkKey, subjectKey: "area-assignment", authoredBy: "open_data:s4", data: result }];
+    const rows = await db.select().from(marketBuildArtifacts).where(eq(marketBuildArtifacts.buildId, build.id));
+    const areaRows = rows.filter((r) => r.stage === "area" && (r.data as any)?.lat != null);
+    const centroids = areaRows.map((r) => ({ slug: String((r.data as any).areaSlug), lat: Number((r.data as any).lat), lng: Number((r.data as any).lng), radiusKm: Number((r.data as any).radiusKm ?? 1.5) }));
+    const items = rows.filter((r) => r.stage === "extract" && ((r.data as any)?.coords || (r.data as any)?.kind === "place" || (r.data as any)?.kind === "event"));
+    const targets = items.length > 0 ? items : [null];
+    const out: Array<{ chunkKey: string; subjectKey: string; data: Record<string, unknown>; authoredBy: string }> = [];
+    for (const item of targets) {
+      const source = (item?.data as any)?.coords ?? null;
+      const coords = source ?? await ctx!.adapters.geo.regeocode(build.city, build.country);
+      const result = assignArea(coords, centroids, build.marketSlug, source ? "source" : "geocode");
+      out.push({ chunkKey, subjectKey: item ? `assign:${item.id}` : "area-assignment", authoredBy: "open_data:s4", data: result });
+    }
+    return out;
+  },
+});
+
+registerStage({
+  stage: "photos",
+  plan: async () => ["photos"],
+  run: async (build, chunkKey, ctx) => {
+    const raw = await ctx!.adapters.photo.searchUnsplash(build.city).catch(() => []);
+    const ranked = await ctx!.adapters.photo.rank(raw);
+    const selected = selectPhotos(ranked, "tile");
+    return selected.map((photo, i) => ({
+      chunkKey,
+      subjectKey: `photo-${i}`,
+      authoredBy: "open_data:s5",
+      data: { kind: "photo_candidate", ...photo },
+    }));
   },
 });
