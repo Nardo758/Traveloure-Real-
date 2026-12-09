@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOT_ON_SITE, dropPastEvents, extractSubjectKey, fieldProvenance, groundedField } from "../services/market-builder/s3-extract";
+import fs from "node:fs";
+import { NOT_ON_SITE, dropPastEvents, extractSubjectKey, fieldProvenance, groundedField, prepareEvents } from "../services/market-builder/s3-extract";
+
+const eventsFixture = JSON.parse(fs.readFileSync("server/__tests__/fixtures/market-builder/tokyo-s3-events.json", "utf8"));
+
+test("S3 resolves event days in the profile zone and drops the past one", async () => {
+  const kept = await prepareEvents(eventsFixture.events, "kyoto", new Date(eventsFixture.now));
+  assert.deepEqual(kept.map((e) => e.id), ["future"]);
+});
 
 test("S3 fabricated field is NOT ON SITE; quoted field is kept", () => {
   const page = "The garden opens at 9am.\nClosed Mondays.";

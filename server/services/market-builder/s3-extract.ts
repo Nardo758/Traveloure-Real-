@@ -1,5 +1,17 @@
 /** P5 S3 pure extract helpers: quote grounding, provenance, event dating, idempotent subject keys. */
 import { filterPastEventsForCity } from "../city-events.service";
+import { localDate } from "@shared/city-events";
+import { db } from "../../db";
+import { marketProfiles } from "@shared/schema";
+import { eq } from "drizzle-orm";
+
+export async function prepareEvents(events: readonly any[], marketKey: string, now: Date = new Date()): Promise<any[]> {
+  const [profile] = await db.select({ zone: marketProfiles.timeZone }).from(marketProfiles).where(eq(marketProfiles.marketSlug, marketKey)).limit(1);
+  const zone = profile?.zone;
+  if (!zone) throw new Error("missing_time_zone");
+  const dated = events.map((e) => ({ ...e, lastDate: localDate(new Date(e.endsAt ?? e.startsAt), zone), firstDate: localDate(new Date(e.startsAt), zone) }));
+  return filterPastEventsForCity(dated, localDate(now, zone));
+}
 
 export const NOT_ON_SITE = "NOT ON SITE";
 

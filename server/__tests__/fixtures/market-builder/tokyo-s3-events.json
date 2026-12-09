@@ -1,0 +1,8 @@
+{
+  "zone": "Asia/Tokyo",
+  "now": "2026-12-07T16:30:00Z",
+  "events": [
+    { "id": "past", "startsAt": "2026-12-07T10:00:00Z", "endsAt": "2026-12-07T12:00:00Z" },
+    { "id": "future", "startsAt": "2026-12-08T10:00:00Z", "endsAt": "2026-12-08T12:00:00Z" }
+  ]
+}
