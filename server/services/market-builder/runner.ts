@@ -19,11 +19,12 @@ export class RetryLaterError extends Error {
 }
 
 export async function runOneStep(now: Date = new Date(), buildId?: string, deps: { now?: () => Date; gateway?: typeof callStage } = {}): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
-  const step = await claimNextStep(now, buildId);
+  const clockNow = deps.now ? deps.now() : now;
+  const step = await claimNextStep(clockNow, buildId);
   if (!step) return { ran: false };
-  await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: now })
+  await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: clockNow })
     .where(and(eq(marketBuilds.id, step.buildId), inArray(marketBuilds.status, ["queued", "running"])));
-  await extendStepLease(step.id, now);
+  await extendStepLease(step.id, clockNow);
   const handler = getStage(step.stage);
   if (!handler) {
     const result = await failStep(step.id, "stage_unregistered");

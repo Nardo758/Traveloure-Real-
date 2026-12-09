@@ -125,6 +125,22 @@ test("F2 budget refusal pauses, raise then resume completes the same build", asy
   } finally { await cleanup(); }
 });
 
+test("F10 injected clock: lease covers a 31s call and no second claim", async () => {
+  let clock = new Date("2026-12-08T12:00:00Z");
+  let observed: any = "unset";
+  registerTestStage({ stage: "extract", plan: async () => ["chunk-1"], run: async (b) => {
+    clock = new Date(clock.getTime() + 31_000);
+    observed = await claimNextStep(new Date(clock), b.id);
+    return [{ chunkKey: "chunk-1", data: { ok: true }, authoredBy: "ai:extract" }];
+  } });
+  try {
+    const build = await setup("extract");
+    const result = await runOneStep(clock, build.id, { now: () => clock });
+    assert.equal(result.result, "done");
+    assert.equal(observed, null, "second claim during the call gets nothing");
+  } finally { await cleanup(); }
+});
+
 test("F6 raise budget refuses at/below current or spent and accepts higher", async () => {
   try {
     const build = await startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" });
