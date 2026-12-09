@@ -258,8 +258,8 @@ jobs:
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/cp3-share-image-ref.db.test.ts
       - name: §8 phone delivery — calendar feed links, reset, 410 after the trip, no prices or leg times, DST (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/phone-delivery.db.test.ts
-      - name: Plan share A1 - migration 475 is additive/idempotent and the pure token/expiry rules (node:test)
-        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/plan-share.test.ts server/migrations/475_plan_share_rsvp.test.ts
+      - name: Plan share A1/A2 - migration 475, the pure token/expiry rules and the owner share-link rail (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/plan-share.test.ts server/migrations/475_plan_share_rsvp.test.ts server/routes/plan-share.routes.test.ts
       - name: GC-1 Google coordinates never drawn on a non-Google rendering; no minutes or distances on images (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/gc1-google-coords.db.test.ts
       - name: Sign in with Apple — id_token and account link (node:test)

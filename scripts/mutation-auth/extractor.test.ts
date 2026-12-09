@@ -420,7 +420,10 @@ test("current mounted graph parity includes auth helpers and shared api paths", 
   // Runtime email-key diagnostic: one additional admin-only, no-send POST.
   // 768 / 760 (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`): POST/PATCH/DELETE
   // /api/trips/:tripId/checklist.
-  assert.equal(result.mutations.length, 768);
+  // 772 / 764 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): POST /api/trips/:tripId/share-link,
+  // POST /api/trips/:tripId/share-link/reset, DELETE /api/trips/:tripId/share-link and
+  // PATCH /api/trips/:tripId/share-link.
+  assert.equal(result.mutations.length, 772);
   const emailDiagnostic = result.mutations.find((m) => m.effectivePath === "/api/admin/system/email-key-diagnostic");
   assert.ok(emailDiagnostic);
   assert.equal(emailDiagnostic.expectedAuth, "required");
@@ -434,7 +437,7 @@ test("current mounted graph parity includes auth helpers and shared api paths", 
   assert.equal(qaReset[0].expectedBoundary, "admin-role");
   const adminSource = fs.readFileSync(path.resolve("server/routes/admin.routes.ts"), "utf8");
   assert.match(adminSource, /router\.post\("\/api\/admin\/users\/:id\/qa-password-reset", isAuthenticated, requireAdminLocal, strictRateLimiter,/);
-  assert.equal(new Set(result.mutations.map((m) => `${m.method} ${m.effectivePath}`)).size, 760);
+  assert.equal(new Set(result.mutations.map((m) => `${m.method} ${m.effectivePath}`)).size, 764);
   assert.ok(result.mutations.some((m) => m.path === "/api/auth/login" && m.source.endsWith("emailAuth.ts")));
   assert.ok(result.mutations.some((m) => m.path === "/api/trips/:id" && m.method === "PATCH"));
 });
@@ -460,7 +463,8 @@ test("generated user-facing inventory contains one row per unique endpoint and s
   // /api/admin/reconciliation/exceptions/:id/suppression added 2; earlier 753 (ledger `2026-11-11-open-signup-market-waitlist`): POST and DELETE /api/me/waitlist-markets.
   // 754 -> 753 (ledger `2026-11-28-photo-rule-a-b-d`): POST /api/travelpulse/media/track-download retired.
   // 760 (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`): the three checklist writes.
-  assert.equal(endpointRows.length, 760);
+  // 764 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
+  assert.equal(endpointRows.length, 764);
   // 709 / 701 (ledger `2026-10-18-fd4-share-projection`): the shadowed quick-start twin is deleted; unique paths stay 701.
   // 710 / 702 (ledger `2026-10-19-fb1-free-retime`): + POST /api/trips/:tripId/retime-fixes/:itemId/apply.
   // 712 / 704 (ledger `2026-10-18-cs1-source-signoff`): the sign-off and photo-block POSTs.
@@ -502,8 +506,9 @@ test("generated user-facing inventory contains one row per unique endpoint and s
   // 762 / 754 -> 761 / 753 (ledger `2026-11-28-photo-rule-a-b-d`): the Unsplash/Pexels pipeline's three routes
   // are deleted, one of them a mutation (	track-download); the manifest and inventory are regenerated.
   // 768 / 760 (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`): the three checklist writes.
-  assert.equal(manifest.rawRegistrationCount, 768);
-  assert.equal(manifest.uniqueMethodNormalizedPathCount, 760);
+  // 772 / 764 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
+  assert.equal(manifest.rawRegistrationCount, 772);
+  assert.equal(manifest.uniqueMethodNormalizedPathCount, 764);
   // + POST /api/trips/:tripId/where-to-stay (ledger `2026-10-02-smoke4-draft-fixes`, R274): user-data,
   // session-self; the owner/delegate check runs in the service before any write.
   // + POST /api/admin/content-sources/:id/public-ok (ledger `2026-10-03-official-facts-public-ok`, R278):
@@ -576,7 +581,8 @@ test("generated user-facing inventory contains one row per unique endpoint and s
   // user-data 252 → 254 (ledger `2026-11-11-open-signup-market-waitlist`): POST and DELETE /api/me/waitlist-markets.
   // other 260 -> 259 (ledger `2026-11-28-photo-rule-a-b-d`): the retired track-download POST was in `other`.
   // user-data 254 -> 257 (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`): the three checklist writes.
-  assert.deepEqual(manifest.categoryTotals, { payments: 31, admin: 213, "user-data": 257, other: 259 });
+  // user-data 257 -> 261 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
+  assert.deepEqual(manifest.categoryTotals, { payments: 31, admin: 213, "user-data": 261, other: 259 });
   // POST /api/trips/:tripId/advisors moved session-self -> resource-owner (ledger
   // 2026-09-23-advisors-rail-takes-a-handle): it verifies trip ownership before any write, which
   // the text heuristic had missed; it is now probed by a real User A -> User B fixture.
@@ -648,7 +654,8 @@ test("generated user-facing inventory contains one row per unique endpoint and s
     // session-self 368 → 370 (ledger `2026-11-11-open-signup-market-waitlist`): POST and DELETE
     // /api/me/waitlist-markets. isAuthenticated, the signed-in expert or provider only.
     // session-self 370 → 373 (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`): the three checklist writes.
-    "admin-role": 213, "session-self": 373, "resource-owner": 105,
+    // session-self 373 → 377 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
+    "admin-role": 213, "session-self": 377, "resource-owner": 105,
     signature: 7, "public-or-system": 62, unknown: 0,
   });
   const byEndpoint = new Map(manifest.mutations.map((mutation: any) => [
