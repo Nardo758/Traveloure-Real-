@@ -1,11 +1,13 @@
 /**
- * Owner share-link rail (ledger `2026-12-08-plan-share-rsvp`, Batch 1 item A2).
+ * Share-link rail (ledger `2026-12-08-plan-share-rsvp`, Batch 1 items A2 and A3).
  *
  * The app is mounted in-process (the `r3-trips-list-own.http.test.ts` self-boot pattern), so this
- * suite needs no dev server. It proves the rail's contract: session-only, owner tier first, one live
+ * suite needs no dev server. A2 proves the owner contract: session-only, owner tier first, one live
  * link per plan, reset kills the old token, off then on mints a new one, and the three D11 refusals
- * (hidden occasion, ready-made authoring trip, unclaimed guest plan) answer the same 404 as a
- * missing plan. Finally it proves the token never reaches a logger or `funnel_events`.
+ * (hidden occasion, ready-made authoring trip, unclaimed guest plan) answer the same 404 as a missing
+ * plan. A3 proves the public read: the three privacy headers, the identical 404 for every refusal,
+ * the field-by-field payload (first name only, private stops counted not named, no price/address/
+ * trip id/token), and the IP+token limiter including its redacted block log.
  *
  * Run: npx tsx --test server/routes/plan-share.routes.test.ts
  */
@@ -27,8 +29,10 @@ const { pool, db } = await import("../db");
 const { setupAuth } = await import("../replit_integrations/auth/replitAuth");
 const { registerAuthRoutes } = await import("../replit_integrations/auth/routes");
 const { setupEmailAuth } = await import("../replit_integrations/auth/emailAuth");
-const { planShareLinks, trips, experienceTypes, funnelEvents } = await import("@shared/schema");
+const { planShareLinks, trips, experienceTypes, funnelEvents, itineraryItems, userExperiences, users } = await import("@shared/schema");
 const { logger } = await import("../infrastructure/logger");
+const { FORBIDDEN_PUBLIC_KEYS, mintPlanShareToken } = await import("@shared/plan-share");
+const { collectKeysWithValues } = await import("@shared/share-projection");
 const planShareRoutes = (await import("./plan-share.routes")).default;
 
 const DISPOSABLE = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0", ""]);
@@ -87,6 +91,8 @@ before(async () => {
   registerAuthRoutes(app);
   setupEmailAuth(app);
   app.use(planShareRoutes);
+  // The SPA catch-all stand-in: proves `/plan-share/:token` sets its headers and then falls through.
+  app.use((_req, res) => res.status(200).type("html").send("<!doctype html><html><body>spa</body></html>"));
   server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 });
@@ -110,7 +116,7 @@ after(async () => {
   await pool.end().catch(() => undefined);
 });
 
-async function signIn(label: string): Promise<{ cookie: string; userId: string }> {
+async function signIn(label: string): Promise<{ cookie: string; userId: string; email: string }> {
   const email = `planshare-${label}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@traveloure-qa.test`;
   const password = "TestPass123!";
   const reg = await request(server, "POST", "/api/auth/register", {
@@ -122,7 +128,7 @@ async function signIn(label: string): Promise<{ cookie: string; userId: string }
   const userId = login.data?.user?.id;
   assert.ok(userId, `sign-in must name the user (${JSON.stringify(login.data)})`);
   createdUserIds.push(userId);
-  return { cookie: login.setCookie!, userId };
+  return { cookie: login.setCookie!, userId, email };
 }
 
 async function makeTrip(values: Record<string, unknown>): Promise<string> {
@@ -147,6 +153,63 @@ function tokenOf(url: unknown): string {
   const token = value.slice(value.lastIndexOf("/") + 1);
   assert.match(token, /^[A-Za-z0-9_-]{43}$/, `token is not 43 base64url chars: ${token}`);
   return token;
+}
+
+async function makeItem(tripId: string, values: Record<string, unknown>): Promise<string> {
+  const [row] = await db
+    .insert(itineraryItems)
+    .values({ tripId, title: "A stop", itemType: "activity", ...values } as any)
+    .returning({ id: itineraryItems.id });
+  return row.id;
+}
+
+async function makeExperienceType(defaultVisibility: "shown" | "hidden"): Promise<{ id: string; slug: string }> {
+  const slug = `plan-share-${defaultVisibility}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const [row] = await db
+    .insert(experienceTypes)
+    .values({ name: `Plan share ${slug}`, slug, defaultVisibility })
+    .returning({ id: experienceTypes.id });
+  createdOccasionSlugs.push(slug);
+  return { id: row.id, slug };
+}
+
+async function makeEvent(ownerId: string, experienceTypeId: string, tripId: string, values: Record<string, unknown> = {}): Promise<string> {
+  const [row] = await db
+    .insert(userExperiences)
+    .values({
+      userId: ownerId,
+      experienceTypeId,
+      tripId,
+      title: "A plan event",
+      eventDate: "2027-04-02",
+      startTime: "14:00",
+      location: "Venue Name",
+      ...values,
+    } as any)
+    .returning({ id: userExperiences.id });
+  return row.id;
+}
+
+async function insertLinkFixture(tripId: string, createdAt = new Date()): Promise<string> {
+  const token = mintPlanShareToken();
+  await db.insert(planShareLinks).values({ tripId, token, createdAt } as any);
+  return token;
+}
+
+async function enableLink(ownerCookie: string, tripId: string): Promise<{ token: string; status: number; data: any }> {
+  const res = await request(server, "POST", `/api/trips/${tripId}/share-link`, { cookie: ownerCookie });
+  return { token: res.status < 300 && res.data?.url ? tokenOf(res.data.url) : "", status: res.status, data: res.data };
+}
+
+/** A link minted for an already-expired plan reports no URL (it is not a live grant), so read its token. */
+async function liveTokenFromDb(tripId: string): Promise<string> {
+  const [row] = await db
+    .select({ token: planShareLinks.token })
+    .from(planShareLinks)
+    .where(and(eq(planShareLinks.tripId, tripId), isNull(planShareLinks.revokedAt)))
+    .limit(1);
+  assert.ok(row?.token, "expected a minted link row");
+  return row!.token;
 }
 
 describe("owner share link: session and owner tier", () => {
@@ -329,5 +392,174 @@ describe("owner share link: the token stays out of logs and funnel events", () =
     } finally {
       for (const [target, method, original] of originals) target[method] = original;
     }
+  });
+});
+
+describe("public plan read: headers, allowlist and no leaks", () => {
+  const ownerLabel = "public";
+  const privateTitle = "PRIVATE LOCAL PICK";
+  const publicTitle = "Public garden";
+  let owner: { cookie: string; userId: string; email: string };
+  let tripId: string;
+  let publicToken: string;
+  let experienceTypeId: string;
+
+  before(async () => {
+    owner = await signIn(ownerLabel);
+    await db.update(users).set({ firstName: "Maya", lastName: "Secretlast" }).where(eq(users.id, owner.userId));
+    const occasion = await makeExperienceType("shown");
+    experienceTypeId = occasion.id;
+    tripId = await makeTrip({
+      userId: owner.userId,
+      title: "Autumn in Kyoto",
+      occasionSlug: occasion.slug,
+      startDate: "2027-11-02",
+      endDate: "2027-11-04",
+    });
+    await makeItem(tripId, {
+      title: publicTitle,
+      dayNumber: 1,
+      startTime: "09:00",
+      locationName: "Public Garden Gate",
+      sourceClass: "public",
+      estimatedCost: "123.45",
+      locationAddress: "1 Secret Street",
+      latitude: "35.0000",
+      longitude: "135.0000",
+    });
+    await makeItem(tripId, {
+      title: privateTitle,
+      dayNumber: 1,
+      startTime: "11:00",
+      locationName: "A local home",
+      sourceClass: "local",
+    });
+    await makeEvent(owner.userId, experienceTypeId, tripId, {
+      title: "Tea ceremony",
+      eventDate: "2027-11-03",
+      startTime: "14:00",
+      location: "Camellia House",
+      venueAddress: "99 Hidden Street",
+    });
+    publicToken = (await enableLink(owner.cookie, tripId)).token;
+  });
+
+  it("sets X-Robots-Tag, no-store and Referrer-Policy on the page route before the SPA", async () => {
+    const res = await request(server, "GET", `/plan-share/${"A".repeat(43)}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers["x-robots-tag"], "noindex, nofollow");
+    assert.equal(res.headers["cache-control"], "no-store");
+    assert.equal(res.headers["referrer-policy"], "no-referrer");
+  });
+
+  it("serves the plan with only the owner's first name", async () => {
+    const res = await request(server, "GET", `/api/plan-share/${publicToken}`);
+    assert.equal(res.status, 200, JSON.stringify(res.data));
+    assert.equal(res.data.ownerFirstName, "Maya");
+    assert.equal(res.data.plan.title, "Autumn in Kyoto");
+    assert.equal(res.data.plan.destinationCity, "Kyoto");
+    assert.equal(res.data.plan.datesConfirmed, true);
+    assert.equal(res.data.events[0].venueName, "Camellia House");
+  });
+
+  it("names public stops and COUNTS the private ones (FD-4)", async () => {
+    const res = await request(server, "GET", `/api/plan-share/${publicToken}`);
+    const day = res.data.days[0];
+    assert.equal(day.items.length, 1);
+    assert.equal(day.items[0].title, publicTitle);
+    assert.equal(day.localCount, 1);
+    assert.ok(!JSON.stringify(res.data).includes(privateTitle), "a private stop was named");
+  });
+
+  it("carries no price, address, owner identity, trip id or token", async () => {
+    const res = await request(server, "GET", `/api/plan-share/${publicToken}`);
+    const keys = collectKeysWithValues(res.data);
+    for (const forbidden of FORBIDDEN_PUBLIC_KEYS) {
+      assert.ok(!keys.has(forbidden), `payload carried forbidden key ${forbidden}`);
+    }
+    const serialized = JSON.stringify(res.data);
+    for (const value of [owner.email, "Secretlast", tripId, publicToken, "1 Secret Street", "99 Hidden Street", "123.45", privateTitle]) {
+      assert.ok(!serialized.includes(value), `payload carried ${value}`);
+    }
+    assert.ok(!/@/.test(serialized), "payload carried an email");
+    assert.ok(!serialized.includes("http"), "payload carried a URL");
+  });
+
+  it("answers the identical 404 for every refused kind of link", async () => {
+    const bodies: any[] = [];
+    const statuses: number[] = [];
+    const read = async (token: string) => {
+      const res = await request(server, "GET", `/api/plan-share/${token}`);
+      statuses.push(res.status);
+      bodies.push(res.data);
+    };
+
+    await read("B".repeat(43)); // unknown
+
+    const offTrip = await makeTrip({ userId: owner.userId });
+    const offToken = (await enableLink(owner.cookie, offTrip)).token;
+    await request(server, "DELETE", `/api/trips/${offTrip}/share-link`, { cookie: owner.cookie });
+    await read(offToken); // disabled
+
+    const resetTrip = await makeTrip({ userId: owner.userId });
+    const oldToken = (await enableLink(owner.cookie, resetTrip)).token;
+    await request(server, "POST", `/api/trips/${resetTrip}/share-link/reset`, { cookie: owner.cookie });
+    await read(oldToken); // reset away
+
+    const expiredTrip = await makeTrip({ userId: owner.userId, startDate: "2020-01-01", endDate: "2020-01-02" });
+    await enableLink(owner.cookie, expiredTrip);
+    await read(await liveTokenFromDb(expiredTrip)); // confirmed end date in the past
+
+    const oldTrip = await makeTrip({ userId: owner.userId, datesConfirmedAt: null });
+    const oldTripToken = (await enableLink(owner.cookie, oldTrip)).token;
+    await db
+      .update(planShareLinks)
+      .set({ createdAt: new Date(Date.now() - 91 * 86_400_000) })
+      .where(eq(planShareLinks.token, oldTripToken));
+    await read(oldTripToken); // unconfirmed and older than 90 days
+
+    const hiddenTrip = await makeTrip({ userId: owner.userId, occasionSlug: (await makeExperienceType("shown")).slug });
+    const hiddenToken = (await enableLink(owner.cookie, hiddenTrip)).token;
+    const hiddenOccasion = await db
+      .select({ id: experienceTypes.id })
+      .from(experienceTypes)
+      .innerJoin(trips, eq(trips.occasionSlug, experienceTypes.slug))
+      .where(eq(trips.id, hiddenTrip))
+      .limit(1);
+    await db.update(experienceTypes).set({ defaultVisibility: "hidden" }).where(eq(experienceTypes.id, hiddenOccasion[0].id));
+    await read(hiddenToken); // hidden occasion
+
+    const authoringTrip = await makeTrip({ userId: null, authorId: owner.userId });
+    await read(await insertLinkFixture(authoringTrip)); // ready-made authoring trip
+
+    const guestTrip = await makeTrip({ userId: null, guestSessionHash: crypto.randomBytes(32).toString("hex") });
+    await read(await insertLinkFixture(guestTrip)); // unclaimed guest plan
+
+    assert.equal(statuses.length, 8);
+    for (const status of statuses) assert.equal(status, 404);
+    for (const body of bodies) assert.deepEqual(body, { error: "Not found" });
+  });
+
+  it("returns 429 after the read limit and logs a redacted path, never the token", async () => {
+    const trip = await makeTrip({ userId: owner.userId });
+    const token = (await enableLink(owner.cookie, trip)).token;
+    const captured: Array<Record<string, unknown>> = [];
+    const original = logger.warn;
+    (logger as any).warn = (first: any) => {
+      if (first && typeof first === "object") captured.push(first);
+    };
+    try {
+      let lastStatus = 0;
+      for (let i = 0; i < 61; i += 1) {
+        const res = await request(server, "GET", `/api/plan-share/${token}`);
+        lastStatus = res.status;
+      }
+      assert.equal(lastStatus, 429, "the 61st read in the window is refused");
+    } finally {
+      (logger as any).warn = original;
+    }
+    const block = captured.find((row) => row.path === "/api/plan-share/[token]");
+    assert.ok(block, `expected a redacted block log, saw ${JSON.stringify(captured)}`);
+    assert.ok(!JSON.stringify(captured).includes(token), "the limiter log carried the token");
   });
 });

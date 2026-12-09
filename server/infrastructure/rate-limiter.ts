@@ -8,6 +8,12 @@ interface RateLimitConfig {
   keyGenerator?: (req: Request) => string;
   skip?: (req: Request) => boolean;
   handler?: (req: Request, res: Response) => void;
+  /**
+   * What the BLOCK log calls the request. Defaults to `req.path`, which is byte-identical for every
+   * pre-existing caller. A token-scoped limiter passes a redacted path so a live read grant (e.g.
+   * `/api/plan-share/<token>`) never reaches a log file.
+   */
+  describePath?: (req: Request) => string;
 }
 
 interface RateLimitEntry {
@@ -81,6 +87,7 @@ export function createRateLimiter(config: RateLimitConfig) {
         retryAfter: Math.ceil(windowMs / 1000),
       });
     },
+    describePath = (req) => req.path,
   } = config;
 
   return (req: Request, res: Response, next: NextFunction): void => {
@@ -99,7 +106,7 @@ export function createRateLimiter(config: RateLimitConfig) {
 
     if (count > maxRequests) {
       logger.warn(
-        { ip: req.ip, path: req.path, count, limit: maxRequests },
+        { ip: req.ip, path: describePath(req), count, limit: maxRequests },
         "Rate limit exceeded"
       );
       handler(req, res);
@@ -269,4 +276,31 @@ export const leadRoutingRateLimiter = createRateLimiter({
   windowMs: 60 * 1000,
   maxRequests: 20,
   keyGenerator: (req) => `lead:${req.ip || "unknown"}`,
+});
+
+/**
+ * The PUBLIC plan read (ledger `2026-12-08-plan-share-rsvp`, design 5.2). Two limits, both keyed so
+ * the token is never logged:
+ *   - `planShareProbeRateLimiter` is the generous IP-only cap against token guessing (120 / 10 min);
+ *   - `planShareReadRateLimiter` is the per-IP-plus-token cap (60 / 10 min, the guest-invite numbers).
+ * `describePath` replaces the token with `[token]` in the block log; `req.path` would otherwise write
+ * a live read grant into the log. Existing limiters keep their default `req.path` unchanged.
+ */
+export const PLAN_SHARE_READ_MAX_PER_10_MIN = 60;
+export const PLAN_SHARE_PROBE_MAX_PER_10_MIN = 120;
+
+export const planShareProbeRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: PLAN_SHARE_PROBE_MAX_PER_10_MIN,
+  keyGenerator: (req) => `plan-share-probe:${req.ip || "unknown"}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/[token]",
+});
+
+export const planShareReadRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: PLAN_SHARE_READ_MAX_PER_10_MIN,
+  keyGenerator: (req) => `plan-share-read:${req.ip || "unknown"}:${String(req.params?.token ?? "")}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/[token]",
 });

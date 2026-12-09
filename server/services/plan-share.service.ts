@@ -14,10 +14,32 @@
  * reaches the owner in the state response. Refusals are the same 404 as a missing plan: a foreign
  * plan, a hidden occasion, a ready-made authoring trip and an unclaimed guest plan are indistinguishable.
  */
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "../db";
-import { experienceTypes, planShareLinks, trips } from "@shared/schema";
-import { isSharablePlan, mintPlanShareToken, planShareExpiresAt } from "@shared/plan-share";
+import {
+  experienceTypes,
+  itineraryItems,
+  planShareLinks,
+  planShareRsvps,
+  trips,
+  userExperiences,
+  users,
+} from "@shared/schema";
+import {
+  isSharablePlan,
+  mintPlanShareToken,
+  planShareExpiresAt,
+  planShareTokenLooksValid,
+  type PublicPlanGroup,
+  type PublicPlanShareEvent,
+  type PublicPlanShareItem,
+  type PublicPlanSharePayload,
+} from "@shared/plan-share";
+import { experienceGroupFor } from "@shared/experience-group";
+import { localCountEntry, partitionShareStops } from "@shared/share-projection";
+import { planDatesAreConfirmed } from "@shared/plan-dates";
+import { parseActivityTimeToMinutes } from "../utils/itinerary-time";
+import { readGuestDataRetentionDays } from "../jobs/guestDataRetention";
 import { trackFunnelEvent } from "../utils/funnelTracker";
 
 export class PlanShareRefusal extends Error {
@@ -209,4 +231,171 @@ export async function setRsvpClosed(
     return stateFor(trip, updated, now);
   });
   return { state };
+}
+
+/** `YYYY-MM-DD` plus N days, in UTC (a calendar date has no zone; never re-read it in the server's). */
+function addDays(isoDay: string, days: number): string {
+  return new Date(Date.parse(`${isoDay}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * The PUBLIC read (design section 6). Built FIELD BY FIELD from an allowlist, never `SELECT *`:
+ * plan title, destination city, dates only when confirmed, the group, the owner's FIRST name,
+ * events (title, date, time, venue NAME), the days' PUBLIC items, and a per-day count of the
+ * stops it does not name (FD-4). No price, no address, no owner identity beyond the first name,
+ * no trip id and no token ever enters this object.
+ *
+ * Every refusal is `null`: unknown, revoked, reset-away, expired, hidden occasion, ready-made
+ * authoring trip and unclaimed guest plan. The route turns `null` into the one 404 body.
+ */
+export async function buildPublicPlanSharePayload(
+  token: string,
+  now = new Date(),
+): Promise<PublicPlanSharePayload | null> {
+  if (!planShareTokenLooksValid(token)) return null;
+  const [link] = await db.select().from(planShareLinks).where(eq(planShareLinks.token, token)).limit(1);
+  if (!link || link.revokedAt || !link.tripId) return null;
+
+  const [row] = await db
+    .select({
+      trip: trips,
+      ownerFirstName: users.firstName,
+      occasionSlug: experienceTypes.slug,
+      defaultVisibility: experienceTypes.defaultVisibility,
+      defaultDuration: experienceTypes.defaultDuration,
+      defaultGuests: experienceTypes.defaultGuests,
+      defaultStops: experienceTypes.defaultStops,
+      rolesNeeded: experienceTypes.rolesNeeded,
+    })
+    .from(trips)
+    .leftJoin(users, eq(trips.userId, users.id))
+    .leftJoin(experienceTypes, eq(trips.occasionSlug, experienceTypes.slug))
+    .where(eq(trips.id, link.tripId))
+    .limit(1);
+  if (!row) return null;
+
+  const hiddenOccasion = row.defaultVisibility === "hidden";
+  if (!isSharablePlan({ userId: row.trip.userId, hiddenOccasion })) return null;
+
+  const expiresAt = planShareExpiresAt({
+    createdAt: link.createdAt as any,
+    endDate: row.trip.endDate as any,
+    datesConfirmedAt: row.trip.datesConfirmedAt as any,
+    timezone: row.trip.timezone,
+  });
+  if (!expiresAt || expiresAt.getTime() <= now.getTime()) return null;
+
+  const itemRows = await db
+    .select({
+      id: itineraryItems.id,
+      title: itineraryItems.title,
+      itemType: itineraryItems.itemType,
+      dayNumber: itineraryItems.dayNumber,
+      startTime: itineraryItems.startTime,
+      endTime: itineraryItems.endTime,
+      locationName: itineraryItems.locationName,
+      sourceClass: itineraryItems.sourceClass,
+      eventId: itineraryItems.userExperienceId,
+      sortOrder: itineraryItems.sortOrder,
+    })
+    .from(itineraryItems)
+    .where(and(eq(itineraryItems.tripId, row.trip.id), isNotNull(itineraryItems.dayNumber)));
+
+  const publicIds = new Set(itemRows.filter((item) => item.sourceClass === "public").map((item) => item.id));
+  const byDay = new Map<number, typeof itemRows>();
+  for (const item of itemRows) {
+    const day = Number(item.dayNumber);
+    if (!Number.isInteger(day) || day < 1) continue;
+    const list = byDay.get(day) ?? [];
+    list.push(item);
+    byDay.set(day, list);
+  }
+
+  const confirmed = planDatesAreConfirmed(row.trip.datesConfirmedAt as any);
+  const startDate = confirmed ? String(row.trip.startDate ?? "").slice(0, 10) : "";
+  const days = Array.from(byDay.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([dayNumber, dayItems]) => {
+      const ordered = [...dayItems].sort((a, b) => {
+        const ta = parseActivityTimeToMinutes(a.startTime);
+        const tb = parseActivityTimeToMinutes(b.startTime);
+        if (ta !== tb) return ta - tb;
+        return Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0);
+      });
+      const { shown, hidden } = partitionShareStops(ordered, (id) => publicIds.has(id));
+      const items: PublicPlanShareItem[] = shown.map((item) => ({
+        id: item.id,
+        title: item.title,
+        startTime: item.startTime ?? null,
+        endTime: item.endTime ?? null,
+        locationName: item.locationName ?? null,
+        kind: item.itemType ?? null,
+        ...(item.eventId ? { eventId: item.eventId } : {}),
+      }));
+      return {
+        dayNumber,
+        label: `Day ${dayNumber}`,
+        ...(confirmed && startDate ? { date: addDays(startDate, dayNumber - 1) } : {}),
+        items,
+        ...localCountEntry(hidden),
+      };
+    });
+
+  const eventRows = await db
+    .select({
+      id: userExperiences.id,
+      title: userExperiences.title,
+      eventDate: userExperiences.eventDate,
+      startTime: userExperiences.startTime,
+      location: userExperiences.location,
+      status: userExperiences.status,
+    })
+    .from(userExperiences)
+    .where(eq(userExperiences.tripId, row.trip.id));
+  const events: PublicPlanShareEvent[] = eventRows
+    .filter((event) => event.status !== "cancelled" && !!event.title)
+    .map((event) => ({
+      id: event.id,
+      title: String(event.title),
+      date: event.eventDate ? String(event.eventDate).slice(0, 10) : null,
+      startTime: event.startTime ?? null,
+      // The venue NAME only. `venueAddress` is withheld (Decision D12).
+      venueName: event.location ?? null,
+    }));
+
+  const [goingCount] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(planShareRsvps)
+    .where(and(eq(planShareRsvps.tripId, row.trip.id), eq(planShareRsvps.status, "going")));
+
+  const group = experienceGroupFor(
+    {
+      slug: row.occasionSlug,
+      defaultDuration: row.defaultDuration,
+      defaultGuests: row.defaultGuests,
+      defaultStops: row.defaultStops,
+      rolesNeeded: row.rolesNeeded,
+    },
+    row.trip.eventType,
+  );
+  const publicGroup: PublicPlanGroup = group === "plain_plan" ? "trips" : group;
+  const retentionDays = await readGuestDataRetentionDays();
+
+  return {
+    plan: {
+      title: String(row.trip.title ?? "Your plan"),
+      destinationCity: String(row.trip.destination ?? "").split(",")[0].trim() || null,
+      ...(confirmed && startDate ? { startDate, endDate: String(row.trip.endDate ?? "").slice(0, 10) } : {}),
+      datesConfirmed: confirmed,
+      group: publicGroup,
+    },
+    ownerFirstName: row.ownerFirstName ?? null,
+    events,
+    days,
+    rsvpSummary: { going: Number(goingCount?.n ?? 0) },
+    rsvpOpen: !link.rsvpClosedAt,
+    // The heart rail ships in Batch 3. Until then the public page says nothing can be liked.
+    heartsEnabled: false,
+    ...(retentionDays != null ? { retentionDays } : {}),
+  };
 }

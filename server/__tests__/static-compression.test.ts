@@ -59,7 +59,7 @@ interface Captured {
 /** Runs one handler with a captured response — no network, no express boot. */
 function run(
   handler: (req: any, res: any, next: () => void) => void,
-  opts: { path: string; acceptEncoding?: string; method?: string },
+  opts: { path: string; acceptEncoding?: string; method?: string; presetHeaders?: Record<string, string> },
 ): Captured {
   const headers: Record<string, string> = {};
   const chunks: Buffer[] = [];
@@ -81,6 +81,7 @@ function run(
       chunks.push(fs.readFileSync(f));
     },
   };
+  for (const [key, value] of Object.entries(opts.presetHeaders ?? {})) res.setHeader(key, value);
   let nexted = false;
   handler(req, res, () => {
     nexted = true;
@@ -125,6 +126,22 @@ describe("R2-1 — gzip/brotli for the static payload", () => {
     assert.equal(res.headers["content-encoding"], "gzip");
     assert.equal(zlib.gunzipSync(res.body).toString("utf8"), HTML_BODY);
     assert.match(res.headers["content-type"] ?? "", /text\/html/);
+  });
+
+  it("Z7 a route's no-store and noindex headers survive the SPA shell", () => {
+    const res = run((req, resp, next) => sendIndexHtml(req, resp, dir), {
+      path: "/plan-share/abc",
+      acceptEncoding: "gzip, br",
+      presetHeaders: {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
+    assert.equal(res.headers["cache-control"], "no-store", "the shell must not overwrite no-store");
+    assert.equal(res.headers["x-robots-tag"], "noindex, nofollow");
+    assert.equal(res.headers["referrer-policy"], "no-referrer");
+    assert.equal(zlib.brotliDecompressSync(res.body).toString("utf8"), HTML_BODY);
   });
 
   it("Z6 binary assets are never compressed, and HEAD announces without a body", () => {

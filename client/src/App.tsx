@@ -255,6 +255,7 @@ const HelpPage = lazy(() => import("@/pages/help"));
 const HelpArticlePage = lazy(() => import("@/pages/help").then((m) => ({ default: m.HelpArticlePage })));
 const ItineraryViewPage = lazy(() => import("@/pages/itinerary-view"));
 const SharedTripPage = lazy(() => import("@/pages/shared-trip"));
+const PlanSharePage = lazy(() => import("@/pages/plan-share"));
 const SharedSavedPlacesPage = lazy(() => import("@/pages/shared-saved-places"));
 const GuestInvitePage = lazy(() => import("@/pages/GuestInvitePage").then((m) => ({ default: m.GuestInvitePage })));
 const VisaHelpPage = lazy(() => import("@/pages/visa-help"));
@@ -729,6 +730,11 @@ function Router() {
       </Route>
       <Route path="/trips/shared/:token">
         <SharedTripPage />
+      </Route>
+      {/* The new read-only share rail (ledger 2026-12-08-plan-share-rsvp, D13). The old
+          /trips/shared/:token page stays live so links already sent keep working (D1). */}
+      <Route path="/plan-share/:token">
+        <PlanSharePage />
       </Route>
       {/* Board #329 — one city's saved places, public and read-only by unguessable token. */}
       <Route path="/saved/shared/:token">

@@ -18,8 +18,10 @@ import { isAuthenticated } from "../replit_integrations/auth";
 import { getUserId } from "../utils/auth";
 import { authorizeTripOwnerTier } from "../utils/trip-logistics-auth";
 import { logger } from "../infrastructure/logger";
+import { planShareProbeRateLimiter, planShareReadRateLimiter } from "../infrastructure/rate-limiter";
 import {
   PlanShareRefusal,
+  buildPublicPlanSharePayload,
   disableLink,
   enableLink,
   getLinkState,
@@ -127,6 +129,45 @@ router.patch("/api/trips/:tripId/share-link", isAuthenticated, async (req, res) 
     res.json(state);
   } catch (err) {
     refuse(res, err, "rsvp-closed");
+  }
+});
+
+/**
+ * The PUBLIC plan page, `/plan-share/:token` (design 5.2). It is the SPA shell, so this handler only
+ * sets the three privacy headers and falls through to the app's SPA catch-all: server/static.ts
+ * (`mountSpaFallback`, and its boot-window twin) in production, server/vite.ts (`app.use("*")`) in
+ * dev. Mounted inside registerRoutes, before both, so the headers are on the document itself.
+ */
+router.get("/plan-share/:token", (_req, res, next) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  next();
+});
+
+function publicHeaders(res: any): void {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Referrer-Policy", "no-referrer");
+}
+
+/**
+ * `GET /api/plan-share/:token` - the read-only public payload (design section 6). The two limiters
+ * run first: an IP-only probe cap against token guessing, then the IP+token read cap. Both log a
+ * redacted path, so the token is never written.
+ *
+ * Unknown, off, reset-away, expired, hidden occasion, ready-made authoring trip and unclaimed guest
+ * plan are ONE answer: `404 {"error":"Not found"}`, the same status and body, with no existence oracle.
+ */
+router.get("/api/plan-share/:token", planShareProbeRateLimiter, planShareReadRateLimiter, async (req, res) => {
+  publicHeaders(res);
+  try {
+    const payload = await buildPublicPlanSharePayload(String(req.params.token));
+    if (!payload) return res.status(404).json({ error: "Not found" });
+    return res.json(payload);
+  } catch (err) {
+    logger.error(`[plan-share] public read failed: ${(err as any)?.code ?? "unknown"}`);
+    return res.status(500).json({ error: "Something went wrong. Please try again." });
   }
 });
 

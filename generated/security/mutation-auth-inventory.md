@@ -696,10 +696,10 @@ Boundary totals: admin-role 213; session-self 377; resource-owner 105; signature
 | POST | `/api/trips/:tripId/retime-fixes/:itemId/apply` | user-data | session-self | yes | unknown | `server/routes/versions.routes.ts:155` | unknown | unknown |
 | POST | `/api/trips/:tripId/ride-suggestions/dismiss` | user-data | resource-owner | yes | verified | `server/routes/trips.routes.ts:3290` | unknown | unknown |
 | POST | `/api/trips/:tripId/rides` | user-data | resource-owner | yes | verified | `server/routes/trips.routes.ts:3246` | unknown | unknown |
-| DELETE | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:106` | unknown | unknown |
-| PATCH | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:119` | unknown | unknown |
-| POST | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:78` | unknown | unknown |
-| POST | `/api/trips/:tripId/share-link/reset` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:92` | unknown | unknown |
+| DELETE | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:108` | unknown | unknown |
+| PATCH | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:121` | unknown | unknown |
+| POST | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:80` | unknown | unknown |
+| POST | `/api/trips/:tripId/share-link/reset` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:94` | unknown | unknown |
 | POST | `/api/trips/:tripId/slip-events` | user-data | session-self | yes | unknown | `server/routes/plan-option-sets.routes.ts:277` | unknown | unknown |
 | POST | `/api/trips/:tripId/stay-pick/seen` | user-data | session-self | yes | unknown | `server/routes/plan-option-sets.routes.ts:456` | unknown | unknown |
 | POST | `/api/trips/:tripId/transactions` | user-data | session-self | yes | unknown | `server/routes.ts:13266` | unknown | unknown |

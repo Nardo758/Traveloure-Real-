@@ -118,6 +118,9 @@ export function serveCompressed(root: string): (req: Request, res: Response, nex
  */
 export function sendIndexHtml(req: Request, res: Response, distPath: string) {
   const file = path.join(distPath, "index.html");
+  // A route that already set its own privacy headers (the public plan page sends no-store and
+  // noindex) must keep them: this helper only supplies the shell's defaults when the caller set none.
+  const preserveCallerHeaders = res.getHeader("X-Robots-Tag") !== undefined;
   res.setHeader("Vary", "Accept-Encoding");
   const accepted = acceptedEncodings(req);
   const compressed = accepted.br || accepted.gzip ? compressedFor(file) : null;
@@ -125,10 +128,12 @@ export function sendIndexHtml(req: Request, res: Response, distPath: string) {
     const encoding = accepted.br && compressed.br ? "br" : "gzip";
     res.setHeader("Content-Encoding", encoding);
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "public, max-age=0");
+    if (!preserveCallerHeaders) res.setHeader("Cache-Control", "public, max-age=0");
     return res.end(encoding === "br" ? compressed.br! : compressed.gzip);
   }
-  return res.sendFile(file);
+  // `cacheControl: false` leaves the caller's no-store in place; express's send would otherwise
+  // rewrite it to its own `public, max-age=0`.
+  return preserveCallerHeaders ? res.sendFile(file, { cacheControl: false }) : res.sendFile(file);
 }
 
 /**

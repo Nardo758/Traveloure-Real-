@@ -1565,10 +1565,11 @@ export function useSlipAdvisor(tripId: string, isOwner: boolean) {
  * empty.
  */
 /**
- * THE ONE SHARE RAIL (B-11, ruled 2026-11-09). The plan menu's "Share link" and the party sheet's
- * "Invite someone" / "Copy link" are three presses of ONE handler: the same POST `/share`, the same
- * minted token, the same `slipShareUrl`. A second copy of that sequence would be a second place the
- * token and its toast have to be remembered (§18 rule 1) — so there is one, here.
+ * THE ONE SHARE RAIL (B-11, ruled 2026-11-09; repointed to the new owner rail by ledger
+ * `2026-12-08-plan-share-rsvp`, Decision D1). The plan menu's "Share link" and the party sheet's
+ * "Invite someone" / "Copy link" are three presses of ONE handler: the same POST
+ * `/api/trips/:tripId/share-link`, the same minted token, the same `slipShareUrl`. A second copy of
+ * that sequence would be a second place the token and its toast have to be remembered (§18 rule 1).
  *
  * `copyOnly` suppresses the native share sheet; it does NOT take a different route. Both flavours
  * mint through the same mutation, so a plan without a token gets exactly one.
@@ -1577,11 +1578,12 @@ export function useSlipShare(trip: { title?: string | null; destination?: string
   const { toast } = useToast();
   const share = useMutation({
     mutationFn: async (opts?: { copyOnly?: boolean }) => {
-      const res = await apiRequest("POST", `/api/trips/${tripId}/share`);
-      return { ...((await res.json()) as { success?: boolean; shareToken?: string | null }), copyOnly: opts?.copyOnly === true };
+      const res = await apiRequest("POST", `/api/trips/${tripId}/share-link`);
+      return { ...((await res.json()) as { active?: boolean; url?: string | null }), copyOnly: opts?.copyOnly === true };
     },
     onSuccess: (data) => {
-      const token = typeof data?.shareToken === "string" ? data.shareToken : "";
+      const path = typeof data?.url === "string" ? data.url : "";
+      const token = path ? path.slice(path.lastIndexOf("/") + 1) : "";
       if (!token) {
         toast({ variant: "destructive", title: "Couldn't create a share link", description: "Please try again." });
         return;

@@ -33,6 +33,7 @@ import { ToolChipBar } from "@/components/r3/ToolChipBar";
 import { EstimateStrip } from "@/components/r3/EstimateStrip";
 import { OccasionToolSheet } from "@/components/r3/OccasionToolSheet";
 import { useOccasionSwitches } from "@/hooks/use-occasion-switches";
+import { SharePopover } from "@/components/r3/SharePopover";
 import {
   r3EstimateLine,
   r3FormatMoney,
@@ -211,6 +212,18 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // the owner their own roster/party/contracts/anchors. `waitlist` still gates the quote/expert-help
   // money rails below.
   const isOwner = r3OwnerFactGate(role);
+  // Share is the owner's, and a hidden occasion hides it exactly as it hides Guests (LD 28).
+  const canShare = isOwner && !!tripId && !occasionHidden;
+  const shareTrigger = (testId: string) => (
+    <button
+      type="button"
+      className="h-11 whitespace-nowrap rounded-lg border px-3 text-[13px] font-medium"
+      style={{ borderColor: BOARD.line, color: BOARD.ink }}
+      data-testid={testId}
+    >
+      Share
+    </button>
+  );
   // PR B reads only facts that already exist, through each endpoint's OWN query key (so the sheets
   // that already read them share the cache and their invalidations refresh the board). A
   // non-owner, a hidden occasion, a loading query or an error all leave the slice null.
@@ -613,7 +626,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <div className="flex items-center justify-between">
               <button type="button" aria-label="Back" className="p-1 text-foreground" data-testid="r3-back"><ArrowLeft className="h-5 w-5" /></button>
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
-              <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              <div className="flex items-center gap-1">
+                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" /> : null}
+                <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              </div>
             </div>
           )}
           {desktop ? (
@@ -633,6 +649,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ) : null}
             </div>
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
+              {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-occasion")} align="end" /> : null}
               <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
@@ -681,7 +698,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             </div>
             <div className="flex items-center gap-2">
               {layout.views.map((view, i) => pill(view.label, i === 0, view.testId))}
-              <button type="button" className="h-11 rounded-lg border px-3 text-[13px] font-medium" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-share">Share</button>
+              {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share")} align="end" /> : null}
               <button type="button" aria-label="More" className="h-11 w-11 rounded-lg border" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-menu">
                 <MoreHorizontal className="mx-auto h-4 w-4" />
               </button>
@@ -692,7 +709,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <div className="flex items-center justify-between">
               <button type="button" aria-label="Back" className="p-1 text-foreground" data-testid="r3-back"><ArrowLeft className="h-5 w-5" /></button>
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
-              <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              <div className="flex items-center gap-1">
+                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" /> : null}
+                <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              </div>
             </div>
             <h1 className="text-[26px] font-bold leading-[1.15] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
             {noDates ? (
