@@ -9,6 +9,7 @@
  * the row derives nothing.
  */
 import type { ReactNode } from "react";
+import * as React from "react";
 import { useState } from "react";
 import { Link } from "wouter";
 import { DateBlock } from "./DateBlock";
@@ -41,6 +42,8 @@ export interface EventRowProps {
   hook?: string | null;
   /** Card layout: the icon drawn in the no-photo header. */
   noPhotoIcon?: ReactNode;
+  /** Card layout: 88px header, and no credit strip, when no card in the strip has a photo. */
+  compactHeader?: boolean;
   actions?: ReactNode;
   /** The whole row links here (the event page's "More in <city>"). */
   href?: string;
@@ -49,7 +52,7 @@ export interface EventRowProps {
   selectTestId?: string;
 }
 
-export function EventRow({ layout = "row", id, testIdPrefix, firstDate, countdown, tag, title, lines = [], photo, hook, noPhotoIcon, actions, href, onSelect, selectTestId }: EventRowProps) {
+export function EventRow({ layout = "row", id, testIdPrefix, firstDate, countdown, tag, title, lines = [], photo, hook, noPhotoIcon, compactHeader = false, actions, href, onSelect, selectTestId }: EventRowProps) {
   // No-photo rule (§13): a photo URL that fails to load draws no block at all, never a blank 130px frame.
   const [photoFailed, setPhotoFailed] = useState(false);
 
@@ -61,7 +64,7 @@ export function EventRow({ layout = "row", id, testIdPrefix, firstDate, countdow
         style={{ borderColor: "var(--earn-border)" }}
         data-testid={`${testIdPrefix}-${id}`}
       >
-        <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden" style={{ background: hasPhoto ? undefined : "#F4F1E9" }}>
+        <div className={compactHeader ? "relative h-[88px] w-full shrink-0 overflow-hidden" : "relative aspect-[16/9] w-full shrink-0 overflow-hidden"} style={{ background: hasPhoto ? undefined : "#F4F1E9" }}>
           {hasPhoto ? (
             <img src={photo!.src} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover object-center" loading="lazy" onError={() => setPhotoFailed(true)} />
           ) : (
@@ -79,9 +82,11 @@ export function EventRow({ layout = "row", id, testIdPrefix, firstDate, countdow
             </span>
           )}
         </div>
-        <p className="h-4 shrink-0 truncate px-3.5 pt-1 text-[9.5px] leading-none" style={{ fontFamily: MONO, color: "var(--earn-muted)" }} data-testid={`${testIdPrefix}-credit-${id}`}>
-          {hasPhoto ? photo?.credit ?? null : null}
-        </p>
+        {!compactHeader && (
+          <p className="h-4 shrink-0 truncate px-3.5 pt-1 text-[9.5px] leading-none" style={{ fontFamily: MONO, color: "var(--earn-muted)" }} data-testid={`${testIdPrefix}-credit-${id}`}>
+            {hasPhoto ? photo?.credit ?? null : null}
+          </p>
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-3.5 pb-3.5 pt-2">
           <span className="line-clamp-2 min-h-[2.4em] text-[17px] font-semibold leading-[1.2]" style={{ fontFamily: FRAUNCES, color: "var(--earn-navy)" }}>
             {title}

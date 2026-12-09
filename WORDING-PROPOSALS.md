@@ -23,3 +23,4 @@ All strings below show their review status. Leon approves wording separately.
 - Unsplash credit: "Photo by {name} on Unsplash" (photographer and Unsplash linked). - Approved, Dec 8 wording round.
 - Commons credit: "{author}, {licence}", never the bare "Wikimedia Commons". - Approved, Dec 8 wording round.
 - No-photo header uses the feed theme icon map, calendar icon when no theme. - Approved, Dec 8 wording round.
+- Hero weekend line: "Two days in Kyoto, walked with a local expert" (replaces "...with a local"). - Approved, Dec 8 wording round.

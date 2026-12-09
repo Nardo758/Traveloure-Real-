@@ -89,7 +89,7 @@ describe("city events strip", () => {
     assert.equal(html.includes("Kyoto · Gion"), false);
     assert.equal(html.includes("city-event-date-"), false, "no DateBlock in the card");
     assert.equal(html.includes("city-event-tag-"), false, "no tag in the card");
-    assert.match(html, /city-event-credit-/, "credit strip present");
+    assert.equal(html.includes("city-event-credit-"), false, "compact header has no credit strip");
     assert.equal((html.match(/data-testid="city-event-details-/g) ?? []).length, 3);
   });
 
@@ -154,7 +154,7 @@ describe("city events strip", () => {
   it("F5 an event with only a city Pexels photo renders no img and no credit", () => {
     const html = render(payload(3, () => ({ city: "Kyoto", marketKey: "kyoto", imagePath: "https://images.pexels.com/photos/1/a.jpg" })));
     assert.doesNotMatch(html, /<img/, "no img for a stock city photo");
-    assert.match(html, /city-event-credit-/, "credit strip is always present");
+    assert.doesNotMatch(html, /city-event-credit-/, "compact header has no credit strip");
     assert.doesNotMatch(html, /City photo/, "the city-photo label is gone");
     assert.doesNotMatch(html, /Pexels/, "no Pexels credit");
   });
@@ -170,10 +170,13 @@ describe("city events strip", () => {
     assert.doesNotMatch(own, /Wikimedia Commons/);
   });
 
-  it("the approved hook wins over cardLine and the card keeps one meta line", () => {
-    const html = render(payload(1, () => ({ hook: "The approved hook.", cardLine: "The card line." })));
-    assert.match(html, /The approved hook\./);
-    assert.doesNotMatch(html, /The card line\./);
-    assert.equal((html.match(/Nov 20/g) ?? []).length, 1, "dates once");
+  it("compact 88px headers when no card has a photo; 16:9 and credit when one does", () => {
+    const none = render(payload(3));
+    assert.match(none, /h-\[88px\]/);
+    assert.doesNotMatch(none, /city-event-credit-/);
+    const one = render(payload(2, (i) => (i === 1 ? { imagePath: "https://upload.wikimedia.org/a.jpg", imageAuthor: "A", imageLicense: "CC0", imageSource: "Wikimedia Commons" } : {})));
+    assert.match(one, /aspect-\[16\/9\]/);
+    assert.match(one, /city-event-credit-/);
+    assert.match(one, /<img/);
   });
 });

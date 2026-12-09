@@ -70,6 +70,10 @@ function render(
 }
 
 describe("landing hero billboard", () => {
+  it("B0 the weekend hero line is the approved Dec 9 wording", () => {
+    assert.equal(BILLBOARD_TILES.find((t) => t.key === "weekend-away")!.headline, "Two days in Kyoto, walked with a local expert");
+  });
+
   it("B1 the billboard data never comes from users or provider_services, and never says Demo", () => {
     const src = fs.readFileSync(path.join(ROOT, "shared/landing-billboard.ts"), "utf8");
     const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");

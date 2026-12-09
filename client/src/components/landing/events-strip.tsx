@@ -116,30 +116,37 @@ export function planAroundSource(
 }
 
 /** One strip card — the shared `EventRow` with the strip's words (SH-1 Launch item 13). */
-function EventCard({
-  event,
-  door,
-  onPlanAround,
-  sharedSrcs,
-}: {
-  event: CityEventCard;
-  door: CityEventDoor;
-  onPlanAround: (s: PlanningSource) => void;
-  sharedSrcs: ReadonlySet<string>;
-}) {
-  const [detailsOpen, setDetailsOpen] = useState(false);
+function cardPhoto(event: CityEventCard, sharedSrcs: ReadonlySet<string>) {
   const photo = cityEventPhoto(event.imagePath);
   const shared = Boolean(photo && sharedSrcs.has(photo.src));
   const creditOk = Boolean(
     photo &&
       (event.imageSource && /unsplash/i.test(event.imageSource) ? event.imageAuthor : event.imageAuthor && event.imageLicense),
   );
-  const shown = photo && !shared && creditOk
+  return photo && !shared && creditOk
     ? {
         src: photo.src,
         credit: <EventPhotoCredit author={event.imageAuthor} authorUrl={event.imageAuthorUrl} licence={event.imageLicense} source={event.imageSource} />,
       }
     : null;
+}
+
+/** One strip card — the shared `EventRow` with the strip's words (SH-1 Launch item 13). */
+function EventCard({
+  event,
+  door,
+  onPlanAround,
+  sharedSrcs,
+  compactHeader,
+}: {
+  event: CityEventCard;
+  door: CityEventDoor;
+  onPlanAround: (s: PlanningSource) => void;
+  sharedSrcs: ReadonlySet<string>;
+  compactHeader: boolean;
+}) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const shown = cardPhoto(event, sharedSrcs);
   const meta = `${formatEventDates(event.firstDate, event.lastDate, event.nights)} \u00B7 ${venueCityLabel(event) ?? event.venue}`;
   return (
     <>
@@ -151,18 +158,19 @@ function EventCard({
       countdown={countdownLabel(event.daysUntil)}
       title={event.series ?? event.title}
       photo={shown}
+      compactHeader={compactHeader}
       hook={event.hook ?? event.cardLine ?? ""}
       noPhotoIcon={<CalendarDays size={36} strokeWidth={1.5} />}
       lines={[{ text: meta }]}
       actions={
-        <div className="mt-auto flex gap-1 pt-2" data-testid={`city-event-actions-${event.id}`}>
-        <EventAddButton event={event} testIdPrefix="city-event-add" className={BENTO_ACTION_ADD} />
+        <div className="mt-auto flex w-full gap-1 pt-2" data-testid={`city-event-actions-${event.id}`}>
+        <EventAddButton event={event} testIdPrefix="city-event-add" className={`${BENTO_ACTION_ADD} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} />
         <EventGetTicketsButton
           event={event}
           testIdPrefix="city-event-tickets"
-          className={eventTicketUrl(event) ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK}
+          className={`${eventTicketUrl(event) ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK} flex-auto !px-2.5 min-[1024px]:!px-[5px]`}
         />
-        <button type="button" onClick={() => setDetailsOpen(true)} className={BENTO_ACTION_DETAILS} data-testid={`city-event-details-${event.id}`}>
+        <button type="button" onClick={() => setDetailsOpen(true)} className={`${BENTO_ACTION_DETAILS} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} data-testid={`city-event-details-${event.id}`}>
           {PLAN_ACTIONS_COPY.details}
         </button>
         </div>
@@ -196,6 +204,7 @@ export function CityEventCards({
     if (src) counts.set(src, (counts.get(src) ?? 0) + 1);
   }
   const sharedSrcs = new Set(Array.from(counts.entries()).filter(([, n]) => n >= 2).map(([src]) => src));
+  const showPhotos = events.some((event) => cardPhoto(event, sharedSrcs) !== null);
   return (
     <div
       className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:pb-0"
@@ -205,7 +214,7 @@ export function CityEventCards({
     >
       {events.map((e) => (
         <div key={e.id} className="w-[280px] shrink-0 snap-start lg:w-auto" role="listitem">
-          <EventCard event={e} door={door} onPlanAround={onPlanAround} sharedSrcs={sharedSrcs} />
+          <EventCard event={e} door={door} onPlanAround={onPlanAround} sharedSrcs={sharedSrcs} compactHeader={!showPhotos} />
         </div>
       ))}
     </div>

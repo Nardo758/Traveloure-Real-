@@ -3,6 +3,7 @@
  * `2026-10-22-sh1-launch-pr5`). ONE component on every event row: the /events "What's on" rows, the landing strip's
  * cards and the event page's "More in <city>" rows. The date is the event's own local first date, read as written.
  */
+import * as React from "react";
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 const MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
