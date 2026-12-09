@@ -19,6 +19,7 @@ import { ProviderLayout } from "@/components/provider/provider-layout";
 import { EALayout } from "@/components/ea-layout";
 import { PlanPageShell } from "@/components/plan-page-shell";
 import { useAuth } from "@/hooks/use-auth";
+import { useTravelerHomePath } from "@/hooks/use-traveler-home";
 import { claimGuestPlans } from "@/lib/waitlist-guest-plan";
 import { claimLandingPath } from "@/lib/plan-landing";
 import { syncActiveTripToContext, type TripIdentitySource } from "@/lib/trip-selection";
@@ -564,6 +565,13 @@ function R3MyTripsEntry() {
   return <ProtectedRoute component={MyTrips} />;
 }
 
+/** The old credits door now lands on travelerHome(); /dashboard is deliberately left in place. */
+function TravelerHomeRedirect() {
+  const home = useTravelerHomePath();
+  if (!home) return <PageLoader />;
+  return <Redirect to={home} replace />;
+}
+
 /** `/plans/past` is the R3 list. `?surface=legacy` goes to the plan list. */
 function R3PastPlansEntry() {
   const search = useSearch();
@@ -1039,7 +1047,7 @@ function Router() {
       {/* FP-3: credits system retired (per-use fee funnel + one-click saved-card is the
           monetization model; credits had zero real consumers). Old links redirect home. */}
       <Route path="/credits">
-        <Redirect to="/dashboard" />
+        <TravelerHomeRedirect />
       </Route>
 
       {/* R-G (Console Realign, Lane E4): retired — Notifications now redirects to the Inbox's
