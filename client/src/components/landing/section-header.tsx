@@ -13,10 +13,13 @@ export function SectionHeader({
   title,
   link,
   rightNote,
+  titleId,
 }: {
   /** Optional: a section with no eyebrow draws none. */
   eyebrow?: string;
   title: string;
+  /** Optional id for the h3, so a list can point at its own heading. */
+  titleId?: string;
   link?: { label: string; href: string; testId?: string };
   rightNote?: string;
 }) {
@@ -32,6 +35,7 @@ export function SectionHeader({
           </span>
         ) : null}
         <h3
+          id={titleId}
           className="mt-1 text-[22px] font-semibold sm:text-[26px]"
           style={{ fontFamily: FRAUNCES, color: "var(--earn-navy)" }}
         >

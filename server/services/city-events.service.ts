@@ -18,6 +18,7 @@
  */
 import { and, asc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../db";
+import { loadApprovedTileHooks } from "./tile-hooks.service";
 import { getLaunchMarketSlug } from "./platform-flags";
 import { resolveLaunchMarket } from "@shared/ticker";
 import { marketToday } from "@shared/market-today";
@@ -476,7 +477,14 @@ export async function listUpcomingCityEvents(now: Date = new Date(), limit = 24)
   const keys = Array.from(new Set(marketCards.map((c) => c.marketKey).filter((k): k is string => !!k)));
   const zones = new Map(await Promise.all(keys.map(async (k) => [k, await marketTimeZoneFor(k)] as const)));
   const cards = orderUpcomingCards(marketCards, marquee, now, zones);
-  return { windowDays: CITY_EVENTS_WINDOW_DAYS, total: cards.length, events: cards.slice(0, limit) };
+  const shown = cards.slice(0, limit);
+  const hookKeys = shown.map((c) => `event:${c.sourceId}`).filter((k) => k !== "event:undefined");
+  const hooks = hookKeys.length > 0 ? await loadApprovedTileHooks(Array.from(new Set(hookKeys))) : new Map<string, string>();
+  const withHooks = shown.map((c) => {
+    const hook = c.sourceId ? hooks.get(`event:${c.sourceId}`) : undefined;
+    return hook ? { ...c, hook } : c;
+  });
+  return { windowDays: CITY_EVENTS_WINDOW_DAYS, total: cards.length, events: withHooks };
 }
 
 /** Pure: keep cards whose last local day is today or later in their market; marquee first, then by start. */

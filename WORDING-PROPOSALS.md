@@ -16,3 +16,10 @@ All strings below show their review status. Leon approves wording separately.
 - Expert primary button: "Hire {first name}" ("Hire Aiko"), fallback "Hire this expert". - Approved, Dec 8 wording round.
 - Expert card eyebrow: "LOCAL EXPERT". - Approved, Dec 8 wording round.
 - Expert line under name: "Plans your trip with you, start to finish." - Approved, Dec 8 wording round.
+
+## EVENTS-ROW-1: event card
+
+- Card action row: Add to plan, Get tickets, Details on one row; "Plan around it" stays inside Details. - Approved, Dec 8 wording round.
+- Unsplash credit: "Photo by {name} on Unsplash" (photographer and Unsplash linked). - Approved, Dec 8 wording round.
+- Commons credit: "{author}, {licence}", never the bare "Wikimedia Commons". - Approved, Dec 8 wording round.
+- No-photo header uses the feed theme icon map, calendar icon when no theme. - Approved, Dec 8 wording round.

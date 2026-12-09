@@ -356,6 +356,8 @@ export interface CityEventCard {
   seriesKey?: string | null;
   /** SH-1 Launch Q14.3: the row's public `source_id` (its event page address); the plan mint names the event by it. */
   sourceId?: string;
+  /** Approved tile hook for this event, attached by the upcoming read; absent = no hook. */
+  hook?: string;
 }
 
 export interface CityEventsPayload {

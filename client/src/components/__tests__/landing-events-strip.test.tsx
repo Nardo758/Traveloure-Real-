@@ -83,19 +83,19 @@ describe("city events strip", () => {
     assert.ok(html.includes("What&#x27;s on in Kyoto") || html.includes("What's on in Kyoto"));
     assert.ok(html.includes("Next 180 days"));
     assert.ok(html.includes('href="/events"'));
-    assert.ok(html.includes("Festival · 3 nights"));
-    assert.ok(html.includes("One night"));
-    assert.ok(html.includes("In 11 days"));
-    assert.ok(html.includes("Kyoto · Gion"));
-    assert.ok(html.includes("Kyoto Jazz Weekend"));
     assert.ok(html.includes("Nov 20–22 · Hall 1"));
-    assert.ok(html.includes("Three nights of jazz in the old town."));
-    assert.equal((html.match(/Plan around it/g) ?? []).length, 3);
+    assert.equal(html.includes("Three nights of jazz in the old town."), false, "blurb stays in Details");
+    assert.equal(html.includes("Festival · 3 nights"), false);
+    assert.equal(html.includes("Kyoto · Gion"), false);
+    assert.equal(html.includes("city-event-date-"), false, "no DateBlock in the card");
+    assert.equal(html.includes("city-event-tag-"), false, "no tag in the card");
+    assert.match(html, /city-event-credit-/, "credit strip present");
+    assert.equal((html.match(/data-testid="city-event-details-/g) ?? []).length, 3);
   });
 
   it("S2b at most four cards", () => {
     const html = render(payload(6));
-    assert.equal((html.match(/Plan around it/g) ?? []).length, 4);
+    assert.equal((html.match(/data-testid="city-event-details-/g) ?? []).length, 4);
   });
 
   it("S3 a NULL neighbourhood is omitted", () => {
@@ -154,8 +154,26 @@ describe("city events strip", () => {
   it("F5 an event with only a city Pexels photo renders no img and no credit", () => {
     const html = render(payload(3, () => ({ city: "Kyoto", marketKey: "kyoto", imagePath: "https://images.pexels.com/photos/1/a.jpg" })));
     assert.doesNotMatch(html, /<img/, "no img for a stock city photo");
-    assert.doesNotMatch(html, /city-event-credit-/, "no credit is drawn");
+    assert.match(html, /city-event-credit-/, "credit strip is always present");
     assert.doesNotMatch(html, /City photo/, "the city-photo label is gone");
     assert.doesNotMatch(html, /Pexels/, "no Pexels credit");
+  });
+
+  it("a photo shared by two events shows on neither; one credited own photo shows", () => {
+    const same = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Shared.jpg/960px-Shared.jpg";
+    const html = render(payload(2, () => ({ imagePath: same, imageAuthor: "A", imageLicense: "CC0", imageSource: "Wikimedia Commons" })));
+    assert.doesNotMatch(html, /<img/, "shared src is not any one event's photo");
+    const own = render(payload(2, (i) => ({ imagePath: i === 1 ? same : null, imageAuthor: "A", imageLicense: "CC0", imageSource: "Wikimedia Commons" })));
+    assert.match(own, /<img/, "an unshared credited photo shows");
+    assert.match(own, /A, CC0/);
+    assert.doesNotMatch(own, new RegExp("LOCAL " + "TEST ONLY"));
+    assert.doesNotMatch(own, /Wikimedia Commons/);
+  });
+
+  it("the approved hook wins over cardLine and the card keeps one meta line", () => {
+    const html = render(payload(1, () => ({ hook: "The approved hook.", cardLine: "The card line." })));
+    assert.match(html, /The approved hook\./);
+    assert.doesNotMatch(html, /The card line\./);
+    assert.equal((html.match(/Nov 20/g) ?? []).length, 1, "dates once");
   });
 });
