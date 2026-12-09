@@ -35,7 +35,7 @@ import {
   type PublicPlanShareItem,
   type PublicPlanSharePayload,
 } from "@shared/plan-share";
-import { experienceGroupFor } from "@shared/experience-group";
+import { experienceGroupFor, type ExperienceGroup } from "@shared/experience-group";
 import { localCountEntry, partitionShareStops } from "@shared/share-projection";
 import { planDatesAreConfirmed } from "@shared/plan-dates";
 import { parseActivityTimeToMinutes } from "../utils/itinerary-time";
@@ -105,6 +105,83 @@ function isLiveAt(trip: TripRow, link: LinkRow | null, now: Date): link is LinkR
   const expiresAt = expiryFor(trip, link);
   // An unnameable expiry (junk dates) is not a live grant: fail closed rather than mint a dead URL.
   return !!expiresAt && expiresAt.getTime() > now.getTime();
+}
+
+export interface PublicShareContext {
+  link: LinkRow;
+  trip: TripRow;
+  ownerFirstName: string | null;
+  group: ExperienceGroup;
+  eventIds: string[];
+}
+
+/**
+ * Resolve a public token to the ONE context the public page and the RSVP rail share: the live link,
+ * its trip, the occasion group, the owner's first name and the plan's event ids.
+ *
+ * Returns `null` for every refused kind: a malformed token, unknown, revoked, reset-away, expired,
+ * hidden occasion, ready-made authoring trip and unclaimed guest plan. Callers turn `null` into the
+ * one 404 body, so no caller can build a different existence answer.
+ */
+export async function loadPublicShareContext(
+  token: string,
+  now = new Date(),
+): Promise<PublicShareContext | null> {
+  if (!planShareTokenLooksValid(token)) return null;
+  const [link] = await db.select().from(planShareLinks).where(eq(planShareLinks.token, token)).limit(1);
+  if (!link || link.revokedAt || !link.tripId) return null;
+
+  const [row] = await db
+    .select({
+      trip: trips,
+      ownerFirstName: users.firstName,
+      occasionSlug: experienceTypes.slug,
+      defaultVisibility: experienceTypes.defaultVisibility,
+      defaultDuration: experienceTypes.defaultDuration,
+      defaultGuests: experienceTypes.defaultGuests,
+      defaultStops: experienceTypes.defaultStops,
+      rolesNeeded: experienceTypes.rolesNeeded,
+    })
+    .from(trips)
+    .leftJoin(users, eq(trips.userId, users.id))
+    .leftJoin(experienceTypes, eq(trips.occasionSlug, experienceTypes.slug))
+    .where(eq(trips.id, link.tripId))
+    .limit(1);
+  if (!row) return null;
+
+  const hiddenOccasion = row.defaultVisibility === "hidden";
+  if (!isSharablePlan({ userId: row.trip.userId, hiddenOccasion })) return null;
+
+  const expiresAt = planShareExpiresAt({
+    createdAt: link.createdAt as any,
+    endDate: row.trip.endDate as any,
+    datesConfirmedAt: row.trip.datesConfirmedAt as any,
+    timezone: row.trip.timezone,
+  });
+  if (!expiresAt || expiresAt.getTime() <= now.getTime()) return null;
+
+  const group = experienceGroupFor(
+    {
+      slug: row.occasionSlug,
+      defaultDuration: row.defaultDuration,
+      defaultGuests: row.defaultGuests,
+      defaultStops: row.defaultStops,
+      rolesNeeded: row.rolesNeeded,
+    },
+    row.trip.eventType,
+  );
+  const eventRows = await db
+    .select({ id: userExperiences.id })
+    .from(userExperiences)
+    .where(eq(userExperiences.tripId, row.trip.id));
+
+  return {
+    link,
+    trip: row.trip,
+    ownerFirstName: row.ownerFirstName ?? null,
+    group,
+    eventIds: eventRows.map((event) => event.id),
+  };
 }
 
 function stateFor(trip: TripRow, link: LinkRow | null, now: Date): PlanShareLinkState {
@@ -252,38 +329,9 @@ export async function buildPublicPlanSharePayload(
   token: string,
   now = new Date(),
 ): Promise<PublicPlanSharePayload | null> {
-  if (!planShareTokenLooksValid(token)) return null;
-  const [link] = await db.select().from(planShareLinks).where(eq(planShareLinks.token, token)).limit(1);
-  if (!link || link.revokedAt || !link.tripId) return null;
-
-  const [row] = await db
-    .select({
-      trip: trips,
-      ownerFirstName: users.firstName,
-      occasionSlug: experienceTypes.slug,
-      defaultVisibility: experienceTypes.defaultVisibility,
-      defaultDuration: experienceTypes.defaultDuration,
-      defaultGuests: experienceTypes.defaultGuests,
-      defaultStops: experienceTypes.defaultStops,
-      rolesNeeded: experienceTypes.rolesNeeded,
-    })
-    .from(trips)
-    .leftJoin(users, eq(trips.userId, users.id))
-    .leftJoin(experienceTypes, eq(trips.occasionSlug, experienceTypes.slug))
-    .where(eq(trips.id, link.tripId))
-    .limit(1);
-  if (!row) return null;
-
-  const hiddenOccasion = row.defaultVisibility === "hidden";
-  if (!isSharablePlan({ userId: row.trip.userId, hiddenOccasion })) return null;
-
-  const expiresAt = planShareExpiresAt({
-    createdAt: link.createdAt as any,
-    endDate: row.trip.endDate as any,
-    datesConfirmedAt: row.trip.datesConfirmedAt as any,
-    timezone: row.trip.timezone,
-  });
-  if (!expiresAt || expiresAt.getTime() <= now.getTime()) return null;
+  const context = await loadPublicShareContext(token, now);
+  if (!context) return null;
+  const { link, trip, ownerFirstName, group } = context;
 
   const itemRows = await db
     .select({
@@ -299,7 +347,7 @@ export async function buildPublicPlanSharePayload(
       sortOrder: itineraryItems.sortOrder,
     })
     .from(itineraryItems)
-    .where(and(eq(itineraryItems.tripId, row.trip.id), isNotNull(itineraryItems.dayNumber)));
+    .where(and(eq(itineraryItems.tripId, trip.id), isNotNull(itineraryItems.dayNumber)));
 
   const publicIds = new Set(itemRows.filter((item) => item.sourceClass === "public").map((item) => item.id));
   const byDay = new Map<number, typeof itemRows>();
@@ -311,8 +359,8 @@ export async function buildPublicPlanSharePayload(
     byDay.set(day, list);
   }
 
-  const confirmed = planDatesAreConfirmed(row.trip.datesConfirmedAt as any);
-  const startDate = confirmed ? String(row.trip.startDate ?? "").slice(0, 10) : "";
+  const confirmed = planDatesAreConfirmed(trip.datesConfirmedAt as any);
+  const startDate = confirmed ? String(trip.startDate ?? "").slice(0, 10) : "";
   const days = Array.from(byDay.entries())
     .sort(([a], [b]) => a - b)
     .map(([dayNumber, dayItems]) => {
@@ -351,7 +399,7 @@ export async function buildPublicPlanSharePayload(
       status: userExperiences.status,
     })
     .from(userExperiences)
-    .where(eq(userExperiences.tripId, row.trip.id));
+    .where(eq(userExperiences.tripId, trip.id));
   const events: PublicPlanShareEvent[] = eventRows
     .filter((event) => event.status !== "cancelled" && !!event.title)
     .map((event) => ({
@@ -363,36 +411,33 @@ export async function buildPublicPlanSharePayload(
       venueName: event.location ?? null,
     }));
 
-  const [goingCount] = await db
-    .select({ n: sql<number>`count(*)::int` })
+  const statusRows = await db
+    .select({ status: planShareRsvps.status, n: sql<number>`count(*)::int` })
     .from(planShareRsvps)
-    .where(and(eq(planShareRsvps.tripId, row.trip.id), eq(planShareRsvps.status, "going")));
+    .where(eq(planShareRsvps.tripId, trip.id))
+    .groupBy(planShareRsvps.status);
+  const countFor = (status: string): number =>
+    Number((statusRows.find((row) => row.status === status)?.n as number | undefined) ?? 0);
 
-  const group = experienceGroupFor(
-    {
-      slug: row.occasionSlug,
-      defaultDuration: row.defaultDuration,
-      defaultGuests: row.defaultGuests,
-      defaultStops: row.defaultStops,
-      rolesNeeded: row.rolesNeeded,
-    },
-    row.trip.eventType,
-  );
   const publicGroup: PublicPlanGroup = group === "plain_plan" ? "trips" : group;
   const retentionDays = await readGuestDataRetentionDays();
 
   return {
     plan: {
-      title: String(row.trip.title ?? "Your plan"),
-      destinationCity: String(row.trip.destination ?? "").split(",")[0].trim() || null,
-      ...(confirmed && startDate ? { startDate, endDate: String(row.trip.endDate ?? "").slice(0, 10) } : {}),
+      title: String(trip.title ?? "Your plan"),
+      destinationCity: String(trip.destination ?? "").split(",")[0].trim() || null,
+      ...(confirmed && startDate ? { startDate, endDate: String(trip.endDate ?? "").slice(0, 10) } : {}),
       datesConfirmed: confirmed,
       group: publicGroup,
     },
-    ownerFirstName: row.ownerFirstName ?? null,
+    ownerFirstName,
     events,
     days,
-    rsvpSummary: { going: Number(goingCount?.n ?? 0) },
+    rsvpSummary: {
+      going: countFor("going"),
+      maybe: countFor("maybe"),
+      declined: countFor("declined"),
+    },
     rsvpOpen: !link.rsvpClosedAt,
     // The heart rail ships in Batch 3. Until then the public page says nothing can be liked.
     heartsEnabled: false,

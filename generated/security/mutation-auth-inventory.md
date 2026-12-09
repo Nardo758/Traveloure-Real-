@@ -1,11 +1,11 @@
 # Mounted mutation authorization inventory
 
-Generated from `server/routes.ts`. **772** raw mounted mutation registrations and **764** unique METHOD+normalizedPath pairs were found.
+Generated from `server/routes.ts`. **777** raw mounted mutation registrations and **769** unique METHOD+normalizedPath pairs were found.
 
-The unique-pair count is **+218** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
+The unique-pair count is **+223** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
 
-Category totals: payments 31; admin 213; user-data 261; other 259.
-Boundary totals: admin-role 213; session-self 377; resource-owner 105; signature 7; public-or-system 62; unknown 0.
+Category totals: payments 31; admin 213; user-data 263; other 262.
+Boundary totals: admin-role 213; session-self 379; resource-owner 105; signature 7; public-or-system 65; unknown 0.
 
 | Method | Normalized path | Risk | Boundary | Ownership applicable | Expected ownership | Registrations | Fixture | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -334,8 +334,8 @@ Boundary totals: admin-role 213; session-self 377; resource-owner 105; signature
 | PATCH | `/api/ea/venues/:id` | admin | admin-role | no | unknown | `server/routes/ea.routes.ts:545` | unknown | unknown |
 | DELETE | `/api/emergency-contacts/:id` | other | session-self | no | unknown | `server/routes/content.routes.ts:7548` | unknown | unknown |
 | PATCH | `/api/emergency-contacts/:id` | other | session-self | no | unknown | `server/routes/content.routes.ts:7530` | unknown | unknown |
-| POST | `/api/events/:experienceId/invites` | other | session-self | no | unknown | `server/routes/guest-invites.ts:152` | unknown | unknown |
-| POST | `/api/events/:experienceId/invites/send` | other | session-self | no | unknown | `server/routes/guest-invites.ts:311` | unknown | unknown |
+| POST | `/api/events/:experienceId/invites` | other | session-self | no | unknown | `server/routes/guest-invites.ts:153` | unknown | unknown |
+| POST | `/api/events/:experienceId/invites/send` | other | session-self | no | unknown | `server/routes/guest-invites.ts:313` | unknown | unknown |
 | POST | `/api/expert-application` | other | session-self | no | unknown | `server/routes.ts:2757` | unknown | unknown |
 | POST | `/api/expert-booking-requests` | other | resource-owner | no | verified | `server/routes.ts:2103` | unknown | unknown |
 | POST | `/api/expert-forms` | other | session-self | no | unknown | `server/routes.ts:2869` | unknown | unknown |
@@ -435,13 +435,13 @@ Boundary totals: admin-role 213; session-self 377; resource-owner 105; signature
 | POST | `/api/instagram/deauthorize` | other | public-or-system | no | unknown | `server/routes/instagram.ts:598` (/deauthorize) | unknown | unknown |
 | POST | `/api/instagram/disconnect` | other | session-self | no | unknown | `server/routes/instagram.ts:533` (/disconnect) | unknown | unknown |
 | POST | `/api/instagram/publish` | other | session-self | no | unknown | `server/routes/instagram.ts:274` (/publish) | unknown | unknown |
-| POST | `/api/invite-templates` | other | session-self | no | unknown | `server/routes/guest-invites.ts:617` | unknown | unknown |
-| DELETE | `/api/invites/:inviteId` | other | session-self | no | unknown | `server/routes/guest-invites.ts:406` | unknown | unknown |
-| POST | `/api/invites/:token/delete-rsvp-details` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:571` | unknown | unknown |
-| POST | `/api/invites/:token/origin` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:507` | unknown | unknown |
-| POST | `/api/invites/:token/plan` | other | session-self | no | unknown | `server/routes/guest-invites.ts:590` | unknown | unknown |
-| POST | `/api/invites/:token/rsvp` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:541` | unknown | unknown |
-| POST | `/api/invites/:token/view` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:489` | unknown | unknown |
+| POST | `/api/invite-templates` | other | session-self | no | unknown | `server/routes/guest-invites.ts:619` | unknown | unknown |
+| DELETE | `/api/invites/:inviteId` | other | session-self | no | unknown | `server/routes/guest-invites.ts:408` | unknown | unknown |
+| POST | `/api/invites/:token/delete-rsvp-details` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:573` | unknown | unknown |
+| POST | `/api/invites/:token/origin` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:509` | unknown | unknown |
+| POST | `/api/invites/:token/plan` | other | session-self | no | unknown | `server/routes/guest-invites.ts:592` | unknown | unknown |
+| POST | `/api/invites/:token/rsvp` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:543` | unknown | unknown |
+| POST | `/api/invites/:token/view` | other | public-or-system | no | unknown | `server/routes/guest-invites.ts:491` | unknown | unknown |
 | POST | `/api/itinerary-comparisons` | other | signature | no | verified | `server/routes.ts:10296` | unknown | unknown |
 | POST | `/api/itinerary-comparisons/:id/adopt-stop` | other | resource-owner | no | verified | `server/routes/plancard.routes.ts:418` | unknown | unknown |
 | POST | `/api/itinerary-comparisons/:id/adopt-stops` | other | resource-owner | no | verified | `server/routes/plancard.routes.ts:577` | unknown | unknown |
@@ -510,6 +510,9 @@ Boundary totals: admin-role 213; session-self 377; resource-owner 105; signature
 | POST | `/api/participants/:id/payment` | payments | resource-owner | yes | verified | `server/routes/content.routes.ts:7430` | unknown | unknown |
 | PATCH | `/api/participants/:id/rsvp` | user-data | session-self | yes | unknown | `server/routes/content.routes.ts:7411` | unknown | unknown |
 | POST | `/api/payouts/request` | payments | session-self | no | self | `server/routes/payments.routes.ts:3238` | unknown | unknown |
+| POST | `/api/plan-share/:token/rsvp` | other | public-or-system | no | unknown | `server/routes/plan-share.routes.ts:166` | unknown | unknown |
+| DELETE | `/api/plan-share/rsvps/mine` | other | public-or-system | no | unknown | `server/routes/plan-share.routes.ts:208` | unknown | unknown |
+| PUT | `/api/plan-share/rsvps/mine` | other | public-or-system | no | unknown | `server/routes/plan-share.routes.ts:197` | unknown | unknown |
 | DELETE | `/api/plans/:id/feedback` | other | session-self | no | unknown | `server/routes/feedback.routes.ts:74` | unknown | unknown |
 | POST | `/api/plans/:id/feedback` | other | session-self | no | unknown | `server/routes/feedback.routes.ts:54` | unknown | unknown |
 | PATCH | `/api/profile` | user-data | session-self | no | unknown | `server/replit_integrations/auth/routes.ts:114` | unknown | unknown |
@@ -696,10 +699,12 @@ Boundary totals: admin-role 213; session-self 377; resource-owner 105; signature
 | POST | `/api/trips/:tripId/retime-fixes/:itemId/apply` | user-data | session-self | yes | unknown | `server/routes/versions.routes.ts:155` | unknown | unknown |
 | POST | `/api/trips/:tripId/ride-suggestions/dismiss` | user-data | resource-owner | yes | verified | `server/routes/trips.routes.ts:3290` | unknown | unknown |
 | POST | `/api/trips/:tripId/rides` | user-data | resource-owner | yes | verified | `server/routes/trips.routes.ts:3246` | unknown | unknown |
-| DELETE | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:108` | unknown | unknown |
-| PATCH | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:121` | unknown | unknown |
-| POST | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:80` | unknown | unknown |
-| POST | `/api/trips/:tripId/share-link/reset` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:94` | unknown | unknown |
+| DELETE | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:134` | unknown | unknown |
+| PATCH | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:147` | unknown | unknown |
+| POST | `/api/trips/:tripId/share-link` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:106` | unknown | unknown |
+| POST | `/api/trips/:tripId/share-link/reset` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:120` | unknown | unknown |
+| DELETE | `/api/trips/:tripId/share-rsvps` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:245` | unknown | unknown |
+| DELETE | `/api/trips/:tripId/share-rsvps/:rsvpId` | user-data | session-self | yes | unknown | `server/routes/plan-share.routes.ts:233` | unknown | unknown |
 | POST | `/api/trips/:tripId/slip-events` | user-data | session-self | yes | unknown | `server/routes/plan-option-sets.routes.ts:277` | unknown | unknown |
 | POST | `/api/trips/:tripId/stay-pick/seen` | user-data | session-self | yes | unknown | `server/routes/plan-option-sets.routes.ts:456` | unknown | unknown |
 | POST | `/api/trips/:tripId/transactions` | user-data | session-self | yes | unknown | `server/routes.ts:13266` | unknown | unknown |

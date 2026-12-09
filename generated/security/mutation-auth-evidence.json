@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "2e330574f6758bcb76a03c22264fcb2fdae52a4a669097d8e5443f93660c614c",
-  "timestamp": "2026-12-09T01:31:00.177Z",
+  "manifestSha256": "8a32e31d9c1f12c44e1d60ebbb8020d2d175a1a19492cf52a957e8d33ad50f4e",
+  "timestamp": "2026-12-09T02:46:14.004Z",
   "passed": true,
   "suites": [
     {
@@ -224,6 +224,8 @@
         "DELETE /api/trips/:tripId/option-sets/:setId/options/:optionId",
         "DELETE /api/trips/:tripId/phone-delivery/calendar",
         "DELETE /api/trips/:tripId/share-link",
+        "DELETE /api/trips/:tripId/share-rsvps",
+        "DELETE /api/trips/:tripId/share-rsvps/:rsvpId",
         "DELETE /api/trips/:tripId/transport-legs/:legId",
         "PATCH /api/cart/:id",
         "PATCH /api/contracts/:id",

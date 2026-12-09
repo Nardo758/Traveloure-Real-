@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { logger } from "./logger";
 import { runModerationSchedule } from "../automations/moderation/runtime";
+import { sha256Hex } from "@shared/plan-share";
 
 interface RateLimitConfig {
   windowMs: number;
@@ -303,4 +304,41 @@ export const planShareReadRateLimiter = createRateLimiter({
   keyGenerator: (req) => `plan-share-read:${req.ip || "unknown"}:${String(req.params?.token ?? "")}`,
   skip: (req) => loopbackSkip(req),
   describePath: () => "/api/plan-share/[token]",
+});
+
+/**
+ * The friend RSVP POST (design 5.2). Two limits run first: a generous per-IP hourly cap, then the
+ * per-IP-plus-token cap. The block log names neither the token nor the body.
+ */
+export const PLAN_SHARE_RSVP_MAX_PER_10_MIN = 10;
+export const PLAN_SHARE_RSVP_IP_MAX_PER_HOUR = 30;
+
+export const planShareRsvpRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: PLAN_SHARE_RSVP_MAX_PER_10_MIN,
+  keyGenerator: (req) => `plan-share-rsvp:${req.ip || "unknown"}:${String(req.params?.token ?? "")}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/[token]/rsvp",
+});
+
+export const planShareRsvpIpRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  maxRequests: PLAN_SHARE_RSVP_IP_MAX_PER_HOUR,
+  keyGenerator: (req) => `plan-share-rsvp-ip:${req.ip || "unknown"}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/[token]/rsvp",
+});
+
+/**
+ * The friend's own-reply rails (GET/PUT/DELETE `/api/plan-share/rsvps/mine`). The key rides in the
+ * `X-Plan-Share-Manage` header, never in the path, and the limiter bucket is keyed by its hash so
+ * the raw key is never a map key either.
+ */
+export const planShareMineRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 30,
+  keyGenerator: (req) =>
+    `plan-share-mine:${sha256Hex(String(req.get("X-Plan-Share-Manage") ?? req.ip ?? "unknown"))}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/rsvps/mine",
 });

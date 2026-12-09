@@ -41,7 +41,7 @@ const PAYLOAD: PublicPlanSharePayload = {
       localCount: 2,
     },
   ],
-  rsvpSummary: { going: 0 },
+  rsvpSummary: { going: 0, maybe: 0, declined: 0 },
   rsvpOpen: true,
   heartsEnabled: false,
 };

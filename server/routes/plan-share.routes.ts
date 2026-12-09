@@ -18,7 +18,14 @@ import { isAuthenticated } from "../replit_integrations/auth";
 import { getUserId } from "../utils/auth";
 import { authorizeTripOwnerTier } from "../utils/trip-logistics-auth";
 import { logger } from "../infrastructure/logger";
-import { planShareProbeRateLimiter, planShareReadRateLimiter } from "../infrastructure/rate-limiter";
+import {
+  planShareMineRateLimiter,
+  planShareProbeRateLimiter,
+  planShareReadRateLimiter,
+  planShareRsvpIpRateLimiter,
+  planShareRsvpRateLimiter,
+} from "../infrastructure/rate-limiter";
+import { createPlanShareRsvpSchema, editPlanShareRsvpSchema } from "@shared/plan-share-rsvp";
 import {
   PlanShareRefusal,
   buildPublicPlanSharePayload,
@@ -28,6 +35,16 @@ import {
   resetLink,
   setRsvpClosed,
 } from "../services/plan-share.service";
+import {
+  PlanShareRsvpRefusal,
+  createPlanShareRsvp,
+  deleteAllPlanShareRsvps,
+  deleteMyPlanShareRsvp,
+  deletePlanShareRsvp,
+  getMyPlanShareRsvp,
+  listPlanShareRsvps,
+  updateMyPlanShareRsvp,
+} from "../services/plan-share-rsvp.service";
 
 const router = Router();
 
@@ -39,9 +56,18 @@ function refuse(res: any, err: unknown, what: string) {
   if (err instanceof PlanShareRefusal) {
     return res.status(err.status).json({ error: err.status === 404 ? "Not found" : err.message });
   }
+  if (err instanceof PlanShareRsvpRefusal) {
+    return res.status(err.status).json({ error: err.code === "not_found" ? "Not found" : err.code });
+  }
   // Never the message: a constraint error can echo a value (and the body may carry a token).
   logger.error(`[plan-share] ${what} failed: ${(err as any)?.code ?? "unknown"}`);
   return res.status(500).json({ error: "Something went wrong. Please try again." });
+}
+
+/** The friend's key travels in the header only; an absent key is the same 404 as a wrong one. */
+function manageKey(req: any): string {
+  const raw = typeof req.get === "function" ? req.get("X-Plan-Share-Manage") : undefined;
+  return typeof raw === "string" ? raw.trim() : "";
 }
 
 /**
@@ -129,6 +155,101 @@ router.patch("/api/trips/:tripId/share-link", isAuthenticated, async (req, res) 
     res.json(state);
   } catch (err) {
     refuse(res, err, "rsvp-closed");
+  }
+});
+
+/**
+ * POST `/api/plan-share/:token/rsvp` - the friend's whole-plan reply (and optional per-event answers).
+ * The two limiters run first; the body is strict; the response returns the raw manage key ONCE.
+ * Unknown/off/reset-away/expired links are the same 404; closed replies and the plan cap are 409.
+ */
+router.post(
+  "/api/plan-share/:token/rsvp",
+  planShareRsvpIpRateLimiter,
+  planShareRsvpRateLimiter,
+  async (req, res) => {
+    publicHeaders(res);
+    const parsed = createPlanShareRsvpSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: "Invalid body" });
+    try {
+      const result = await createPlanShareRsvp(String(req.params.token), parsed.data);
+      return res.status(201).json(result);
+    } catch (err) {
+      refuse(res, err, "rsvp-create");
+    }
+  },
+);
+
+/**
+ * The friend's own-reply rails. The manage key is read from `X-Plan-Share-Manage` and never from
+ * the path or query. GET works after the link is off; PUT needs a live link with replies open;
+ * DELETE always works, because a person can always take their data back.
+ */
+router.get("/api/plan-share/rsvps/mine", planShareMineRateLimiter, async (req, res) => {
+  publicHeaders(res);
+  try {
+    return res.json(await getMyPlanShareRsvp(manageKey(req)));
+  } catch (err) {
+    refuse(res, err, "rsvp-mine-get");
+  }
+});
+
+router.put("/api/plan-share/rsvps/mine", planShareMineRateLimiter, async (req, res) => {
+  publicHeaders(res);
+  const parsed = editPlanShareRsvpSchema.safeParse(req.body ?? {});
+  if (!parsed.success) return res.status(400).json({ error: "Invalid body" });
+  try {
+    return res.json(await updateMyPlanShareRsvp(manageKey(req), parsed.data));
+  } catch (err) {
+    refuse(res, err, "rsvp-mine-put");
+  }
+});
+
+router.delete("/api/plan-share/rsvps/mine", planShareMineRateLimiter, async (req, res) => {
+  publicHeaders(res);
+  try {
+    return res.json(await deleteMyPlanShareRsvp(manageKey(req)));
+  } catch (err) {
+    refuse(res, err, "rsvp-mine-delete");
+  }
+});
+
+/**
+ * The OWNER's reply list (design 5.1). Owner-tier before any read, no-store, and no price or
+ * public-link token in the response. Dietary notes are owner-only and travel with the row.
+ */
+router.get("/api/trips/:tripId/share-rsvps", isAuthenticated, async (req, res) => {
+  noStore(res);
+  const userId = await ownerTier(req, res);
+  if (!userId) return;
+  try {
+    res.json(await listPlanShareRsvps(String(req.params.tripId)));
+  } catch (err) {
+    refuse(res, err, "rsvps-list");
+  }
+});
+
+/** Delete one reply, scoped to the plan. A foreign id is the same 404 as a missing one. */
+router.delete("/api/trips/:tripId/share-rsvps/:rsvpId", isAuthenticated, async (req, res) => {
+  noStore(res);
+  const userId = await ownerTier(req, res);
+  if (!userId) return;
+  try {
+    res.json(await deletePlanShareRsvp(String(req.params.tripId), String(req.params.rsvpId), userId));
+  } catch (err) {
+    refuse(res, err, "rsvp-delete");
+  }
+});
+
+/** Delete every reply for the plan. The audit row stores the count, never a name or email. */
+router.delete("/api/trips/:tripId/share-rsvps", isAuthenticated, async (req, res) => {
+  noStore(res);
+  const userId = await ownerTier(req, res);
+  if (!userId) return;
+  try {
+    res.json(await deleteAllPlanShareRsvps(String(req.params.tripId), userId));
+  } catch (err) {
+    refuse(res, err, "rsvps-delete-all");
   }
 });
 

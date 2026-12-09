@@ -265,7 +265,7 @@ export interface PublicPlanSharePayload {
   ownerFirstName: string | null;
   events: PublicPlanShareEvent[];
   days: PublicPlanShareDay[];
-  rsvpSummary: { going: number };
+  rsvpSummary: { going: number; maybe: number; declined: number };
   rsvpOpen: boolean;
   heartsEnabled: boolean;
   /** The admin's `guest_data_retention_days`, only when set. */
