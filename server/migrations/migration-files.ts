@@ -2359,4 +2359,9 @@ export const MIGRATION_FILES = [
   // 457 — plan_checklist_items for the traveler Checklist panel (PR C, ledger
   // 2026-12-03-r3-occasion-layouts-pr-c). Additive, idempotent, no CHECK, no backfill.
   "457_plan_checklist_items.sql",
+  // 475 — shareable plan link, whole-plan and per-event RSVPs, and anonymous hearts. Four NEW tables, born
+  // empty: additive only, no CHECK, no backfill, no default rows. Idempotent per AUTHORING.md. SQL approved
+  // by Leon Dec 8 2026; ledger 2026-12-08-plan-share-rsvp. All four tables and every index are declared in
+  // shared/schema.ts in the same commit (deploy-push durability rule).
+  "475_plan_share_rsvp.sql",
 ] as const;

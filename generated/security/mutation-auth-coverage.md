@@ -10,7 +10,7 @@ Generated deterministically from `generated/security/mutation-auth-manifest.json
 ## Methodology and live evidence
 
 - Every unique `METHOD effectivePath` in the manifest receives exactly one tested/untested disposition; duplicate registrations are normalized to one reachable endpoint.
-- Evidence state: **fresh**; manifest SHA-256: `41a30297c09da30954901de31e845fe149ba0f1956b0e7e336f94abfff60cd5f`; run timestamp: 2026-12-04T00:14:23.028Z.
+- Evidence state: **fresh**; manifest SHA-256: `41a30297c09da30954901de31e845fe149ba0f1956b0e7e336f94abfff60cd5f`; run timestamp: 2026-12-09T00:48:49.936Z.
 - `admin`: **passed**, 166 exact endpoint keys, context `admin`.
 - `highrisk-unauthenticated`: **passed**, 286 exact endpoint keys, context `unauthenticated`.
 - `expert-provider-wrong-role`: **passed**, 56 exact endpoint keys, context `wrong-role`.
