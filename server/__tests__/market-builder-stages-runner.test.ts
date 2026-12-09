@@ -50,6 +50,7 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
     for (const artifact of artifacts) assert.equal(checkBlueprint([{ kind: "area", data: artifact.data as any }], "G1").ok, true);
     const sourceRows = artifacts.filter((a) => a.stage === "source");
     assert.equal(sourceRows.length, 1, "lookup suggestion refused");
+    assert.equal((sourceRows[0].data as any).odpt, "not_configured");
     const extractRows = artifacts.filter((a) => a.stage === "extract");
     assert.ok(extractRows.some((a) => (a.data as any).value === "NOT ON SITE"));
     assert.ok(extractRows.some((a) => (a.data as any).kind === "event" && (a.data as any).id === "future"));

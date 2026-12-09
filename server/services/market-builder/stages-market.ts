@@ -36,7 +36,7 @@ registerStage({
     return admitted.map((s, i) => ({
       chunkKey,
       subjectKey: `source-${i}`,
-      data: { url: s.url, sourceType: s.sourceType, approvedForCrawl: true },
+      data: { url: s.url, sourceType: s.sourceType, approvedForCrawl: true, odpt: "not_configured" },
       authoredBy: `ai:research:${s.sourceType}`,
     }));
   },
