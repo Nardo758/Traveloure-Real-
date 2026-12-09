@@ -10,6 +10,7 @@ import { callStage, AiGatewayError, type CallOptions } from "../ai-gateway";
 import { claimNextStep, completeStep, deadStep, extendStepLease, failStep, pauseForBudget, retryStepLater } from "./queue";
 import { logger } from "../../infrastructure/logger";
 import { getStage } from "./stages";
+import "./stages-market";
 import { defaultStageAdapters } from "./default-adapters";
 import type { StageAdapters } from "./stages";
 

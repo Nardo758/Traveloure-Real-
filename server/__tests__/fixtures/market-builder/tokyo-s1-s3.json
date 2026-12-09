@@ -1,0 +1,15 @@
+{
+  "suggestions": [
+    { "url": "https://www.city.tokyo.lg.jp/park", "sourceType": "official" },
+    { "url": "https://www.tripadvisor.com/x", "sourceType": "official" }
+  ],
+  "page": {
+    "url": "https://www.city.tokyo.lg.jp/park",
+    "text": "Ueno Park opens at 5am. The park has a museum."
+  },
+  "fields": {
+    "name": { "value": "Ueno Park", "quote": "Ueno Park" },
+    "hours": { "value": "5am", "quote": "opens at 5am" },
+    "description": { "value": "A museum park", "quote": "not on the page" }
+  }
+}
