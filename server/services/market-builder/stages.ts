@@ -11,10 +11,18 @@ export interface StageArtifact {
   authoredBy: string;
 }
 
+export interface StageAdapters {
+  geo: { extractMarketGeography: (...args: any[]) => any; extractNeighborhoods: (...args: any[]) => any; matchCentroid: (...args: any[]) => any };
+  research: { suggestSources: (build: MarketBuild) => Promise<any> };
+  fetch: { crawlDmoSource: (url: string) => Promise<any> };
+  extract: { extractFields: (page: any, fieldMap: any) => Promise<any> };
+}
+
 export interface StageContext {
   stepId: string;
   now: () => Date;
   gateway: typeof callStage;
+  adapters: StageAdapters;
 }
 
 export interface StageHandler {

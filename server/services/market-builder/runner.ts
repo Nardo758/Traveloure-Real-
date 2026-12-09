@@ -10,6 +10,8 @@ import { callStage, AiGatewayError, type CallOptions } from "../ai-gateway";
 import { claimNextStep, completeStep, deadStep, extendStepLease, failStep, pauseForBudget, retryStepLater } from "./queue";
 import { logger } from "../../infrastructure/logger";
 import { getStage } from "./stages";
+import { defaultStageAdapters } from "./default-adapters";
+import type { StageAdapters } from "./stages";
 
 export class RetryLaterError extends Error {
   constructor(public delayMs: number) {
@@ -18,7 +20,7 @@ export class RetryLaterError extends Error {
   }
 }
 
-export async function runOneStep(now: Date = new Date(), buildId?: string, deps: { now?: () => Date; gateway?: typeof callStage } = {}): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
+export async function runOneStep(now: Date = new Date(), buildId?: string, deps: { now?: () => Date; gateway?: typeof callStage; adapters?: Partial<StageAdapters> } = {}): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
   const clockNow = deps.now ? deps.now() : now;
   const step = await claimNextStep(clockNow, buildId);
   if (!step) return { ran: false };
@@ -33,7 +35,13 @@ export async function runOneStep(now: Date = new Date(), buildId?: string, deps:
   try {
     const [build] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);
     if (!build) throw new Error("build_missing");
-    const artifacts = await handler.run(build, step.chunkKey, { stepId: step.id, now: deps.now ?? (() => new Date()), gateway: deps.gateway ?? callStage });
+    const adapters: StageAdapters = {
+      geo: { ...defaultStageAdapters.geo, ...(deps.adapters?.geo ?? {}) },
+      research: { ...defaultStageAdapters.research, ...(deps.adapters?.research ?? {}) },
+      fetch: { ...defaultStageAdapters.fetch, ...(deps.adapters?.fetch ?? {}) },
+      extract: { ...defaultStageAdapters.extract, ...(deps.adapters?.extract ?? {}) },
+    };
+    const artifacts = await handler.run(build, step.chunkKey, { stepId: step.id, now: deps.now ?? (() => new Date()), gateway: deps.gateway ?? callStage, adapters });
     const [fresh] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);
     if (fresh && fresh.status === "cancelled") {
       await db.update(marketBuildSteps).set({ status: "dead", leaseUntil: null, updatedAt: new Date() }).where(eq(marketBuildSteps.id, step.id));
