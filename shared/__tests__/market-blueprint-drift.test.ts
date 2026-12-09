@@ -45,7 +45,7 @@ test("the real blueprint doc carries every pinned excerpt and the module matches
 });
 
 test("the content blueprint doc carries its pinned excerpts", () => {
-  const content = fs.readFileSync(path.resolve(process.cwd(), "docs/market-content-blueprint.md"), "utf8");
+  const content = fs.readFileSync(path.resolve(process.cwd(), "docs/design/market-content-blueprint.md"), "utf8");
   for (const pin of [
     "| `traveloure` | First-party",
     "| `lookup` | Google Places, Eventbrite, similar |",
