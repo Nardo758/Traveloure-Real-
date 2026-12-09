@@ -11090,6 +11090,33 @@ export const marketBuildArtifacts = pgTable("market_build_artifacts", {
 ]);
 export type MarketBuildArtifact = typeof marketBuildArtifacts.$inferSelect;
 
+export const contentFieldProvenance = pgTable("content_field_provenance", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  fieldName: text("field_name").notNull(),
+  sourceType: text("source_type").notNull(),
+  sourceId: text("source_id"),
+  sourceUrl: text("source_url"),
+  licence: text("licence"),
+  licenceUrl: text("licence_url"),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+  quote: text("quote"),
+  authoredBy: text("authored_by"),
+  approvedBy: text("approved_by"),
+  approvedOn: date("approved_on"),
+  buildId: uuid("build_id"),
+  status: text("status").notNull().default("current"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("content_field_provenance_source_type_check", sql`${table.sourceType} IN ('traveloure', 'official', 'open_data', 'partner', 'lookup')`),
+  check("content_field_provenance_status_check", sql`${table.status} IN ('current', 'superseded', 'legacy_unknown')`),
+  check("content_field_provenance_lookup_pointer_only", sql`${table.sourceType} <> 'lookup' OR (${table.quote} IS NULL AND ${table.licence} IS NULL AND ${table.licenceUrl} IS NULL AND ${table.authoredBy} IS NULL)`),
+  uniqueIndex("content_field_provenance_current_key").on(table.entityType, table.entityId, table.fieldName).where(sql`${table.status} = 'current'`),
+  index("content_field_provenance_build_idx").on(table.buildId),
+]);
+export type ContentFieldProvenance = typeof contentFieldProvenance.$inferSelect;
+
 export const marketBuildGates = pgTable("market_build_gates", {
   id: uuid("id").primaryKey().defaultRandom(),
   buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),

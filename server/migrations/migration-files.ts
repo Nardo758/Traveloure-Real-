@@ -2393,4 +2393,6 @@ export const MIGRATION_FILES = [
   "470_market_builder_artifact_gate_columns.sql",
   // 471 - per-item subject key. Approved Dec 8 2026.
   "471_market_builder_subject_key.sql",
+  // 473 - per-field provenance. Approved Dec 8 2026.
+  "473_content_field_provenance.sql",
 ] as const;
