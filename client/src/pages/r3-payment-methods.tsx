@@ -7,6 +7,7 @@ import { Link, Redirect, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { BOARD_CELL, BOARD_DANGER, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3TopBar } from "@/components/r3/TopBar";
+import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 import { RemovePaymentMethodDialog } from "@/components/payment/RemovePaymentMethodDialog";
 import { AddCardDialog } from "@/components/payment/AddCardDialog";
 import { useSavedPayment, type SavedCard } from "@/hooks/use-saved-payment";
@@ -61,6 +62,7 @@ export function R3PaymentMethodsPage() {
   return (
     <div data-testid="r3-payment-methods" data-state={state} data-rechecks={rechecks}>
       <R3TopBar tone="site" tripId={homeId} plan={homePlan} plans={plans ?? []} />
+      <PaymentMethodSetupGate placement="band" tone="site" />
       <main className="mx-auto max-w-[760px] px-4 py-8">
         <div className="rounded-xl border p-4" style={{ backgroundColor: BOARD_CELL, borderColor: BOARD_LINE }}>
           <Link href="/settings?surface=r3" className="text-[13px]" style={{ color: BOARD_TEXT }} data-testid="r3-pm-back">

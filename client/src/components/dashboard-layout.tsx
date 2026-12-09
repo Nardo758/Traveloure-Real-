@@ -11,6 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useR3SurfaceState, isR3AccountShellPath, r3DefaultsOn, r3ShellChrome, sidebarStartsCollapsed, sidebarStorageKey } from "@/lib/r3-surface";
 import { R3TopBar } from "@/components/r3/TopBar";
 import { AccountR3TopBar } from "@/components/r3/AccountTopBar";
+import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 import { useQuery } from "@tanstack/react-query";
 
 interface DashboardLayoutProps {
@@ -141,6 +142,11 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
               <UserMenu />
             </div>
           </header>
+          )}
+          {r3Shell ? (
+            <PaymentMethodSetupGate placement="band" tone={accountShell ? "site" : "planner"} />
+          ) : (
+            <PaymentMethodSetupGate placement="fixed" />
           )}
           {subheader}
           {/* Legacy chrome only, same gate as the sidebar. The V24 bar uses the city's own open line. */}

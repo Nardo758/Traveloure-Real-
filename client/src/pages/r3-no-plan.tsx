@@ -13,6 +13,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { BOARD_BORDER, BOARD_COLUMN, BOARD_CTA, BOARD_INK, BOARD_LINE, BOARD_TEXT, BOARD_FILL } from "@/components/r3/tokens";
 import { R3TopBar } from "@/components/r3/TopBar";
+import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 import { LAUNCH_MARKETS } from "@shared/launch-markets";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import { launchCityName, marketStatus } from "@shared/ticker";
@@ -126,6 +127,7 @@ export function R3NoPlanPage() {
   return (
     <div className="min-h-screen" data-testid="r3-no-plan-page">
       <R3TopBar tripId={null} plan={null} plans={[]} />
+      <PaymentMethodSetupGate placement="band" tone="planner" />
       <div className="mx-auto max-w-[1152px] px-4 py-6 pb-24" data-testid="r3-surface" data-r3-part="empty">
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0">

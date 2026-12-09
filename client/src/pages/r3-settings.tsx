@@ -9,6 +9,7 @@ import { Link, Redirect, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { BOARD_CELL, BOARD_DANGER, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
 import { R3TopBar } from "@/components/r3/TopBar";
+import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { useAuth } from "@/hooks/use-auth";
 import { useTravelerHomePath } from "@/hooks/use-traveler-home";
@@ -54,6 +55,7 @@ export function R3SettingsPage() {
   return (
     <div data-testid="r3-settings-page" data-state="ready">
       <R3TopBar tone="site" tripId={homeId} plan={homePlan} plans={plans ?? []} />
+      <PaymentMethodSetupGate placement="band" tone="site" />
       <main className={STANDALONE_PAGE_FRAME}>
         <StandalonePageTitle className="mb-4" testId="text-page-title">Settings</StandalonePageTitle>
         <div className="rounded-xl border p-4" style={cardStyle}>

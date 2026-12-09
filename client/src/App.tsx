@@ -283,7 +283,6 @@ import { accessDeniedCopy, type ApplicationPhase } from "@shared/application-sta
 import { EMAIL_SIGN_IN_REQUIRED_MESSAGE } from "@shared/email-sign-in-required";
 import { placesFeedRedirectTarget } from "@shared/places-path";
 import { useDefaultCityPath } from "@/lib/signup-mode";
-import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 
 // Fallback shown while a lazily-loaded route chunk is being fetched.
 // Routes are code-split (React.lazy) so the browser and the Vite dev server
@@ -1800,7 +1799,6 @@ function App() {
                   <EmailVerificationHoldRedirect />
                   {/* Row 149: the one site-wide reminder for an unverified email. */}
                   <VerifyEmailReminderBanner />
-                  <PaymentMethodSetupGate />
                   <MaintenanceGate>
                     <Router />
                   </MaintenanceGate>
