@@ -115,6 +115,7 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
         <div className="flex flex-col flex-1 min-w-0" style={{ "--chrome-nav-h": "52px" } as React.CSSProperties}>
           {r3Shell ? (
             <R3TopBar
+              tone={accountShell ? "site" : "planner"}
               tripId={barTripId}
               plan={(plansList ?? []).find((p) => p.id === barTripId) ?? (barTripId ? { id: barTripId } : null)}
               plans={plansList ?? []}

@@ -14,6 +14,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
 import { DashboardLayout } from "@/components/dashboard-layout";
 import { BrowseShell } from "@/components/browse-shell";
+import { CityFeedShell } from "@/components/city-feed-shell";
 import { ExpertLayout } from "@/components/expert/expert-layout";
 import { ProviderLayout } from "@/components/provider/provider-layout";
 import { EALayout } from "@/components/ea-layout";
@@ -42,7 +43,7 @@ const R3SettingsPage = lazy(() => import("@/pages/r3-settings").then((m) => ({ d
 const R3PastPlansPage = lazy(() => import("@/pages/r3/PastPlans").then((m) => ({ default: m.PastPlansPage })));
 const R3PaymentMethodsPage = lazy(() => import("@/pages/r3-payment-methods").then((m) => ({ default: m.R3PaymentMethodsPage })));
 import { R3NoPlanSwitch } from "@/pages/r3-no-plan";
-import { r3MyTripsGoesHome, r3PastPlansRoute } from "@/lib/r3-home";
+import { r3PastPlansRoute } from "@/lib/r3-home";
 import { r3SurfaceParam } from "@/lib/r3-surface";
 const LandingMockups = lazy(() => import("@/pages/landing-mockups"));
 // Capture-only page (ledger `2026-11-29-momentum-commons`): UNLINKED, noindex, and it renders in every build
@@ -51,7 +52,6 @@ const CaptureMomentumTiles = lazy(() => import("@/pages/capture-momentum-tiles")
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const DashboardListing = lazy(() => import("@/pages/dashboard-listing"));
 const TripDetails = lazy(() => import("@/pages/trip-details"));
-const MyTrips = lazy(() => import("@/pages/my-trips"));
 const Profile = lazy(() => import("@/pages/profile"));
 const Notifications = lazy(() => import("@/pages/notifications"));
 const Chat = lazy(() => import("@/pages/chat"));
@@ -550,21 +550,6 @@ function MyBookingsRedirect() {
   return <Redirect to={"/bookings" + qs} />;
 }
 
-/** `/my-trips` redirects home for a traveler. `?surface=legacy` keeps the list. */
-function R3MyTripsEntry() {
-  const search = useSearch();
-  const legacyOptOut = r3SurfaceParam(search) === "legacy";
-  const { user, isLoading } = useAuth();
-  const where = r3MyTripsGoesHome({
-    role: user?.role ?? null,
-    legacyOptOut,
-    authLoading: isLoading,
-  });
-  if (where === "pending") return <div className="min-h-screen" data-testid="r3-shell-pending" />;
-  if (where === "home") return <Redirect to="/" replace />;
-  return <ProtectedRoute component={MyTrips} />;
-}
-
 /** The old credits door now lands on travelerHome(); /dashboard is deliberately left in place. */
 function TravelerHomeRedirect() {
   const home = useTravelerHomePath();
@@ -745,9 +730,9 @@ function Router() {
         </PageErrorBoundary>
       </Route>
       <Route path="/cart">
-        {/* L1 / LD 45 (7): checkout inside the console shell when signed in;
+        {/* Lane 5: checkout inside the V24 bar + Trip Strip when signed in;
             guests keep the public chrome — /cart stays the guest fallback (LD 45 (4)). */}
-        <BrowseShell><CartPage /></BrowseShell>
+        <CityFeedShell><CartPage /></CityFeedShell>
       </Route>
 
       <Route path="/itinerary-view/:token">
@@ -1028,7 +1013,7 @@ function Router() {
         {() => <ProtectedRoute component={Dashboard} />}
       </Route>
       <Route path="/my-trips">
-        <R3MyTripsEntry />
+        <TravelerHomeRedirect />
       </Route>
       <Route path="/profile">
         {() => <DashboardLayout><ProtectedRoute component={Profile} /></DashboardLayout>}

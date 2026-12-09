@@ -9,6 +9,7 @@ import { Link, Redirect, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { BOARD_CELL, BOARD_DANGER, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
 import { R3TopBar } from "@/components/r3/TopBar";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { useAuth } from "@/hooks/use-auth";
 import { useR3SurfaceState } from "@/lib/r3-surface";
 import { r3DeletionRequestBody } from "@/lib/r3-settings";
@@ -47,13 +48,11 @@ export function R3SettingsPage() {
 
   return (
     <div data-testid="r3-settings-page" data-state="ready">
-      <R3TopBar tripId={null} plan={null} plans={plans ?? []} />
-      <main className="mx-auto max-w-[760px] px-4 py-8">
+      <R3TopBar tone="site" tripId={null} plan={null} plans={plans ?? []} />
+      <main className={STANDALONE_PAGE_FRAME}>
+        <StandalonePageTitle className="mb-4" testId="text-page-title">Settings</StandalonePageTitle>
         <div className="rounded-xl border p-4" style={cardStyle}>
-          <h1 className="text-[16px] font-semibold" style={{ color: BOARD_INK }}>
-            Settings
-          </h1>
-          <div className="mt-2 border-t" style={{ borderColor: BOARD_LINE }} />
+          <div className="border-t" style={{ borderColor: BOARD_LINE }} />
 
           <a
             href="/email-preferences"

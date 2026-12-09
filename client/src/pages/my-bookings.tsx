@@ -5,6 +5,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
 import { DashboardLayout } from "@/components/dashboard-layout";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -432,7 +433,7 @@ export default function MyBookingsPage() {
   if (authLoading) {
     return (
       <DashboardLayout>
-        <div className="container py-8 max-w-4xl mx-auto">
+        <div className={STANDALONE_PAGE_FRAME}>
           <Skeleton className="h-10 w-48 mb-6" />
           <Skeleton className="h-64 w-full" />
         </div>
@@ -443,9 +444,9 @@ export default function MyBookingsPage() {
   if (!user) {
     return (
       <DashboardLayout>
-        <div className="container py-8 max-w-4xl mx-auto text-center">
+        <div className={`${STANDALONE_PAGE_FRAME} text-center`}>
           <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-          <h1 className="text-2xl font-bold mb-2">My Bookings</h1>
+          <StandalonePageTitle className="mb-2">Bookings and receipts</StandalonePageTitle>
           <p className="text-muted-foreground mb-6">Please sign in to view your bookings</p>
           <Button onClick={() => openSignInModal()} data-testid="button-sign-in">Sign In</Button>
         </div>
@@ -470,8 +471,8 @@ export default function MyBookingsPage() {
 
   return (
     <DashboardLayout>
-      <div className="container py-8 max-w-4xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6" data-testid="text-page-title">My Bookings</h1>
+      <div className={STANDALONE_PAGE_FRAME}>
+        <StandalonePageTitle className="mb-6" testId="text-page-title">Bookings and receipts</StandalonePageTitle>
 
         {isLoading || quotesLoading ? (
           <div className="space-y-4">

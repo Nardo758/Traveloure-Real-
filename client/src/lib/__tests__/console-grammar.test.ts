@@ -22,10 +22,9 @@
  *   T4  BrowseShell is the ONE chrome chooser (§18 rule 1): it reads the session
  *       (useAuth) and renders DashboardLayout for a signed-in traveler, the
  *       public Layout for a guest — never per-route improvisation.
- *   T5  The three ruled routes use it: App.tsx wraps `/experts` and `/cart` in
- *       BrowseShell (guests keep the public chrome — `/cart` is the ruled guest
- *       fallback, LD 45 (4)). Discover-location moved to CityFeedShell (Lane 3),
- *       which preserves the V24 bar + Trip Strip and draws no console sidebar.
+ *   T5  `/experts` still uses BrowseShell; `/cart` and discover-location use
+ *       CityFeedShell (Lane 5 / Lane 3), which preserves the V24 bar + Trip Strip
+ *       and draws no console sidebar. Guests keep the public chrome.
  *
  * Pure static pins: no DOM, no DB, no fetch — every pin reads the shipped source
  * as text with comments stripped (a removal explained in a comment must not
@@ -94,11 +93,12 @@ describe("console grammar — one scope, tokens only", () => {
       assert.ok(i !== -1, `App.tsx must route ${path}`);
       return app.slice(i, app.indexOf("</Route>", i));
     };
-    for (const path of ["/experts", "/cart"]) {
-      const block = routeBlock(path);
-      assert.ok(block.includes("<BrowseShell>"), `${path} must render inside BrowseShell`);
-      assert.ok(!block.includes("<Layout>"), `${path} must not hard-wrap the public Layout`);
-    }
+    const experts = routeBlock("/experts");
+    assert.ok(experts.includes("<BrowseShell>"), "/experts must render inside BrowseShell");
+    assert.ok(!experts.includes("<Layout>"), "/experts must not hard-wrap the public Layout");
+    const cart = routeBlock("/cart");
+    assert.ok(cart.includes("<CityFeedShell>"), "/cart must render inside CityFeedShell after Lane 5");
+    assert.ok(!cart.includes("<Layout>"), "/cart must not hard-wrap the public Layout");
     const dl = codeClient("pages/discover-location.tsx");
     assert.ok(dl.includes("<CityFeedShell>"), "discover-location must render its chrome through CityFeedShell");
     assert.ok(!dl.includes("<BrowseShell>"), "discover-location must not use the old browse shell");

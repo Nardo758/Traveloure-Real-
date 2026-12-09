@@ -10,6 +10,7 @@ import { createComparison as createComparisonRequest } from "@/lib/create-compar
 import { bookingConfirmationPath } from "@/lib/booking-confirmation";
 import { requestOptimizationGate, confirmOptimizationPayment } from "@/lib/optimization-gate";
 import { useAuth } from "@/hooks/use-auth";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { getGuestSessionId } from "@/lib/guest-session";
 import {
   MAX_CART_QUANTITY_DIGITS,
@@ -1873,7 +1874,7 @@ export default function CartPage() {
 
   if (authLoading) {
     return (
-      <div className="container py-8 max-w-4xl mx-auto">
+      <div className={STANDALONE_PAGE_FRAME}>
         <Skeleton className="h-10 w-48 mb-6" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -1882,7 +1883,7 @@ export default function CartPage() {
 
   return (
     <>
-    <div className="container py-8 max-w-5xl mx-auto">
+    <div className={STANDALONE_PAGE_FRAME}>
         {/* Flow Steps Indicator — visited/reachable steps are clickable so the
             stepper doubles as navigation; steps the user hasn't unlocked yet
             stay muted and inert (you can't jump to Optimize before Trip
@@ -1953,12 +1954,12 @@ export default function CartPage() {
               optimizationResult ? "Itinerary" : "Cart"}
           </Button>
           <div className="flex flex-col">
-            <h1 className="text-2xl font-bold" data-testid="text-page-title">
+            <StandalonePageTitle testId="text-page-title">
               {flowStep === "cart" && "Your cart"}
               {flowStep === "optimize" && "Unlock Full Optimization"}
               {flowStep === "itinerary" && "Your Optimized Itinerary"}
               {flowStep === "payment" && "Complete Payment"}
-            </h1>
+            </StandalonePageTitle>
             {flowStep === "cart" && (
               <span className="text-sm text-muted-foreground" data-testid="text-experience-context">
                 {experienceTitle || "General"}

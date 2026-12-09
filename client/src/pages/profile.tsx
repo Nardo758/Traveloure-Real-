@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { PayoutDetailsCard } from "@/components/payout/PayoutDetailsCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -333,10 +334,10 @@ export default function Profile() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-        <h1 className="text-2xl font-bold text-foreground dark:text-white" data-testid="text-page-title">
-          Profile Settings
-        </h1>
+    <div className={`${STANDALONE_PAGE_FRAME} space-y-6`}>
+        <StandalonePageTitle testId="text-page-title">
+          Profile
+        </StandalonePageTitle>
 
         {/* Profile Photo */}
         <Card className="border border-border">

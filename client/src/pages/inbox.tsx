@@ -23,6 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
 import { DashboardLayout } from "@/components/dashboard-layout";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { useConversationThreads } from "@/hooks/use-conversation-threads";
 import { threadChatPath } from "@/lib/earner-address";
 import { useUnreadMessageCount } from "@/hooks/use-message-read";
@@ -489,13 +490,11 @@ export default function InboxPage() {
 
   return (
     <DashboardLayout>
-      <div className="p-6 max-w-3xl mx-auto space-y-6">
+      <div className={`${STANDALONE_PAGE_FRAME} space-y-6`}>
         <div className="flex items-center gap-3">
           <InboxIcon className="w-6 h-6 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold text-foreground" data-testid="text-page-title">
-              Inbox
-            </h1>
+            <StandalonePageTitle testId="text-page-title">Messages</StandalonePageTitle>
             <p className="text-sm text-muted-foreground">
               Conversations with experts and updates about your trips, in one place.
             </p>
