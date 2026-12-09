@@ -23,6 +23,7 @@ import { OptimizerLead, findingBadge, LEAD_ZERO_NO_STAY } from "@/components/pla
 import { ToolsTray } from "@/components/plan/ToolsTray";
 import type { ToolKey } from "@shared/group-manifest";
 import { SlipHeaderMeta } from "../SlipHeaderMeta";
+import { ReservationSheet, hourOptions, planDays, splitAnchor } from "@/components/r3/ReservationSheet";
 
 (globalThis as any).React = React;
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -107,5 +108,45 @@ describe("Moment board", () => {
     );
     assert.match(html, /data-testid="tool-chip-the_reservation"[^>]*data-tool-done="true"[^>]*>The reservation<!-- --> ✓/);
     assert.doesNotMatch(html, /data-testid="tool-chip-timing_check"[^>]*data-tool-done/);
+  });
+});
+
+describe("Reservation sheet", () => {
+  const trip = { title: "Kyoto", destination: "Kyoto", startDate: "2026-12-09", endDate: "2026-12-11", datesConfirmed: true };
+  const sheet = (isOwner: boolean, anchors: unknown[] = [], builtAroundName: string | null = null) => {
+    const client = new QueryClient({ defaultOptions: { queries: { queryFn: async () => ({}) } } });
+    client.setQueryData(["/api/trips/t/anchors"], anchors);
+    return text(renderToString(
+      React.createElement(QueryClientProvider, { client }, React.createElement(ReservationSheet, {
+        tripId: "t", trip, isOwner, builtAroundName,
+      })),
+    ));
+  };
+
+  it("R1 day/hour helpers use the plan's own calendar", () => {
+    assert.deepEqual(planDays(trip), ["2026-12-09", "2026-12-10", "2026-12-11"]);
+    assert.deepEqual(planDays({ ...trip, datesConfirmed: false }), []);
+    assert.deepEqual(splitAnchor("2026-12-09T15:00:00"), { day: "2026-12-09", hour: "15:00" });
+    assert.equal(hourOptions().length, 24);
+  });
+
+  it("R2 a guest sees rows and no controls, and no anchor/temporal wording", () => {
+    const out = sheet(false);
+    assert.match(out, /Arrival and departure/);
+    assert.match(out, /Nothing fixed yet\./);
+    assert.doesNotMatch(out, /Build around a location|Add a reservation|Change|Remove/);
+    assert.doesNotMatch(out, /anchor|temporal/i);
+  });
+
+  it("R3 an owner sees Part A and the filled rows", () => {
+    const out = sheet(true, [
+      { id: "a1", tripId: "t", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00", location: "Kyoto Station", description: null },
+      { id: "c1", tripId: "t", anchorType: "dinner_reservation", anchorDatetime: "2026-12-09T19:00:00", location: "Kikunoi", description: "Dinner at Kikunoi" },
+    ], "Kodai-ji");
+    assert.match(out, /Built around Kodai-ji/);
+    assert.match(out, /Arrival/);
+    assert.match(out, /Wed 9 Dec, 3 PM/);
+    assert.match(out, /Dinner at Kikunoi/);
+    assert.ok(out.includes("Add a reservation"));
   });
 });

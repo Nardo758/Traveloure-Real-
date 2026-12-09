@@ -9,6 +9,7 @@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { toolContent, type ToolsTrayProps } from "@/components/plan/ToolsTray";
 import { SlipAnchorsTool } from "@/components/plancard/SlipLogisticsSection";
+import { ReservationSheet, type ReservationSheetTrip } from "@/components/r3/ReservationSheet";
 import { toolSheetTitle, type ToolKey } from "@shared/group-manifest";
 import type { PlanEvent } from "@/lib/slip-events";
 
@@ -21,6 +22,9 @@ export function OccasionToolSheet({
   planEvents,
   trip,
   isHidden,
+  isOwner = false,
+  builtAroundName = null,
+  width = 512,
 }: {
   tool: ToolKey | null;
   onClose: () => void;
@@ -28,8 +32,11 @@ export function OccasionToolSheet({
   group: string | null;
   occasionSlug: string | null;
   planEvents?: readonly PlanEvent[];
-  trip: { destination: string | null; startDate: string | null; endDate: string | null };
+  trip: ReservationSheetTrip;
   isHidden: boolean;
+  isOwner?: boolean;
+  builtAroundName?: string | null;
+  width?: 480 | 512;
 }) {
   // `whereToStay` is the one sheet body the tray's own caller resolves on the slip. On this board the
   // plan's stay is the venue anchor, so the existing anchor tool is the honest stand-in — no second
@@ -41,19 +48,25 @@ export function OccasionToolSheet({
     planEvents,
     isHidden,
     whereToStay: <SlipAnchorsTool tripId={tripId} planEvents={planEvents} />,
-    trip,
+    trip: trip as any,
   };
-  const content = tool ? toolContent(tool, props) : null;
+  const content = tool
+    ? tool === "the_reservation"
+      ? <ReservationSheet tripId={tripId} trip={trip} isOwner={isOwner} builtAroundName={builtAroundName} />
+      : toolContent(tool, props)
+    : null;
   return (
     <Sheet open={tool !== null} onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <SheetContent
         side="right"
-        className="w-full overflow-y-auto sm:max-w-lg"
+        className={`w-full overflow-y-auto ${width === 480 ? "sm:max-w-[480px] p-4 sm:p-6" : "sm:max-w-lg"}`}
         data-testid={tool ? `tool-sheet-${tool}` : undefined}
       >
         {tool ? (
           <>
-            <SheetHeader>
+            <SheetHeader
+              className={width === 480 ? "sticky top-0 z-10 bg-[color:var(--r3-cell)] pb-3" : undefined}
+            >
               <SheetTitle>{toolSheetTitle(tool)}</SheetTitle>
               <SheetDescription className="sr-only">{toolSheetTitle(tool)}</SheetDescription>
             </SheetHeader>

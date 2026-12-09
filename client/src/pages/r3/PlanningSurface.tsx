@@ -17,6 +17,7 @@ import { LAST_OPENED_PLAN_KEY } from "@/lib/traveler-home";
 import { countOptimizableItems, slipOptimizeDisabledReason } from "@/lib/slip-plan-actions";
 import { ArrowLeft, MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
+import { primaryAnchorItemId, useOptionSets } from "@/components/plancard/SlipOptionSets";
 import { NEXT_QUESTION_COPY, NEXT_QUESTION_SKIP, type NextQuestionFacts, type NextQuestionKey } from "@/lib/next-question";
 import {
   isOccasionLayout,
@@ -227,6 +228,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // the owner their own roster/party/contracts/anchors. `waitlist` still gates the quote/expert-help
   // money rails below.
   const isOwner = r3OwnerFactGate(role);
+  const optionSetsQuery = useOptionSets(tripId, isOwner);
+  const primaryAnchorId = primaryAnchorItemId(optionSetsQuery.data?.sets);
+  const primaryAnchorItem = primaryAnchorId
+    ? planItems.find((item) => String(item?.id) === String(primaryAnchorId))
+    : null;
+  const builtAroundName =
+    (typeof primaryAnchorItem?.location === "string" && primaryAnchorItem.location.trim()) ||
+    primaryAnchorItem?.name ||
+    null;
   // PR B reads only facts that already exist, through each endpoint's OWN query key (so the sheets
   // that already read them share the cache and their invalidations refresh the board). A
   // non-owner, a hidden occasion, a loading query or an error all leave the slice null.
@@ -647,6 +657,20 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   {headerSubline}
                 </p>
               ) : null}
+              {builtAroundName ? (
+                isOwner ? (
+                  <button
+                    type="button"
+                    className="mt-1 text-left text-[13px] text-muted-foreground underline-offset-2 hover:underline"
+                    data-testid="r3-built-around"
+                    onClick={() => setOpenTool("the_reservation")}
+                  >
+                    Built around {builtAroundName}
+                  </button>
+                ) : (
+                  <p className="mt-1 text-[13px] text-muted-foreground" data-testid="r3-built-around">Built around {builtAroundName}</p>
+                )
+              ) : null}
             </div>
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
               <button
@@ -976,8 +1000,18 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           group={layout.group}
           occasionSlug={occasion?.slug ?? null}
           planEvents={planEvents}
-          trip={{ destination: trip?.destination ?? null, startDate: trip?.startDate ?? null, endDate: trip?.endDate ?? null }}
+          trip={{
+            title: trip?.title ?? null,
+            destination: trip?.destination ?? null,
+            startDate: trip?.startDate ?? null,
+            endDate: trip?.endDate ?? null,
+            datesConfirmed: trip?.datesConfirmed === true,
+            finalizedAt: trip?.finalizedAt ?? null,
+          }}
           isHidden={occasionHidden}
+          isOwner={isOwner}
+          builtAroundName={builtAroundName}
+          width={openTool === "the_reservation" ? 480 : 512}
         />
       ) : null}
       {/* The header's Optimize press opens the SAME panel OptimizeCard opens (REVIEW 2). */}
