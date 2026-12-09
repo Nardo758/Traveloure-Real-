@@ -78,6 +78,19 @@ test("a stocked Testville fallback and Kyoto are unchanged", () => {
   assert.equal(kyoto!.layoutItems.length, 2);
 });
 
+test("seed/admin notes never become an area headline", () => {
+  const tagged = [{ item: gem("t1", "arashiyama"), order: 0 }];
+  for (const note of [
+    "placeholder city-center coord. Per SEED_DATA section 6.",
+    "placeholder area",
+  ]) {
+    const prep = prepareBentoGroup(tagged as any, { name: "Arashiyama", slug: "arashiyama", gemCount: 1, description: note }, "Kyoto");
+    assert.ok(prep);
+    assert.equal(/SEED_DATA|placeholder/i.test(prep!.areaTitle), false);
+    assert.equal(prep!.areaTitle, "Arashiyama");
+  }
+});
+
 test("groupFeedItemsByArea accepts a non-Kyoto fallback slug", () => {
   const groups = groupFeedItemsByArea([gem("x", null)], undefined, "more-in-testville");
   assert.equal(groups.get("more-in-testville")?.length, 1);

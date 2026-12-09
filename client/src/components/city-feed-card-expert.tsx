@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { tileActionLabel } from "@/lib/bento-action-state";
+import { expertHireLabel } from "@/lib/ask-expert-copy";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { AskExpertButton } from "@/components/ask-expert-button";
 import { Info, Star, MapPin, UserCircle } from "lucide-react";
@@ -39,6 +40,7 @@ export function CityFeedCardExpert({ expert, city, className, cardPosition, dens
   const imageUrl = expert.profileImageUrl || expert.profilePhoto || null;
 
   const name = [expert.firstName, expert.lastName].filter(Boolean).join(" ") || expert.name || "Expert";
+  const hireLabel = expertHireLabel(expert);
   const specialty = expert.expertForm?.primarySpecialty || expert.specialties?.[0] || "Local Expert";
   const packagesCount = Number(expert.packagesCount ?? 0);
   const expertCity = expert.expertForm?.city ?? null;
@@ -156,7 +158,7 @@ export function CityFeedCardExpert({ expert, city, className, cardPosition, dens
                 data-testid={`btn-ask-expert-${expert.id}`}
                 data-bento-primary-action=""
               >
-                {tileActionLabel("expert", { canAsk: true })}
+                {hireLabel}
               </Button>
             ) : (
               <Button

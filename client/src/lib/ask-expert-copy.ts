@@ -25,6 +25,12 @@ export const ASK_EXPERT_COPY = {
   eventPlanner: "Ask an event planner",
 } as const;
 
+/** Approved Dec 8: "Hire {first name}", else "Hire this expert". */
+export function expertHireLabel(expert: any): string {
+  const first = String(expert?.firstName ?? expert?.name?.split?.(" ")?.[0] ?? "").trim();
+  return first ? `Hire ${first}` : "Hire this expert";
+}
+
 /** The label for a chooser kind. Unknown kinds cannot occur (`AskChoiceKind` is closed), so no fallback copy. */
 export function askChoiceLabel(kind: AskChoiceKind): string {
   switch (kind) {

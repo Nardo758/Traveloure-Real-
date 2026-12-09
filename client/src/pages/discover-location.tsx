@@ -1485,7 +1485,7 @@ export default function DiscoverLocationPage() {
   const feedItems: FeedItem[] = data
     ? buildFeedStream(
         neighborhoods, allGems,
-        spineFilter === "all" ? feedExperts : experts,
+        spineFilter === "all" ? feedExperts.slice(0, 1) : experts,
         events, supplyHotels, supplyActivities, servicesForFeed,
         undefined,
         spineFilter === "all" ? undefined : Number.POSITIVE_INFINITY,
