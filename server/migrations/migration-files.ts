@@ -2391,4 +2391,6 @@ export const MIGRATION_FILES = [
   "469_market_builder_runs.sql",
   // 470 - versioned artifacts, gate snapshots, wider spend scale. Additive.
   "470_market_builder_artifact_gate_columns.sql",
+  // 471 - per-item subject key. Approved Dec 8 2026.
+  "471_market_builder_subject_key.sql",
 ] as const;

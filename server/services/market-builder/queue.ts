@@ -123,7 +123,7 @@ export async function extendStepLease(stepId: string, now: Date = new Date()): P
     .where(and(eq(marketBuildSteps.id, stepId), eq(marketBuildSteps.status, "running")));
 }
 
-export async function completeStep(stepId: string, artifacts: Array<{ chunkKey: string; data: Record<string, unknown>; authoredBy: string }>): Promise<void> {
+export async function completeStep(stepId: string, artifacts: Array<{ chunkKey: string; subjectKey?: string; data: Record<string, unknown>; authoredBy: string }>): Promise<void> {
   await db.transaction(async (tx) => {
     const [step] = await tx.update(marketBuildSteps)
       .set({ status: "done", leaseUntil: null, retryAfter: null, updatedAt: new Date() })
@@ -137,6 +137,7 @@ export async function completeStep(stepId: string, artifacts: Array<{ chunkKey: 
         buildId: step.buildId,
         stage: step.stage,
         chunkKey: artifact.chunkKey,
+        subjectKey: artifact.subjectKey ?? "",
         data: artifact.data,
         authoredBy: artifact.authoredBy,
       });

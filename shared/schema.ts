@@ -11075,6 +11075,7 @@ export const marketBuildArtifacts = pgTable("market_build_artifacts", {
   buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
   stage: text("stage").notNull(),
   chunkKey: text("chunk_key").notNull(),
+  subjectKey: text("subject_key").notNull().default(""),
   data: jsonb("data").notNull().default(sql`'{}'::jsonb`),
   authoredBy: text("authored_by").notNull(),
   kind: text("kind").notNull().default("generic"),
@@ -11084,7 +11085,7 @@ export const marketBuildArtifacts = pgTable("market_build_artifacts", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("market_build_artifacts_build_idx").on(table.buildId, table.stage),
-  uniqueIndex("market_build_artifacts_version_key").on(table.buildId, table.stage, table.chunkKey, table.version),
+  uniqueIndex("market_build_artifacts_subject_version_key").on(table.buildId, table.stage, table.chunkKey, table.subjectKey, table.version),
   check("market_build_artifacts_status_check", sql`${table.status} IN ('draft', 'accepted', 'rejected', 'superseded')`),
 ]);
 export type MarketBuildArtifact = typeof marketBuildArtifacts.$inferSelect;

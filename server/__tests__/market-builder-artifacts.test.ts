@@ -16,6 +16,18 @@ async function setup() {
 }
 async function cleanup() { await db.delete(marketBuilds).where(eq(marketBuilds.marketSlug, slug)); }
 
+test("471 subject key: two subjects coexist, same subject+version does not duplicate", async () => {
+  try {
+    const build = await startBuild({ city: slug, country: "Testland", timeZone: "Asia/Tokyo" });
+    await db.insert(marketBuildArtifacts).values({ buildId: build.id, stage: "noop", chunkKey: "c", subjectKey: "a", data: {}, authoredBy: "ai:noop" });
+    await db.insert(marketBuildArtifacts).values({ buildId: build.id, stage: "noop", chunkKey: "c", subjectKey: "b", data: {}, authoredBy: "ai:noop" });
+    const rows = await db.select().from(marketBuildArtifacts).where(eq(marketBuildArtifacts.buildId, build.id));
+    assert.equal(rows.length, 2);
+    const dup = await db.insert(marketBuildArtifacts).values({ buildId: build.id, stage: "noop", chunkKey: "c", subjectKey: "a", version: 1, data: {}, authoredBy: "ai:noop" }).onConflictDoNothing().returning();
+    assert.equal(dup.length, 0);
+  } finally { await cleanup(); }
+});
+
 test("F8 duplicate version rejected; supersede links v2 and marks v1 superseded; hash stable and changes", async () => {
   try {
     const { build, gate, a } = await setup();

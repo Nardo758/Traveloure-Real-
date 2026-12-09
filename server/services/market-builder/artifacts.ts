@@ -22,10 +22,12 @@ export function gateSnapshotHash(rows: readonly any[]): string {
     .slice()
     .sort((a, b) => String(a.stage).localeCompare(String(b.stage))
       || String(a.chunkKey ?? a.chunk_key).localeCompare(String(b.chunkKey ?? b.chunk_key))
+      || String(a.subjectKey ?? a.subject_key ?? "").localeCompare(String(b.subjectKey ?? b.subject_key ?? ""))
       || Number(a.version) - Number(b.version));
   const payload = kept.map((r) => ({
     id: r.id,
     version: Number(r.version),
+    subjectKey: r.subjectKey ?? r.subject_key ?? "",
     data: stable(r.data ?? {}),
   }));
   return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
@@ -39,6 +41,7 @@ export async function supersedeArtifact(artifactId: string, newData: Record<stri
       buildId: old.buildId,
       stage: old.stage,
       chunkKey: old.chunkKey,
+      subjectKey: old.subjectKey,
       data: newData,
       authoredBy,
       kind: old.kind,
