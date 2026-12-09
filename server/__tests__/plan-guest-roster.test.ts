@@ -24,6 +24,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildPlanGuestRoster,
+  type PlanGuestLinkRsvpInput,
   type PlanGuestRosterEventInput,
   type PlanGuestRosterInviteInput,
 } from "../services/plan-guest-roster.service";
@@ -284,5 +285,49 @@ describe("the roster ignores invites that belong to another plan's event", () =>
     assert.equal(roster.guests.length, 0);
     assert.equal(roster.totals.invited, 0);
     assert.equal("countries" in roster.totals, false);
+  });
+});
+
+describe("R7 - link replies are their own rows and never merged by email", () => {
+  const links: PlanGuestLinkRsvpInput[] = [
+    {
+      id: "link-1",
+      name: "Sam",
+      email: "same@example.com",
+      status: "going",
+      partySize: 2,
+      eventAnswers: [{ experienceId: CEREMONY, status: "going" }],
+    },
+    {
+      id: "link-2",
+      name: "Sam",
+      email: "same@example.com",
+      status: "maybe",
+      partySize: 3,
+    },
+  ];
+  const roster = buildPlanGuestRoster(EVENTS, [], links);
+
+  it("keeps two replies with the same email as two rows", () => {
+    assert.equal(roster.guests.length, 2);
+    assert.deepEqual(roster.guests.map((g) => g.key).sort(), ["rsvp:link-1", "rsvp:link-2"]);
+    for (const guest of roster.guests) assert.equal(guest.fromLink, true);
+  });
+
+  it("carries the whole-plan answer as planRsvp", () => {
+    assert.equal(guestByName(roster, "Sam").planRsvp, "attending");
+  });
+
+  it("counts the plan headcount from going only, and maybe separately", () => {
+    assert.equal(roster.totals.linkReplies, 2);
+    assert.equal(roster.totals.linkGoingHeadcount, 2);
+    assert.equal(roster.totals.invited, 0, "invited stays the email-invite total");
+    assert.equal(roster.totals.attending, 0, "the invite attending total is untouched");
+  });
+
+  it("adds per-event headcount only from that event's going answer", () => {
+    assert.equal(roster.totals.perEvent[CEREMONY].headcount, 2);
+    assert.equal("headcount" in roster.totals.perEvent[RECEPTION], false);
+    assert.equal(guestByName(roster, "Sam").rsvp[RECEPTION], "pending");
   });
 });
