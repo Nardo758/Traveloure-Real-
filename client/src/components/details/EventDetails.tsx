@@ -82,6 +82,7 @@ export function EventDetails({
         ]
       : [];
   const ticketUrl = typeof event.ticketUrl === "string" && /^https?:\/\//i.test(event.ticketUrl) ? event.ticketUrl : null;
+  const officialUrl = typeof event.officialUrl === "string" && /^https?:\/\//i.test(event.officialUrl) ? event.officialUrl : null;
   const fallbackHost = ticketUrl && !ticketUrlRefusal(ticketUrl, []) ? organizerHost(ticketUrl) : null;
   const organizer = page?.organizer
     ? { name: page.organizer.host, url: page.organizer.url }
@@ -171,11 +172,11 @@ export function EventDetails({
           ),
         }
       : {}),
-    ...(ticketUrl
+    ...(officialUrl
       ? {
           officialSite: (
             <a
-              href={ticketUrl}
+              href={officialUrl}
               target="_blank"
               rel="noopener noreferrer"
               data-testid="event-details-official"

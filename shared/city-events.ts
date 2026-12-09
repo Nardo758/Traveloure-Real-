@@ -324,6 +324,8 @@ export interface CityEventCard {
   /** Local wall-clock start (HH:MM) in the city — null when only the date is known (migration 337). */
   startTime: string | null;
   ticketUrl: string | null;
+  /** Migration 474: the organiser's official page, separate from a real ticket link. */
+  officialUrl?: string | null;
   blurb: string | null;
   imagePath: string | null;
   /** Migration 458: the <=90-character card line; null = draw no line. */

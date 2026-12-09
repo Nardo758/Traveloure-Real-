@@ -54,10 +54,11 @@ function payload(n: number, over: (i: number) => Partial<CityEventCard> = () => 
   return { windowDays: 180, total: n, events };
 }
 
-function render(p: CityEventsPayload | null): string {
+function render(p: CityEventsPayload | null, expertAvailable = true): string {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
   qc.setQueryData(["/api/public/signup-mode"], { mode: "open" });
   qc.setQueryData(["/api/auth/user"], null);
+  qc.setQueryData(["/api/expert-availability?city=Kyoto"], { available: expertAvailable });
   return renderToString(
     <QueryClientProvider client={qc}>
       <Router ssrPath="/">
@@ -185,5 +186,13 @@ describe("city events strip", () => {
     assert.doesNotMatch(html, /bg-\[var\(--earn-teal\)\]/);
     assert.match(html, /border-\[color:var\(--earn-navy\)\]/);
     assert.match(html, /serviceType=concierge/);
+  });
+
+  it("a real ticketUrl is teal and external; no ticket and no expert hides Get tickets", () => {
+    const ticket = render(payload(1, () => ({ ticketUrl: "https://tickets.example/e/1" })));
+    assert.match(ticket, /bg-\[var\(--earn-teal\)\]/);
+    assert.match(ticket, /href="https:\/\/tickets\.example\/e\/1"/);
+    const hidden = render(payload(1, () => ({ ticketUrl: null })), false);
+    assert.doesNotMatch(hidden, /city-event-tickets-/);
   });
 });

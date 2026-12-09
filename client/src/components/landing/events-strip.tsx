@@ -37,6 +37,7 @@ import { CalendarDays } from "lucide-react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { SectionHeader, OpenSection } from "./section-header";
 import { useMarqueeMarket } from "@/lib/signup-mode";
+import { useExpertAvailability } from "@/lib/expert-availability";
 
 
 /** The occasion "Plan around it" pre-sets — seeded by the experience-types seeder (the one slug, `EVENT_OCCASION_SLUG`). */
@@ -147,6 +148,8 @@ function EventCard({
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const shown = cardPhoto(event, sharedSrcs);
+  const expertAvailable = useExpertAvailability({ city: event.city });
+  const hasTicket = eventTicketUrl(event) !== null;
   const meta = `${formatEventDates(event.firstDate, event.lastDate, event.nights)} \u00B7 ${venueCityLabel(event) ?? event.venue}`;
   return (
     <>
@@ -165,11 +168,13 @@ function EventCard({
       actions={
         <div className="mt-auto flex w-full gap-1 pt-2" data-testid={`city-event-actions-${event.id}`}>
         <EventAddButton event={event} testIdPrefix="city-event-add" className={`${BENTO_ACTION_ADD} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} />
-        <EventGetTicketsButton
-          event={event}
-          testIdPrefix="city-event-tickets"
-          className={`${eventTicketUrl(event) ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK} flex-auto !px-2.5 min-[1024px]:!px-[5px]`}
-        />
+        {hasTicket || expertAvailable ? (
+          <EventGetTicketsButton
+            event={event}
+            testIdPrefix="city-event-tickets"
+            className={`${hasTicket ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK} flex-auto !px-2.5 min-[1024px]:!px-[5px]`}
+          />
+        ) : null}
         <button type="button" onClick={() => setDetailsOpen(true)} className={`${BENTO_ACTION_DETAILS} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} data-testid={`city-event-details-${event.id}`}>
           {PLAN_ACTIONS_COPY.details}
         </button>

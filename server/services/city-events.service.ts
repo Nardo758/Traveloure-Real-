@@ -79,6 +79,8 @@ export interface CityEventSeedEntry {
   startTimeKnown?: boolean;
   endsAt?: string | null;
   ticketUrl?: string | null;
+  /** Migration 474: the organiser's official page, kept apart from a real ticket link. */
+  officialUrl?: string | null;
   billedArtists?: string | null;
   blurb?: string | null;
   imagePath?: string | null;
@@ -163,6 +165,7 @@ export function buildCityEventRow(
       endsAt,
       nights: deriveNights(startsAt, endsAt, tz),
       ticketUrl: entry.ticketUrl?.trim() || null,
+      officialUrl: entry.officialUrl?.trim() || null,
       billedArtists: entry.billedArtists?.trim() || null,
       blurb: entry.blurb?.trim() || null,
       imagePath: entry.imagePath?.trim() || null,
@@ -338,6 +341,7 @@ export async function seedCityEvents(
     }
     skipped += 1;
     if (await fillManualTypingIfNull(built.row)) filled += 1;
+    if (await moveOfficialUrlIfSet(built.row)) filled += 1;
   }
   return { inserted, skipped, filled, renamed, refused, located, unlocated, deferred, nominatim };
 }
@@ -364,6 +368,16 @@ async function fillManualTypingIfNull(row: InsertCityEvent): Promise<boolean> {
       seriesKey: sql`COALESCE(${cityEvents.seriesKey}, ${seriesKey})`,
     })
     .where(and(eq(cityEvents.source, "manual"), eq(cityEvents.sourceId, row.sourceId), sql`(${sql.join(nullFillable as any[], sql` OR `)})`))
+    .returning({ id: cityEvents.id });
+  return updated.length > 0;
+}
+
+async function moveOfficialUrlIfSet(row: InsertCityEvent): Promise<boolean> {
+  if (row.source !== "manual" || !row.officialUrl) return false;
+  const updated = await db
+    .update(cityEvents)
+    .set({ officialUrl: row.officialUrl, ticketUrl: null })
+    .where(and(eq(cityEvents.source, "manual"), eq(cityEvents.sourceId, row.sourceId)))
     .returning({ id: cityEvents.id });
   return updated.length > 0;
 }
@@ -431,6 +445,7 @@ export function toCityEventCard(row: CityEvent, neighbourhood: string | null, no
     // SH-1 Launch Q14.3: the event's public address (the event page reads it); the plan mint names the event by it.
     sourceId: row.sourceId,
     ticketUrl: row.ticketUrl,
+    officialUrl: row.officialUrl,
     blurb: row.blurb,
     cardLine: row.cardLine ?? null,
     imagePath: row.imagePath,

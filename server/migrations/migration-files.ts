@@ -2395,4 +2395,6 @@ export const MIGRATION_FILES = [
   "471_market_builder_subject_key.sql",
   // 473 - per-field provenance. Approved Dec 8 2026.
   "473_content_field_provenance.sql",
+  // 474 - city event official site URL, separate from the ticket link. Approved Dec 9 2026.
+  "474_city_events_official_url.sql",
 ] as const;

@@ -10832,6 +10832,8 @@ export const cityEvents = pgTable("city_events", {
   endsAt: timestamp("ends_at", { withTimezone: true }),
   nights: integer("nights").notNull(),
   ticketUrl: text("ticket_url"),
+  /** Migration 474: the organiser's official page, separate from a real ticket link. Nullable, no default/CHECK. */
+  officialUrl: text("official_url"),
   billedArtists: text("billed_artists"),
   blurb: text("blurb"),
   /** R975 (migration 458): the card line, <=90 characters; NULL means draw no line. */
