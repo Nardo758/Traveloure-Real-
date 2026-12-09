@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocationMismatchGate } from "@/hooks/use-location-mismatch-gate";
 import { earnerProfilePath } from "@/lib/earner-address";
 import { deliveryMethodLabel } from "@/lib/delivery-method-label";
+import { serviceLocationLine, serviceRatingVisible } from "@/lib/service-card-facts";
 import { offeringActionLabel, offeringActionIsMessageOnly, buildStorefrontActionHref } from "@/lib/storefront-offering-action";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { useAskExpert } from "@/lib/use-ask-expert";
@@ -516,7 +517,8 @@ export function ServiceCard({
   const priceValue = service.price != null && service.price !== "" ? parseFloat(service.price) : NaN;
   const price = Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null;
   const reviewCount = service.reviewCount || 0;
-  const location = service.location && service.location !== "Unknown" ? service.location : null;
+  const ratingVisible = serviceRatingVisible(reviewCount, rating);
+  const location = serviceLocationLine(service.location);
   // E1 (cosmetic-public-surfaces dispatch): a seed row with no category fell through to the raw
   // `deliveryMethodEnum` token ("in_person", "pdf") as the visible "service type" text. Humanize
   // it through the one shared mapper rather than printing the wire value; an unrecognized method
@@ -567,13 +569,15 @@ export function ServiceCard({
           >
             {serviceType}
           </span>
-          <span
-            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--earn-card)] text-[color:var(--earn-ink)] border border-[color:var(--earn-border)]"
-            style={{ fontFamily: EARN_MONO }}
-            data-testid={`badge-service-rating-${service.id}`}
-          >
-            {reviewCount > 0 ? `★ ${rating.toFixed(1)}` : "New"}
-          </span>
+          {ratingVisible ? (
+            <span
+              className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--earn-card)] text-[color:var(--earn-ink)] border border-[color:var(--earn-border)]"
+              style={{ fontFamily: EARN_MONO }}
+              data-testid={`badge-service-rating-${service.id}`}
+            >
+              ★ {rating.toFixed(1)}
+            </span>
+          ) : null}
         </div>
 
         {/* Body */}
@@ -622,7 +626,7 @@ export function ServiceCard({
                 <div className="text-[10px] text-[color:var(--earn-muted)]">per service</div>
               </div>
             )}
-            {reviewCount > 0 && rating > 0 ? (
+            {ratingVisible ? (
               <div>
                 <div className="text-[13px] font-semibold text-[color:var(--earn-ink)]">{rating.toFixed(1)}</div>
                 <div className="text-[10px] text-[color:var(--earn-muted)]">rating</div>

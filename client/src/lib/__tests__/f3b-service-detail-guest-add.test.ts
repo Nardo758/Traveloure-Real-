@@ -19,6 +19,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { serviceLocationLine, serviceRatingVisible } from "../service-card-facts";
 
 const read = (p: string) => readFileSync(join(resolve(import.meta.dirname, "../../../.."), p), "utf8");
 const page = read("client/src/pages/service-detail.tsx");
@@ -40,6 +41,23 @@ test("G2 the write is the /services card's own", () => {
   const card = read("client/src/pages/discover.tsx");
   assert.match(card, /const ref = \{ kind: "listing" as const, source_id: String\(service\.id\), city \};/, "the same ref the card builds");
   assert.doesNotMatch(guest, /localStorage|\/api\/cart/, "never the old guest cart");
+});
+
+test("service facts: no location draws no line", () => {
+  assert.equal(serviceLocationLine(null), null);
+  assert.equal(serviceLocationLine(""), null);
+  assert.equal(serviceLocationLine("   "), null);
+  assert.equal(serviceLocationLine("Unknown"), null);
+  assert.equal(serviceLocationLine("unknown"), null);
+  assert.equal(serviceLocationLine(" Kyoto "), "Kyoto");
+});
+
+test("service facts: four reviews hide the rating line, five show it", () => {
+  assert.equal(serviceRatingVisible(4, 4.9), false);
+  assert.equal(serviceRatingVisible(0, 4.9), false);
+  assert.equal(serviceRatingVisible(5, 4.2), true);
+  assert.equal(serviceRatingVisible("5", "4.2"), true);
+  assert.equal(serviceRatingVisible(8, 0), false, "no average is not a rating");
 });
 
 test("G3 the signed-in path is as it was", () => {

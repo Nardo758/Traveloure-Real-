@@ -21,6 +21,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { eventDrawerWhen } from "@/lib/event-drawer";
 import { Calendar, ExternalLink, Info, MapPin, Plus, Star, CheckCircle2, Wifi, Waves, Globe, Tag, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { serviceRatingVisible } from "@/lib/service-card-facts";
 import type { StockPhotoCredit } from "@/hooks/use-gem-photo";
 import { useToast } from "@/hooks/use-toast";
 import { getOrCreateGuestSessionId } from "@/lib/guest-session";
@@ -903,6 +904,7 @@ export function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action,
 
   const renderSupplyContent = () => {
     const isHotel = data._kind === "supply-hotel";
+    const ratingVisible = serviceRatingVisible(data.reviewCount, data.rating);
     return (
       <div className="flex flex-col gap-4 pt-2">
         {saveItem?.contentName && (
@@ -945,7 +947,7 @@ export function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action,
           </div>
         )}
 
-        {(data.rating || data.reviewCount) && (
+        {ratingVisible && (
           <div className="bg-amber-50 rounded-lg px-3 py-2.5">
             <p className="text-[12px] font-semibold text-amber-700 mb-0.5">Guest reviews</p>
             <div className="flex items-center gap-1.5">
@@ -1918,6 +1920,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
   })();
 
   const priceDisplay: string | null = servicePriceDisplay(service.price);
+  const ratingVisible = serviceRatingVisible(service.reviewCount, service.averageRating);
 
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 
@@ -2097,7 +2100,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
             facts={[
               { value: priceDisplay ?? "", label: "price" },
               {
-                value: service.averageRating ? `★ ${Number(service.averageRating).toFixed(1)}` : "",
+                value: ratingVisible ? `★ ${Number(service.averageRating).toFixed(1)}` : "",
                 label: "rating",
               },
               { value: service.deliveryTimeframe ? String(service.deliveryTimeframe) : "", label: "delivery", testid: `svc-delivery-${service.id}` },

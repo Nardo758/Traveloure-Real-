@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiRequest } from "@/lib/queryClient";
 import { itemTypeIcon } from "@/lib/item-type-icon";
+import { serviceLocationLine } from "@/lib/service-card-facts";
 
 interface AddPickerResult {
   id: string;
@@ -184,7 +185,8 @@ export function AddItemPicker({
           <div className="divide-y" data-testid="add-item-results">
             {results.map((result) => {
               const Icon = itemTypeIcon(result);
-              const meta = [result.category, result.address || result.city].filter(Boolean).join(" \u00B7 ");
+              const area = serviceLocationLine(result.address) || serviceLocationLine(result.city);
+              const meta = [result.category, area].filter(Boolean).join(" \u00B7 ");
               return (
                 <div key={`${result.source ?? "row"}-${result.id}`} className="flex min-h-16 items-center gap-2 py-2" data-testid="add-item-row">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px]" style={{ backgroundColor: "var(--r3-board-fill)", color: "var(--r3-board-ink)" }}>

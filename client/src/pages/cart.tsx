@@ -80,6 +80,7 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { parseTripDate } from "@/lib/calendar-date";
+import { serviceLocationLine } from "@/lib/service-card-facts";
 import { useSignInModal } from "@/contexts/SignInModalContext";
 import { BOOKING_CHECKOUT_HEADING, optimizeCheckoutHeading } from "@/lib/checkout-headings";
 import StripeCheckout from "@/components/booking/StripeCheckout";
@@ -2294,10 +2295,10 @@ export default function CartPage() {
                               </p>
                             )}
                             <div className="flex flex-wrap gap-3 mt-2 text-sm text-muted-foreground">
-                              {item.service?.location && (
+                              {serviceLocationLine(item.service?.location) && (
                                 <span className="flex items-center gap-1">
                                   <MapPin className="w-3 h-3" />
-                                  {item.service.location}
+                                  {serviceLocationLine(item.service?.location)}
                                 </span>
                               )}
                               {roomStay ? (
