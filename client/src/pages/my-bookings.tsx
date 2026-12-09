@@ -88,6 +88,7 @@ import {
   type PlanBookingGroup,
 } from "@/lib/bookings-by-plan";
 import { COMPANY_CONTACT_EMAIL } from "@/lib/company-facts";
+import { useTripContext } from "@/lib/trip-context";
 
 interface VisaBookingMetadata {
   passportNationality?: string;
@@ -381,6 +382,8 @@ export default function MyBookingsPage() {
   const { user, isLoading: authLoading } = useAuth();
   const { openSignInModal } = useSignInModal();
   const { toast } = useToast();
+  const [liveTripCtx] = useTripContext();
+  const bookingCity = (liveTripCtx.destination ?? "").split(",")[0].trim();
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
 
@@ -475,171 +478,55 @@ export default function MyBookingsPage() {
         <StandalonePageTitle className="mb-6" testId="text-page-title">Bookings and receipts</StandalonePageTitle>
 
         {isLoading || quotesLoading ? (
-          <div className="space-y-4">
-            <Skeleton className="h-32 w-full" />
-            <Skeleton className="h-32 w-full" />
+          <div className="space-y-3" data-testid="bookings-loading">
+            <Skeleton className="h-4 w-48" />
+            {[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 w-full" />)}
           </div>
         ) : myBookingsShowsEmptyState(viewCounts) ? (
           <Card>
             <CardContent className="py-12 text-center">
               <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h2 className="text-xl font-semibold mb-2">No bookings yet</h2>
-              <p className="text-muted-foreground mb-6">Browse our services and make your first booking</p>
-              <Button asChild data-testid="button-browse-services">
-                <Link href="/services">Browse Services</Link>
+              <h2 className="text-xl font-semibold mb-6">No bookings yet</h2>
+              <Button variant="outline" asChild data-testid={bookingCity ? "button-explore-city" : "button-start-plan"}>
+                <Link href={bookingCity ? `/discover/location/${encodeURIComponent(bookingCity)}` : "/?start=1"}>
+                  {bookingCity ? `Explore ${bookingCity}` : "Start a plan"}
+                </Link>
               </Button>
             </CardContent>
           </Card>
         ) : (
-          <Tabs
-            defaultValue={myBookingsDefaultTab(viewCounts)}
-            className="space-y-4"
-          >
-            <TabsList data-testid="tabs-booking-status">
-              <TabsTrigger value="all" data-testid="tab-all">
-                All ({bookings?.length ?? 0})
-              </TabsTrigger>
-              <TabsTrigger value="pending" data-testid="tab-pending">
-                Pending ({pendingBookings.length})
-              </TabsTrigger>
-              <TabsTrigger value="active" data-testid="tab-active">
-                Active ({activeBookings.length})
-              </TabsTrigger>
-              <TabsTrigger value="completed" data-testid="tab-completed">
-                Completed ({completedBookings.length})
-              </TabsTrigger>
-              {rmPurchases.length > 0 && (
-                <TabsTrigger value="packages" data-testid="tab-packages">
-                  Trips ({rmPurchases.length})
-                </TabsTrigger>
-              )}
-              {/* A QUOTE IS NOT A BOOKING, so it is not counted into the status tabs above: a
-                  requested or quoted row mints nothing and charges nothing (LD 49). It gets its
-                  own tab rather than a number folded into "Pending", which would claim a booking
-                  exists (§13). */}
-              <TabsTrigger value="quotes" data-testid="tab-quotes">
-                Quotes
-              </TabsTrigger>
-            </TabsList>
-
-            {/* L12 (ledger 2026-09-07-bookings-by-plan): every list is GROUPED BY PLAN. The
-                ready-made purchases ride the "All" grouping only — they are purchases, not
-                bookings, so they belong to no booking-status tab. */}
-            <TabsContent value="all" className="space-y-4">
-              <BookingGroups bookings={bookings ?? []} purchases={rmPurchases} onReview={openReviewDialog} />
-            </TabsContent>
-
-            <TabsContent value="pending" className="space-y-4">
-              {pendingBookings.length === 0 ? (
-                <EmptyState message="No pending bookings" />
-              ) : (
-                <BookingGroups bookings={pendingBookings} purchases={[]} onReview={openReviewDialog} />
-              )}
-            </TabsContent>
-
-            <TabsContent value="active" className="space-y-4">
-              {activeBookings.length === 0 ? (
-                <EmptyState message="No active bookings" />
-              ) : (
-                <BookingGroups bookings={activeBookings} purchases={[]} onReview={openReviewDialog} />
-              )}
-            </TabsContent>
-
-            <TabsContent value="completed" className="space-y-4">
-              {completedBookings.length === 0 ? (
-                <EmptyState message="No completed bookings" />
-              ) : (
-                <BookingGroups bookings={completedBookings} purchases={[]} onReview={openReviewDialog} />
-              )}
-            </TabsContent>
-
-            {/* Purchased Ready Made Trips — the store lane's delivery surface */}
-            <TabsContent value="quotes" className="space-y-4">
-              {/* The deposit-vs-full line on an ACCEPTED quote is read off the MINTED BOOKING the
-                  server wrote — this page already holds those rows, so nothing is re-derived and a
-                  booking it has not loaded yields no line at all rather than a guess (§13). */}
-              <TravelerQuotesPanel
-                bookingsById={Object.fromEntries((bookings ?? []).map((b) => [b.id, b]))}
-              />
-            </TabsContent>
-
-            <TabsContent value="packages" className="space-y-4">
-              {/* Ready-made STORE purchases — clone access + the concierge recourse ladder
-                  (ledger 2026-08-22-concierge-p3): revision status is the primary affordance;
-                  "Something wrong?" opens a concern for admin review — never a self-serve refund. */}
-              {rmPurchases.length > 0 && (
-                <div className="space-y-3 mb-6" data-testid="rm-purchases">
-                  <h3 className="font-semibold">Ready Made Trips you bought</h3>
-                  {rmPurchases.map((p) => (
-                    <div key={p.id} className="border border-border rounded-xl p-3" data-testid={`rm-purchase-${p.id}`}>
-                      <div className="flex items-center gap-3">
-                        {p.heroImageUrl && <img src={p.heroImageUrl} alt="" className="w-16 h-12 object-cover rounded-lg flex-shrink-0" />}
-                        <div className="flex-1 min-w-0">
-                          <div className="font-medium truncate">{p.title}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {p.market} · ${(p.pricePaidCents / 100).toFixed(2)} ·{" "}
-                            {p.status === "refunded" ? "Refunded" : p.status === "revoked" ? "Revoked" : "Purchased"}
-                          </div>
-                        </div>
-                        {(p.status === "paid" || p.status === "cloned") && (
-                          <Badge variant="outline" className="flex-shrink-0 text-primary border-primary/40" data-testid={`badge-revision-${p.id}`}>
-                            {p.revisionStatus === "delivered" ? "Revision delivered"
-                              : p.revisionStatus ? "Revision in progress"
-                              : "1 revision available"}
-                          </Badge>
-                        )}
-                        {p.cloneTripId && p.status !== "refunded" && (
-                          <Button size="sm" variant="outline" asChild data-testid={`button-open-clone-${p.id}`}>
-                            <Link href={`/plans/${p.cloneTripId}`}>Open my trip</Link>
-                          </Button>
-                        )}
-                        {/* Lane C (ledger 2026-09-03-slip-convergence) — "the digital clone AND a
-                            physical copy": the buyer gets both from the same row here. Renders the
-                            clone's canonical itinerary_items, so it stays in step with every edit
-                            the buyer makes afterwards. */}
-                        {p.cloneTripId && p.status !== "refunded" && (
-                          <Button size="sm" variant="outline" asChild data-testid={`button-clone-pdf-${p.id}`}>
-                            <a href={`/api/trips/${p.cloneTripId}/pdf`} download>Download PDF</a>
-                          </Button>
-                        )}
-                      </div>
-                      {(p.status === "paid" || p.status === "cloned") && (
-                        <div className="flex items-center justify-between mt-2 pt-2 border-t border-dashed border-border">
-                          <span className="text-xs text-muted-foreground">
-                            Need a change?{" "}
-                            {p.cloneTripId ? (
-                              <Link href={`/plans/${p.cloneTripId}`} className="text-primary font-medium hover:underline">
-                                Request your revision →
-                              </Link>
-                            ) : (
-                              <span>Your included revision is on your Trip Slip.</span>
-                            )}
-                          </span>
-                          {p.disputeStatus === "open" ? (
-                            <span className="text-xs text-muted-foreground" data-testid={`text-concern-open-${p.id}`}>
-                              Concern under review
-                            </span>
-                          ) : p.disputeStatus ? (
-                            <span className="text-xs text-muted-foreground">Concern reviewed</span>
-                          ) : (
-                            <button
-                              type="button"
-                              className="text-xs text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
-                              onClick={() => setConcernFor({ id: p.id, title: p.title })}
-                              data-testid={`button-concern-${p.id}`}
-                            >
-                              Something wrong?
-                            </button>
-                          )}
-                        </div>
-                      )}
+          <div className="space-y-8">
+            <BookingGroups bookings={bookings ?? []} purchases={rmPurchases} onReview={openReviewDialog} />
+            {rmPurchases.length > 0 ? (
+              <section className="space-y-3" data-testid="rm-purchases">
+                <h2 className="text-sm font-semibold">Ready Made Trips you bought</h2>
+                {rmPurchases.map((p) => (
+                  <div key={p.id} className="flex items-center gap-3 border border-border rounded-xl p-3" data-testid={`rm-purchase-${p.id}`}>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium truncate">{p.title}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {p.market} · ${(p.pricePaidCents / 100).toFixed(2)} ·{" "}
+                        {p.status === "refunded" ? "Refunded" : p.status === "revoked" ? "Revoked" : "Purchased"}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
-              {rmPurchases.length === 0 && <EmptyState message="No purchased trips yet" />}
-            </TabsContent>
-          </Tabs>
+                    {p.cloneTripId && p.status !== "refunded" ? (
+                      <Button size="sm" variant="outline" asChild data-testid={`button-open-clone-${p.id}`}>
+                        <Link href={`/plans/${p.cloneTripId}`}>Open my trip</Link>
+                      </Button>
+                    ) : null}
+                  </div>
+                ))}
+              </section>
+            ) : null}
+            {viewCounts.quoteCount > 0 ? (
+              <section className="space-y-3" data-testid="booking-quotes">
+                <h2 className="text-sm font-semibold">Quotes</h2>
+                <TravelerQuotesPanel
+                  bookingsById={Object.fromEntries((bookings ?? []).map((b) => [b.id, b]))}
+                />
+              </section>
+            ) : null}
+          </div>
         )}
       </div>
 
@@ -725,19 +612,16 @@ function BookingGroups({
             : null;
         return (
           <section key={group.key} className="space-y-3" data-testid={`plan-group-${group.key}`}>
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              <div className="min-w-0">
-                <h3 className="font-semibold truncate" data-testid={`plan-group-title-${group.key}`}>
-                  {planGroupLabel(plan)}
-                </h3>
-                {/* §13: no dates rendered when the plan has none — never a guessed window. */}
-                {dates && <p className="text-xs text-muted-foreground">{dates}</p>}
-              </div>
-              {plan && (
-                <Button variant="outline" size="sm" asChild data-testid={`button-open-plan-${plan.id}`}>
-                  <Link href={`/plans/${plan.id}`}>Open plan</Link>
-                </Button>
-              )}
+            <div className="min-w-0">
+              <h3 className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground" data-testid={`plan-group-title-${group.key}`}>
+                {plan ? (
+                  <Link href={`/plans/${plan.id}`} className="hover:underline" data-testid={`button-open-plan-${plan.id}`}>
+                    {planGroupLabel(plan)}
+                  </Link>
+                ) : planGroupLabel(plan)}
+              </h3>
+              {/* §13: no dates rendered when the plan has none — never a guessed window. */}
+              {dates && <p className="text-xs text-muted-foreground">{dates}</p>}
             </div>
 
             {/* F10's cross-link: a ready-made plan bought for THIS plan, named here beside the

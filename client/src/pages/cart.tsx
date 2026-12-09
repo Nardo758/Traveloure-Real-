@@ -804,6 +804,8 @@ export default function CartPage() {
   // disagree" on which trip is active. Deriving it every render from the same hook the rest of the
   // page's live trip state (tripStartDate/tripEndDate above) already uses closes that gap.
   const experienceTitle = liveTripCtx.title || liveTripCtx.experienceType || null;
+  const planName = liveTripCtx.title || null;
+  const cartCity = (liveTripCtx.destination ?? "").split(",")[0].trim();
 
   // RC-9 (ledger 2026-09-26-rc9-external-cart-lines): the `externalCart_<slug>` sessionStorage
   // side-cart is GONE. Partner picks are server cart rows (content lines) and arrive on the ONE
@@ -1885,75 +1887,7 @@ export default function CartPage() {
   return (
     <>
     <div className={STANDALONE_PAGE_FRAME}>
-        {/* Flow Steps Indicator — visited/reachable steps are clickable so the
-            stepper doubles as navigation; steps the user hasn't unlocked yet
-            stay muted and inert (you can't jump to Optimize before Trip
-            details, or to Itinerary before an optimization exists). */}
-        {(() => {
-          const steps: Array<{ key: FlowStep; label: string; icon: ReactNode; reachable: boolean }> = [
-            { key: "cart", label: "Cart", icon: <ShoppingCart className="w-4 h-4" />, reachable: true },
-            { key: "optimize", label: "Optimize", icon: <Lock className="w-4 h-4" />, reachable: !!optimizationPreview },
-            { key: "itinerary", label: "Itinerary", icon: <Sparkles className="w-4 h-4" />, reachable: !!optimizationResult },
-            { key: "payment", label: "Payment", icon: <CreditCard className="w-4 h-4" />, reachable: (cart?.items?.length || 0) > 0 || !!checkoutPaymentIntent },
-          ];
-          return (
-            <div className="flex items-center justify-center gap-2 mb-8 flex-wrap">
-              {steps.map((s, i) => (
-                <div key={s.key} className="flex items-center gap-2">
-                  {i > 0 && <div className="w-8 h-px bg-border" />}
-                  <button
-                    type="button"
-                    onClick={() => { if (s.reachable && s.key !== flowStep) setFlowStep(s.key); }}
-                    disabled={!s.reachable}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-colors ${
-                      flowStep === s.key
-                        ? "bg-primary text-white"
-                        : s.reachable
-                          ? "bg-muted hover:bg-primary/15 hover:text-primary cursor-pointer"
-                          : "bg-muted/60 text-muted-foreground/60 cursor-default"
-                    }`}
-                    data-testid={`step-pill-${s.key}`}
-                  >
-                    {s.icon}
-                    <span className="text-sm font-medium">{s.label}</span>
-                  </button>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
-
         <div className="flex items-center gap-4 mb-6">
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full gap-1.5 px-3"
-            onClick={() => {
-              if (flowStep === "cart") {
-                window.history.back();
-              } else if (flowStep === "optimize") {
-                setFlowStep("cart");
-                setOptimizationPreview(null);
-                setOptimizationPayment(null);
-              } else if (flowStep === "itinerary") {
-                setFlowStep("cart");
-              } else {
-                // Payment: return to where the user actually came from — an
-                // optimized itinerary if one exists, otherwise straight back to
-                // the cart (the "Proceed to Payment" skip path). Previously this
-                // always went to the Itinerary step, which is empty when the
-                // user never optimized.
-                setFlowStep(optimizationResult ? "itinerary" : "cart");
-              }
-            }}
-            data-testid="button-back"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {flowStep === "cart" ? "Back" :
-              flowStep === "optimize" ? "Cart" :
-              flowStep === "itinerary" ? "Cart" :
-              optimizationResult ? "Itinerary" : "Cart"}
-          </Button>
           <div className="flex flex-col">
             <StandalonePageTitle testId="text-page-title">
               {flowStep === "cart" && "Your cart"}
@@ -1961,11 +1895,11 @@ export default function CartPage() {
               {flowStep === "itinerary" && "Your Optimized Itinerary"}
               {flowStep === "payment" && "Complete Payment"}
             </StandalonePageTitle>
-            {flowStep === "cart" && (
+            {flowStep === "cart" && planName ? (
               <span className="text-sm text-muted-foreground" data-testid="text-experience-context">
-                {experienceTitle || "General"}
+                {planName}
               </span>
-            )}
+            ) : null}
           </div>
           {totalItemCount > 0 && flowStep === "cart" && (
             <Badge variant="secondary" data-testid="badge-item-count">{totalItemCount} items</Badge>
@@ -2065,10 +1999,11 @@ export default function CartPage() {
           <Card>
             <CardContent className="py-12 text-center">
               <ShoppingCart className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-              <h2 className="text-xl font-semibold mb-2">Your cart is empty</h2>
-              <p className="text-muted-foreground mb-6">Browse our services and add something you like</p>
-              <Button asChild data-testid="button-browse-services">
-                <Link href="/services">Browse Services</Link>
+              <h2 className="text-xl font-semibold mb-6">Your cart is empty</h2>
+              <Button variant="outline" asChild data-testid={cartCity ? "button-explore-city" : "button-start-plan"}>
+                <Link href={cartCity ? `/discover/location/${encodeURIComponent(cartCity)}` : "/?start=1"}>
+                  {cartCity ? `Explore ${cartCity}` : "Start a plan"}
+                </Link>
               </Button>
             </CardContent>
           </Card>
@@ -2076,8 +2011,8 @@ export default function CartPage() {
           <>
             {/* Step 1: Cart View */}
             {flowStep === "cart" && (
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2 space-y-4">
+              <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+                <div className="min-w-0 space-y-4">
                   {/* Funnel PR2: optimization nudge — REAL preview metrics only (§13);
                       hidden when the preview finds no room to improve, or when the
                       fee row is disabled (`aiDisabled` — feeCents 0 is not a free run). */}
@@ -2289,6 +2224,9 @@ export default function CartPage() {
                             <h3 className="font-semibold" data-testid={`text-service-name-${item.id}`}>
                               {item.service?.serviceName || "Unknown Service"}
                             </h3>
+                            <p className="mt-0.5 text-xs text-muted-foreground" data-testid={`text-line-plan-${item.id}`}>
+                              {planName || "Not on a plan"}
+                            </p>
                             {item.service?.shortDescription && (
                               <p className="text-sm text-muted-foreground mt-1">
                                 {item.service.shortDescription}
@@ -2435,7 +2373,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="lg:col-span-1 space-y-4">
-                  <Card className="sticky top-4">
+                  <Card className="lg:sticky lg:top-4">
                     <CardHeader>
                       <div className="flex items-center justify-between gap-2">
                         <CardTitle>Order Summary</CardTitle>
@@ -2613,8 +2551,8 @@ export default function CartPage() {
 
             {/* Step 1.5: Optimization Preview + Payment Gate */}
             {flowStep === "optimize" && optimizationPreview && (
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2 space-y-6">
+              <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+                <div className="min-w-0 space-y-6">
                   {/* Preview estimate card */}
                   <Card>
                     <CardHeader>
@@ -2734,7 +2672,7 @@ export default function CartPage() {
 
                 {/* Sidebar CTA */}
                 <div className="lg:col-span-1">
-                  <Card className="sticky top-4">
+                  <Card className="lg:sticky lg:top-4">
                     <CardHeader>
                       <CardTitle className="text-base">Optimize</CardTitle>
                     </CardHeader>
@@ -2889,8 +2827,8 @@ export default function CartPage() {
 
             {/* Step 2: Itinerary & Optimized Plans */}
             {flowStep === "itinerary" && (
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2 space-y-6">
+              <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+                <div className="min-w-0 space-y-6">
                   {/* Optimization Score */}
                   {optimizationResult && (
                     <>
@@ -2984,7 +2922,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="lg:col-span-1">
-                  <Card className="sticky top-4">
+                  <Card className="lg:sticky lg:top-4">
                     <CardHeader>
                       <CardTitle>Ready to Book?</CardTitle>
                     </CardHeader>
@@ -3053,8 +2991,8 @@ export default function CartPage() {
 
             {/* Step 3: Payment */}
             {flowStep === "payment" && (
-              <div className="grid gap-6 lg:grid-cols-3">
-                <div className="lg:col-span-2 space-y-6">
+              <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+                <div className="min-w-0 space-y-6">
                   {/* Checkout add-ons — error-bounded so slot failure never blocks payment */}
                   <UpsellErrorBoundary fallback={null}>
                     <UpsellSlot
@@ -3214,7 +3152,7 @@ export default function CartPage() {
                 </div>
 
                 <div className="lg:col-span-1">
-                  <Card className="sticky top-4">
+                  <Card className="lg:sticky lg:top-4">
                     <CardHeader>
                       <CardTitle>Complete Booking</CardTitle>
                     </CardHeader>

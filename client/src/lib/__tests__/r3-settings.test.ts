@@ -3,6 +3,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { r3DeletionRequestBody, DELETION_SUBJECT, DELETION_MESSAGE, DELETION_FALLBACK_NAME } from "../r3-settings";
 
@@ -26,4 +27,13 @@ test("the subject and the message are the exact strings the brief fixes", () => 
   const body = r3DeletionRequestBody({ firstName: "Ada", lastName: "L", email: "a@b.c" });
   assert.equal(body.subject, "Data Deletion Request");
   assert.equal(body.message, "Account deletion requested from Settings by the signed-in account holder.");
+});
+
+test("L9b · Settings rows are 64px, chevroned, and no rule sits above the first row", () => {
+  const src = readFileSync("client/src/pages/r3-settings.tsx", "utf8");
+  assert.doesNotMatch(src, /<div className="border-t"[^>]*\/>\s*<a/);
+  assert.match(src, /min-h-16/);
+  assert.match(src, /ChevronRight/);
+  assert.match(src, /r3-settings-delete-row/);
+  assert.doesNotMatch(src, /r3-settings-delete-row"[\s\S]{0,300}ChevronRight/);
 });

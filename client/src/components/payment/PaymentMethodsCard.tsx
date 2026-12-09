@@ -95,7 +95,7 @@ export function PaymentMethodsCard() {
         <div>
           <CardTitle className="text-lg text-foreground dark:text-white flex items-center gap-2">
             <CreditCard className="w-5 h-5 text-muted-foreground" />
-            Payment Methods
+            Payment methods
           </CardTitle>
           <CardDescription className="text-muted-foreground">
             Saved payment methods let you pay booking and coordination fees with one click. Stripe stores the details, not Traveloure.

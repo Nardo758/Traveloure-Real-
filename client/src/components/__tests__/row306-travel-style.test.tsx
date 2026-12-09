@@ -48,6 +48,17 @@ describe("row 306 travel style card", () => {
     assert.doesNotMatch(t, /Built around/);
   });
 
+  it("L9b · the profile uses sentence-case labels and no em dash in the Home city note", () => {
+    const src = fs.readFileSync("client/src/pages/profile.tsx", "utf8");
+    for (const label of ["Profile photo", "Upload photo", "Personal information", "First name", "Last name", "Email address", "Travel preferences", "Preferred travel style", "Budget preference", "Save changes"]) {
+      assert.ok(src.includes(label), label);
+    }
+    assert.ok(src.includes("Food and dining"));
+    assert.ok(src.includes("Budget-friendly"));
+    assert.ok(!src.includes("not here — we will not guess"));
+    assert.ok(src.includes("not here. We will not guess"));
+  });
+
   it("TS4 the profile mounts the card; /privacy carries the approved sentence", () => {
     assert.equal(PRIVACY_SELECTIONS_LINE, "we use your selections to build and improve your plans");
     assert.match(fs.readFileSync("client/src/pages/profile.tsx", "utf8"), /<TravelStyleCard \/>/);

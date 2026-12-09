@@ -5,6 +5,7 @@
  * `DELETE /api/auth/account`, never logs out and never navigates.
  */
 import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { Link, Redirect, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { BOARD_CELL, BOARD_DANGER, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
@@ -56,29 +57,33 @@ export function R3SettingsPage() {
     <div data-testid="r3-settings-page" data-state="ready">
       <R3TopBar tone="site" tripId={homeId} plan={homePlan} plans={plans ?? []} />
       <PaymentMethodSetupGate placement="band" tone="site" />
-      <main className={STANDALONE_PAGE_FRAME}>
+      <main className={`${STANDALONE_PAGE_FRAME} max-w-[760px]`}>
         <StandalonePageTitle className="mb-4" testId="text-page-title">Settings</StandalonePageTitle>
         <div className="rounded-xl border p-4" style={cardStyle}>
-          <div className="border-t" style={{ borderColor: BOARD_LINE }} />
-
           <a
             href="/email-preferences"
-            className="mt-2 block py-2"
+            className="flex min-h-16 items-center justify-between gap-3"
             data-testid="r3-settings-email-prefs"
           >
-            <span className="block text-[14px] font-semibold" style={{ color: BOARD_INK }}>
-              Contact and email preferences
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold" style={{ color: BOARD_INK }}>
+                Contact and email preferences
+              </span>
+              <span className="block text-[12px] text-muted-foreground">Which emails we send you</span>
             </span>
-            <span className="block text-[12px] text-muted-foreground">Which emails we send you</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </a>
 
           <div className="border-t" style={{ borderColor: BOARD_LINE }} />
 
-          <Link href="/settings/payment-methods?surface=r3" className="mt-2 block py-2" data-testid="r3-settings-payment-row">
-            <span className="block text-[14px] font-semibold" style={{ color: BOARD_INK }}>
-              Payment methods
+          <Link href="/settings/payment-methods?surface=r3" className="flex min-h-16 items-center justify-between gap-3" data-testid="r3-settings-payment-row">
+            <span className="min-w-0">
+              <span className="block text-[14px] font-semibold" style={{ color: BOARD_INK }}>
+                Payment methods
+              </span>
+              <span className="block text-[12px] text-muted-foreground">Cards you can pay with in one tap</span>
             </span>
-            <span className="block text-[12px] text-muted-foreground">Cards you can pay with in one tap</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </Link>
 
           <div className="border-t" style={{ borderColor: BOARD_LINE }} />
@@ -87,7 +92,7 @@ export function R3SettingsPage() {
             type="button"
             disabled={rowDisabled}
             onClick={() => setConfirm("ask")}
-            className="mt-2 block w-full py-2 text-left text-[14px] font-semibold disabled:opacity-50"
+            className="flex min-h-16 w-full items-center text-left text-[14px] font-semibold disabled:opacity-50"
             style={{ color: BOARD_DANGER }}
             data-testid="r3-settings-delete-row"
           >

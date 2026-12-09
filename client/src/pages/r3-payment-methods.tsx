@@ -3,6 +3,7 @@
  * card style. It reuses the profile card's wiring through usePaymentMethodActions, so nothing is duplicated.
  */
 import { useEffect, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { Link, Redirect, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { BOARD_CELL, BOARD_DANGER, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
@@ -65,7 +66,8 @@ export function R3PaymentMethodsPage() {
       <PaymentMethodSetupGate placement="band" tone="site" />
       <main className="mx-auto max-w-[760px] px-4 py-8">
         <div className="rounded-xl border p-4" style={{ backgroundColor: BOARD_CELL, borderColor: BOARD_LINE }}>
-          <Link href="/settings?surface=r3" className="text-[13px]" style={{ color: BOARD_TEXT }} data-testid="r3-pm-back">
+          <Link href="/settings?surface=r3" className="inline-flex items-center gap-1 text-[13px]" style={{ color: BOARD_TEXT }} data-testid="r3-pm-back">
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             Settings
           </Link>
           <h1 className="mt-2 text-[16px] font-semibold" style={{ color: BOARD_INK }}>

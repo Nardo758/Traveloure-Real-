@@ -112,11 +112,6 @@ import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-pho
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
-const MARKETPLACE_RAIL: { key: string; label: string; url: string }[] = [
-  { key: "packages", label: "Ready-Made", url: "/ready-made" },
-  { key: "events", label: "Events", url: "/events" },
-  { key: "services", label: "Services", url: "/services" },
-];
 
 function toTitleCase(str: string): string {
   return str
@@ -225,35 +220,6 @@ function HeroBand({
               )}
             </div>
           </div>
-          <nav className="md:text-right" aria-label="Marketplace surfaces">
-            <p
-              className="text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--earn-muted)] mb-2"
-              style={{ fontFamily: EARN_MONO }}
-            >
-              Marketplace
-            </p>
-            <div className="flex flex-wrap md:justify-end gap-1.5" style={{ fontFamily: EARN_MONO }}>
-              {MARKETPLACE_RAIL.map(({ key, label, url }) => {
-                const active = false;
-                return (
-                  <Link
-                    key={key}
-                    href={url}
-                    className={cn(
-                      "text-[12px] font-medium px-2.5 py-1 rounded-md transition-colors",
-                      active
-                        ? "bg-[var(--earn-navy)] text-white font-semibold"
-                        : "text-[color:var(--earn-muted)] hover:text-[color:var(--earn-ink)] hover:bg-[var(--earn-chip)]",
-                    )}
-                    aria-current={active ? "page" : undefined}
-                    data-testid={`marketplace-route-${key}`}
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
         </div>
       </div>
     </section>

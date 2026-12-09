@@ -68,7 +68,7 @@ export const UNLINKED_GROUP_KEY = "__no_plan__";
  * destination are both blank falls back to the neutral word "Plan", which claims nothing.
  */
 export function planGroupLabel(plan: BookingPlanRef | null): string {
-  if (!plan) return "Not linked to a plan";
+  if (!plan) return "Not on a plan";
   const destination = plan.destination?.trim();
   if (destination) return destination;
   const title = plan.title?.trim();
