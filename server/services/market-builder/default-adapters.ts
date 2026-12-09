@@ -48,6 +48,7 @@ export const defaultStageAdapters: StageAdapters = {
   },
   photo: {
     searchUnsplash: async () => { throw new Error("unsplash_not_configured"); },
+    searchCommons: async () => { throw new Error("commons_not_configured"); },
     commonsImageInfo: async () => { throw new Error("commons_adapter_not_wired"); },
     rank: async (candidates) => candidates,
   },

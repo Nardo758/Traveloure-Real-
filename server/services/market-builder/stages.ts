@@ -16,7 +16,7 @@ export interface StageAdapters {
   research: { suggestSources: (build: MarketBuild) => Promise<any> };
   fetch: { crawlDmoSource: (url: string) => Promise<any> };
   extract: { extractFields: (page: any, fieldMap: any) => Promise<any> };
-  photo: { searchUnsplash: (query: string) => Promise<any[]>; commonsImageInfo: (title: string) => Promise<any[]>; rank: (candidates: any[]) => Promise<any[]> };
+  photo: { searchUnsplash: (query: string) => Promise<any[]>; searchCommons: (query: string) => Promise<any[]>; commonsImageInfo: (title: string) => Promise<any[]>; rank: (candidates: any[]) => Promise<any[]> };
 }
 
 export interface StageContext {

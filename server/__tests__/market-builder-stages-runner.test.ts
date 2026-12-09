@@ -44,7 +44,7 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
       research: { suggestSources: async () => fixture.suggestions },
       fetch: { crawlDmoSource: async () => fixture.page },
       extract: { extractFields: async () => ({ ...fixture.fields, events: fixture.events }) },
-      photo: { searchUnsplash: async () => [{ author: "a", licence: "Unsplash License", url: "https://upload.wikimedia.org/x/640px-a.jpg" }], commonsImageInfo: async () => [], rank: async (c: any[]) => c },
+      photo: { searchUnsplash: async () => Array.from({ length: 5 }, (_, i) => ({ author: "a", licence: "Unsplash License", url: `https://upload.wikimedia.org/x/${640 + i}px-a.jpg` })), searchCommons: async () => [], commonsImageInfo: async () => [], rank: async (c: any[]) => c },
     };
     for (let i = 0; i < 3; i++) await runOneStep(new Date(), build.id, { adapters });
     await db.insert(marketBuildArtifacts).values([
@@ -66,7 +66,11 @@ test("Tokyo build runs S1-S3 with stub adapters; artifacts pass; no duplicates",
     const assigned = artifacts.filter((a) => a.stage === "assign");
     assert.ok(assigned.some((a) => (a.data as any).areaMethod === "source"));
     assert.ok(assigned.some((a) => (a.data as any).areaMethod === "geocode"));
-    assert.ok(artifacts.some((a) => a.stage === "photos" && (a.data as any).kind === "photo_candidate"));    assert.equal((await runOneStep(new Date(), build.id, { adapters })).ran, false);
+    assert.ok(artifacts.some((a) => a.stage === "photos" && (a.data as any).kind === "photo_candidate"));
+    const photos = artifacts.filter((a) => a.stage === "photos" && (a.data as any).kind === "photo_candidate").map((a) => (a.data as any).url);
+    const covers = artifacts.filter((a) => a.stage === "photos" && (a.data as any).kind === "area_cover_candidate").map((a) => (a.data as any).url);
+    assert.ok(covers.length >= 1);
+    assert.equal(covers.some((u) => photos.includes(u)), false, "cover never reuses a feed photo");    assert.equal((await runOneStep(new Date(), build.id, { adapters })).ran, false);
   } finally {
     await db.delete(marketBuilds).where(eq(marketBuilds.id, build.id));
   }

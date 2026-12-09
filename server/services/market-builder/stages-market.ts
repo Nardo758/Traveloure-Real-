@@ -7,7 +7,7 @@ import { buildAreaArtifacts } from "./s1-area";
 import { admitSuggestions } from "./s2-sources";
 import { groundedField, NOT_ON_SITE, prepareEvents } from "./s3-extract";
 import { assignArea } from "./s4-area";
-import { selectPhotos } from "./s5-photos";
+import { selectPhotos, photoProblem } from "./s5-photos";
 
 const FIELD_MAP = { name: "placeName", city: "city", hours: "hours", description: "description" };
 
@@ -126,14 +126,22 @@ registerStage({
   stage: "photos",
   plan: async () => ["photos"],
   run: async (build, chunkKey, ctx) => {
-    const raw = await ctx!.adapters.photo.searchUnsplash(build.city).catch(() => []);
-    const ranked = await ctx!.adapters.photo.rank(raw);
+    const unsplash = await ctx!.adapters.photo.searchUnsplash(build.city).catch(() => []);
+    const commons = await ctx!.adapters.photo.searchCommons(build.city).catch(() => []);
+    const raw = [...unsplash, ...commons];
+    let ranked: any[];
+    try { ranked = await ctx!.adapters.photo.rank(raw); } catch { ranked = raw.slice().sort((a, b) => Number(b.width ?? 0) - Number(a.width ?? 0)); }
     const selected = selectPhotos(ranked, "tile");
-    return selected.map((photo, i) => ({
-      chunkKey,
-      subjectKey: `photo-${i}`,
-      authoredBy: "open_data:s5",
-      data: { kind: "photo_candidate", ...photo },
-    }));
+    const feedUrls = new Set(selected.map((p) => p.url));
+    const out: any[] = selected.map((photo, i) => ({ chunkKey, subjectKey: `photo-${i}`, authoredBy: "open_data:s5", data: { kind: "photo_candidate", ...photo } }));
+    const areas = await db.select().from(marketBuildArtifacts).where(and(eq(marketBuildArtifacts.buildId, build.id), eq(marketBuildArtifacts.stage, "area")));
+    areas.forEach((area, i) => {
+      const cover = ranked.find((p) => !photoProblem(p) && !feedUrls.has(p.url));
+      if (cover) {
+        feedUrls.add(cover.url);
+        out.push({ chunkKey, subjectKey: `cover-${i}`, authoredBy: "open_data:s5", data: { kind: "area_cover_candidate", areaSlug: (area.data as any).areaSlug, ...selectPhotos([cover], "wide")[0] } });
+      }
+    });
+    return out;
   },
 });
