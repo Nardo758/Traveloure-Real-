@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { compareByRating, compareByReviews } from "@/lib/expert-sort";
 import { Link, useLocation, useSearch } from "wouter";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Label } from "@/components/ui/label";
@@ -33,11 +34,13 @@ import {
   Target,
   Home,
   X,
+  UserRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { clearedExpertsFilters, expertsFiltersSet, expertsResultState } from "@/lib/experts-filters";
-import { ExpertCard } from "@/components/expert-card";
+import { ExpertGridCard } from "@/components/expert-grid-card";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { SEOHead } from "@/components/seo-head";
 import { OPERATING_MARKET_DESTINATIONS } from "@shared/operating-markets";
 import { citySegment } from "@shared/location-match";
@@ -51,7 +54,6 @@ import {
   HEADING_STYLE,
   PAGE_ACTION,
   PAGE_LINK,
-  PageTitle,
   SectionTitle,
   pageContainerClass,
 } from "@/components/company/company-page";
@@ -433,7 +435,7 @@ export default function ExpertsPage() {
           live count badges; they preserve query params via buildRoleHref. Same band idiom as
           /discover's Marketplace band (discover.tsx). */}
       <section className="bg-[var(--earn-card)] border-b border-[color:var(--earn-border)] py-[26px]">
-        <div className={pageContainerClass("content")}>
+        <div className={STANDALONE_PAGE_FRAME}>
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -447,17 +449,7 @@ export default function ExpertsPage() {
                 })()}
               </span>
               <div>
-                <PageTitle>
-                  {selectedRole === "travel_expert"
-                    ? "Work with a Trip Planner"
-                    : selectedRole === "event_planner"
-                    ? "Plan Your Event"
-                    : // K-8 ("Wording approved — Leon": "Find a local expert in Kyoto"): the marquee city, read from data
-                      // (CITY-1 — never typed); with no marquee known the city is left out.
-                      launchMarket
-                      ? `Find a local expert in ${launchMarket.cityName}`
-                      : "Find a local expert"}
-                </PageTitle>
+                <StandalonePageTitle>Experts</StandalonePageTitle>
                 <p className="text-sm text-[color:var(--earn-muted)] mt-1 max-w-[60ch]">
                   {selectedRole === "travel_expert"
                     ? "Experienced trip planners who handle every detail — from itineraries to bookings — so you can just enjoy the journey."
@@ -538,7 +530,7 @@ export default function ExpertsPage() {
 
       {/* Filters & Results */}
       <section className="py-8">
-        <div className={pageContainerClass("content")}>
+        <div className={STANDALONE_PAGE_FRAME}>
           {/* Unified Filter Bar — continuity tc-card idiom: hairline border,
               soft shadow, 14px radius (marketplace-continuity language). */}
           <div className="bg-[color:var(--earn-card)] border border-[color:var(--earn-border)] rounded-[14px] p-3 mb-6 shadow-sm">
@@ -789,27 +781,22 @@ export default function ExpertsPage() {
 
           {/* Expert Cards Grid */}
           {isLoadingExperts ? (
-            <div className="flex items-center justify-center py-16" data-testid="experts-loading">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <span className="ml-2 text-muted-foreground">Loading experts...</span>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 min-[900px]:grid-cols-3 min-[1180px]:grid-cols-4" data-testid="experts-loading">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="rounded-[14px] border border-[color:var(--earn-border)] bg-[var(--earn-card)] p-4">
+                  <Skeleton className="h-12 w-12 rounded-full" />
+                  <Skeleton className="mt-3 h-3 w-24" />
+                  <Skeleton className="mt-2 h-5 w-40" />
+                  <Skeleton className="mt-2 h-4 w-full" />
+                  <Skeleton className="mt-1 h-4 w-3/4" />
+                  <Skeleton className="mt-6 h-9 w-full" />
+                </div>
+              ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {sortedExperts.slice(0, visibleCount).map((expert: any, idx: number) => (
-                <motion.div
-                  key={expert.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.05 }}
-                >
-                  <ExpertCard
-                    expert={expert}
-                    showServices={true}
-                    experienceTypeFilter={selectedExperienceType || undefined}
-                    onNeighbourhoodClick={handleNeighbourhoodChipClick}
-                    detailQuery={handoffTripId ? `?tripId=${encodeURIComponent(handoffTripId)}` : undefined}
-                  />
-                </motion.div>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 min-[900px]:grid-cols-3 min-[1180px]:grid-cols-4">
+              {sortedExperts.slice(0, visibleCount).map((expert: any) => (
+                <ExpertGridCard key={expert.id} expert={expert} />
               ))}
             </div>
           )}
@@ -820,32 +807,11 @@ export default function ExpertsPage() {
               className="flex flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-[color:var(--earn-border-dash)] py-16 text-center"
             >
               <div className="w-16 h-16 rounded-full bg-[color:var(--earn-chip)] flex items-center justify-center">
-                <Search className="w-8 h-8 text-[color:var(--earn-faint)]" />
+                <UserRound className="w-8 h-8 text-[color:var(--earn-faint)]" />
               </div>
-              {/* CITY-1: the marquee market's name, from settings — never a typed city. */}
-              {launchMarket && (
-                <>
-                  <h3 className="text-lg font-semibold" style={HEADING_STYLE} data-testid="experts-empty-heading">
-                    No {launchMarket.cityName} experts are listed yet. Know {launchMarket.cityName} well? Apply to plan trips for travelers.
-                  </h3>
-                  <Link
-                    href="/become-expert?type=local_expert"
-                    className={`px-4 py-2 text-sm ${PAGE_LINK}`}
-                    data-testid="button-apply-kyoto-expert"
-                  >
-                    Apply as a {launchMarket.cityName} expert
-                  </Link>
-                </>
-              )}
-              {selectedRole === "event_planner" && (
-                <Link
-                  href={buildRoleHref("travel_expert")}
-                  className={`px-4 py-2 text-sm ${PAGE_LINK}`}
-                  data-testid="link-trip-planners-fallback"
-                >
-                  Browse trip planners
-                </Link>
-              )}
+              <h3 className="text-lg font-semibold" style={HEADING_STYLE} data-testid="experts-empty-heading">
+                No experts match that.
+              </h3>
               {filtersSet && (
                 <button
                   className={`mt-1 px-4 py-2 text-sm ${PAGE_LINK}`}
@@ -883,16 +849,9 @@ export default function ExpertsPage() {
                 </p>
                 <SectionTitle>Available now in the marketplace</SectionTitle>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {fallbackExperts.slice(0, 8).map((expert: any, idx: number) => (
-                  <motion.div
-                    key={expert.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                  >
-                    <ExpertCard expert={expert} showServices={true} />
-                  </motion.div>
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 min-[900px]:grid-cols-3 min-[1180px]:grid-cols-4">
+                {fallbackExperts.slice(0, 8).map((expert: any) => (
+                  <ExpertGridCard key={expert.id} expert={expert} />
                 ))}
               </div>
             </div>

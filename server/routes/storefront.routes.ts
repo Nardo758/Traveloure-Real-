@@ -1252,7 +1252,7 @@ async function loadProviderStorefrontDirectory() {
   }));
 }
 
-router.get(["/experts/:id", "/local-experts/:id"], async (req, res, next) => {
+router.get(["/local-experts/:id"], async (req, res, next) => {
   try {
     const owner = await findStorefrontOwnerById(req.params.id);
     if (owner?.handle) {

@@ -206,6 +206,7 @@ const ExpertBlogReview = lazy(() => import("@/pages/expert/blog-review"));
 const ReadyMadeDetailPage = lazy(() => import("@/pages/ready-made-detail"));
 const ReadyMadePreviewPage = lazy(() => import("@/pages/ready-made-preview"));
 const StorefrontPage = lazy(() => import("@/pages/storefront"));
+const ExpertProfilePage = lazy(() => import("@/pages/expert-profile"));
 const ProvidersDirectoryPage = lazy(() => import("@/pages/providers-directory"));
 const ExpertSettings = lazy(() => import("@/pages/expert/settings"));
 const ExpertServiceForm = lazy(() => import("@/pages/expert/service-form"));
@@ -638,13 +639,12 @@ function Router() {
         <VerifyEmailPage />
       </Route>
       <Route path="/experts">
-        {/* L1 / LD 45 (7): inside the console shell for a signed-in traveler;
-            public Layout chrome for a guest (one chooser — BrowseShell). */}
-        <BrowseShell><ExpertsPage /></BrowseShell>
+        {/* Lane 6: V24 bar + Trip Strip for a signed-in traveler; public Layout for a guest. */}
+        <CityFeedShell><ExpertsPage /></CityFeedShell>
       </Route>
       <Route path="/experts/:id">
         <PageErrorBoundary fallbackHeading="Expert Not Found">
-          <StorefrontPage />
+          <ExpertProfilePage />
         </PageErrorBoundary>
       </Route>
       {/* Marketplace Phase B2: public package detail + purchase (content-gated server-side) */}

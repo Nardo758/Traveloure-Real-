@@ -37,7 +37,7 @@ describe("Lane 5 copy and guards", () => {
     assert.ok(SITE_NEVER_SAY.some((e) => e.words === "perfect"));
     assert.deepEqual(siteNeverSayHits("Find Your Perfect Local Expert"), ["perfect"]);
     const experts = read("client/src/pages/experts.tsx");
-    assert.match(experts, /`Find a local expert in \$\{launchMarket\.cityName\}`/);
+    assert.match(experts, /<StandalonePageTitle>Experts<\/StandalonePageTitle>/);
     assert.doesNotMatch(experts, /Perfect/);
     const matched = read("client/src/components/ai-matched-experts-section.tsx");
     assert.doesNotMatch(matched, /Perfect|best expert/);

@@ -22,9 +22,9 @@
  *   T4  BrowseShell is the ONE chrome chooser (§18 rule 1): it reads the session
  *       (useAuth) and renders DashboardLayout for a signed-in traveler, the
  *       public Layout for a guest — never per-route improvisation.
- *   T5  `/experts` still uses BrowseShell; `/cart` and discover-location use
- *       CityFeedShell (Lane 5 / Lane 3), which preserves the V24 bar + Trip Strip
- *       and draws no console sidebar. Guests keep the public chrome.
+ *   T5  `/experts`, `/cart` and discover-location use CityFeedShell (Lane 6 /
+ *       Lane 5 / Lane 3), which preserves the V24 bar + Trip Strip and draws no
+ *       console sidebar. Guests keep the public chrome.
  *
  * Pure static pins: no DOM, no DB, no fetch — every pin reads the shipped source
  * as text with comments stripped (a removal explained in a comment must not
@@ -94,7 +94,7 @@ describe("console grammar — one scope, tokens only", () => {
       return app.slice(i, app.indexOf("</Route>", i));
     };
     const experts = routeBlock("/experts");
-    assert.ok(experts.includes("<BrowseShell>"), "/experts must render inside BrowseShell");
+    assert.ok(experts.includes("<CityFeedShell>"), "/experts must render inside CityFeedShell after Lane 6");
     assert.ok(!experts.includes("<Layout>"), "/experts must not hard-wrap the public Layout");
     const cart = routeBlock("/cart");
     assert.ok(cart.includes("<CityFeedShell>"), "/cart must render inside CityFeedShell after Lane 5");
