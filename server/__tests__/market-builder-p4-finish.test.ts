@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import { marketBuilds, marketBuildSteps, marketBuildArtifacts, marketBuildGates } from "@shared/schema";
-import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater, raiseBuildBudget, failStep, StartBuildError } from "../services/market-builder/queue";
+import { startBuild, claimNextStep, cancelBuild, completeStep, retryStepLater, raiseBuildBudget, resumeBuild, failStep, StartBuildError } from "../services/market-builder/queue";
 import { runOneStep } from "../services/market-builder/runner";
 import { registerTestStage, unregisterStageForTest } from "../services/market-builder/stages";
 import { AiGatewayError } from "../services/ai-gateway";
@@ -108,6 +108,20 @@ test("F5 completeStep twice is idempotent; lost conditional writes nothing", asy
     await completeStep(s2.id, [{ chunkKey: s2.chunkKey, data: { lost: true }, authoredBy: "ai:noop" }]);
     const lost = await db.select().from(marketBuildArtifacts).where(and(eq(marketBuildArtifacts.buildId, build2.id), eq(marketBuildArtifacts.chunkKey, s2.chunkKey)));
     assert.equal(lost.length, 0);
+  } finally { await cleanup(); }
+});
+
+test("F2 budget refusal pauses, raise then resume completes the same build", async () => {
+  registerTestStage({ stage: "extract", plan: async () => ["chunk-1"], run: async () => { throw new AiGatewayError("budget_refused"); } });
+  try {
+    const build = await setup("extract");
+    assert.equal((await runOneStep(new Date(), build.id)).result, "paused");
+    assert.equal(await raiseBuildBudget(build.id, 30), true);
+    await resumeBuild(build.id);
+    registerTestStage({ stage: "extract", plan: async () => ["chunk-1"], run: async (_b, chunkKey) => [{ chunkKey, data: { ok: true }, authoredBy: "ai:extract" }] });
+    assert.equal((await runOneStep(new Date(), build.id)).result, "done");
+    const [step] = await db.select().from(marketBuildSteps).where(eq(marketBuildSteps.buildId, build.id));
+    assert.equal(step.status, "done");
   } finally { await cleanup(); }
 });
 

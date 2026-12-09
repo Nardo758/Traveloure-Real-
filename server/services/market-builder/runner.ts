@@ -18,7 +18,7 @@ export class RetryLaterError extends Error {
   }
 }
 
-export async function runOneStep(now: Date = new Date(), buildId?: string): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
+export async function runOneStep(now: Date = new Date(), buildId?: string, deps: { now?: () => Date; gateway?: typeof callStage } = {}): Promise<{ ran: boolean; stepId?: string; result?: "done" | "retry" | "dead" | "paused" }> {
   const step = await claimNextStep(now, buildId);
   if (!step) return { ran: false };
   await db.update(marketBuilds).set({ status: "running", currentStage: step.stage, updatedAt: now })
@@ -32,7 +32,7 @@ export async function runOneStep(now: Date = new Date(), buildId?: string): Prom
   try {
     const [build] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);
     if (!build) throw new Error("build_missing");
-    const artifacts = await handler.run(build, step.chunkKey, { stepId: step.id, now: () => new Date(), gateway: callStage });
+    const artifacts = await handler.run(build, step.chunkKey, { stepId: step.id, now: deps.now ?? (() => new Date()), gateway: deps.gateway ?? callStage });
     const [fresh] = await db.select().from(marketBuilds).where(eq(marketBuilds.id, step.buildId)).limit(1);
     if (fresh && fresh.status === "cancelled") {
       await db.update(marketBuildSteps).set({ status: "dead", leaseUntil: null, updatedAt: new Date() }).where(eq(marketBuildSteps.id, step.id));
