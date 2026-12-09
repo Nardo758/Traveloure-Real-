@@ -42,10 +42,15 @@ export function EventGetTicketsButton({
   event,
   testIdPrefix,
   className,
+  onRequest,
+  sent = false,
 }: {
   event: EventTicketFacts;
   testIdPrefix: string;
   className?: string;
+  /** No-ticket path: place an open expert-queue request instead of opening the concierge listing. */
+  onRequest?: () => void;
+  sent?: boolean;
 }) {
   const ticketUrl = eventTicketUrl(event);
   const testId = `${testIdPrefix}-${event.id ?? "event"}`;
@@ -63,6 +68,21 @@ export function EventGetTicketsButton({
       >
         {GET_TICKETS_LABEL}
       </a>
+    );
+  }
+
+  if (onRequest) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); onRequest(); }}
+        className={className}
+        data-testid={testId}
+        data-ticket-rail="expert_queue"
+        aria-live="polite"
+      >
+        {sent ? "Booking request sent" : GET_TICKETS_LABEL}
+      </button>
     );
   }
 

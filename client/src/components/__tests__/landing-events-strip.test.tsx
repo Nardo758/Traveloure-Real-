@@ -181,18 +181,19 @@ describe("city events strip", () => {
     assert.match(one, /<img/);
   });
 
-  it("a manual event with no ticketUrl never gets the teal class", () => {
+  it("a manual event with no ticketUrl shows outlined Book and targets the expert queue", () => {
     const html = render(payload(1, () => ({ ticketUrl: null })));
     assert.doesNotMatch(html, /bg-\[var\(--earn-teal\)\]/);
     assert.match(html, /border-\[color:var\(--earn-navy\)\]/);
-    assert.match(html, /serviceType=concierge/);
+    assert.match(html, /data-ticket-rail="expert_queue"/);
   });
 
-  it("a real ticketUrl is teal and external; no ticket and no expert hides Get tickets", () => {
+  it("a real ticketUrl stays teal and external; no ticket still shows Book without an expert", () => {
     const ticket = render(payload(1, () => ({ ticketUrl: "https://tickets.example/e/1" })));
     assert.match(ticket, /bg-\[var\(--earn-teal\)\]/);
     assert.match(ticket, /href="https:\/\/tickets\.example\/e\/1"/);
-    const hidden = render(payload(1, () => ({ ticketUrl: null })), false);
-    assert.doesNotMatch(hidden, /city-event-tickets-/);
+    assert.doesNotMatch(ticket, /data-ticket-rail="expert_queue"/);
+    const noExpert = render(payload(1, () => ({ ticketUrl: null })), false);
+    assert.match(noExpert, /data-ticket-rail="expert_queue"/);
   });
 });

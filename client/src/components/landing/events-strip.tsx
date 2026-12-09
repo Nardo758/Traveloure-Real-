@@ -37,7 +37,10 @@ import { CalendarDays } from "lucide-react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { SectionHeader, OpenSection } from "./section-header";
 import { useMarqueeMarket } from "@/lib/signup-mode";
-import { useExpertAvailability } from "@/lib/expert-availability";
+import { useAuth } from "@/hooks/use-auth";
+import { useSignInModal } from "@/contexts/SignInModalContext";
+import { useActivePlan } from "@/hooks/use-active-plan";
+import { postEventExpertRequest, requestEventHelp } from "@/lib/event-expert-request";
 
 
 /** The occasion "Plan around it" pre-sets — seeded by the experience-types seeder (the one slug, `EVENT_OCCASION_SLUG`). */
@@ -147,9 +150,22 @@ function EventCard({
   compactHeader: boolean;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [sent, setSent] = useState(false);
+  const { user } = useAuth();
+  const { openSignInModal } = useSignInModal();
+  const { active } = useActivePlan();
   const shown = cardPhoto(event, sharedSrcs);
-  const expertAvailable = useExpertAvailability({ city: event.city });
   const hasTicket = eventTicketUrl(event) !== null;
+  const requestHelp = async () => {
+    const result = await requestEventHelp({
+      signedIn: Boolean(user),
+      event,
+      tripId: active?.id ?? null,
+      openSignIn: openSignInModal,
+      post: postEventExpertRequest,
+    });
+    if (result === "sent") setSent(true);
+  };
   const meta = `${formatEventDates(event.firstDate, event.lastDate, event.nights)} \u00B7 ${venueCityLabel(event) ?? event.venue}`;
   return (
     <>
@@ -168,13 +184,13 @@ function EventCard({
       actions={
         <div className="mt-auto flex w-full gap-1 pt-2" data-testid={`city-event-actions-${event.id}`}>
         <EventAddButton event={event} testIdPrefix="city-event-add" className={`${BENTO_ACTION_ADD} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} />
-        {hasTicket || expertAvailable ? (
-          <EventGetTicketsButton
-            event={event}
-            testIdPrefix="city-event-tickets"
-            className={`${hasTicket ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK} flex-auto !px-2.5 min-[1024px]:!px-[5px]`}
-          />
-        ) : null}
+        <EventGetTicketsButton
+          event={event}
+          testIdPrefix="city-event-tickets"
+          onRequest={hasTicket ? undefined : requestHelp}
+          sent={sent}
+          className={`${hasTicket ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK} flex-auto !px-2.5 min-[1024px]:!px-[5px]`}
+        />
         <button type="button" onClick={() => setDetailsOpen(true)} className={`${BENTO_ACTION_DETAILS} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} data-testid={`city-event-details-${event.id}`}>
           {PLAN_ACTIONS_COPY.details}
         </button>
