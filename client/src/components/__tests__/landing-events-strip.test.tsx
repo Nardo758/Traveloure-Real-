@@ -179,4 +179,11 @@ describe("city events strip", () => {
     assert.match(one, /city-event-credit-/);
     assert.match(one, /<img/);
   });
+
+  it("a manual event with no ticketUrl never gets the teal class", () => {
+    const html = render(payload(1, () => ({ ticketUrl: null })));
+    assert.doesNotMatch(html, /bg-\[var\(--earn-teal\)\]/);
+    assert.match(html, /border-\[color:var\(--earn-navy\)\]/);
+    assert.match(html, /serviceType=concierge/);
+  });
 });
