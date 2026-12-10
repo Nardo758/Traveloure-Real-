@@ -111,8 +111,10 @@ test("V1 every view draws its kind line, its title and its chips", () => {
   };
   for (const view of VIEWS) {
     const markup = render(view);
-    assert.match(markup, /data-testid="details-kind"/, `${view} draws its kind line`);
-    assert.match(markup, new RegExp(`>${expectedKind[view]}<`), `${view} names its kind`);
+    // Dec 10 2026: the modal names the kind ONCE, in the header, so no eyebrow sits above the title. The views this
+    // suite renders are all modal-shaped; the two page layouts carry the label below the photos instead.
+    assert.equal(/data-testid="details-kind"/.test(markup), false, `${view} draws no eyebrow above the title`);
+    assert.match(markup, new RegExp(`>${expectedKind[view]}<`), `${view} names its kind in its header`);
     assert.match(markup, /data-testid="details-title"/, `${view} draws a title`);
   }
 });

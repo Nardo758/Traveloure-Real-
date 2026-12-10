@@ -160,6 +160,8 @@ export function photoCreditLine(photo: DetailsPhoto | null | undefined): string 
   const parts = [byline, licence].filter(Boolean);
   const checked = photo.checkedAt ? formatChecked(photo.checkedAt) : "";
   if (checked) parts.push(`checked ${checked}`);
+  // A source that is NOT Wikimedia Commons / Unsplash is named as it stands, with no Commons suffix (owner ruling,
+  // Dec 10 2026): a fixture row says "test fixture" and nothing more.
   return parts.length ? `Photo: ${parts.join(" \u00b7 ")}` : "";
 }
 

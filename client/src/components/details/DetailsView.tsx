@@ -371,23 +371,17 @@ export function DetailsView({
             tabIndex={-1}
             className="relative flex h-full w-full flex-col overflow-hidden bg-[var(--earn-card,#fff)] outline-none [animation:details-modal-sheet-up_220ms_ease-out] md:mt-6 md:h-auto md:max-h-[calc(100vh-96px)] md:w-[720px] md:rounded-2xl md:shadow-[0_24px_60px_rgba(20,30,45,.35)] md:[animation:details-modal-rise_160ms_ease-out]"
           >
-            {/* A 52 bar on top. Desktop: the kind on the left, close on the right. 390 (board, Dec 10): close on the
-                left, Save / Share / the event-only menu on the right as icons, and no kind — the body's eyebrow has it. */}
+            {/* A 52 bar on top, the SAME at both widths (owner ruling, Dec 10 2026): the kind label on the left, then
+                heart, share, the event-only menu and close on the right. Close is top-right everywhere. */}
             <div
-              className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[#ECE8DF] pl-1 pr-1 md:pl-6 md:pr-3"
+              className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[#ECE8DF] pl-4 pr-1 md:pl-6 md:pr-3"
               data-testid="details-topbar"
             >
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={onClose}
-                data-testid="details-close-phone"
-                className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--earn-navy,#1E3A5F)] md:hidden"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              {/* Owner ruling, Dec 10 2026: the PHONE header is the desktop header - the kind label on the left, then
+                  heart, share, the event menu and close on the right. Close is top-right at every width, so nothing
+                  sits where a thumb reaches first but at the far corner, like every other sheet. */}
               <span
-                className="hidden truncate text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--earn-muted,#6A7480)] md:block"
+                className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--earn-muted,#6A7480)]"
                 data-testid="details-modal-kind"
               >
                 {kind ?? ""}
@@ -424,7 +418,7 @@ export function DetailsView({
                   aria-label="Close"
                   onClick={onClose}
                   data-testid="details-close"
-                  className="hidden h-11 w-11 items-center justify-center rounded-full text-[color:var(--earn-navy,#1E3A5F)] md:inline-flex"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--earn-navy,#1E3A5F)]"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -461,16 +455,8 @@ export function DetailsView({
               />
 
               <div className="space-y-3 px-4 pb-6 pt-1 md:px-6">
-                {kind ? (
-                  <p
-                    // Shown ONCE (owner ruling, Dec 10 2026): on the desktop modal the header already names the kind, so
-                    // this eyebrow stays for the phone only, where the header has no room for it.
-                    className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--earn-teal-ink,#226B6B)] md:hidden"
-                    data-testid="details-kind"
-                  >
-                    {kind}
-                  </p>
-                ) : null}
+                {/* No eyebrow above the title at ANY width (owner ruling, Dec 10 2026): the header names the kind, so the
+                    label is drawn once. A PAGE (ready-made, expert) has no header and keeps its own kind line below. */}
                 {place ? (
                   <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--earn-muted,#6A7480)]" data-testid="details-place">
                     {place}
