@@ -102,42 +102,46 @@ export function DetailsGallery({
           <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
         </div>
       ) : (
-        <div className="relative">
-          <img
-            src={hero.url}
-            alt={title}
-            className="h-[280px] w-full object-cover"
-            data-testid="details-photo-mobile"
-            onError={onFail}
-          />
-          {gallery.length > 1 ? (
-            <>
-              <button
-                type="button"
-                aria-label="Previous photo"
-                data-testid="details-photo-prev"
-                onClick={() => onIndex((safeIndex - 1 + gallery.length) % gallery.length)}
-                className="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
-              >
-                <ChevronLeft className="h-6 w-6" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next photo"
-                data-testid="details-photo-next"
-                onClick={() => onIndex((safeIndex + 1) % gallery.length)}
-                className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
-              >
-                <ChevronRight className="h-6 w-6" />
-              </button>
-              <span
-                className="absolute bottom-2.5 right-2.5 rounded-full bg-[rgba(20,30,45,.7)] px-2.5 py-[3px] text-[12px] font-semibold text-white"
-                data-testid="details-photo-count"
-              >
-                {photoCounter(safeIndex, gallery.length)}
-              </span>
-            </>
-          ) : null}
+        <div>
+          {/* The arrows and the counter sit ON the photo, not on the block: the credit line below gets its own row
+              (owner ruling, Dec 10 2026), so "1 of 3" never crowds the photo's credit. */}
+          <div className="relative">
+            <img
+              src={hero.url}
+              alt={title}
+              className="h-[280px] w-full object-cover"
+              data-testid="details-photo-mobile"
+              onError={onFail}
+            />
+            {gallery.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous photo"
+                  data-testid="details-photo-prev"
+                  onClick={() => onIndex((safeIndex - 1 + gallery.length) % gallery.length)}
+                  className="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
+                >
+                  <ChevronLeft className="h-6 w-6" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next photo"
+                  data-testid="details-photo-next"
+                  onClick={() => onIndex((safeIndex + 1) % gallery.length)}
+                  className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
+                >
+                  <ChevronRight className="h-6 w-6" />
+                </button>
+                <span
+                  className="absolute bottom-2.5 right-2.5 rounded-full bg-[rgba(20,30,45,.7)] px-2.5 py-[3px] text-[12px] font-semibold text-white"
+                  data-testid="details-photo-count"
+                >
+                  {photoCounter(safeIndex, gallery.length)}
+                </span>
+              </>
+            ) : null}
+          </div>
           <PhotoCreditLine photo={current} className="px-4 pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
         </div>
       )}

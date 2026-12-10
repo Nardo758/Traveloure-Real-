@@ -55,9 +55,9 @@ const EVENT = {
   // A Commons-hosted cover with a full credit. The capture script intercepts the host and serves a local SVG, so the
   // gallery and its credit line are drawn exactly as they are in the product, with no live network call.
   imagePath: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Capture-Chionin.svg/960px-Capture-Chionin.svg",
-  imageAuthor: "Marco Almbauer",
-  imageLicense: "CC BY-SA 4.0",
-  imageSource: "Wikimedia Commons",
+  imageAuthor: "Traveloure test fixture",
+  imageLicense: "Test fixture, not a licensed photo",
+  imageSource: "Traveloure test fixture",
   // The event's own approved city_event_photos (the seeder's rows): two more photos, each with its own credit. Test
   // fixtures, said out loud in the credit.
   photos: [
@@ -100,8 +100,7 @@ const GEM = {
   whyLocalsLoveIt:
     "It is dedicated to the god of water. In summer the river below is lined with dining platforms built over the stream.",
   imageUrl: "/images/landing/hero-fushimi-inari.jpg",
-  imageCredit:
-    "Marco Almbauer / Wikimedia Commons, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Capture-Kibune.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
+  imageCredit: "Traveloure test fixture / Test fixture, not a licensed photo",
   sourceUrl: "https://kibune.example",
   // The gem's stored point, appended by the city gem read as of Dec 10 2026 (travel_pulse_hidden_gems.latitude/longitude).
   lat: 35.1155,
@@ -144,20 +143,6 @@ const SERVICE = {
   station: "Gion-Shijo Station",
   stationWalkMinutes: 6,
 };
-
-/** The plan stop BEFORE the item, for the two-pin state: the same shape a plan read would hand a surface. */
-const EARLIER_STOP = { id: "stop-kodaiji", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 };
-
-/**
- * A REAL plan read's shape: the stops a plan carries, with their own coordinates. The details map resolves the
- * "From your last stop" ROW (a name and minutes, never a coordinate) against these, which is how the second pin appears
- * without any caller pre-picking it.
- */
-const PLAN_STOPS = [
-  { id: "stop-kodaiji", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 },
-  { id: "stop-kurama", name: "Kurama-dera", lat: 35.118, lng: 135.7627 },
-  { id: "stop-chionin", name: "Chion-in", lat: 35.0055, lng: 135.782 },
-];
 
 const SUPPLY = {
   id: "stay-ryokan",
@@ -257,9 +242,10 @@ const API: Record<string, unknown> = {
   "/api/saved-items": [],
   "/api/expert-availability": { available: true },
   "/api/experts": [],
-  // The real /api/place-photos answer for Kibune Shrine: the two approved rows the seeder wrote (place_photos, source
-  // "ours", credited as test fixtures). The hook reads the same key it always reads; only the ANSWER is here.
-  "/api/place-photos": {
+  // No place has photos unless an entry below names ITS OWN key: a gem is never handed another place's rows.
+  "/api/place-photos": { photos: [] },
+  // The Kibune Shrine gem's own approved rows (place_photos, source "ours"), credited as test fixtures.
+  "/api/place-photos/place-kibune": {
     photos: [
       {
         url: "/images/landing/hero-kyoto-temple.jpg",
@@ -310,13 +296,9 @@ function viewFromQuery(): ViewName {
 function Gallery() {
   const view = viewFromQuery();
   const noop = () => {};
-  // `?stop=1` supplies the earlier located plan stop, so the two-pin state is capturable. Nothing else changes: the
-  // same components, the same props a surface would pass.
-  const withStop = new URLSearchParams(window.location.search).get("stop") === "1";
-  const earlierStop = withStop ? EARLIER_STOP : null;
   switch (view) {
     case "event":
-      return <EventDetails event={EVENT as any} onClose={noop} earlierStop={earlierStop} planStops={PLAN_STOPS} />;
+      return <EventDetails event={EVENT as any} onClose={noop} />;
     case "activity":
       return <SupplyDetails supply={ACTIVITY} city="Kyoto" isHotel={false} onClose={noop} onAdd={noop} />;
     case "gem":
@@ -329,8 +311,6 @@ function Gallery() {
           facts={gemDetailsFacts(GEM)}
           onClose={noop}
           onAdd={noop}
-          earlierStop={earlierStop}
-          planStops={PLAN_STOPS}
         />
       );
     case "service":
@@ -341,8 +321,6 @@ function Gallery() {
           extraFacts={serviceDetailsFacts(SERVICE)}
           onClose={noop}
           onAdd={noop}
-          earlierStop={earlierStop}
-          planStops={PLAN_STOPS}
         />
       );
     case "supply":
@@ -368,8 +346,13 @@ const queryClient = new QueryClient({
       retry: false,
       staleTime: Infinity,
       queryFn: async ({ queryKey }) => {
-        const key = queryKey[0];
-        const url = typeof key === "string" ? key : String(key);
+        const head = String(queryKey[0] ?? "");
+        // A key with a parameter is fetched AS that parameter (`/api/place-photos/<key>`), so a stub answers one ITEM
+        // only: a gem can never be handed another place's photos (owner ruling, Dec 10 2026). A key with no such entry
+        // falls back to the head alone.
+        const tail = queryKey.slice(1).filter((part) => part !== null && part !== undefined && part !== "").map(String);
+        const joined = tail.length ? `${head}/${tail.join("/")}` : head;
+        const url = API[joined] ? joined : head;
         const res = await fetch(url, { credentials: "include" });
         return res.json();
       },
