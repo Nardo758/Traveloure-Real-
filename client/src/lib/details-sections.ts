@@ -81,6 +81,8 @@ export const DETAILS_KIND_LABELS = {
   place: "Place",
   service: "Service",
   stay: "Stay",
+  /** Approved by the owner, Dec 10: the hotel-or-activity view's label for an activity, beside "Stay". */
+  activity: "Activity",
   recommended: "Recommended",
   readyMade: "Ready-made",
   expert: "Local expert",
@@ -510,7 +512,7 @@ export function supplyDetailsContent(input: {
     },
   ]);
   return {
-    kind: input.isHotel === false ? "Activity" : DETAILS_KIND_LABELS.stay,
+    kind: input.isHotel === false ? DETAILS_KIND_LABELS.activity : DETAILS_KIND_LABELS.stay,
     chips: chips([input.area, priceFromLine(partner)]),
     sections,
   };

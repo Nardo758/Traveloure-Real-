@@ -135,6 +135,22 @@ const SUPPLY = {
   bookingLink: "https://stay-partners.example.test/ryokan",
 };
 
+/** Board 5 D's other half — an ACTIVITY from the same partner feed, which carries "Activity" beside "Stay" (Dec 10). */
+const ACTIVITY = {
+  id: "act-rafting",
+  _kind: "supply-activity",
+  name: "Morning rafting on the Hozu River",
+  description: "Two hours on the water below Arashiyama, with a guide in every boat.",
+  area: "Arashiyama",
+  partner: "Activity Partners",
+  imageUrl: "/dev/capture/clay.svg",
+  durationMinutes: 120,
+  transport: { state: "included", detail: "Pickup from your hotel." },
+  station: "Arashiyama Station (Hankyu)",
+  stationWalkMinutes: 6,
+  bookingLink: "https://activity-partners.example.test/hozu",
+};
+
 const RECOMMENDATION = {
   offeringId: "rec-ippodo",
   displayName: "Ippodo Tea Kaboku Tearoom",
@@ -217,7 +233,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "recommendation", "ready-made", "expert"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -231,6 +247,8 @@ function Gallery() {
   switch (view) {
     case "event":
       return <EventDetails event={EVENT as any} onClose={noop} />;
+    case "activity":
+      return <SupplyDetails supply={ACTIVITY} city="Kyoto" isHotel={false} onClose={noop} onAdd={noop} />;
     case "gem":
       return (
         <GemDetails

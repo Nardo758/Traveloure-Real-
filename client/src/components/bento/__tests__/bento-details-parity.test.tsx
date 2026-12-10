@@ -242,6 +242,9 @@ describe("clean tile front + structured Details", () => {
     assert.match(details, /The bell rings 108 times\. Arrive early\./);
     // Q1 (2026-12-05): the event's photo credit travels with the feed row into the Details sheet.
     assert.match(details, /Photo: Someone \/ Wikimedia Commons \u00b7 CC BY 4\.0/);
+    // DETAILS-FOLLOW-UP (owner-approved Dec 10 2026): "event" is a saved kind, so the row carries Save.
+    assert.match(eventHtml, /data-testid="event-details-save"/);
+    assert.match(details, /Save/);
 
     const fever = event({ imageAuthor: null, imageLicense: null, imageSource: null, provider: "fever", bookingToken: "tok-fever" });
     const feverHtml = renderDetails(fever);

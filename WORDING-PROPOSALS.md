@@ -73,6 +73,9 @@ Kind labels
 - N23 "Stay"
 - N24 "Recommended"
 - N25 "Ready-made"
+- "Activity" (the hotel-or-activity view's label for an activity, alongside "Stay" for a hotel) - **Approved by the
+  owner, Dec 10.** Board 5 D is titled "Hotel or activity" while N21-N25 named only "Stay"; this closes that gap. It is
+  a kind label, not a new row or section.
 
 Lines
 - N26 "Source: {source}, checked {month year}"
@@ -108,9 +111,8 @@ to the plan board, not to Details):
 - N51 "Ask the provider"
 - N52 "Too tight. Travel from {stop} takes {n} min."
 
-One open item, NOT approved and not coined here: board 5 D is titled "Hotel or activity", but the approved kind labels
-(N21-N25) carry only "Stay". An **activity** therefore renders the word "Activity" today. It needs a ruling — either
-"Stay" covers both, or "Activity" joins the list.
+**Ruled Dec 10:** the open item above is closed — "Activity" is approved by the owner as the activity's kind label,
+beside "Stay". Nothing else in this file is waiting on a ruling.
 
 ## S8 / S9 singulars (approved Dec 9)
 

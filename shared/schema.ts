@@ -10774,7 +10774,7 @@ export type AffiliateBookingRequest = typeof affiliateBookingRequests.$inferSele
 export const savedItems = pgTable("saved_items", {
   id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  contentType: varchar("content_type", { length: 50 }).notNull(), // gem | hotel | activity | service
+  contentType: varchar("content_type", { length: 50 }).notNull(), // gem | hotel | activity | service | event (app-enforced, no CHECK)
   contentId: varchar("content_id", { length: 255 }).notNull(),
   contentName: varchar("content_name", { length: 255 }).notNull(),
   contentImage: text("content_image"),

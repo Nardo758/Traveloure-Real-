@@ -42,6 +42,8 @@ const GUEST_PLAN_KIND: Record<SavedContentType, PlanItemKind | null> = {
   activity: "activity",
   // A provider service is a `provider_services` row — the resolver's `listing` kind.
   service: "listing",
+  // An event's save names its `city_events` row by source id (the same key `EventAddButton` places with).
+  event: "city_event",
 };
 
 export function SaveToggle({

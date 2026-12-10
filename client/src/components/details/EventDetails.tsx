@@ -8,7 +8,8 @@
  *
  * Actions keep the event's own behaviour: the card's add, the ask chooser (only while the city has an eligible expert),
  * Get tickets — always shown, and with no ticket link it opens the EXISTING expert request (`expert_queue`, the rail
- * the events strip already posts) — Save where the platform can save the item, Share and, under "More", Official site.
+ * the events strip already posts) — Save (the allowlist holds "event" as of Dec 10 2026), Share and, under "More",
+ * Official site.
  * There is no Details button inside Details.
  */
 import { useState } from "react";
@@ -22,6 +23,7 @@ import { useSignInModal } from "@/contexts/SignInModalContext";
 import { useActivePlan } from "@/hooks/use-active-plan";
 import { postEventExpertRequest, requestEventHelp } from "@/lib/event-expert-request";
 import { useExpertAvailability } from "@/lib/expert-availability";
+import { buildSaveItem } from "@/lib/saved-items";
 import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
@@ -113,6 +115,18 @@ export function EventDetails({
   const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
   const expertAvailable = useExpertAvailability({ city: event.city });
   const detail = event as EventLike;
+  // Dec 10 2026 (owner-approved): "event" is in the saved-content allowlist, so an event that names a row of ours gets
+  // Save. It is named by its SOURCE id — the same key the add control places with — so the save and the plan reference
+  // point at one row. A partner event names none, and draws no save (a control that could not resolve is not drawn).
+  const saveItem = sourceId
+    ? buildSaveItem({
+        contentType: "event",
+        contentId: sourceId,
+        name: event.title,
+        image: cover?.src ?? null,
+        city: event.city,
+      })
+    : null;
 
   const content = eventDetailsContent({
     when: eventWhenUs(event.firstDate, event.lastDate, event.city),
@@ -158,7 +172,8 @@ export function EventDetails({
     book: ticketUrl
       ? { kind: "link", href: ticketUrl, label: "Get tickets" }
       : { kind: "press", label: sent ? "Booking request sent" : "Get tickets", onPress: () => void requestHelp() },
-    // No Save: "event" is not in the server's saved-content allowlist, and a control the API refuses is not drawn.
+    // Dec 10 2026: Save is drawn wherever the event names a row of ours (the allowlist now holds "event").
+    save: saveItem,
     share: { title: event.title, url: sourceId ? shareUrl(`/events/${encodeURIComponent(sourceId)}`) : "" },
     officialUrl,
     // Approved Dec 8 and kept inside Details ("Plan around it stays inside Details"); the feed's own sheet never passes
