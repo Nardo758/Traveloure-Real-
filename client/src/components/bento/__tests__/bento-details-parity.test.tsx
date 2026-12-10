@@ -199,7 +199,9 @@ describe("clean tile front + structured Details", () => {
     // Dec 10, fix 4: the overflow menu is an event's alone, so a gem draws none.
     assert.equal(/details-actions-more/.test(details), false, "a gem draws no More menu");
     assert.match(details, /details-action-slot-book/, "Book is in the always-visible row");
-    assert.match(details, /details-action-slot-share/, "Share is in the always-visible row");
+    // Dec 10 (board note c): Save and Share are the header icons now, not footer slots.
+    assert.match(details, /data-testid="btn-details-save-gem-g1"/, "Save is the header icon");
+    assert.match(details, /data-testid="btn-details-share-gem-g1"/, "Share is the header icon");
     assert.match(details, /data-testid="btn-details-book-gem-g1"/);
     assert.match(details, /data-testid="btn-details-share-gem-g1"/);
     assert.match(details, />Book</);
@@ -249,9 +251,10 @@ describe("clean tile front + structured Details", () => {
     // Dec 10: the Commons line is the approved one, and the event keeps the overflow menu.
     assert.match(details, /Photo: Someone \/ CC BY 4\.0, via Wikimedia Commons/);
     assert.match(eventHtml, /details-actions-more/, "the event keeps its More menu");
-    // DETAILS-FOLLOW-UP (owner-approved Dec 10 2026): "event" is a saved kind, so the row carries Save.
+    // DETAILS-FOLLOW-UP (owner-approved Dec 10 2026): "event" is a saved kind, so the event carries Save.
     assert.match(eventHtml, /data-testid="event-details-save"/);
-    assert.match(details, /Save/);
+    // Dec 10 (board note c): the save control is the header icon; its words are the aria-label, not body text.
+    assert.match(eventHtml, /data-testid="details-top-save"/);
 
     const fever = event({ imageAuthor: null, imageLicense: null, imageSource: null, provider: "fever", bookingToken: "tok-fever" });
     const feverHtml = renderDetails(fever);
@@ -286,7 +289,8 @@ describe("clean tile front + structured Details", () => {
     assert.match(serviceHtml, /border-\[color:var\(--earn-navy\)\]/);
     assert.match(serviceHtml, /data-testid="btn-svc-details-share-s1"/);
     assert.match(serviceHtml, />Book</);
-    assert.match(serviceHtml, />Share</);
+    // Dec 10: Share is an icon (aria-label), not a word in the row.
+    assert.match(serviceHtml, /aria-label="Share"/);
     assert.match(serviceHtml, /details-photo-count/, "cover plus gallery_images share the Details gallery");
     assert.match(serviceHtml, /1 of 3/);
     assert.match(serviceHtml, /tea\.jpg/);

@@ -222,17 +222,19 @@ test("V2 a section that loses every part is not drawn at all", () => {
 
 // ─── V3: the action row, in order, Official site only under More ────────────────────────────────────
 
-test("V3 the order is Add to plan, Ask an expert, Book/Get tickets, Save, Share", () => {
+test("V3 the order is Add to plan, Ask an expert, Book/Get tickets in the footer, Save and Share as icons", () => {
   assert.deepEqual(orderedActions(["share", "save", "book", "ask", "add"]), ["add", "ask", "book", "save", "share"]);
   const markup = render("gem");
+  // Dec 10 (board note c): at every width the row's three primaries live in the fixed footer; Save and Share are the
+  // header icons, so the footer carries exactly these.
   const slots: string[] = [];
   markup.replace(/data-testid="details-action-slot-([a-zA-Z]+)"/g, (whole, key: string) => {
     slots.push(key);
     return whole;
   });
-  // Each slot appears once in the desktop row and once in the pinned row.
   const unique = slots.filter((key, i) => slots.indexOf(key) === i);
-  assert.deepEqual(unique, ["add", "ask", "book", "save", "share"]);
+  assert.deepEqual(unique, ["add", "ask", "book"]);
+  // The icons themselves are proved by V8 (which passes topIcons) and by the parity suite, which renders the real views.
 });
 
 test("V3 Official site sits under More and nowhere else", () => {
@@ -348,7 +350,7 @@ test("V8 A-D draw the centred modal: a fixed header with the kind, a scrolling b
   assert.ok(body > 0 && bar > body, "the bottom bar follows the body, not sits over it");
 });
 
-test("V8 the 390 bottom bar carries the three primaries and nothing else", () => {
+test("V8 the fixed footer carries the three primaries and nothing else, at every width", () => {
   const markup = render("gem");
   const start = markup.indexOf('data-testid="details-actions-pinned"');
   const bar = markup.slice(start);

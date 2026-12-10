@@ -266,7 +266,7 @@ export function DetailsView({
       {barKeys.map((key) => (
         <div
           key={key}
-          className="min-w-0 flex-1 [&_a]:w-full [&_button]:w-full [&_a]:justify-center [&_button]:justify-center"
+          className="min-w-0 flex-1 [&_a]:w-full [&_button]:w-full [&_a]:justify-center [&_button]:justify-center md:flex-none md:[&_a]:w-auto md:[&_button]:w-auto"
           data-testid={`details-action-slot-${key}`}
         >
           {actions[key]}
@@ -394,7 +394,9 @@ export function DetailsView({
                 {kind ?? ""}
               </span>
               <div className="flex items-center gap-0.5">
-                <span className="flex items-center gap-0.5 md:hidden" data-testid="details-top-icons">
+                {/* Save, Share and the event-only menu are header icons at EVERY width (owner ruled Dec 10, board note
+                    (c)): the modal's actions live in the fixed footer, never in the body. */}
+                <span className="flex items-center gap-0.5" data-testid="details-top-icons">
                   {topIcons?.save ? (
                     <span className={iconButtonClass} data-testid="details-top-save">
                       {topIcons.save}
@@ -429,6 +431,21 @@ export function DetailsView({
                 </button>
               </div>
             </div>
+
+            {/* The overflow menu opens from the header and floats over the body, anchored under the bar. It holds
+                Official site and nothing else, and an event is the only kind that has one. */}
+            {moreOpen && hasMenu ? (
+              <div
+                className="absolute right-2 top-[54px] z-20 flex w-[220px] flex-col gap-2 rounded-xl border border-[var(--earn-border,#E7E4DD)] bg-[var(--earn-card,#fff)] p-2 shadow-[0_12px_32px_rgba(20,30,45,.18)] [&_a]:w-full [&_button]:w-full [&_a]:justify-start [&_button]:justify-start [&_a]:text-left [&_button]:text-left"
+                data-testid="details-actions-more-list"
+              >
+                {menuKeys.map((key) => (
+                  <div key={key} className="w-full" data-testid={`details-action-slot-${key}`}>
+                    {actions[key]}
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
             {/* The body scrolls; the bars are its siblings, so nothing is ever hidden under one. */}
             <div className="flex-1 overflow-x-hidden overflow-y-auto" data-testid="details-body">
@@ -618,50 +635,17 @@ export function DetailsView({
                   </ul>
                 ) : null}
 
-                {/* Desktop: the five-action row in the body, where board 5 draws it. */}
-                <div className="hidden flex-wrap items-center gap-1.5 md:flex" data-testid="details-actions-desktop">
-                  {rowKeys.map((key) => (
-                    <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
-                      {actions[key]}
-                    </div>
-                  ))}
-                  {hasMenu ? (
-                    <button
-                      type="button"
-                      onClick={() => setMoreOpen((v) => !v)}
-                      data-testid="details-actions-more-desktop"
-                      aria-label="More"
-                      aria-expanded={moreOpen}
-                      className="h-9 shrink-0 rounded-lg border px-3 text-[18px] leading-none"
-                      style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
-                    >
-                      ⋯
-                    </button>
-                  ) : null}
-                </div>
-
-                {moreOpen && hasMenu ? (
-                  <div
-                    className="flex flex-col gap-2 [&_a]:w-full [&_button]:w-full [&_a]:justify-start [&_button]:justify-start [&_a]:text-left [&_button]:text-left md:mt-2"
-                    data-testid="details-actions-more-list"
-                  >
-                    {menuKeys.map((key) => (
-                      <div key={key} className="w-full" data-testid={`details-action-slot-${key}`}>
-                        {actions[key]}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-
                 {sectionList.map((section) => (
                   <DetailsSectionBlock key={section.testId ?? section.title} section={section} />
                 ))}
               </div>
             </div>
 
-            {/* 390: the three primaries stay put at the bottom. Flex siblings, so the body never hides behind it. */}
+            {/* The three primaries stay put at the bottom, at every width (owner ruled Dec 10, board note (c): the
+                720 modal keeps its actions in a fixed footer, as 390 does). Flex siblings, so the body never hides
+                behind it — no padding is needed to keep the last line clear. */}
             <div
-              className="flex shrink-0 items-stretch gap-2 border-t border-[#E7E4DD] bg-[var(--earn-card,#fff)] p-2.5 md:hidden"
+              className="flex shrink-0 items-stretch gap-2 border-t border-[#E7E4DD] bg-[var(--earn-card,#fff)] p-2.5 md:justify-end md:px-6"
               data-testid="details-actions-pinned"
             >
               {closedBar}

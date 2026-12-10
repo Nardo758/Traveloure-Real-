@@ -243,7 +243,7 @@ export function detailsActionSet(input: DetailsActionInput): DetailsActionSet {
             <SaveToggle
               item={input.save}
               showLabel={false}
-              testId={`${id("save", `${prefix}-save`)}-icon`}
+              testId={id("save", `${prefix}-save`)}
               className="h-11 w-11 justify-center border-0 bg-transparent shadow-none hover:bg-transparent"
             />
           ),
@@ -254,7 +254,7 @@ export function detailsActionSet(input: DetailsActionInput): DetailsActionSet {
         iconOnly
         title={input.share.title}
         url={input.share.url}
-        testId={`${id("share", `${prefix}-share`)}-icon`}
+        testId={id("share", `${prefix}-share`)}
       />
     ),
   };
