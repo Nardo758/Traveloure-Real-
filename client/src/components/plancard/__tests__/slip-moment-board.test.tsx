@@ -191,10 +191,20 @@ describe("Reservation sheet", () => {
     assert.match(picker, /params.set\("limit", String\(ADD_PICKER_MAX_RESULTS\)\)/);
     assert.match(picker, /\.slice\(0, ADD_PICKER_MAX_RESULTS\)/);
     assert.match(picker, /\.slice\(0, ADD_PICKER_GOOGLE_MAX_RESULTS\)/);
+    // No Places call until the traveler taps "Search Google for more": the picker starts and
+    // resets on open at source=platform, and only that button's press flips it to all.
+    assert.match(picker, /useState<"platform" \| "all">\("platform"\)/);
+    assert.match(picker, /setSource\("platform"\)/);
+    assert.match(picker, /setSource\("all"\)/);
+    assert.match(picker, /params\.set\("sources", source === "platform" \? "platform" : "all"\)/);
     const route = readFileSync("server/routes/content.routes.ts", "utf8");
     assert.match(route, /requestedLimit/);
     assert.match(route, /searchWorkspacePlaces\(searchQuery, includedType, requestedLimit \?\? 15\)/);
     assert.match(route, /results\.slice\(0, requestedLimit\)/);
+    const platformArm = route.slice(route.indexOf("if (includePlatform)"), route.indexOf("if (includeGoogle)"));
+    assert.doesNotMatch(platformArm, /searchWorkspacePlaces/);
+    const googleArm = route.slice(route.indexOf("if (includeGoogle)"));
+    assert.match(googleArm, /searchWorkspacePlaces/);
     const comingUp = readFileSync("client/src/components/dashboard/ComingUp.tsx", "utf8");
     assert.match(comingUp, /something has a date: a plan start, an event, a payment cutoff\./);
     assert.doesNotMatch(comingUp, /has a date —/);
