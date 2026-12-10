@@ -29,3 +29,4 @@ UNAPPROVED (changes to existing wording, in code now, need a stamp or a revert):
 - Finalize, nothing changed, version unknown: `Nothing new to finalize.` Was `No changes since v? ...`. UNAPPROVED.
 - "What you've told us" strip, party of one: `1 traveler`. Was `1 travelers`. UNAPPROVED.
 - `Couldn't remove that`: same words, now an inline bar at the foot of the board and no longer a toast. UNAPPROVED placement.
+- Book chooser, opened from one stop's Book link: `How do you want to book {stop}?` Was the plan-wide "You're set — how do you want to book it?" for a single stop too. The plan-wide heading is unchanged. UNAPPROVED.

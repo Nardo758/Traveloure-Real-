@@ -662,6 +662,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   }, [tripId, queryClient]);
 
   const readinessShown = r3ReadinessShown({ canEdit: canEditBoard, datesConfirmed, stopCount: stops.length });
+  // REVIEW FIX (board-planning-improvements): the line belongs directly above the days, not at the top of the page.
+  // A layout that draws no days (hours, single, events, or the map-only view) keeps it at the top, so it never vanishes.
+  const readinessAtTop =
+    readinessShown &&
+    (layout.columns !== "days" || (desktop ? deskView === "map" : !occasionMode && phoneTab === "map"));
   const readiness = r3Readiness({
     columns,
     quotes,
@@ -895,16 +900,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               {layout.views
                 .filter((view) => view.id === "days-map" || view.id === "days" || view.id === "map")
                 .map((view) => pill(view.label, deskView === view.id, view.testId, () => setDeskView(view.id as "days-map" | "days" | "map")))}
-              {isOwner ? (
-                <Link
-                  href={expertHref}
-                  className="h-11 whitespace-nowrap rounded-lg border px-3 text-[13px] font-medium leading-[44px]"
-                  style={{ borderColor: BOARD.line, color: BOARD.ink }}
-                  data-testid="r3-header-expert"
-                >
-                  Get help from a local expert
-                </Link>
-              ) : null}
               {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share")} align="end" showDietary={shareShowsDietary} /> : null}
             </div>
           </>
@@ -938,7 +933,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           <FixedPlanBar tripId={tripId} view={fixedPlan} />
         </div>
       ) : null}
-      {readinessShown ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
+      {readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
       {/* RULING on #2174: V17 draws its estimate UNDER the hour list; V16/V18 keep it under the bar. */}
       {occasionMode && layout.columns !== "hours" ? <EstimateStrip line={estimate} amount={estimateAmount} /> : null}
 
@@ -1001,6 +996,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       <section className="mt-4" data-testid="r3-days" data-day-count={dayCount} data-stop-count={stops.length} data-column-model={layout.columns}>
         {desktop || occasionMode ? null : phoneTab === "days" ? (
           <>
+            {/* The line sits directly above the phone's day strip (board-planning-improvements). */}
+            {readinessShown && !readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
             <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
             {/* NEXT belongs to TODAY only (board V25): a plan off its dates draws no NEXT card at all. */}
       {todayDay != null && openDay === todayDay ? (
@@ -1075,6 +1072,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "days" && (occasionMode || (desktop && deskView !== "map")) ? (
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="min-w-0 flex-1">
+            {/* The line sits directly above the days (board-planning-improvements). */}
+            {readinessShown && !readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
             {!desktop && occasionMode ? (
               <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
             ) : null}
@@ -1366,6 +1365,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         }}
         trip={{ id: tripId, destination: trip?.destination ?? null, travelers: (trip as any)?.numberOfTravelers ?? (trip as any)?.travelers ?? null }}
         activities={(finalizeScope ?? planItems) as any}
+        stopName={
+          finalizeScope?.length === 1
+            ? (finalizeScope[0]?.name ?? finalizeScope[0]?.title ?? null)
+            : null
+        }
       />
 
     </div>

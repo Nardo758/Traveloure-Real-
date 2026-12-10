@@ -4,7 +4,7 @@
  * One row of counts under the header. A count of zero draws no chip; all zero reads "Ready to finalize.". Each chip
  * jumps to the first stop it means. Tokens only - no hex in this file.
  */
-import { BOARD_FILL, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
+import { BOARD_COLUMN, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
 import { READINESS_COPY, type Readiness, type ReadinessCount } from "@/lib/r3-readiness";
 
 export function ReadinessLine({
@@ -43,7 +43,7 @@ export function ReadinessLine({
               key={chip.key}
               type="button"
               className={`min-h-11 rounded-full border px-3 text-[12px] font-semibold sm:min-h-8 ${chip.warn ? "text-[color:var(--coral-text)]" : ""}`}
-              style={{ borderColor: BOARD_LINE, backgroundColor: BOARD_FILL, ...(chip.warn ? {} : { color: BOARD_INK }) }}
+              style={{ borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN, ...(chip.warn ? {} : { color: BOARD_INK }) }}
               onClick={() => onJump(chip.target)}
               data-testid={`r3-readiness-${chip.key}`}
               data-count={chip.target.count}

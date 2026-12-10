@@ -7,7 +7,7 @@
  * U9: the menu is `StopMenu` (owner: Details, Move, Remove; expert: Details only), a stop can carry one "asked for"
  * tag, and a removed stop is filtered out while its 10 seconds run. Board text only, all DRAFT.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GripVertical, Lock, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
 import { BOARD_COLUMN, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
@@ -95,9 +95,26 @@ export function DaysBoard({
   const columns = r3Columns(data);
   const ideas = r3Ideas(data);
   const [moveStop, setMoveStop] = useState<any | null>(null);
+  // REVIEW FIX (Days and map at 1280): the columns scroll sideways, and a fade on the right edge is the sign that a
+  // day is off-screen. It shows only while there is more to the right, so a board that fits is left unshaded.
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [fadeRight, setFadeRight] = useState(false);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const sync = () => setFadeRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
+    sync();
+    el.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      el.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [columns.length, ideas.length]);
 
   return (
-    <div className={onlyDay != null ? "mt-3 flex flex-col gap-3" : "mt-4 flex items-start gap-3 overflow-x-auto pb-1"} data-testid="r3-days-board">
+    <div className="relative min-w-0" data-testid="r3-days-board-wrap">
+    <div ref={scrollRef} className={onlyDay != null ? "mt-3 flex flex-col gap-3" : "mt-4 flex items-start gap-3 overflow-x-auto pb-1"} data-testid="r3-days-board">
       {/* Ideas first (board V1): heading, "{n} · no day yet", its cards, and a dashed Add. Empty = heading + Add only. */}
       {onlyDay == null || onlyDay === 0 ? (
       <section
@@ -290,6 +307,15 @@ export function DaysBoard({
           onClose={() => setMoveStop(null)}
         />
       ) : null}
+    </div>
+    {fadeRight && onlyDay == null ? (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 right-0 w-12"
+        style={{ background: "linear-gradient(to right, transparent, hsl(var(--background)))" }}
+        data-testid="r3-days-fade"
+      />
+    ) : null}
     </div>
   );
 }

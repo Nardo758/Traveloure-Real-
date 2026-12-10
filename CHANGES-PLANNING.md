@@ -117,3 +117,22 @@ FIXES MADE ON WINDOWS (two)
 2. playwright/tests/r3-surface.spec.ts: the content-width assertion measures `r3-surface` (1152px, >1100) instead of
    a `main` element this page does not render. The intent — the rail never squeezes the board — is unchanged.
 
+REVIEW ROUND 2 (DeepSeek, 2026-12-10) — CLAUDE'S FINDINGS, FIXED
+1. The plain trip header no longer carries "Get help from a local expert": the Optimize card below already has it
+   (`r3-optimize-expert`). The occasion header keeps its own link.
+2. Days and map at 1280: the days area scrolls sideways, and a fade on the right edge marks the days that are
+   off-screen — it shows only while there is more to the right and is gone at the end. The map width rule is
+   untouched. Measured: 558px client / 756px scroll, 48px fade, last column fully visible at scrollLeft 198.
+3. The readiness line moved from the top of the page to directly above the days (desktop: above the board, 390:
+   above the day strip, under the Days/Map tabs). A layout that draws no days keeps it at the top.
+4. Readiness chips take the board's neutral fill (`--r3-board-col`), not lilac; the overlapping chip keeps coral text.
+5. The Book chooser opened from one stop reads "How do you want to book {stop}?"; the plan-wide heading is unchanged.
+   Listed in WORDING-PROPOSALS as UNAPPROVED.
+6. Step 6 verified in a browser: Remove, then leave in-app before the 10s undo — the DELETE fires on unmount and the
+   stop is gone after a reload. Step 5 verified: a forced PATCH failure shows "Couldn't move that stop"; a booked
+   stop's phone sheet shows "This stop is booked. Change the booking to move it." (the sheet's `booked` prop is fed
+   by a looks-only response stub, because dev fixtures deliberately seed no paid booking).
+   One limitation found, not fixed: `durationMinutes` never reaches the plancard, so the overlap test can only fire
+   when a reservation starts at a stop's own start minute; a window overlap is not detected.
+
+

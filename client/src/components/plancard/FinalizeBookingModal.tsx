@@ -70,11 +70,14 @@ export function FinalizeBookingModal({
   onOpenChange,
   trip,
   activities,
+  stopName,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   trip: FinalizeTrip;
   activities: PlanCardActivity[];
+  /** The one stop this chooser was opened for (the board's Book link). Absent means the whole plan. */
+  stopName?: string | null;
 }) {
   const { toast } = useToast();
   const { showBulkResult } = useRouteRefusalToast(trip.id);
@@ -193,7 +196,8 @@ export function FinalizeBookingModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" data-testid="finalize-modal">
         <DialogHeader>
-          <DialogTitle>You're set — how do you want to book it?</DialogTitle>
+          {/* REVIEW FIX: one stop reads as itself; the plan-wide chooser keeps its ratified heading. UNAPPROVED wording. */}
+          <DialogTitle>{stopName ? `How do you want to book ${stopName}?` : "You're set — how do you want to book it?"}</DialogTitle>
           <DialogDescription>
             Your finalized plan is locked in. Choose how the bookings get made — do it yourself, or hand it to
             someone. Either way your plan stays yours.
