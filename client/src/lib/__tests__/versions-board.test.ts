@@ -270,9 +270,24 @@ test("V35: a stop is pinned or in Not on the map yet, never both; pins only", ()
   assert.equal(scene.list.length, 2);
 });
 
+test("V35: a day with listed stops keeps its numbered list when nothing can be pinned", () => {
+  const scene = buildMapScene({
+    dayNumber: 1,
+    planStops: [
+      { id: "a", name: "Text only A", time: "10:00", lat: null, lng: null },
+      { id: "b", name: "Text only B", time: "12:00", lat: null, lng: null },
+    ],
+    layers: { plan: true, browse: false },
+    showConnectors: false,
+  });
+  assert.equal(scene.pins.length, 0);
+  assert.equal(scene.list.length, 2);
+  assert.deepEqual(scene.notOnMap.map((s) => s.id), ["a", "b"]);
+});
+
 test("V35: the control is hidden with no versions", () => {
   const panel = fs.readFileSync(path.join(ROOT, "client/src/components/r3/VersionsPanel.tsx"), "utf8");
-  assert.match(panel, /if \(!runBuilding && count === 0\) return null/);
+  assert.match(panel, /if \(!runBuilding && count === 0 && !open\) return null/);
 });
 
 test("OPT-ROUTE: a finished run lands on the board's Versions panel, never the old page", () => {

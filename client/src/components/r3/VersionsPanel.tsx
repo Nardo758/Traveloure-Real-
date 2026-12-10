@@ -56,8 +56,8 @@ export function VersionsControl({
   const activeDay = days[Math.min(dayIdx, Math.max(0, days.length - 1))] ?? 1;
 
   useEffect(() => {
-    if (autoOpen && (runBuilding || count > 0)) setOpen(true);
-  }, [autoOpen, runBuilding, count]);
+    if (autoOpen && (runBuilding || count > 0 || isError)) setOpen(true);
+  }, [autoOpen, runBuilding, count, isError]);
 
   useEffect(() => {
     if (building && view?.versions.length) onBuildingSettled?.();
@@ -90,7 +90,7 @@ export function VersionsControl({
     },
   });
 
-  if (!runBuilding && count === 0) return null;
+  if (!runBuilding && count === 0 && !open) return null;
 
   const selectedStops = selectedKey === "draft"
     ? view?.plan.stops ?? []
@@ -111,6 +111,7 @@ export function VersionsControl({
       time: s.startTime ?? "",
       lat: s.lat ?? null,
       lng: s.lng ?? null,
+      coordSource: s.coordSource ?? null,
       location: "",
       category: "",
       description: "",
@@ -142,6 +143,7 @@ export function VersionsControl({
 
   return (
     <>
+      {runBuilding || count > 0 ? (
       <button
         type="button"
         className="flex h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border bg-transparent px-3 text-[13px] font-semibold"
@@ -156,6 +158,7 @@ export function VersionsControl({
           <>Versions {"\u00B7"} {count}</>
         )}
       </button>
+      ) : null}
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-full overflow-y-auto p-4 sm:max-w-[480px] sm:p-6" data-testid="r3-versions-panel">
           <div className="flex items-center justify-between">
@@ -165,7 +168,7 @@ export function VersionsControl({
           {isError ? (
             <div className="mt-4 rounded-xl border p-4" style={{ borderColor: BOARD_LINE }} data-testid="r3-versions-error">
               <p className="text-[13px]" style={{ color: BOARD_INK }}>That didn't load.</p>
-              <button type="button" className="mt-2 text-[13px] font-semibold underline" onClick={() => void refetch()}>Retry</button>
+              <button type="button" className="mt-2 border-0 p-0 text-left text-[13px] font-semibold underline outline-none focus:outline-none" style={{ backgroundColor: "transparent", color: BOARD_INK }} onClick={() => void refetch()}>Retry</button>
             </div>
           ) : (
             <>

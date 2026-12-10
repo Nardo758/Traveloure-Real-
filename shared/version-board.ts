@@ -44,6 +44,8 @@ export interface BoardStop {
   priceCents?: number | null;
   /** The row's own currency code, when it carries one. */
   currency?: string | null;
+  /** Where the point came from; NULL = Google, which only a Google map may draw. */
+  coordSource?: string | null;
 }
 
 export interface DayDiff {

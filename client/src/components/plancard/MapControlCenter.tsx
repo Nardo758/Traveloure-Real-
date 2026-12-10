@@ -428,6 +428,7 @@ export function MapControlCenter({
     time: a.time ?? null,
     lat: a.lat ?? null,
     lng: a.lng ?? null,
+    coordSource: (a as any).coordSource ?? null,
     expertNote: a.expertNote ?? null,
     supplySlot: !!(a as any).supplySlot,
   }));

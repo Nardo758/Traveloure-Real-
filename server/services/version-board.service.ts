@@ -131,6 +131,7 @@ async function planStops(tripId: string, exec: any = db): Promise<Array<BoardSto
       lat: num(r.latitude),
       lng: num(r.longitude),
       sourceVariantId: r.sourceVariantId ?? null,
+      coordSource: r.coordSource ?? null,
       priceCents: Number.isFinite(Number(r.estimatedCost)) && r.estimatedCost !== "" ? Math.round(Number(r.estimatedCost) * 100) : null,
       currency: r.currency ?? null,
       routingStatus: r.routingStatus ?? null,
@@ -164,6 +165,7 @@ function toBoardStop(r: typeof itineraryVariantItems.$inferSelect): BoardStop {
     durationMinutes: r.duration ?? null,
     lat: num(r.latitude),
     lng: num(r.longitude),
+    coordSource: typeof (r.metadata as any)?.coordSource === "string" ? (r.metadata as any).coordSource : null,
     priceCents: r.price != null && Number.isFinite(Number(r.price)) ? Math.round(Number(r.price) * 100) : null,
   };
 }
