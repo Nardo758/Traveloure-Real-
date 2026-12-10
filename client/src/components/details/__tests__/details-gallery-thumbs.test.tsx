@@ -133,3 +133,20 @@ test("T7 an expert with a profile photo shows it, and one with no photos draws n
   // No offerings, so no Hire that would land nowhere.
   assert.doesNotMatch(html, /btn-details-hire-/);
 });
+
+test("T8 the expert page keeps the away and booking-closed notices, above the card, with their strings unchanged", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("client/src/pages/storefront.tsx", "utf8").replace(/\r\n/g, "\n");
+  const branch = src.slice(src.indexOf('data-testid="expert-profile-page"'), src.indexOf("<ExpertProfileDetails"));
+  assert.ok(branch.length > 0, "the expert branch is found");
+  for (const needle of [
+    'data-testid="badge-storefront-away"',
+    "Away — back {awayUntilLabel}",
+    'data-testid="storefront-away-message"',
+    "bookingClosed && !isOwnStorefront",
+    'data-testid="storefront-booking-closed"',
+    "This expert isn't taking requests yet.",
+  ]) {
+    assert.ok(branch.includes(needle), `the expert branch draws: ${needle}`);
+  }
+});

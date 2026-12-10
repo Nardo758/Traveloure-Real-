@@ -960,6 +960,42 @@ export default function StorefrontPage() {
         <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="storefront-page">
           <SEOHead title={storefrontTitle} description={storefrontDescription} url={`/s/${earner.handle}`} type="profile" />
           <div className="mx-auto w-full max-w-[792px] py-6 md:px-4 md:py-10" data-testid="expert-profile-page">
+            {/* The two notices the earlier expert page drew, with their strings and test ids unchanged. The buy
+                controls above already withhold themselves while either holds; these say why. */}
+            {(away || (bookingClosed && !isOwnStorefront)) && (
+              <div className="mb-3 space-y-2 px-6 md:px-0" data-testid="expert-profile-notices">
+                {away && (
+                  <div>
+                    <span
+                      className="inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] uppercase tracking-[0.08em]"
+                      style={{
+                        borderWidth: 1,
+                        borderStyle: "solid",
+                        borderColor: "var(--earn-gold-ink)",
+                        background: "var(--earn-gold-wash)",
+                        color: "var(--earn-gold-ink)",
+                      }}
+                      data-testid="badge-storefront-away"
+                    >
+                      Away — back {awayUntilLabel}
+                    </span>
+                    {away.message && (
+                      <p className="mt-1.5 text-sm text-[color:var(--earn-gold-ink)]" data-testid="storefront-away-message">
+                        {away.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+                {bookingClosed && !isOwnStorefront && (
+                  <p
+                    className="rounded-xl border border-border bg-[var(--earn-card)] p-4 text-sm text-muted-foreground"
+                    data-testid="storefront-booking-closed"
+                  >
+                    This expert isn't taking requests yet.
+                  </p>
+                )}
+              </div>
+            )}
             <ExpertProfileDetails
               expert={{
                 id: earner.handle ?? (legacyId || "expert"),
