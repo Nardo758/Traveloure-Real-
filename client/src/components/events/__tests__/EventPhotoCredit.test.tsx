@@ -14,11 +14,11 @@ test("Unsplash credit links photographer and site; without authorUrl only site",
   assert.doesNotMatch(noUrl, /href="https:\/\/unsplash.com\/@/);
 });
 
-test("Commons credit is author, licence; missing licence or author returns null", () => {
+test("Commons credit is the old-card Photo: author / licence, via source; missing licence or author returns null", () => {
   const html = renderToStaticMarkup(<EventPhotoCredit author="Basile" authorUrl="https://commons.test/u" licence="CC BY-SA 4.0" source="Wikimedia Commons" />);
+  assert.match(html, /Photo: /);
   assert.match(html, /Basile/);
-  assert.match(html, /, CC BY-SA 4.0/);
-  assert.doesNotMatch(html, /Wikimedia Commons/);
+  assert.match(html, / \/ CC BY-SA 4.0, via Wikimedia Commons/);
   assert.equal(renderToStaticMarkup(<EventPhotoCredit author="Basile" licence={null} source="Wikimedia Commons" />), "");
   assert.equal(renderToStaticMarkup(<EventPhotoCredit author="" licence="CC0" source="Wikimedia Commons" />), "");
 });

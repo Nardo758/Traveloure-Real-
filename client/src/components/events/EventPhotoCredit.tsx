@@ -2,8 +2,9 @@ import * as React from "react";
 
 /**
  * EventPhotoCredit — the one credit line under an event photo (EVENTS-ROW-1, Dec 8 2026).
- * Unsplash gets the named photographer plus the site link; any other source gets
- * "{author}, {licence}". Never renders a bare source name and never renders without a full credit.
+ * Unsplash gets the named photographer plus the site link; any other source gets the old cards'
+ * "Photo: {author} / {licence}, via {source}" line. Never renders a bare source name and never
+ * renders without a full credit.
  */
 export function EventPhotoCredit({
   author,
@@ -42,6 +43,7 @@ export function EventPhotoCredit({
   if (!licenceText) return null;
   return (
     <span>
+      {"Photo: "}
       {authorUrl ? (
         <a href={authorUrl} target="_blank" rel="noopener noreferrer" className="underline">
           {name}
@@ -49,7 +51,9 @@ export function EventPhotoCredit({
       ) : (
         name
       )}
-      , {licenceText}
+      {" / "}
+      {licenceText}
+      {sourceText ? <>{", via "}{sourceText}</> : null}
     </span>
   );
 }

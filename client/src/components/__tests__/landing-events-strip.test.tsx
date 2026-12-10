@@ -166,9 +166,8 @@ describe("city events strip", () => {
     assert.doesNotMatch(html, /<img/, "shared src is not any one event's photo");
     const own = render(payload(2, (i) => ({ imagePath: i === 1 ? same : null, imageAuthor: "A", imageLicense: "CC0", imageSource: "Wikimedia Commons" })));
     assert.match(own, /<img/, "an unshared credited photo shows");
-    assert.match(own, /A, CC0/);
+    assert.match(own, /Photo: A \/ CC0, via Wikimedia Commons/);
     assert.doesNotMatch(own, new RegExp("LOCAL " + "TEST ONLY"));
-    assert.doesNotMatch(own, /Wikimedia Commons/);
   });
 
   it("compact 88px headers when no card has a photo; 16:9 and credit when one does", () => {

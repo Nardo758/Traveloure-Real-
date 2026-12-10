@@ -83,7 +83,7 @@ export function EventRow({ layout = "row", id, testIdPrefix, firstDate, countdow
           )}
         </div>
         {!compactHeader && (
-          <p className="h-4 shrink-0 truncate px-3.5 pt-1 text-[9.5px] leading-none" style={{ fontFamily: MONO, color: "var(--earn-muted)" }} data-testid={`${testIdPrefix}-credit-${id}`}>
+          <p className="min-h-[2.4em] shrink-0 px-3.5 pt-1 text-[9px] leading-[1.2]" style={{ fontFamily: MONO, color: "var(--earn-muted)" }} data-testid={`${testIdPrefix}-credit-${id}`}>
             {hasPhoto ? photo?.credit ?? null : null}
           </p>
         )}
