@@ -71,3 +71,65 @@ test("T4 one photo draws no thumbnails and no counter", () => {
   assert.doesNotMatch(html, /details-photo-thumb/);
   assert.doesNotMatch(html, /details-photo-count/);
 });
+// ─── Board 5 G, Dec 10: the long gallery's chrome and the expert profile card ───────────────────────
+
+test("T5 with more than three photos the arrows and the counter sit inside the large photo's own box", () => {
+  const html = render([photo(1), photo(2), photo(3), photo(4), photo(5)], 0);
+  const heroStart = html.indexOf('data-testid="details-photo-hero"');
+  const firstThumb = html.indexOf('data-testid="details-photo-thumb-1"');
+  assert.ok(heroStart >= 0 && firstThumb > heroStart);
+  for (const id of ["details-photo-prev", "details-photo-next", "details-photo-count"]) {
+    const at = html.indexOf(`data-testid="${id}"`);
+    assert.ok(at > heroStart && at < firstThumb, `${id} is inside the large photo`);
+  }
+  assert.match(html, /data-testid="details-photo-count"[^>]*>1 of 5</);
+  // Never on the seam between the large photo and the right column.
+  assert.doesNotMatch(html, /33\.333%/);
+});
+
+test("T6 the expert profile is one card: identity, Hire, then the gallery, then About and Offerings", async () => {
+  const { ExpertProfileDetails } = await import("@/components/details/ExpertProfileDetails");
+  const expert = {
+    id: "aiko",
+    displayName: "Aiko Tanaka",
+    tagline: "Plans your trip with you, start to finish.",
+    city: "Kyoto",
+    languages: ["English", "Japanese"],
+    about: "I grew up in Kyoto.",
+    photos: ["/a.jpg", "/b.jpg", "/c.jpg"],
+    offerings: [{ id: "o1", name: "Plan check", price: null, control: <button type="button">Request a quote</button> }],
+  };
+  const html = renderToStaticMarkup(<ExpertProfileDetails expert={expert} />);
+  const order = [
+    'data-testid="details-avatar-fallback"',
+    'data-testid="details-kind"',
+    'data-testid="details-title"',
+    'data-testid="details-chips"',
+    'data-testid="btn-details-hire-aiko"',
+    'data-testid="details-photo-block"',
+    'data-testid="section-about"',
+    'data-testid="section-offerings"',
+  ].map((needle) => html.indexOf(needle));
+  assert.ok(order.every((at) => at >= 0), `every part is drawn: ${order.join(",")}`);
+  assert.deepEqual([...order].sort((a, b) => a - b), order);
+  assert.match(html, /data-layout="profile"/);
+  // A page, not a modal: no bar, no close, no fixed footer, and none of the rows view G does not draw.
+  for (const absent of ["details-topbar", "details-close", "details-actions-pinned", "details-place", "details-byline", "details-teaser", "details-photo-credit"]) {
+    assert.doesNotMatch(html, new RegExp(`data-testid="${absent}"`));
+  }
+  // The beige disc carries no text, and each offering keeps its own control beside "By quote".
+  assert.match(html, /data-testid="details-avatar-fallback"><\/div>/);
+  assert.match(html, /By quote<\/span><div[^>]*data-testid="details-offering-control"/);
+});
+
+test("T7 an expert with a profile photo shows it, and one with no photos draws no gallery and no empty box", async () => {
+  const { ExpertProfileDetails } = await import("@/components/details/ExpertProfileDetails");
+  const html = renderToStaticMarkup(
+    <ExpertProfileDetails expert={{ id: "aiko", displayName: "Aiko Tanaka", profileImageUrl: "/me.jpg", about: "Hello." }} />,
+  );
+  assert.match(html, /<img[^>]*src="\/me\.jpg"[^>]*data-testid="details-avatar"/);
+  assert.doesNotMatch(html, /details-avatar-fallback/);
+  assert.doesNotMatch(html, /details-photo-block|details-photos-slot|details-expert-photos/);
+  // No offerings, so no Hire that would land nowhere.
+  assert.doesNotMatch(html, /btn-details-hire-/);
+});

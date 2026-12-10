@@ -33,6 +33,7 @@ export function DetailsGallery({
   onFail,
   wide,
   padded = true,
+  creditSpace = true,
 }: {
   photos: readonly DetailsPhoto[] | null | undefined;
   index: number;
@@ -45,6 +46,8 @@ export function DetailsGallery({
   wide: boolean;
   /** The page layout sits inside its own padding already. */
   padded?: boolean;
+  /** False for a person's OWN photos (board 5 G): they carry no credit line, so no line's worth of space is kept. */
+  creditSpace?: boolean;
 }) {
   const gallery = usablePhotos(photos).filter(
     (photo, i, all) => all.findIndex((other) => other.url === photo.url) === i,
@@ -112,6 +115,36 @@ export function DetailsGallery({
                   data-testid="details-photo"
                   onError={onFail}
                 />
+                {more > 0 ? (
+                  // More than three photos: the SAME chrome as 390, anchored to the LARGE photo's own box (never the seam
+                  // between it and the right column), so the rest are reachable here too.
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous photo"
+                      data-testid="details-photo-prev"
+                      onClick={() => onIndex((safeIndex - 1 + gallery.length) % gallery.length)}
+                      className="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
+                    >
+                      <ChevronLeft className="h-6 w-6" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next photo"
+                      data-testid="details-photo-next"
+                      onClick={() => onIndex((safeIndex + 1) % gallery.length)}
+                      className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
+                    >
+                      <ChevronRight className="h-6 w-6" />
+                    </button>
+                    <span
+                      className="absolute bottom-3 right-3 rounded-full bg-[rgba(20,30,45,.7)] px-2.5 py-[3px] text-[12px] font-semibold text-white"
+                      data-testid="details-photo-count"
+                    >
+                      {photoCounter(safeIndex, gallery.length)}
+                    </span>
+                  </>
+                ) : null}
               </div>
               {gallery.length === 2
                 ? thumb(gallery[1], 1, 0, "col-span-1 row-span-2 h-full")
@@ -122,40 +155,11 @@ export function DetailsGallery({
                   </>
                 )}
               </div>
-            {more > 0 ? (
-              // More than three photos: the SAME chrome as 390 on the large photo, so the rest are reachable here too.
-              <>
-                <button
-                  type="button"
-                  aria-label="Previous photo"
-                  data-testid="details-photo-prev"
-                  onClick={() => onIndex((safeIndex - 1 + gallery.length) % gallery.length)}
-                  className="absolute left-[33.333%] top-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
-                >
-                  <ChevronLeft className="h-6 w-6" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next photo"
-                  data-testid="details-photo-next"
-                  onClick={() => onIndex((safeIndex + 1) % gallery.length)}
-                  className="absolute right-[33.333%] top-1/2 inline-flex h-11 w-11 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
-                >
-                  <ChevronRight className="h-6 w-6" />
-                </button>
-                <span
-                  className="absolute bottom-3 right-3 rounded-full bg-[rgba(20,30,45,.7)] px-2.5 py-[3px] text-[12px] font-semibold text-white"
-                  data-testid="details-photo-count"
-                >
-                  {photoCounter(safeIndex, gallery.length)}
-                </span>
-              </>
-            ) : null}
           </div>
           )}
           {/* A gallery with no credit keeps the same gap the credit line would take (fix 5). */}
           <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
-          {photoCreditLine(current) ? null : <div className="h-[26px]" data-testid="details-photo-credit-gap" />}
+          {photoCreditLine(current) || !creditSpace ? null : <div className="h-[26px]" data-testid="details-photo-credit-gap" />}
         </div>
       ) : (
         <div className={padded ? "px-6 pt-5" : ""}>

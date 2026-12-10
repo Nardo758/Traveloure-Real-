@@ -47,6 +47,9 @@
  * tile), so no ODbL attribution is owed here.
  */
 import { PlanActions } from "@/components/plan/PlanActions";
+import { BrowseShell } from "@/components/browse-shell";
+import { ExpertProfileDetails } from "@/components/details/ExpertProfileDetails";
+import { shareUrl } from "@/components/details/DetailsActions";
 import { planActionFromBuyAction } from "@/lib/plan-actions";
 import { useBookingActionsShown } from "@/lib/signup-mode";
 import { useMemo, useState, type ReactNode } from "react";
@@ -172,6 +175,8 @@ interface StorefrontEarner {
   neighborhoods?: string[];
   localSpecialties?: string[];
   headline?: string | null;
+  /** The expert's own photo list (`expert_photos`, in position order), as addresses the page can draw. */
+  photos?: string[];
   /** Topic strengths from a signed-off city-knowledge pass. Labels only. */
   cityKnowledgeBadges?: { topic: string; label: string }[];
 }
@@ -576,6 +581,7 @@ export default function StorefrontPage() {
   const legacyId = legacyExpertParams?.id ?? legacyLocalExpertParams?.id ?? "";
   const { toast } = useToast();
   const { user } = useAuth();
+  const [, navigate] = useLocation();
   const askExpert = useAskExpert();
   const { t } = useTranslation("common");
   // Ruling 116 (distribution-language audit P1): the storefront is a first-class link/QR landing,
@@ -898,6 +904,85 @@ export default function StorefrontPage() {
       />
     );
   };
+
+  // Board 5 G (Dec 9, details-check fixes 20 to 25): a LOCAL EXPERT's profile is the one Details card on this route,
+  // under the app's normal top bar, at the traveler column's width. A provider's storefront below is unchanged.
+  // Each offering keeps the SAME buy control the offering card draws: the server-resolved action through PlanActions,
+  // Message when the resolver offers no booking verb, else the link to its own listing.
+  if (!isProviderRole(earner.role)) {
+    const controlClass =
+      "whitespace-nowrap rounded-lg bg-[color:var(--earn-coral-ink)] px-3 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90";
+    const linkClass = "whitespace-nowrap text-sm font-semibold text-[color:var(--earn-coral-ink)]";
+    const serviceOfferings = services.map((s) => {
+      const tripQuery = planContext.ownedTrip ? `?tripId=${encodeURIComponent(planContext.ownedTrip.id)}` : "";
+      const serviceHref = `/services/${s.id}${tripQuery}`;
+      const actionLabel = away || noBooking ? null : storefrontOfferingActionLabel(s.buyAction);
+      const messageOnly = !away && !noBooking && offeringActionIsMessageOnly(s.buyAction);
+      const actionHref = actionLabel ? buildStorefrontActionHref(serviceHref, actionLabel, s.nextAvailable) : null;
+      const planAction = actionLabel ? planActionFromBuyAction(s.buyAction ?? null) : null;
+      const amount = s.showPrice === false ? null : formatListingPrice(s.price);
+      const unit = amount ? priceUnitPhrase({ priceType: s.priceType, pricingUnit: s.pricingUnit }) : null;
+      const control: ReactNode =
+        actionHref && planAction ? (
+          <PlanActions
+            site="storefrontOffering"
+            book={planAction.output === "book" ? { variant: planAction.variant, onClick: () => navigate(actionHref), testId: `button-offering-action-${s.id}`, className: controlClass } : null}
+            hire={planAction.output === "hire" ? { onClick: () => navigate(actionHref), testId: `button-offering-action-${s.id}`, className: controlClass } : null}
+          />
+        ) : messageOnly && contactAvailable ? (
+          <button
+            type="button"
+            data-testid={`button-offering-message-${s.id}`}
+            onClick={() => askExpert({ serviceId: s.id, subject: s.serviceName, returnTo: serviceHref, fallbackName: displayName })}
+            className="whitespace-nowrap rounded-lg border border-[color:var(--earn-border)] bg-[var(--earn-card)] px-3 py-2 text-[13px] font-semibold text-[color:var(--earn-navy)]"
+          >
+            Message
+          </button>
+        ) : (
+          <Link href={serviceHref} className={linkClass} data-testid={`storefront-service-${s.id}`}>
+            View listing →
+          </Link>
+        );
+      return { id: s.id, name: s.serviceName, price: amount ? [amount, unit].filter(Boolean).join(" ") : null, control };
+    });
+    const readyMadeOfferings = readyMade.map((r) => ({
+      id: r.id,
+      name: r.title,
+      price: typeof r.priceCents === "number" ? formatListingPrice(r.priceCents / 100) : null,
+      control: (
+        <Link href={`/ready-made/${r.id}`} className={linkClass} data-testid={`storefront-readymade-${r.id}`}>
+          Preview trip →
+        </Link>
+      ) as ReactNode,
+    }));
+    return (
+      <BrowseShell>
+        <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="storefront-page">
+          <SEOHead title={storefrontTitle} description={storefrontDescription} url={`/s/${earner.handle}`} type="profile" />
+          <div className="mx-auto w-full max-w-[792px] py-6 md:px-4 md:py-10" data-testid="expert-profile-page">
+            <ExpertProfileDetails
+              expert={{
+                id: earner.handle ?? (legacyId || "expert"),
+                displayName: earner.name,
+                tagline: earner.headline ?? null,
+                city: earner.location,
+                languages: earner.languages ?? [],
+                about: earner.bio,
+                profileImageUrl: earner.profileImageUrl,
+                coverImageUrl: earner.coverImageUrl,
+                photos: earner.photos ?? [],
+                offerings: [...serviceOfferings, ...readyMadeOfferings],
+              }}
+              share={{
+                title: earner.name,
+                url: shareUrl(earner.handle ? `/s/${earner.handle}` : typeof window !== "undefined" ? window.location.pathname : ""),
+              }}
+            />
+          </div>
+        </div>
+      </BrowseShell>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="storefront-page">

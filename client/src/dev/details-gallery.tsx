@@ -253,10 +253,8 @@ const EXPERT = {
     { name: "Plan check", price: "By quote" },
     { name: "Full trip plan", price: "By quote" },
   ],
-  coverImageUrl: "/dev/capture/sage.svg",
   /** Fix 12: the round portrait the profile draws first. */
   avatarUrl: "/dev/capture/sage.svg",
-  galleryImages: ["/dev/capture/blue.svg", "/dev/capture/clay.svg"],
 };
 
 // ─── Hermetic network: every /api call is answered from here, nothing leaves the page ───────────────
@@ -376,7 +374,7 @@ function Gallery() {
     case "ready-made":
       return <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} onAdd={noop} />;
     case "expert":
-      return <ExpertProfileDetails expert={EXPERT} onClose={noop} onHire={noop} />;
+      return <ExpertProfileDetails expert={EXPERT} />;
     default:
       return null;
   }

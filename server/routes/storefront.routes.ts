@@ -40,7 +40,7 @@ import path from "path";
 import { eq, and, sql, inArray, isNotNull, desc } from "drizzle-orm";
 import { visibleGemCondition } from "../services/gem-visibility";
 import { db } from "../db";
-import { users, providerServices, readyMadeTrips, localExpertForms, serviceProviderForms, serviceReviews, expertNeighborhoods, cityNeighborhoods, resolveBookingMode, serviceTranslations, travelPulseHiddenGems } from "@shared/schema";
+import { users, expertPhotos, providerServices, readyMadeTrips, localExpertForms, serviceProviderForms, serviceReviews, expertNeighborhoods, cityNeighborhoods, resolveBookingMode, serviceTranslations, travelPulseHiddenGems } from "@shared/schema";
 import { isContentLocale, effectiveSourceLocale } from "../services/service-translation.service";
 // L23 (brief §11.5, ruling 9): the ONE author of a buy button, shipped on each card.
 import { buildListingBuyActions, listingBuyFacts, resolveBuyerState, resolveNextAvailableSlots } from "../services/buy-action-payload";
@@ -961,6 +961,22 @@ async function loadStorefrontFromOwner(
     isExpertRole(owner.role) ? isExpertHireable(owner.id) : Promise.resolve(false),
   ]);
   const gemsSharedCount = gemsSharedRows[0]?.count ?? 0;
+  // Board 5 G: an expert's OWN photo list (`expert_photos`, migration 481), in position order. Each is addressed by
+  // its row id through the proxy below, so the stored key (which holds the user id) never leaves (LD 40). A database
+  // that has no such table yet answers "no photos", never a failed page.
+  let expertPhotoUrls: string[] = [];
+  if (isExpertRole(owner.role)) {
+    try {
+      const photoRows = await db
+        .select({ id: expertPhotos.id })
+        .from(expertPhotos)
+        .where(eq(expertPhotos.expertUserId, owner.id))
+        .orderBy(expertPhotos.position);
+      expertPhotoUrls = photoRows.map((row) => `/api/expert-photos/${row.id}`);
+    } catch {
+      expertPhotoUrls = [];
+    }
+  }
   // CMS-1: the cover is public only once its owner confirmed the rights (`publicCoverImageUrl`).
   const coverImageUrl = publicCoverImageUrl((owner.preferences as any)?.storefront);
   const memberSince = owner.createdAt ? owner.createdAt.toISOString() : null;
@@ -1044,6 +1060,7 @@ async function loadStorefrontFromOwner(
       neighborhoods: Array.isArray(expertProfile?.neighborhoods) ? expertProfile.neighborhoods : [],
       localSpecialties: Array.isArray(expertProfile?.localSpecialties) ? expertProfile.localSpecialties : [],
       headline: publicProfileText(expertProfile?.headline ?? null),
+      ...(expertPhotoUrls.length > 0 ? { photos: expertPhotoUrls } : {}),
     },
     services: resolvedServices,
     readyMade,
@@ -1265,6 +1282,39 @@ router.get(["/experts/:id", "/local-experts/:id"], async (req, res, next) => {
   } catch (error) {
     console.error("[storefront/legacy-redirect] lookup failed:", error);
     return next();
+  }
+});
+
+/**
+ * An expert's own photo, by its `expert_photos` row id (board 5 G). Public like a listing's gallery image: the bytes
+ * come from the one private bucket under the stored key, and the key is checked against the exact shape an upload
+ * mints (`expert/<userId>/<32hex>.<ext>`), so no other object is reachable through it.
+ */
+const EXPERT_PHOTO_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EXPERT_PHOTO_KEY_RE = /^expert\/[^/]+\/[0-9a-f]{32}\.(jpg|jpeg|png)$/;
+router.get("/api/expert-photos/:id", async (req, res) => {
+  const id = String(req.params.id ?? "");
+  if (!EXPERT_PHOTO_ID_RE.test(id)) return res.status(404).json({ message: "Photo not found" });
+  try {
+    const [row] = await db
+      .select({ imageKey: expertPhotos.imageKey })
+      .from(expertPhotos)
+      .where(eq(expertPhotos.id, id))
+      .limit(1);
+    if (!row || !EXPERT_PHOTO_KEY_RE.test(row.imageKey)) return res.status(404).json({ message: "Photo not found" });
+    const { downloadBytes } = await import("../infrastructure/object-storage");
+    let bytes: Buffer;
+    try {
+      bytes = await downloadBytes(row.imageKey);
+    } catch {
+      return res.status(404).json({ message: "Photo not found" });
+    }
+    res.setHeader("Content-Type", row.imageKey.endsWith(".png") ? "image/png" : "image/jpeg");
+    res.setHeader("Cache-Control", "public, max-age=3600");
+    return res.send(bytes);
+  } catch (error: any) {
+    console.error("[expert-photos] serve failed:", error);
+    return res.status(500).json({ message: "Failed to serve photo" });
   }
 });
 

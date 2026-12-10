@@ -131,6 +131,7 @@ export function DetailsView({
   photos,
   photosSlot,
   avatarUrl,
+  avatarFallback = false,
   facts,
   actions,
   topIcons,
@@ -157,8 +158,10 @@ export function DetailsView({
   /**
    * `modal` (A-D and the recommendation popup): the centred 720 popup, full screen at 390. `page` (F, G): the whole
    * surface. `sheet` and `dialog` are accepted as older names for `modal` so no caller has to change twice.
+   * `profile` (G on its real route): ONE white card in the page's own flow, under the app's normal top bar. It is not
+   * a dialog: no modal bar, no close, no fixed footer, no scroll lock.
    */
-  layout?: "modal" | "page" | "sheet" | "dialog";
+  layout?: "modal" | "page" | "profile" | "sheet" | "dialog";
   /** The place line is built from these three; missing parts drop, no empty separators. */
   type?: string | null;
   neighbourhood?: string | null;
@@ -173,6 +176,8 @@ export function DetailsView({
   photosSlot?: ReactNode;
   /** The small round portrait an expert profile draws above its kind line. */
   avatarUrl?: string | null;
+  /** A profile always draws the 72px circle: the portrait when there is one, else a plain beige disc with no text. */
+  avatarFallback?: boolean;
   facts?: readonly DetailsFact[] | null;
   /** One control per action the type actually has; drawn in V27's order. */
   actions: Partial<Record<DetailsActionKey, ReactNode>>;
@@ -195,6 +200,7 @@ export function DetailsView({
   const wide = useWideSheet();
   const shape: "modal" | "page" = (layout ?? (fullPage ? "page" : "modal")) === "page" ? "page" : "modal";
   const page = shape === "page";
+  const profile = layout === "profile";
   const gallery = usablePhotos(photos);
   const [index, setIndex] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -229,18 +235,18 @@ export function DetailsView({
   }, [open]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || profile) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, profile]);
 
   // The Dec 10 board: focus moves into the popup on open and back to the Details button on close, and the page behind
   // does not scroll while it is up.
   useEffect(() => {
-    if (!open || typeof document === "undefined") return;
+    if (!open || profile || typeof document === "undefined") return;
     returnFocusRef.current = document.activeElement;
     dialogRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
@@ -250,7 +256,7 @@ export function DetailsView({
       const back = returnFocusRef.current as HTMLElement | null;
       if (back && typeof back.focus === "function") back.focus();
     };
-  }, [open]);
+  }, [open, profile]);
 
   if (!open) return null;
 
@@ -275,6 +281,110 @@ export function DetailsView({
       ))}
     </>
   );
+
+  if (profile) {
+    // Board 5 G on the expert's own route: identity, the ONE button, the shared gallery, then the ruled sections.
+    return (
+      <article
+        aria-label={title}
+        data-testid="details-view"
+        data-layout="profile"
+        className="relative border-y border-[var(--earn-border,#E7E4DD)] bg-[var(--earn-card,#fff)] px-6 py-6 md:rounded-2xl md:border"
+      >
+        {topIcons?.save || topIcons?.share ? (
+          <div className="absolute right-3 top-3 flex items-center gap-1" data-testid="details-top-icons">
+            {topIcons?.save ? (
+              <span className={iconButtonClass} data-testid="details-top-save">
+                {topIcons.save}
+              </span>
+            ) : null}
+            {topIcons?.share ? (
+              <span className={iconButtonClass} data-testid="details-top-share">
+                {topIcons.share}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+        <div className="space-y-3">
+          {avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt=""
+              className="h-[72px] w-[72px] rounded-full object-cover"
+              data-testid="details-avatar"
+            />
+          ) : avatarFallback ? (
+            <div
+              aria-hidden="true"
+              className="h-[72px] w-[72px] rounded-full bg-[#ECE8E1]"
+              data-testid="details-avatar-fallback"
+            />
+          ) : null}
+          {kind ? (
+            <p
+              className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--earn-teal-ink,#226B6B)]"
+              data-testid="details-kind"
+            >
+              {kind}
+            </p>
+          ) : null}
+          <h1
+            className="text-[26px] font-semibold leading-[1.2] text-[color:var(--earn-navy)]"
+            style={{ fontFamily: TITLE_FONT }}
+            data-testid="details-title"
+          >
+            {title}
+          </h1>
+          {subtitle && subtitle.trim() ? (
+            <p className="text-[14px] leading-snug text-[var(--earn-muted,#6A7480)]" data-testid="details-subtitle">
+              {subtitle.trim()}
+            </p>
+          ) : null}
+          {chipList.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" data-testid="details-chips">
+              {chipList.map((chip) => (
+                <span
+                  key={chip}
+                  className="rounded-full border border-[var(--earn-border,#E7E4DD)] bg-[var(--earn-ground,#F9F8F5)] px-2.5 py-[3px] text-[12.5px] text-[color:var(--earn-ink,#1F2733)]"
+                  data-testid="details-chip"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          ) : null}
+          {rowKeys.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5 pt-1" data-testid="details-actions-desktop">
+              {rowKeys.map((key) => (
+                <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
+                  {actions[key]}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        {/* The SAME gallery as every other view, after the identity block. No photo draws no block and no empty box. */}
+        {gallery.length > 0 && !heroFailed ? (
+          <div className="mt-5">
+            <DetailsGallery
+              photos={photos}
+              index={index}
+              onIndex={setIndex}
+              title={title}
+              failed={heroFailed}
+              onFail={() => setHeroFailed(true)}
+              wide={wide}
+              padded={false}
+              creditSpace={false}
+            />
+          </div>
+        ) : null}
+        {sectionList.map((section) => (
+          <DetailsSectionBlock key={section.testId ?? section.title} section={section} />
+        ))}
+      </article>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-50" data-testid="details-view">
