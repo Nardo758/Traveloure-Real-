@@ -198,13 +198,15 @@ describe("clean tile front + structured Details", () => {
     }
     // Dec 10, fix 4: the overflow menu is an event's alone, so a gem draws none.
     assert.equal(/details-actions-more/.test(details), false, "a gem draws no More menu");
-    assert.match(details, /details-action-slot-book/, "Book is in the always-visible row");
+    // Owner ruling, Dec 10 2026: a gem with no booking path draws NO Book. This fixture has no booking link, and its
+    // Booking section says so, so the bar is Add to plan and Ask an expert only.
+    assert.equal(/details-action-slot-book/.test(details), false, "a no-booking gem draws no Book");
+    assert.equal(/data-testid="btn-details-book-gem-g1"/.test(details), false, "no Book control at all");
+    assert.equal(/>Book</.test(details), false, "the word Book is not drawn");
+    assert.match(detailsText, /No booking is needed to visit\./);
     // Dec 10 (board note c): Save and Share are the header icons now, not footer slots.
     assert.match(details, /data-testid="btn-details-save-gem-g1"/, "Save is the header icon");
     assert.match(details, /data-testid="btn-details-share-gem-g1"/, "Share is the header icon");
-    assert.match(details, /data-testid="btn-details-book-gem-g1"/);
-    assert.match(details, /data-testid="btn-details-share-gem-g1"/);
-    assert.match(details, />Book</);
     // Dec 10, fix 6/7: ONE source line under the facts (never one per row), and the curator is a chip.
     assert.equal((detailsText.match(/Checked 20 Oct 2026/g) ?? []).length, 1, "the source is one line, not a note per row");
     assert.match(detailsText, /curated by Yuki Tanaka/);

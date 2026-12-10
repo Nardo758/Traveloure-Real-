@@ -9,7 +9,7 @@
  */
 import { DetailsView } from "./DetailsView";
 import { DetailsMap } from "./DetailsMap";
-import { detailsMapPoint, type DetailsMapPoint } from "@/lib/details-map";
+import { detailsMapPoint, earlierStopFromRow, type DetailsMapPoint } from "@/lib/details-map";
 import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { serviceDescription, type DetailsFact } from "@/lib/details";
 import { serviceDetailsContent, type TransportInput } from "@/lib/details-sections";
@@ -27,6 +27,7 @@ export function ServiceDetails({
   onClose,
   extraFacts = null,
   earlierStop = null,
+  planStops = null,
 }: {
   service: any;
   city: string;
@@ -38,6 +39,8 @@ export function ServiceDetails({
   extraFacts?: DetailsFact[] | null;
   /** An earlier located stop of the plan this listing sits in: the map's pin 1 (owner ruling, Dec 10 2026). */
   earlierStop?: DetailsMapPoint | null;
+  /** The plan's stops, when the surface has them: the map resolves "From your last stop" against these. */
+  planStops?: ReadonlyArray<{ id: string; name: string; lat: unknown; lng: unknown }> | null;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   if (!service) return null;
@@ -90,9 +93,11 @@ export function ServiceDetails({
 
   // The map block (owner ruling, Dec 10 2026): the listing's confirmed point, or nothing. A blurred point is not one.
   const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, String(service.id), service.serviceName);
+  const earlierStopPoint =
+    earlierStop ?? earlierStopFromRow(detail as unknown as Record<string, unknown>, planStops, String(service.id));
   const locationSection = content.sections.find((s) => s.testId === "section-location" || s.testId === "section-meeting-point");
   if (locationSection) {
-    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStop} testId="details-map-service" />;
+    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStopPoint} testId="details-map-service" />;
   }
 
   const { actions, icons } = detailsActionSet({

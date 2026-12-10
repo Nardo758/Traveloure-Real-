@@ -132,6 +132,17 @@ const SERVICE = {
 /** The plan stop BEFORE the item, for the two-pin state: the same shape a plan read would hand a surface. */
 const EARLIER_STOP = { id: "stop-kodaiji", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 };
 
+/**
+ * A REAL plan read's shape: the stops a plan carries, with their own coordinates. The details map resolves the
+ * "From your last stop" ROW (a name and minutes, never a coordinate) against these, which is how the second pin appears
+ * without any caller pre-picking it.
+ */
+const PLAN_STOPS = [
+  { id: "stop-kodaiji", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 },
+  { id: "stop-kurama", name: "Kurama-dera", lat: 35.118, lng: 135.7627 },
+  { id: "stop-chionin", name: "Chion-in", lat: 35.0055, lng: 135.782 },
+];
+
 const SUPPLY = {
   id: "stay-ryokan",
   _kind: "supply-hotel",
@@ -266,7 +277,7 @@ function Gallery() {
   const earlierStop = withStop ? EARLIER_STOP : null;
   switch (view) {
     case "event":
-      return <EventDetails event={EVENT as any} onClose={noop} earlierStop={earlierStop} />;
+      return <EventDetails event={EVENT as any} onClose={noop} earlierStop={earlierStop} planStops={PLAN_STOPS} />;
     case "activity":
       return <SupplyDetails supply={ACTIVITY} city="Kyoto" isHotel={false} onClose={noop} onAdd={noop} />;
     case "gem":
@@ -280,6 +291,7 @@ function Gallery() {
           onClose={noop}
           onAdd={noop}
           earlierStop={earlierStop}
+          planStops={PLAN_STOPS}
         />
       );
     case "service":
@@ -291,6 +303,7 @@ function Gallery() {
           onClose={noop}
           onAdd={noop}
           earlierStop={earlierStop}
+          planStops={PLAN_STOPS}
         />
       );
     case "supply":

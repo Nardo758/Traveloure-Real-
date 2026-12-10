@@ -90,6 +90,45 @@ export function earlierPlanStop(
   return null;
 }
 
+/** The previous stop's NAME as the view draws it in "From your last stop", or null when the row does not show. */
+export function lastStopNameOf(record: Record<string, unknown> | null | undefined): string | null {
+  if (!record) return null;
+  for (const key of ["lastStopName", "lastStop"]) {
+    const value = record[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+/**
+ * The earlier stop the map may pin, resolved from what the view ALREADY holds: the row's own "From your last stop" name,
+ * matched against the plan's stops. This is the missing link that made the row show while only one pin drew — the row
+ * carries a NAME and MINUTES, never a coordinate.
+ *
+ *   · the named stop is in the plan and located -> pin 1 (the item is pin 2)
+ *   · the named stop is in the plan but unlocated -> null: one pin, never a guess
+ *   · the name is not in the plan at all -> fall back to the nearest preceding located stop for the item, if any
+ *   · no name and no plan -> null
+ */
+export function earlierStopFromRow(
+  record: Record<string, unknown> | null | undefined,
+  planStops: ReadonlyArray<{ id: string; name: string; lat: unknown; lng: unknown }> | null | undefined,
+  itemId: string,
+): DetailsMapPoint | null {
+  if (!planStops || planStops.length === 0) return null;
+  const name = lastStopNameOf(record);
+  if (name) {
+    const key = name.toLowerCase();
+    const match = planStops.find((s) => String(s.name ?? "").trim().toLowerCase() === key);
+    if (match) {
+      const point = asCoord(match.lat, match.lng);
+      return point ? { id: String(match.id), name: String(match.name ?? name), ...point } : null;
+    }
+  }
+  return earlierPlanStop(planStops, itemId);
+}
+
+
 /**
  * The scene, or null when there is nothing to draw. No connector and no anchor: a Details map is pins only, and a
  * single pin is pin 1 (the board's hotel block), while two pins read 1 then 2 in plan order.

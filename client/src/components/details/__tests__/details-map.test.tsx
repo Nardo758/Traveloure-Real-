@@ -17,7 +17,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
-import { asCoord, detailsMapPoint, detailsMapScene, earlierPlanStop } from "@/lib/details-map";
+import { asCoord, detailsMapPoint, detailsMapScene, earlierPlanStop, earlierStopFromRow } from "@/lib/details-map";
 
 (globalThis as any).React = React;
 
@@ -99,4 +99,43 @@ test("M6 an item with no coordinates draws nothing even when a plan stop exists"
     earlierStop: { id: "s1", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 },
   });
   assert.equal(scene, null);
+});
+
+// ─── The second pin, resolved from the row the view already draws ───────────────────────────────────
+
+test("M7 'From your last stop' resolves to a pin when the plan holds that stop, located", () => {
+  const plan = [
+    { id: "s1", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 },
+    { id: "s2", name: "Chion-in", lat: 35.0055, lng: 135.782 },
+  ];
+  // The row carries a NAME and minutes, never a coordinate: this is the link that was missing.
+  assert.deepEqual(earlierStopFromRow({ lastStopName: "Kodai-ji" }, plan, "s2"), {
+    id: "s1",
+    name: "Kodai-ji",
+    lat: 34.9995,
+    lng: 135.7808,
+  });
+  // Case and padding never decide a match.
+  assert.equal(earlierStopFromRow({ lastStopName: "  kodai-ji " }, plan, "s2")?.id, "s1");
+});
+
+test("M7 a row naming a stop the plan holds WITHOUT a point keeps one pin, never a guess", () => {
+  const plan = [
+    { id: "s1", name: "Kodai-ji", lat: null, lng: null },
+    { id: "s2", name: "Chion-in", lat: 35.0055, lng: 135.782 },
+  ];
+  assert.equal(earlierStopFromRow({ lastStopName: "Kodai-ji" }, plan, "s2"), null);
+});
+
+test("M7 no plan, a stop the plan does not hold, or no row name all stay at one pin", () => {
+  const plan = [{ id: "s2", name: "Chion-in", lat: 35.0055, lng: 135.782 }];
+  assert.equal(earlierStopFromRow({ lastStopName: "Kodai-ji" }, null, "s2"), null);
+  assert.equal(earlierStopFromRow({ lastStopName: "Kodai-ji" }, plan, "s2"), null);
+  assert.equal(earlierStopFromRow({}, plan, "s2"), null);
+  // A name the plan does not hold falls back to the nearest preceding located stop of the ITEM, if the item is in it.
+  const two = [
+    { id: "s1", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 },
+    { id: "s2", name: "Chion-in", lat: 35.0055, lng: 135.782 },
+  ];
+  assert.equal(earlierStopFromRow({ lastStopName: "Somewhere else" }, two, "s2")?.id, "s1");
 });

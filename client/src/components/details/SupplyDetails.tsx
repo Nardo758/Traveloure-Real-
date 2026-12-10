@@ -10,7 +10,7 @@
  */
 import { DetailsView } from "./DetailsView";
 import { DetailsMap } from "./DetailsMap";
-import { detailsMapPoint, type DetailsMapPoint } from "@/lib/details-map";
+import { detailsMapPoint, earlierStopFromRow, type DetailsMapPoint } from "@/lib/details-map";
 import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { supplyDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { buildSaveItem } from "@/lib/saved-items";
@@ -27,6 +27,7 @@ export function SupplyDetails({
   onClose,
   isHotel,
   earlierStop = null,
+  planStops = null,
 }: {
   supply: any;
   city: string;
@@ -39,6 +40,8 @@ export function SupplyDetails({
   isHotel?: boolean;
   /** An earlier located stop of the plan this stay sits in: the map's pin 1 (owner ruling, Dec 10 2026). */
   earlierStop?: DetailsMapPoint | null;
+  /** The plan's stops, when the surface has them: the map resolves "From your last stop" against these. */
+  planStops?: ReadonlyArray<{ id: string; name: string; lat: unknown; lng: unknown }> | null;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   if (!supply) return null;
@@ -63,9 +66,11 @@ export function SupplyDetails({
 
   // The map block (owner ruling, Dec 10 2026): the partner row's own point, or nothing.
   const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, String(detail.id ?? ""), title);
+  const earlierStopPoint =
+    earlierStop ?? earlierStopFromRow(detail as unknown as Record<string, unknown>, planStops, String(detail.id ?? ""));
   const locationSection = content.sections.find((s) => s.testId === "section-location");
   if (locationSection) {
-    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStop} testId="details-map-supply" />;
+    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStopPoint} testId="details-map-supply" />;
   }
 
   const saveItem = buildSaveItem({

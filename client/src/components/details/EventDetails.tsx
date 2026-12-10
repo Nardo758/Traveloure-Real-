@@ -29,7 +29,7 @@ import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type Ci
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import { eventDetailsContent, type TransportInput } from "@/lib/details-sections";
-import { detailsMapPoint, type DetailsMapPoint } from "@/lib/details-map";
+import { detailsMapPoint, earlierStopFromRow, type DetailsMapPoint } from "@/lib/details-map";
 import type { DetailsFact } from "@/lib/details";
 import { licenceUrlFor } from "@/lib/details";
 import { eventDateChip, eventWhenText } from "@/lib/event-when";
@@ -63,6 +63,7 @@ export function EventDetails({
   onPlanAround,
   extraFacts = null,
   earlierStop = null,
+  planStops = null,
 }: {
   event: EventLike | CalendarEvent | null;
   open?: boolean;
@@ -73,6 +74,11 @@ export function EventDetails({
   extraFacts?: DetailsFact[] | null;
   /** An earlier located stop of the plan this event sits in: the map's pin 1 (owner ruling, Dec 10 2026). */
   earlierStop?: DetailsMapPoint | null;
+  /**
+   * The plan's stops, when the surface has them: the map resolves the "From your last stop" row against these, because
+   * that row carries a name and minutes, never a coordinate.
+   */
+  planStops?: ReadonlyArray<{ id: string; name: string; lat: unknown; lng: unknown }> | null;
 }) {
   const [sent, setSent] = useState(false);
   const { user } = useAuth();
@@ -152,9 +158,13 @@ export function EventDetails({
   // The map block (owner ruling, Dec 10 2026): the venue's stored point, plus an earlier located plan stop when the
   // caller knows one. No point, no block.
   const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, sourceId ?? String(event.id), event.title);
+  // "From your last stop" carries a NAME and minutes, never a coordinate, so the second pin is resolved against the
+  // plan's stops; an unlocated or unknown stop leaves one pin (owner ruling, Dec 10 2026).
+  const earlierStopPoint =
+    earlierStop ?? earlierStopFromRow(detail as unknown as Record<string, unknown>, planStops, sourceId ?? String(event.id));
   const locationSection = content.sections.find((s) => s.testId === "section-location");
   if (locationSection) {
-    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStop} testId="details-map-event" />;
+    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStopPoint} testId="details-map-event" />;
   }
 
   const requestHelp = async () => {

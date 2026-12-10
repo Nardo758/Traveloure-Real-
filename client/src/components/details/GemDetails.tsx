@@ -9,7 +9,7 @@
  */
 import { DetailsView } from "./DetailsView";
 import { DetailsMap } from "./DetailsMap";
-import { detailsMapPoint, type DetailsMapPoint } from "@/lib/details-map";
+import { detailsMapPoint, earlierStopFromRow, type DetailsMapPoint } from "@/lib/details-map";
 import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { parseStoredCredit, type DetailsFact } from "@/lib/details";
 import { gemDetailsContent, type TransportInput } from "@/lib/details-sections";
@@ -31,6 +31,7 @@ export function GemDetails({
   curatorName,
   facts = null,
   earlierStop = null,
+  planStops = null,
 }: {
   gem: any;
   /** False while the card's sheet is closed: the view draws nothing. */
@@ -47,6 +48,11 @@ export function GemDetails({
   facts?: DetailsFact[] | null;
   /** An earlier located stop of the plan this gem sits in: the map's pin 1 (owner ruling, Dec 10 2026). */
   earlierStop?: DetailsMapPoint | null;
+  /**
+   * The plan's stops, when the surface has them: the map resolves the "From your last stop" row against these, because
+   * that row carries a name and minutes, never a coordinate.
+   */
+  planStops?: ReadonlyArray<{ id: string; name: string; lat: unknown; lng: unknown }> | null;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   const { photos: placePhotos } = useDetailsPhotos(gem?.placeId ?? gem?.id ?? null, !!gem);
@@ -83,9 +89,13 @@ export function GemDetails({
   // The map block (owner ruling, Dec 10 2026): the SAME block an event gets, and on a gem it stays pins only, with no
   // address and no map link. A gem whose place row holds no point draws no block at all.
   const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, String(gem.id ?? ""), gem.placeName);
+  // The second pin. "From your last stop" carries a NAME and minutes, never a coordinate, so the point is resolved
+  // against the plan's stops; an unlocated or unknown stop leaves one pin (owner ruling, Dec 10 2026).
+  const earlierStopPoint =
+    earlierStop ?? earlierStopFromRow(detail as unknown as Record<string, unknown>, planStops, String(gem.id ?? ""));
   const locationSection = content.sections.find((s) => s.testId === "section-location");
   if (locationSection) {
-    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStop} testId="details-map-gem" />;
+    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStopPoint} testId="details-map-gem" />;
   }
 
   // The cover's stored credit, parsed by the ONE parser. A cover without a credit is not drawn (V31 rule 1).
@@ -141,10 +151,10 @@ export function GemDetails({
         }
       : null,
     ask: expertAvailable ? { city, subject: gem.placeName } : null,
-    // A gem with no booking link is outlined and opens the existing expert request, exactly as board 5 draws it.
-    book: bookingUrl
-      ? { kind: "link", href: bookingUrl, label: "Book" }
-      : { kind: "expert", label: "Book", city, subject: gem.placeName },
+    // Owner ruling, Dec 10 2026: a gem with NO booking path draws no Book at all. Its own Booking section says "No
+    // booking is needed to visit.", so an outlined Book would offer a rail the gem does not have. A gem with a real
+    // booking link still gets one.
+    ...(bookingUrl ? { book: { kind: "link" as const, href: bookingUrl, label: "Book" } } : {}),
     save: saveItem,
     share: {
       title: gem.placeName,

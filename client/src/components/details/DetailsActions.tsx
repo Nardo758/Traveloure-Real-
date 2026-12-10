@@ -50,7 +50,11 @@ export type DetailsActionInput = {
   addNode?: ReactNode;
   /** Drawn only when the caller has already resolved an eligible expert (never a dead CTA). */
   ask?: { city: string | null; subject: string; returnTo?: string | null } | null;
-  book: DetailsBookAction;
+  /**
+   * Where Book goes. ABSENT means the item has NO booking path at all (a gem whose own copy says "No booking is needed
+   * to visit."): no Book is drawn anywhere then, neither in the bar nor in the row (owner ruling, Dec 10 2026).
+   */
+  book?: DetailsBookAction;
   save?: SaveItemBody | null;
   share: { title: string; url: string };
   /** Official site is the ONE thing the overflow menu may hold, and an event is the only kind that has one. */
@@ -197,7 +201,9 @@ export function detailsActionSet(input: DetailsActionInput): DetailsActionSet {
           ),
         }
       : {}),
-    book: <DetailsBookControl book={input.book} testId={id("book", `${prefix}-book`)} />,
+    ...(input.book
+      ? { book: <DetailsBookControl book={input.book} testId={id("book", `${prefix}-book`)} /> }
+      : {}),
     ...(input.save
       ? {
           save: (
