@@ -18,6 +18,7 @@ import {
 } from "../r3-readiness";
 import { machineDayIn } from "../r3-today";
 import { moveStopBody } from "../move-stop";
+import { r3FixedStopNote } from "../r3-occasion-columns";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
@@ -156,4 +157,41 @@ test("no dead controls: the header menus, the strip's Change, the idea menu and 
   for (const id of ["r3-menu", "r3-strip-change", "r3-map-browse"]) assert.doesNotMatch(src, new RegExp(`data-testid="${id}"`));
   assert.doesNotMatch(read("client/src/components/r3/DaysBoard.tsx"), /data-testid="r3-idea-menu"/);
   assert.match(read("client/src/components/r3/PhoneDays.tsx"), /onClick=\{\(\) => onAdd\(openDay\)\}/);
+});
+
+test("overlap: a two-hour stop at 10:00 clashes with an 11:00 reservation", () => {
+  // The window is [start, start + duration]. A stop whose length never reached the reader could only ever
+  // collide on its own start minute, so the 10:00 stop looked free while the 11:00 dinner sat inside it.
+  const fixedTimes = [
+    { kind: "fixed", fixedKind: "reservation", anchorId: "a1", dayKey: "2027-06-01", hour: "11:00", label: "Dinner" },
+  ] as any;
+  const stop = { id: "s1", name: "Nishiki Market", startTime: "10:00", durationMinutes: 120 };
+
+  const clash = r3FixedStopNote(stop, fixedTimes, "2027-06-01");
+  assert.equal(clash, "This overlaps Dinner.");
+
+  // Without a stated duration the reader may not claim the window: the same stop then only matches its start.
+  assert.equal(r3FixedStopNote({ ...stop, durationMinutes: undefined }, fixedTimes, "2027-06-01"), null);
+  // A reservation after the window still finds nothing.
+  assert.equal(
+    r3FixedStopNote(stop, [{ ...fixedTimes[0], hour: "12:01" }], "2027-06-01"),
+    null,
+  );
+  // And the count the line draws uses the same predicate.
+  const counts = r3Readiness({
+    columns: [{ day: 1, dateKey: "2027-06-01", stops: [stop] }],
+    quotes: [],
+    quotesReady: true,
+    fixedTimes,
+  });
+  assert.equal(counts.overlapping.count, 1);
+});
+
+test("overlap: the plancard carries the row's duration so the reader can see the window", () => {
+  assert.match(
+    read("server/services/trip-plan.service.ts"),
+    /durationMinutes: item\.durationMinutes \?\? null,/,
+    "the activity carries the row's own length, null when unstated",
+  );
+  assert.match(read("shared/trip-plan.ts"), /durationMinutes\?: number \| null;/, "the contract states the field");
 });

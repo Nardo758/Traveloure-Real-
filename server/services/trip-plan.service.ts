@@ -1036,6 +1036,10 @@ export async function assembleTripPlan(
       // pass-through; nothing here writes routing_status (contract §2).
       routingStatus: item.routingStatus,
 
+      // The row's own length, straight through: the board's overlap check needs the whole window, not
+      // just the start minute. NULL stays NULL (a duration nobody stated is not a number to invent).
+      durationMinutes: item.durationMinutes ?? null,
+
       // BP-1: present only when resolved (§13).
       ...(bookingPaths.has(item.id) ? { bookingPath: bookingPaths.get(item.id)! } : {}),
 

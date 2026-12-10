@@ -230,8 +230,9 @@ export function DaysBoard({
                           </span>
                         ) : null}
                       </div>
-                      <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={!noDates} onBookStop={onBookStop} testId="r3-stop" />
+                      {/* The overlap note reads before the booking line: it explains why the time needs a look. */}
                       {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : null}
+                      <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={!noDates} onBookStop={onBookStop} testId="r3-stop" />
                       {whoBadges ? (
                         <p className="mt-1 w-fit rounded-full px-1.5 py-0.5 text-[10px] leading-tight" style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }} data-testid="r3-who-badge">
                           {r3WhoBadge(stop, partySize)}

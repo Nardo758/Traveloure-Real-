@@ -853,7 +853,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             </div>
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
               <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
-              {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-occasion")} align="end" showDietary={shareShowsDietary} /> : null}
+              {desktop && canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-occasion")} align="end" showDietary={shareShowsDietary} /> : null}
               <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
@@ -865,14 +865,17 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               >
                 {headerOptimize}
               </button>
-              <Link
-                href={expertHref}
-                className="col-span-2 h-11 w-full whitespace-nowrap rounded-lg border bg-card px-4 text-center text-[13px] font-medium leading-[44px] sm:col-span-1 sm:w-auto"
-                style={{ borderColor: BOARD.line, color: BOARD.ink }}
-                data-testid="r3-header-expert"
-              >
-                Get help from a local expert
-              </Link>
+              {/* The expert handoff is the owner's action: a guest sees no owner controls on an occasion layout. */}
+              {isOwner ? (
+                <Link
+                  href={expertHref}
+                  className="col-span-2 h-11 w-full whitespace-nowrap rounded-lg border bg-card px-4 text-center text-[13px] font-medium leading-[44px] sm:col-span-1 sm:w-auto"
+                  style={{ borderColor: BOARD.line, color: BOARD.ink }}
+                  data-testid="r3-header-expert"
+                >
+                  Get help from a local expert
+                </Link>
+              ) : null}
               <button
                 type="button"
                 className="col-span-2 h-11 w-full whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50 sm:col-span-1 sm:w-auto"
@@ -940,9 +943,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           <FixedPlanBar tripId={tripId} view={fixedPlan} />
         </div>
       ) : null}
-      {readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
-      {/* RULING on #2174: V17 draws its estimate UNDER the hour list; V16/V18 keep it under the bar. */}
+      {/* ONE ORDER on every layout: the estimate strip first, then the readiness line directly above the board.
+          RULING on #2174 keeps V17's estimate UNDER the hour list, so the hours layout draws it in its column. */}
       {occasionMode && layout.columns !== "hours" ? <EstimateStrip line={estimate} amount={estimateAmount} /> : null}
+      {readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
 
       {desktop || occasionMode ? null : <PhoneTabs tab={phoneTab} onChange={setPhoneTab} />}
 
@@ -1081,6 +1085,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   isOwner={isOwner}
                   hasDates={datesConfirmed}
                   onBookStop={bookStop}
+                  onAdd={canEditBoard && columns[0] ? () => openAddFor(columns[0].day, columns[0].label.replace(" \u00B7 ", " ")) : undefined}
                 />
               </div>
               {checklistModel ? (

@@ -24,9 +24,11 @@ Approved by Leon, Dec 10 (in code as stamped, client/src/lib/r3-readiness.ts):
 
 Held, not in code: P4 `{n} too tight` (waits for transport legs), P12 `Nearby` (waits for area data).
 
-UNAPPROVED (changes to existing wording, in code now, need a stamp or a revert):
-- Finalize, nothing changed, version known: `No changes since v{n}. Nothing new to finalize.` Was the same sentence joined by a long dash, which the house rules forbid. UNAPPROVED.
-- Finalize, nothing changed, version unknown: `Nothing new to finalize.` Was `No changes since v? ...`. UNAPPROVED.
-- "What you've told us" strip, party of one: `1 traveler`. Was `1 travelers`. UNAPPROVED.
-- `Couldn't remove that`: same words, now an inline bar at the foot of the board and no longer a toast. UNAPPROVED placement.
-- Book chooser, opened from one stop's Book link: `How do you want to book {stop}?` Was the plan-wide "You're set — how do you want to book it?" for a single stop too. The plan-wide heading is unchanged. UNAPPROVED.
+UNAPPROVED: none outstanding (the five below were stamped on Dec 10).
+
+Approved by Leon, Dec 10 (round 2; these were listed as UNAPPROVED and are now stamped):
+- Finalize, nothing changed, version known: `No changes since v{n}. Nothing new to finalize.` - Approved, Dec 10.
+- Finalize, nothing changed, version unknown: `Nothing new to finalize.` - Approved, Dec 10.
+- "What you've told us" strip, party of one: `1 traveler`. - Approved, Dec 10.
+- `Couldn't remove that`, inline at the foot of the board rather than a toast. - Approved, Dec 10.
+- Book chooser, opened from one stop's Book link: `How do you want to book {stop}?` The plan-wide heading is unchanged. - Approved, Dec 10.

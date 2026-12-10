@@ -128,6 +128,7 @@ export function useMoveStop({ tripId, itemId, onDone }: { tripId: string; itemId
       invalidatePlan(tripId);
       onDone();
     },
-    onError: (err: any) => toast({ title: MOVE_STOP_COPY.failed, description: err?.message || "Please try again.", variant: "destructive" }),
+    // REVIEW FIX: the toast states the sentence, never the server's raw text (a status line is not wording).
+    onError: () => toast({ title: MOVE_STOP_COPY.failed, variant: "destructive" }),
   });
 }

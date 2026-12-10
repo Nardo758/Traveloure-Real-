@@ -195,7 +195,8 @@ export function HourBoard({
         </button>
       ) : null}
 
-      {single ? (
+      {/* The add action is the editor's: no `onAdd` means no control, so a guest sees no owner action here. */}
+      {single && onAdd ? (
         <button
           type="button"
           className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg border border-dashed py-1.5 text-[12px] text-muted-foreground"
