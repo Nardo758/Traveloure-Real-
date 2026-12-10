@@ -54,13 +54,13 @@ export function DetailsGallery({
   const current = gallery[safeIndex];
   const more = gallery.length > 3 ? gallery.length - 3 : 0;
 
-  const thumb = (photo: DetailsPhoto, at: number, extra: number, cls: string) => {
+  const thumb = (photo: DetailsPhoto, at: number, extra: number, cls: string, onSelectAt = at) => {
     const selected = at === safeIndex;
     return (
       <button
         key={photo.url + at}
         type="button"
-        onClick={() => onIndex(at)}
+        onClick={() => onIndex(onSelectAt)}
         aria-label={`Photo ${at + 1} of ${gallery.length}`}
         aria-current={selected ? "true" : undefined}
         data-testid={`details-photo-thumb-${at}`}
@@ -117,7 +117,7 @@ export function DetailsGallery({
                 : (
                   <>
                     {thumb(gallery[1], 1, 0, "col-span-1 row-span-1 h-full")}
-                    {thumb(gallery[2], 2, more, "col-span-1 row-span-1 h-full")}
+                    {thumb(gallery[2], 2, more, "col-span-1 row-span-1 h-full", more > 0 ? 3 : 2)}
                   </>
                 )}
             </div>
@@ -178,7 +178,7 @@ export function DetailsGallery({
           {arrows ? (
             <div className="mt-2 flex gap-2" data-testid="details-photo-thumbs">
               {thumb(gallery[1], 1, 0, "h-16 w-16 rounded-[6px]")}
-              {gallery.length > 2 ? thumb(gallery[2], 2, more, "h-16 w-16 rounded-[6px]") : null}
+              {gallery.length > 2 ? thumb(gallery[2], 2, more, "h-16 w-16 rounded-[6px]", more > 0 ? 3 : 2) : null}
             </div>
           ) : null}
           <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />

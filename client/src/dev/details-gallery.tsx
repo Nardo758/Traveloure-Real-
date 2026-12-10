@@ -56,6 +56,8 @@ const EVENT = {
   // gallery and its credit line are drawn exactly as they are in the product, with no live network call.
   imagePath: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Capture-Chionin.svg/960px-Capture-Chionin.svg",
   imageAuthor: "Traveloure test fixture",
+  // One display line, so the cover credit matches the gallery's fixture rows exactly.
+  imageCreditDisplay: "Photo: Traveloure test fixture, not a licensed photo",
   imageLicense: "Test fixture, not a licensed photo",
   imageSource: "Traveloure test fixture",
   // The event's own approved city_event_photos (the seeder's rows): two more photos, each with its own credit. Test
@@ -91,12 +93,6 @@ const EVENT = {
   lastStopMinutes: 14,
 };
 
-/** The five-photo fixture item: its own key, its own rows, every one credited as a fixture. */
-const FIVE = {
-  id: "gem-five",
-  placeId: "place-five",
-  placeName: "Kibune Shrine (five photos)",
-};
 
 const GEM = {
   id: "gem-kibune",
@@ -153,6 +149,19 @@ const SERVICE = {
   stationWalkMinutes: 6,
 };
 
+/** The five-photo fixture item: its own key, its own rows, every one credited as a fixture. */
+const FIVE = {
+  ...SERVICE,
+  id: "svc-five",
+  serviceName: "Gion walk with five photos",
+  // Cover + four provider images = five photos, so the block shows the "+2" tile (a service has no 3-photo cap).
+  galleryImages: [
+    "/images/landing/hero-kyoto-temple.jpg",
+    "/images/landing/hero-fushimi-inari.jpg",
+    "/images/landing/hero-bogota.jpg",
+    "/images/landing/hero-generic-expert.jpg",
+  ],
+};
 const SUPPLY = {
   id: "stay-ryokan",
   _kind: "supply-hotel",
@@ -333,14 +342,12 @@ function Gallery() {
         />
       );
     case "five":
-      // The "+N" fixture: one cover plus four rows from its own place-photos key, so the block holds five photos.
+      // The "+N" fixture: a provider gallery of five photos (cover + four), so "+2" rides the last slot.
       return (
-        <GemDetails
-          gem={FIVE as any}
+        <ServiceDetails
+          service={FIVE}
           city="Kyoto"
-          area="Kurama and Kibune"
-          curatorName="Mika"
-          facts={gemDetailsFacts(FIVE as any)}
+          extraFacts={serviceDetailsFacts(FIVE)}
           onClose={noop}
           onAdd={noop}
         />

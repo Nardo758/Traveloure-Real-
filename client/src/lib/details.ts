@@ -79,9 +79,9 @@ export type DetailsActionKey = "add" | "ask" | "book" | "tickets" | "plan" | "sa
 
 /** The one Book look in Details: navy outline for no own link, teal fill for an own link. */
 export const DETAILS_BOOK_CLASS =
-  "inline-flex h-9 items-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy)] bg-white px-4 text-[13px] font-semibold text-[color:var(--earn-navy)]";
+  "inline-flex h-11 items-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy)] bg-white px-4 text-[13px] font-semibold text-[color:var(--earn-navy)] md:h-9";
 export const DETAILS_BOOK_LIVE_CLASS =
-  "inline-flex h-9 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white";
+  "inline-flex h-11 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white md:h-9";
 
 /** V27's action order, once. A surface passes only the actions its type actually has. */
 export const DETAILS_ACTION_ORDER: DetailsActionKey[] = ["add", "ask", "book", "tickets", "plan", "save", "share", "officialSite"];

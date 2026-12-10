@@ -12,13 +12,20 @@
 import { and, eq, like } from "drizzle-orm";
 import crypto from "node:crypto";
 import { db } from "../server/db";
-import { cityEventPhotos, placePhotos, travelPulseHiddenGems } from "@shared/schema";
+import { cityEventPhotos, placePhotos, providerServices, travelPulseHiddenGems } from "@shared/schema";
 
 const GEM_MARKER = "tfixture:gem:";
 const EVENT_MARKER = "tfixture:event:";
 const CREDIT_AUTHOR = "Traveloure test fixture";
 const CREDIT_LICENCE = "Test fixture, not a licensed photo";
-const PHOTOS = ["/images/landing/hero-kyoto-temple.jpg", "/images/landing/hero-fushimi-inari.jpg"];
+const PHOTOS = [
+  "/images/landing/hero-kyoto-temple.jpg",
+  "/images/landing/hero-fushimi-inari.jpg",
+  "/images/landing/hero-bogota.jpg",
+  "/images/landing/hero-generic-expert.jpg",
+];
+/** The provider service whose gallery is filled for the "+n" capture. */
+const SERVICE_NAME = "Tea ceremony in a Gion townhouse";
 
 async function assertLocalTraveloure(): Promise<void> {
   const res = await db.execute("select current_database() as name");
@@ -60,6 +67,26 @@ async function main() {
     console.log(`gem ${gem.placeName} (${gem.id}): ${PHOTOS.length} fixture photos`);
   } else {
     console.log("gem Kibune Shrine not found: nothing written");
+  }
+
+  // The service: a provider GALLERY of five photos (cover + four), the only uncapped source, so the "+n" tile can be
+  // seen. Rows are repo images under `tfixture:` in the marker column `gallery_images` cannot hold, so the marker is the
+  // repo path itself and only this seeder writes that set.
+  const service = (
+    await db
+      .select({ id: providerServices.id, serviceName: providerServices.serviceName })
+      .from(providerServices)
+      .where(eq(providerServices.serviceName, SERVICE_NAME))
+      .limit(1)
+  )[0];
+  if (service) {
+    await db
+      .update(providerServices)
+      .set({ galleryImages: PHOTOS.slice(0, 4) })
+      .where(eq(providerServices.id, service.id));
+    console.log(`service ${service.serviceName} (${service.id}): ${4} fixture gallery photos`);
+  } else {
+    console.log(`service ${SERVICE_NAME} not found: nothing written`);
   }
 
   // The event: the New Year's Eve bell at Chion-in.

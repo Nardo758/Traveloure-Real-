@@ -102,10 +102,14 @@ export function EventDetails({
             url: cover.src,
             author: event.imageAuthor ?? null,
             licence: event.imageLicense ?? null,
-            source: event.imageSource ?? "Wikimedia Commons",
+            source: event.imageSource ?? null,
             licenceUrl: event.imageLicense ? licenceUrlFor(event.imageLicense) : null,
             creditRequired: licensed,
-            ...(isFever && !licensed ? { display: "Image: Fever" } : {}),
+            // ONE credit rule for every photo (the gallery's `photoCreditLine`): a stored display line wins, else the
+            // author / licence pair, with "via Wikimedia Commons" only for a Commons photo. A fixture row therefore
+            // reads its own fixture line and never a real byline (owner instruction, Dec 10 2026).
+            ...((event as any).imageCreditDisplay ? { display: String((event as any).imageCreditDisplay) } : {}),
+            ...(isFever && !licensed && !(event as any).imageCreditDisplay ? { display: "Image: Fever" } : {}),
           },
         ]
       : [];
