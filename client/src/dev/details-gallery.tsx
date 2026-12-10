@@ -58,6 +58,22 @@ const EVENT = {
   imageAuthor: "Marco Almbauer",
   imageLicense: "CC BY-SA 4.0",
   imageSource: "Wikimedia Commons",
+  // The event's own approved city_event_photos (the seeder's rows): two more photos, each with its own credit. Test
+  // fixtures, said out loud in the credit.
+  photos: [
+    {
+      url: "/images/landing/hero-kyoto-temple.jpg",
+      author: "Traveloure test fixture",
+      licence: "Test fixture, not a licensed photo",
+      source: "Wikimedia Commons",
+    },
+    {
+      url: "/images/landing/hero-fushimi-inari.jpg",
+      author: "Traveloure test fixture",
+      licence: "Test fixture, not a licensed photo",
+      source: "Wikimedia Commons",
+    },
+  ],
   partner: false,
   /** Fixture-only: the three fields board 5 adds but no table stores yet. */
   priceNote: "Free to watch",
@@ -242,6 +258,30 @@ const API: Record<string, unknown> = {
   "/api/expert-availability": { available: true },
   "/api/experts": [],
   "/api/place-photos": { photos: [] },
+  // The gem's approved place_photos (the seeder's own rows): two more photos of the same place, each with its own
+  // credit. Test fixtures, so the author says so and no real photographer is named.
+  "/api/place-photos/place-kibune": {
+    photos: [
+      {
+        url: "/images/landing/hero-kyoto-temple.jpg",
+        author: "Traveloure test fixture",
+        licence: "Test fixture, not a licensed photo",
+        source: "Wikimedia Commons",
+        sourceUrl: null,
+        licenceUrl: null,
+        display: null,
+      },
+      {
+        url: "/images/landing/hero-fushimi-inari.jpg",
+        author: "Traveloure test fixture",
+        licence: "Test fixture, not a licensed photo",
+        source: "Wikimedia Commons",
+        sourceUrl: null,
+        licenceUrl: null,
+        display: null,
+      },
+    ],
+  },
   "/api/expert-requests": { ok: true },
 };
 

@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { PhotoCreditLine } from "./PhotoCredit";
+import { DetailsGallery } from "./DetailsGallery";
 import { DetailsRowLine } from "./DetailsRows";
 import { TITLE_FONT } from "@/lib/title-font";
 import {
@@ -294,19 +295,17 @@ export function DetailsView({
           className="absolute inset-0 overflow-x-hidden overflow-y-auto bg-[var(--earn-card,#fff)] outline-none"
         >
           <div className="mx-auto w-full max-w-[720px] space-y-3 p-4 pb-12 md:pt-6">
-            {/* A page keeps the shared gallery too (board 5 F): the hero and its credit, above the kind line. */}
-            {hero ? (
-              <div data-testid="details-photo-block">
-                <img
-                  src={hero.url}
-                  alt={title}
-                  className="h-[320px] w-full rounded-[10px] object-cover"
-                  data-testid="details-photo"
-                  onError={() => setHeroFailed(true)}
-                />
-                <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
-              </div>
-            ) : null}
+            {/* A page keeps the shared gallery too (board 5 F): the same component, above the kind line. */}
+            <DetailsGallery
+              photos={photos}
+              index={index}
+              onIndex={setIndex}
+              title={title}
+              failed={heroFailed}
+              onFail={() => setHeroFailed(true)}
+              wide={wide}
+              padded={false}
+            />
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -449,102 +448,17 @@ export function DetailsView({
 
             {/* The body scrolls; the bars are its siblings, so nothing is ever hidden under one. */}
             <div className="flex-1 overflow-x-hidden overflow-y-auto" data-testid="details-body">
-              {/* One large photo, two thumbnails, then "+N" — no counter at 1280 (Dec 10). At 390: one photo with
-                  44px white arrows and the counter bottom right. No usable photo ⇒ NO block at all. */}
-              {hero ? (
-                <div data-testid="details-photo-block">
-                  {wide ? (
-                    <div className="px-6 pt-5" data-testid="details-gallery-desktop" style={heroFailed ? { display: "none" } : undefined}>
-                      {gallery.length === 1 ? (
-                        <img
-                          src={hero.url}
-                          alt={title}
-                          className="h-[320px] w-full rounded-[10px] object-cover"
-                          data-testid="details-photo"
-                          onError={() => setHeroFailed(true)}
-                        />
-                      ) : (
-                        <div className={`grid grid-cols-3 gap-1 overflow-hidden rounded-[10px] ${thumbs.length === 1 ? "grid-rows-1" : "grid-rows-2"}`}>
-                          <div
-                            className={`relative col-span-2 ${thumbs.length === 1 ? "row-span-1" : "row-span-2"}`}
-                            data-testid="details-photo-hero"
-                          >
-                            <img
-                              src={hero.url}
-                              alt={title}
-                              className="h-[300px] w-full object-cover"
-                              data-testid="details-photo"
-                              onError={() => setHeroFailed(true)}
-                            />
-                          </div>
-                          {thumbs.map((photo, i) => (
-                            <div
-                              key={photo.url + i}
-                              className={`relative overflow-hidden ${thumbs.length === 1 ? "row-span-1 h-[300px]" : "h-[150px]"}`}
-                            >
-                              {thumb(photo, `t${i}`)}
-                              {i === 1 && extra > 0 ? (
-                                <span
-                                  className="absolute inset-0 flex items-center justify-center bg-black/45 text-[13px] font-semibold text-white"
-                                  data-testid="details-gallery-more"
-                                >
-                                  +{extra}
-                                </span>
-                              ) : null}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <PhotoCreditLine
-                        photo={current}
-                        className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]"
-                      />
-                    </div>
-                  ) : (
-                    <div style={heroFailed ? { display: "none" } : undefined} className="relative">
-                      <img
-                        src={hero.url}
-                        alt={title}
-                        className="h-[280px] w-full object-cover"
-                        data-testid="details-photo-mobile"
-                        onError={() => setHeroFailed(true)}
-                      />
-                      {gallery.length > 1 ? (
-                        <>
-                          <button
-                            type="button"
-                            aria-label="Previous photo"
-                            data-testid="details-photo-prev"
-                            onClick={() => setIndex((i) => (i - 1 + gallery.length) % gallery.length)}
-                            className="absolute left-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
-                          >
-                            <ChevronLeft className="h-6 w-6" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Next photo"
-                            data-testid="details-photo-next"
-                            onClick={() => setIndex((i) => (i + 1) % gallery.length)}
-                            className="absolute right-2 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
-                          >
-                            <ChevronRight className="h-6 w-6" />
-                          </button>
-                          <span
-                            className="absolute bottom-2.5 right-2.5 rounded-full bg-[rgba(20,30,45,.7)] px-2.5 py-[3px] text-[12px] font-semibold text-white"
-                            data-testid="details-photo-count"
-                          >
-                            {photoCounter(index, gallery.length)}
-                          </span>
-                        </>
-                      ) : null}
-                      <PhotoCreditLine
-                        photo={current}
-                        className="px-4 pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]"
-                      />
-                    </div>
-                  )}
-                </div>
-              ) : null}
+              {/* ONE shared gallery (DetailsGallery): hero + two thumbnails + "+n" at 1280, arrows and a counter at
+                  390, each photo with its own credit line. No usable photo means NO block at all. */}
+              <DetailsGallery
+                photos={photos}
+                index={index}
+                onIndex={setIndex}
+                title={title}
+                failed={heroFailed}
+                onFail={() => setHeroFailed(true)}
+                wide={wide}
+              />
 
               <div className="space-y-3 px-4 pb-6 pt-1 md:px-6">
                 {kind ? (

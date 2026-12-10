@@ -116,7 +116,10 @@ export function GemDetails({
           },
         ]
       : []),
-    ...placePhotos.map((photo) => ({ ...photo, url: wikimediaHeroThumbUrl(photo.url) ?? photo.url })),
+    // place_photos contributes at most 3 to the block in total, cover included (migration 481's rule for this table).
+    ...placePhotos
+      .slice(0, Math.max(0, 3 - (coverUrl && cover ? 1 : 0)))
+      .map((photo) => ({ ...photo, url: wikimediaHeroThumbUrl(photo.url) ?? photo.url })),
   ];
 
   const saveItem = buildSaveItem({

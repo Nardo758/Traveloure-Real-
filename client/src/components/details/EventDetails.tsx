@@ -118,6 +118,21 @@ export function EventDetails({
           },
         ]
       : [];
+  // The event's own approved gallery (city_event_photos, read through the page payload): each photo keeps its own
+  // credit, and the block holds at most 3 in total - migration 481's rule for this table (owner ruling, Dec 10 2026).
+  for (const extra of Array.isArray((event as any)?.photos) ? ((event as any).photos as any[]) : []) {
+    if (photos.length >= 3) break;
+    const url = typeof extra?.url === "string" ? extra.url : null;
+    if (!url) continue;
+    photos.push({
+      url,
+      author: extra.author ?? null,
+      licence: extra.licence ?? null,
+      source: extra.source ?? "Wikimedia Commons",
+      licenceUrl: extra.licenceUrl ?? (extra.licence ? licenceUrlFor(String(extra.licence)) : null),
+      creditRequired: true,
+    });
+  }
   const ticketUrl = typeof event.ticketUrl === "string" && /^https?:\/\//i.test(event.ticketUrl) ? event.ticketUrl : null;
   const officialUrl = typeof event.officialUrl === "string" && /^https?:\/\//i.test(event.officialUrl) ? event.officialUrl : null;
   const fallbackHost = ticketUrl && !ticketUrlRefusal(ticketUrl, []) ? organizerHost(ticketUrl) : null;
