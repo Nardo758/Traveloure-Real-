@@ -9,7 +9,7 @@
  * with it), no price, no times. `Image: {partner}` is the approved credit for a feed image (S1).
  */
 import { DetailsView } from "./DetailsView";
-import { detailsActions, shareUrl } from "./DetailsActions";
+import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { supplyDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { buildSaveItem } from "@/lib/saved-items";
 import { useExpertAvailability } from "@/lib/expert-availability";
@@ -65,7 +65,7 @@ export function SupplyDetails({
   });
   const bookingUrl = bentoBookingUrl({ kind: detail._kind ?? "supply-hotel", data: detail });
 
-  const actions = detailsActions({
+  const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-supply-${detail.id}`,
     add: onAdd
       ? {
@@ -89,9 +89,8 @@ export function SupplyDetails({
       title,
       url: shareUrl(bentoConciergeHref({ id: String(detail.id ?? ""), title, city, kind: detail._kind })),
     },
-    // A partner's own page is the official site; the affiliate rail is unchanged (the click is tracked by the link's own
-    // destination, exactly as the old sheet's "Partner site" was).
-    officialUrl: detail.bookingLink || detail.externalUrl || detail.url || null,
+    // Dec 10, fix 4: no overflow menu outside an event, so a partner's own page is not parked here. The affiliate rail is
+    // unchanged — its click is tracked by the link's own destination.
   });
 
   return (
@@ -110,6 +109,7 @@ export function SupplyDetails({
           : []
       }
       actions={actions}
+      topIcons={icons}
     />
   );
 }

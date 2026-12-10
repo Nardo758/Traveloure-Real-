@@ -218,16 +218,17 @@ test("[v31-credit] the finished rendered line, not just the licence", () => {
   const shrine = parseStoredCredit(
     "Carles Tomás Martí / Wikimedia Commons, CC BY 2.0. Source: https://commons.wikimedia.org/wiki/File:x.jpg License: https://creativecommons.org/licenses/by/2.0/",
   )!;
-  assert.equal(photoCreditLine({ url: "u", ...shrine, checkedAt: null }), "Photo: Carles Tomás Martí / Wikimedia Commons \u00b7 CC BY 2.0");
+  // Dec 10: one Commons form, exact — "Photo: {author} / {licence}, via Wikimedia Commons".
+  assert.equal(photoCreditLine({ url: "u", ...shrine, checkedAt: null }), "Photo: Carles Tomás Martí / CC BY 2.0, via Wikimedia Commons");
 
   const plain = parseStoredCredit(
     "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:y.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
   )!;
-  assert.equal(photoCreditLine({ url: "u", ...plain }), "Photo: Aiko Tanaka / Wikimedia Commons \u00b7 CC BY-SA 4.0");
+  assert.equal(photoCreditLine({ url: "u", ...plain }), "Photo: Aiko Tanaka / CC BY-SA 4.0, via Wikimedia Commons");
 
   assert.equal(
     photoCreditLine({ url: "u", author: "Aiko", source: "Wikimedia Commons", licence: "CC BY 4.0", checkedAt: "2026-11-12T00:00:00Z" }),
-    "Photo: Aiko / Wikimedia Commons \u00b7 CC BY 4.0 \u00b7 checked 12 Nov",
+    "Photo: Aiko / CC BY 4.0, via Wikimedia Commons",
   );
   console.log("[v31-credit] finished lines asserted");
 });

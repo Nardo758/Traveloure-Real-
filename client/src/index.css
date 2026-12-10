@@ -783,3 +783,16 @@
   }
 }
 
+
+/* Details popup (Dec 10 modals board): the phone sheet rises from the bottom, the desktop popup settles in. */
+@keyframes details-modal-sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes details-modal-rise {
+  from { transform: translateY(8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-layout="modal"] { animation: none !important; }
+}

@@ -15,7 +15,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
-import { detailsActions, shareUrl } from "./DetailsActions";
+import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { EventAddButton } from "@/components/events/EventAddButton";
 import { eventTicketUrl } from "@/components/events/EventGetTicketsButton";
 import { useAuth } from "@/hooks/use-auth";
@@ -30,7 +30,7 @@ import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import { eventDetailsContent, type TransportInput } from "@/lib/details-sections";
 import type { DetailsFact } from "@/lib/details";
 import { licenceUrlFor } from "@/lib/details";
-import { eventWhenText } from "@/lib/event-when";
+import { eventDateChip, eventWhenText } from "@/lib/event-when";
 
 const eventWhenUs = (first: string, last: string, city: string): string =>
   eventWhenText({ firstDate: first, lastDate: last, city }) ?? first;
@@ -129,7 +129,8 @@ export function EventDetails({
     : null;
 
   const content = eventDetailsContent({
-    when: eventWhenUs(event.firstDate, event.lastDate, event.city),
+    // Dec 10, fix 11: the date chip carries the weekday and the start time ("Thu, Dec 31 · from 10:40 pm").
+    when: eventDateChip(event.firstDate, detail.startTime ?? null) ?? eventWhenUs(event.firstDate, event.lastDate, event.city),
     venue: event.venue ?? null,
     area,
     priceNote: detail.priceNote ?? null,
@@ -155,17 +156,17 @@ export function EventDetails({
     if (result === "sent") setSent(true);
   };
 
-  const actions = detailsActions({
+  const { actions, icons } = detailsActionSet({
     testIdPrefix: `event-details`,
     // The shipped ids this sheet always carried, kept: the ticket rail and the share control.
     testIds: { book: `event-details-tickets-${event.id}`, share: "event-details-share" },
-    // The card's own add control, unchanged: it owns the pending/saved state and the toast.
+    // The card's own add control, unchanged: it owns the pending/saved state and the toast. Dec 10, fix 2: navy fill.
     addNode:
       sourceId && !partner ? (
         <EventAddButton
           event={event as CityEventCard}
           testIdPrefix="event-details-add"
-          className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+          className="h-11 w-full justify-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy,#1E3A5F)] bg-[var(--earn-navy,#1E3A5F)] px-4 text-[13px] font-semibold text-white md:h-9 md:w-auto"
         />
       ) : null,
     ask: expertAvailable && event.city ? { city: event.city, subject: event.title } : null,
@@ -175,6 +176,7 @@ export function EventDetails({
     // Dec 10 2026: Save is drawn wherever the event names a row of ours (the allowlist now holds "event").
     save: saveItem,
     share: { title: event.title, url: sourceId ? shareUrl(`/events/${encodeURIComponent(sourceId)}`) : "" },
+    // Dec 10, fix 4: the overflow menu is an EVENT's alone, and Official site is the only thing in it.
     officialUrl,
     // Approved Dec 8 and kept inside Details ("Plan around it stays inside Details"); the feed's own sheet never passes
     // it, which is why board 5's row shows the five item actions and "More" only.
@@ -207,6 +209,7 @@ export function EventDetails({
       photos={photos}
       facts={extraFacts}
       actions={actions}
+      topIcons={icons}
     />
   );
 }

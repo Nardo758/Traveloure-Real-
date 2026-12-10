@@ -88,6 +88,7 @@ const GEM = {
   hours: "6 am to 8 pm, shorter in winter",
   admission: "Free",
   factCheckedOn: "2026-12-01",
+  factSource: "Kibune Shrine official site",
   curatedBy: { id: "c1", firstName: "Mika", lastName: "" },
   transport: null,
   station: "Kibuneguchi Station",
@@ -204,6 +205,9 @@ const EXPERT = {
     { name: "Full trip plan", price: "By quote" },
   ],
   coverImageUrl: "/dev/capture/sage.svg",
+  /** Fix 12: the round portrait the profile draws first. */
+  avatarUrl: "/dev/capture/sage.svg",
+  galleryImages: ["/dev/capture/blue.svg", "/dev/capture/clay.svg"],
 };
 
 // ─── Hermetic network: every /api call is answered from here, nothing leaves the page ───────────────
@@ -276,7 +280,7 @@ function Gallery() {
     case "recommendation":
       return <RecommendationDetails candidate={RECOMMENDATION} city="Kyoto" onClose={noop} onAdd={noop} />;
     case "ready-made":
-      return <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} />;
+      return <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} onAdd={noop} />;
     case "expert":
       return <ExpertProfileDetails expert={EXPERT} onClose={noop} onHire={noop} />;
     default:
@@ -286,8 +290,27 @@ function Gallery() {
 
 installFixtureFetch();
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+// Every read goes through the fixture fetch above. A default queryFn is what lets the fixtures ANSWER — without it
+// `useExpertAvailability` never settles, and "Ask an expert" would be hidden for a city that has Aiko (fix 1).
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+      staleTime: Infinity,
+      queryFn: async ({ queryKey }) => {
+        const key = queryKey[0];
+        const url = typeof key === "string" ? key : String(key);
+        const res = await fetch(url, { credentials: "include" });
+        return res.json();
+      },
+    },
+  },
+});
 
+// The event page the modal reads for its organizer (the same query key EventDetails uses), answered from the fixture.
+queryClient.setQueryData(["event-details", "kyoto-chionin-bell"], {
+  organizer: { host: "Chion-in", url: "https://chion-in.example/new-year" },
+});
 createRoot(document.getElementById("capture-root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>

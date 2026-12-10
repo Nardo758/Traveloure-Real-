@@ -44,6 +44,9 @@ const GUEST_PLAN_KIND: Record<SavedContentType, PlanItemKind | null> = {
   service: "listing",
   // An event's save names its `city_events` row by source id (the same key `EventAddButton` places with).
   event: "city_event",
+  // A ready-made package has no plan-item kind: a guest's save has no resolver row to name, so a signed-out viewer in
+  // waitlist mode does not get the heart. The signed-in shelf accepts it like every other kind.
+  package: null,
 };
 
 export function SaveToggle({

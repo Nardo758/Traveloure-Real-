@@ -1,11 +1,13 @@
 /**
- * P5-7a (2026-12-05). The Details credit line, linked like the tile/anchor credit: the author name
- * opens the source file/photo page, the licence name opens the licence page. No link is drawn when
- * the row stores no URL. `target="_blank" rel="noopener noreferrer"` on every link.
+ * P5-7a (2026-12-05). The Details credit line, linked like the tile/anchor credit: the author name opens the source
+ * file/photo page, the licence name opens the licence page. No link is drawn when the row stores no URL.
+ * `target="_blank" rel="noopener noreferrer"` on every link.
  *
- * The visible words are the same as `photoCreditLine`'s (and, for a stored display line such as
- * Pontocho's, exactly the stored words). A stored display line has its author and licence substrings
- * linked in place, so the approved wording is preserved.
+ * The visible words are `photoCreditLine`'s, exactly (board 1's one format per source, restated Dec 10):
+ *   Commons  "Photo: {author} / {licence}, via Wikimedia Commons"  — author and licence linked, the source plain
+ *   Unsplash "Photo by {name} on Unsplash"                         — name and Unsplash linked
+ *   partner  "Image: {partner}"                                    — the stored display line, shown as stored
+ * A stored display line has its author and licence substrings linked in place, so the approved wording survives.
  */
 import type { ReactNode } from "react";
 import { photoCreditLine, type DetailsPhoto } from "@/lib/details";
@@ -61,15 +63,35 @@ export function PhotoCreditLine({
   const line = photoCreditLine(photo);
   if (!line) return null;
   const author = (photo.author ?? "").trim();
-  const source = (photo.source ?? "").trim();
   const licence = (photo.licence ?? "").trim();
   const display = (photo.display ?? "").trim();
   const sourceUrl = safeHref(photo.sourceUrl);
   const licenceUrl = safeHref(photo.licenceUrl);
+  const source = (photo.source ?? "").trim();
+  const isCommons = /wikimedia|commons/i.test(source) || /wikimedia|commons/i.test(photo.sourceUrl ?? "");
+  const isUnsplash = /unsplash/i.test(source) || /unsplash/i.test(photo.sourceUrl ?? "");
 
   let content: ReactNode;
   if (display) {
     content = linkedDisplay(display, author, licence, sourceUrl, licenceUrl);
+  } else if (isCommons && author && licence) {
+    // "Photo: {author} / {licence}, via Wikimedia Commons" — the author and the licence are the two links.
+    content = [
+      "Photo: ",
+      sourceUrl ? creditLink(sourceUrl, author, "author") : author,
+      " / ",
+      licenceUrl ? creditLink(licenceUrl, licence, "licence") : licence,
+      ", via Wikimedia Commons",
+    ];
+  } else if (isUnsplash && author) {
+    // "Photo by {name} on Unsplash" — the name opens the photo page, Unsplash opens its licence.
+    const unsplashHref = licenceUrl ?? sourceUrl;
+    content = [
+      "Photo by ",
+      sourceUrl ? creditLink(sourceUrl, author, "author") : author,
+      " on ",
+      unsplashHref ? creditLink(unsplashHref, "Unsplash", "source") : "Unsplash",
+    ];
   } else if (photo.checkedAt) {
     // The checked-date wording belongs to `photoCreditLine`; keep it plain rather than duplicate it.
     content = line;

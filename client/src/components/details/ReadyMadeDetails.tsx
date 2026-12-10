@@ -9,24 +9,25 @@
  * line (N42/N43).
  */
 import { DetailsView } from "./DetailsView";
-import { detailsActions, shareUrl } from "./DetailsActions";
+import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { readyMadeDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { parseStoredCredit } from "@/lib/details";
 import { useExpertAvailability } from "@/lib/expert-availability";
+import { buildSaveItem } from "@/lib/saved-items";
 
 export function ReadyMadeDetails({
   listing,
   city,
   open = true,
   onClose,
-  officialUrl = null,
+  onAdd,
 }: {
   listing: any;
   city: string;
   open?: boolean;
   onClose: () => void;
-  /** The listing's own page, under "More". */
-  officialUrl?: string | null;
+  /** The surface's own add door (the plan rail the page already uses). */
+  onAdd?: (item: any) => void;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   if (!listing) return null;
@@ -81,13 +82,28 @@ export function ReadyMadeDetails({
         ]
       : [];
 
-  const actions = detailsActions({
+  // Fix 5 (Dec 10): a ready-made gets Add to plan, Ask an expert and Save. Save needed "package" on the saved-content
+  // allowlist — an app-level list, no migration (the "event" precedent, Dec 10).
+  const saveItem = buildSaveItem({
+    contentType: "package",
+    contentId: detail.id,
+    name: title,
+    image: cover,
+    city,
+  });
+
+  const { actions } = detailsActionSet({
     testIdPrefix: `btn-details-rm-${detail.id}`,
+    add: onAdd
+      ? {
+          onClick: () =>
+            onAdd({ title, description: detail.description ?? detail.summary ?? null, city, type: "package", sourceContentId: String(detail.id) }),
+        }
+      : null,
     ask: expertAvailable ? { city, subject: title } : null,
     book: { kind: "link", href: `/ready-made/${detail.id}`, label: "Book" },
-    // No Save: "ready-made" is not in the server's saved-content allowlist.
+    save: saveItem,
     share: { title, url: shareUrl(`/ready-made/${detail.id}`) },
-    officialUrl,
   });
 
   return (

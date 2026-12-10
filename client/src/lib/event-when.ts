@@ -74,3 +74,28 @@ export function eventWhenText(input: {
   }
   return first === last ? weekdayMonthDay(first) : `${monthDay(first)} - ${monthDay(last)}`;
 }
+
+/** "10:40 pm" from a stored "HH:MM" wall-clock time; null when it is not one (never a guessed time). */
+function clockTime(value: string | null | undefined): string | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec((value ?? "").trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  const suffix = hours >= 12 ? "pm" : "am";
+  const twelve = hours % 12 === 0 ? 12 : hours % 12;
+  return `${twelve}:${String(minutes).padStart(2, "0")} ${suffix}`;
+}
+
+/**
+ * The date CHIP the Details modal draws (Dec 10, fix 11): the weekday and the day, then the start time when the event
+ * states one — "Thu, Dec 31 · from 10:40 pm". A multi-day run keeps its range and appends the time the same way. Null
+ * when the event states no date at all, so the caller falls back to its own line and nothing is invented.
+ */
+export function eventDateChip(firstDate: string | null | undefined, startTime: string | null | undefined): string | null {
+  const first = firstDate ? dateIso(firstDate) : null;
+  if (!first) return null;
+  const day = weekdayMonthDay(first);
+  const time = clockTime(startTime);
+  return time ? `${day} · from ${time}` : day;
+}

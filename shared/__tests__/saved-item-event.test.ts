@@ -27,7 +27,8 @@ const eventBody = {
 };
 
 test("E1 event is a saved kind, beside the four that shipped before it", () => {
-  assert.deepEqual([...SAVED_CONTENT_TYPES], ["gem", "hotel", "activity", "service", "event"]);
+  // Dec 10: "package" joined the same day, for a ready-made's Details (the modals board's fix 5).
+  assert.deepEqual([...SAVED_CONTENT_TYPES], ["gem", "hotel", "activity", "service", "event", "package"]);
 });
 
 test("E2 the event Details body parses, and keeps every field it sent", () => {
@@ -58,4 +59,15 @@ test("E4 the body cannot name its own owner (§19)", () => {
 test("E4 an event save without a name or an id is refused — the shelf would draw an empty tile", () => {
   assert.equal(saveItemBodySchema.safeParse({ ...eventBody, contentName: "   " }).success, false);
   assert.equal(saveItemBodySchema.safeParse({ ...eventBody, contentId: "" }).success, false);
+});
+
+test("E6 a ready-made package is saveable too (Dec 10, the modals board's fix 5)", () => {
+  const parsed = saveItemBodySchema.safeParse({
+    contentType: "package",
+    contentId: "rm-three-days",
+    contentName: "Three days in Kyoto: temples and tea",
+    contentImage: null,
+    city: "Kyoto",
+  });
+  assert.equal(parsed.success, true, parsed.success ? "" : JSON.stringify(parsed.error.issues));
 });

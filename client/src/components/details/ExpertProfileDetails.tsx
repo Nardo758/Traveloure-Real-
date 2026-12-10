@@ -58,6 +58,31 @@ export function ExpertProfileDetails({
         ? [{ url: cover, creditRequired: false }]
         : [];
 
+  // Dec 10, fix 12: avatar, kind, name, THEN the photos — so the popup draws no top gallery and the expert's photos
+  // become a plain grid under the header. They are the expert's own uploads, so no credit line rides with them.
+  const avatarUrl =
+    typeof detail.avatarUrl === "string"
+      ? detail.avatarUrl
+      : typeof detail.profileImageUrl === "string"
+        ? detail.profileImageUrl
+        : typeof detail.imageUrl === "string"
+          ? detail.imageUrl
+          : null;
+  const photoGrid =
+    photos.length > 0 ? (
+      <div className="mt-1 grid grid-cols-3 gap-1.5" data-testid="details-expert-photos">
+        {photos.map((photo, i) => (
+          <img
+            key={`${photo.url}-${i}`}
+            src={photo.url}
+            alt=""
+            className="h-[120px] w-full rounded-[10px] object-cover"
+            data-testid="details-expert-photo"
+          />
+        ))}
+      </div>
+    ) : null;
+
   return (
     <DetailsView
       open={open}
@@ -67,7 +92,9 @@ export function ExpertProfileDetails({
       kind={content.kind}
       chips={content.chips}
       sections={content.sections}
-      photos={photos}
+      photos={[]}
+      photosSlot={photoGrid}
+      avatarUrl={avatarUrl}
       text={null}
       subtitle={typeof detail.tagline === "string" && detail.tagline.trim() ? detail.tagline : null}
       actions={{

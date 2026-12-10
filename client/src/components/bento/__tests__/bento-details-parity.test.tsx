@@ -101,6 +101,8 @@ const event = (over: Record<string, any> = {}): Fixture => ({
     title: "New Year's Eve bell at Chion-in",
     date: "2026-12-31",
     venueName: "Chion-in",
+    // Dec 10: the overflow menu is an event's alone, and it exists only when the event names an official site.
+    officialUrl: "https://chion-in.example/new-year",
     description: "The bell rings 108 times. Arrive early.",
     imageUrl: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Chionin.jpg",
     imageAuthor: "Someone",
@@ -168,7 +170,7 @@ function badgeText(html: string): string | null {
 function plain(html: string): string {
   return html
     .replace(/<!--.*?-->/g, "")
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^>]+>/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -190,19 +192,22 @@ describe("clean tile front + structured Details", () => {
 
     const details = renderDetails(gem);
     const detailsText = plain(details);
-    for (const shown of ["Photo: Marco Almbauer", "A quiet garden at dusk.", "Curated by Yuki Tanaka", "Hours", "8:30–17:00", "Admission", "¥500", "Good for", "proposal, romance", "Checked 20 Oct 2026"]) {
+    // Dec 10: the curator is a CHIP, and the credit line is the approved Commons form.
+    for (const shown of ["Photo: Marco Almbauer", "A quiet garden at dusk.", "curated by Yuki Tanaka", "Hours", "8:30–17:00", "Admission", "¥500", "Good for", "proposal, romance", "Checked 20 Oct 2026"]) {
       assert.ok(detailsText.includes(shown), `Details shows ${shown}`);
     }
-    assert.match(details, /details-actions-more/, "only Official site is allowed in the view's menu");
+    // Dec 10, fix 4: the overflow menu is an event's alone, so a gem draws none.
+    assert.equal(/details-actions-more/.test(details), false, "a gem draws no More menu");
     assert.match(details, /details-action-slot-book/, "Book is in the always-visible row");
     assert.match(details, /details-action-slot-share/, "Share is in the always-visible row");
     assert.match(details, /data-testid="btn-details-book-gem-g1"/);
     assert.match(details, /data-testid="btn-details-share-gem-g1"/);
     assert.match(details, />Book</);
-    // B7: the official-site action is wired by the existing view (it is the only parked action,
-    // so the static sheet carries the menu and the wrapper's guarded action).
-    assert.match(read("client/src/components/details/GemDetails.tsx"), /officialUrl:/);
-    assert.match(read("client/src/components/details/GemDetails.tsx"), /gem\.sourceUrl/);
+    // Dec 10, fix 6/7: ONE source line under the facts (never one per row), and the curator is a chip.
+    assert.equal((detailsText.match(/Checked 20 Oct 2026/g) ?? []).length, 1, "the source is one line, not a note per row");
+    assert.match(detailsText, /curated by Yuki Tanaka/);
+    assert.equal(detailsText.includes("Curated by"), false, "no separate Curated by line");
+    assert.match(read("client/src/components/details/GemDetails.tsx"), /curatedBy:/);
   });
 
   it("F3 a photo its stored credit refuses draws no photo block in Details", () => {
@@ -241,7 +246,9 @@ describe("clean tile front + structured Details", () => {
     assert.match(details, /Thu, Dec 31/);
     assert.match(details, /The bell rings 108 times\. Arrive early\./);
     // Q1 (2026-12-05): the event's photo credit travels with the feed row into the Details sheet.
-    assert.match(details, /Photo: Someone \/ Wikimedia Commons \u00b7 CC BY 4\.0/);
+    // Dec 10: the Commons line is the approved one, and the event keeps the overflow menu.
+    assert.match(details, /Photo: Someone \/ CC BY 4\.0, via Wikimedia Commons/);
+    assert.match(eventHtml, /details-actions-more/, "the event keeps its More menu");
     // DETAILS-FOLLOW-UP (owner-approved Dec 10 2026): "event" is a saved kind, so the row carries Save.
     assert.match(eventHtml, /data-testid="event-details-save"/);
     assert.match(details, /Save/);
@@ -258,7 +265,7 @@ describe("clean tile front + structured Details", () => {
     assert.match(eventHtml, /Share/);
   });
 
-  it("F6 services: price, Featured, duration + linked source, and the three facts", () => {
+  it("F6 services: price, Featured, the length as a chip, and the facts that survived Dec 10", () => {
     const front = renderFront([anchorGem, service, fillerGem, fillerSvc()]);
     const frontText = plain(front);
     assert.match(frontText, /\$45/);
@@ -268,11 +275,14 @@ describe("clean tile front + structured Details", () => {
 
     const serviceHtml = renderDetails(service);
     const details = plain(serviceHtml);
-    for (const shown of ["Duration", "90 min", "Price", "$45", "Featured", "Yes"]) {
+    // Dec 10, fix 9: the length is the "1h 30m" CHIP; there is no Duration row any more.
+    for (const shown of ["1h 30m", "Price", "$45"]) {
       assert.ok(details.includes(shown), `service Details shows ${shown}`);
     }
+    assert.equal(details.includes("Duration"), false, "the Duration row is gone");
     assert.match(serviceHtml, /data-testid="btn-svc-details-book-s1"/);
-    // Board 5 (2026-12-09): a link-less Book is the expert request, not the concierge listing.\n    assert.equal(/href="\/services\?serviceType=concierge/.test(serviceHtml), false);
+    // Board 5 (2026-12-09): a link-less Book is the expert request, not the concierge listing.
+    assert.equal(/href="\/services\?serviceType=concierge/.test(serviceHtml), false);
     assert.match(serviceHtml, /border-\[color:var\(--earn-navy\)\]/);
     assert.match(serviceHtml, /data-testid="btn-svc-details-share-s1"/);
     assert.match(serviceHtml, />Book</);

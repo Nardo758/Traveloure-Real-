@@ -54,7 +54,7 @@ import {
 (globalThis as any).React = React;
 
 const html = (node: React.ReactElement) => renderToString(node);
-const text = (markup: string) => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const text = (markup: string) => markup.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 
 /** The five item actions, in the board's order, as plain nodes (the row's ORDER is what is under test here). */
 function itemActions(): Partial<Record<DetailsActionKey, React.ReactNode>> {
@@ -319,7 +319,8 @@ test("V7 the gallery draws one photo block and its credit", () => {
   assert.equal((markup.match(/data-testid="details-photo-block"/g) ?? []).length, 1);
   assert.match(markup, /data-testid="details-photo-credit"/);
   // The words, with the credit's author and licence linked in place (PhotoCredit's shipped shape).
-  assert.match(text(markup), /Photo: Marco Almbauer \/ Wikimedia Commons · CC BY-SA 4\.0/);
+  // Dec 10: the Commons line is exact.
+  assert.match(text(markup), /Photo: Marco Almbauer \/ CC BY-SA 4.0, via Wikimedia Commons/);
 });
 
 test("V7 an uncredited photo is not drawn at all", () => {
@@ -331,4 +332,66 @@ test("V7 an uncredited photo is not drawn at all", () => {
 
 test("V7 the phone counter is the shipped '1 of n'", () => {
   assert.equal(photoCounter(0, 6), "1 of 6");
+});
+
+// ─── V8: the container (Dec 10 modals board) ────────────────────────────────────────────────────────
+
+test("V8 A-D draw the centred modal: a fixed header with the kind, a scrolling body, the bars as siblings", () => {
+  const markup = render("event");
+  assert.match(markup, /data-layout="modal"/);
+  assert.match(markup, /data-testid="details-topbar"/);
+  assert.match(markup, /data-testid="details-modal-kind"/);
+  assert.match(markup, /data-testid="details-body"/);
+  // The body and the two bars are siblings, so no bar can cover the last line.
+  const body = markup.indexOf('data-testid="details-body"');
+  const bar = markup.indexOf('data-testid="details-actions-pinned"');
+  assert.ok(body > 0 && bar > body, "the bottom bar follows the body, not sits over it");
+});
+
+test("V8 the 390 bottom bar carries the three primaries and nothing else", () => {
+  const markup = render("gem");
+  const start = markup.indexOf('data-testid="details-actions-pinned"');
+  const bar = markup.slice(start);
+  for (const key of ["add", "ask", "book"]) {
+    assert.ok(bar.includes(`data-testid="details-action-slot-${key}"`), `the bar carries ${key}`);
+  }
+  for (const key of ["save", "share"]) {
+    assert.equal(bar.includes(`data-testid="details-action-slot-${key}"`), false, `${key} is not in the bar`);
+  }
+});
+
+test("V8 Save and Share become top-bar icons, built from the same controls", () => {
+  const markup = render("gem", {
+    topIcons: {
+      save: <button type="button" data-testid="btn-details-save-gem-g1-icon" aria-label="Save" />,
+      share: <button type="button" data-testid="btn-details-share-gem-g1-icon" aria-label="Share" />,
+    },
+  });
+  assert.match(markup, /data-testid="details-top-icons"/);
+  assert.match(markup, /data-testid="details-top-save"/);
+  assert.match(markup, /data-testid="details-top-share"/);
+  // The icon is the SAME control the row draws (the test id it already had, with -icon).
+  assert.match(markup, /data-testid="btn-details-save-gem-g1-icon"/);
+});
+
+test("V8 an actions map with no Official site draws no overflow menu", () => {
+  const markup = render("gem", {
+    actions: { add: <button type="button">Add to plan</button>, book: <a href="#b">Book</a> },
+  });
+  assert.equal(markup.includes('data-testid="details-actions-more"'), false);
+  // The event keeps it (the real components are checked in the parity suite, which renders them).
+  assert.match(render("event"), /data-testid="details-actions-more"/);
+});
+
+test("V8 a page (F, G) has no bars", () => {
+  const markup = render("expert", { layout: "page" });
+  assert.match(markup, /data-layout="page"/);
+  assert.equal(markup.includes('data-testid="details-actions-pinned"'), false);
+  assert.equal(markup.includes('data-testid="details-topbar"'), false);
+});
+
+test("V8 the recommendation popup is the same modal, not a narrower dialog", () => {
+  const markup = render("recommendation", { layout: "modal" });
+  assert.match(markup, /data-layout="modal"/);
+  assert.equal(markup.includes('data-layout="dialog"'), false);
 });

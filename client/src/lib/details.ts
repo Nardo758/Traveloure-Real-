@@ -130,7 +130,17 @@ export function photoCounter(index: number, total: number): string {
   return `${index + 1} of ${total}`;
 }
 
-/** "Photo: {author} / {source} · {licence} · checked {date}" - only the parts the row carries, never a URL. */
+/**
+ * The credit line, one format per source (board 1's table, restated on board 5 and again on the Dec 10 modals board).
+ *
+ *   Commons   "Photo: {author} / {licence}, via Wikimedia Commons"   — exact, no checked-date suffix
+ *   Unsplash  "Photo by {name} on Unsplash"                          — exact
+ *   partner   "Image: {partner}"                                     — the caller passes it as `display`
+ *   anything else  the older generic form, kept for rows that store neither source
+ *
+ * A stored `display` line always wins, and the checked date rides only with the generic form: the two approved sourced
+ * forms are the words a traveler reads, and they do not grow a suffix.
+ */
 export function photoCreditLine(photo: DetailsPhoto | null | undefined): string {
   if (!photo) return "";
   // A stored credit may already be the full display line ("Photo: … via …"); it is shown as stored.
@@ -139,6 +149,13 @@ export function photoCreditLine(photo: DetailsPhoto | null | undefined): string 
   const author = cleanCreditPart(photo.author);
   const source = cleanCreditPart(photo.source);
   const licence = cleanCreditPart(photo.licence);
+  const sourceUrl = (photo.sourceUrl ?? "").trim();
+  if ((/wikimedia|commons/i.test(source) || /wikimedia|commons/i.test(sourceUrl)) && author && licence) {
+    return `Photo: ${author} / ${licence}, via Wikimedia Commons`;
+  }
+  if ((/unsplash/i.test(source) || /unsplash/i.test(sourceUrl)) && author) {
+    return `Photo by ${author} on Unsplash`;
+  }
   const byline = [author, source].filter(Boolean).join(" / ");
   const parts = [byline, licence].filter(Boolean);
   const checked = photo.checkedAt ? formatChecked(photo.checkedAt) : "";

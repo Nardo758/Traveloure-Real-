@@ -10,7 +10,7 @@
  * that already press it.
  */
 import { DetailsView } from "./DetailsView";
-import { detailsActions, shareUrl } from "./DetailsActions";
+import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { buildSaveItem } from "@/lib/saved-items";
 import { recommendationDetailsContent } from "@/lib/details-sections";
 import { resolveRecommendationName } from "@/components/city-feed-card-recommendation";
@@ -43,10 +43,10 @@ export function RecommendationDetails({
   if (!candidate) return null;
 
   const title = resolveRecommendationName(candidate);
+  // Dec 10, fix 13: "Endorsed by a local expert." is retired from this list — the reasons are the engine's own.
   const reasons = [
     typeof candidate.reason === "string" ? candidate.reason : null,
     typeof candidate.tagline === "string" ? candidate.tagline : null,
-    candidate.expertEndorsed === true ? "Endorsed by a local expert." : null,
   ].filter((r): r is string => Boolean(r && r.trim()));
 
   const content = recommendationDetailsContent({
@@ -65,7 +65,7 @@ export function RecommendationDetails({
     city,
   });
 
-  const actions = detailsActions({
+  const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-rec-${candidate.offeringId ?? candidate.id ?? "x"}`,
     add: onAdd
       ? { onClick: () => onAdd({ title, description: candidate.reason ?? null, city, type: "gem", sourceContentId: candidate.offeringId ?? candidate.id }) }
@@ -81,13 +81,14 @@ export function RecommendationDetails({
       <DetailsView
         open={open}
         onClose={onClose}
-        layout="dialog"
+        layout="modal"
         title={title}
         kind={content.kind}
         chips={content.chips}
         sections={content.sections}
         photos={recommendationPhoto(candidate)}
         actions={actions}
+        topIcons={icons}
       />
     </div>
   );

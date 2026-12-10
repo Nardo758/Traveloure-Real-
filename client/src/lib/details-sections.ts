@@ -35,7 +35,10 @@ export type DetailsSection = {
   testId?: string;
   paragraphs?: string[];
   rows?: DetailsRow[];
+  /** The board's dotted list (an event's Good to know lines). */
   bullets?: string[];
+  /** Sentence lines in the flow, no dot (a service's What's included list, Dec 10). */
+  lines?: string[];
   links?: { label: string; href: string; testId?: string }[];
   /** The small "Source: …" line the board draws under a section's facts (N26). */
   source?: string;
@@ -277,6 +280,7 @@ export function compactSections(sections: readonly (DetailsSection | null | unde
       (section.paragraphs?.length ?? 0) > 0 ||
       (section.rows?.length ?? 0) > 0 ||
       (section.bullets?.length ?? 0) > 0 ||
+      (section.lines?.length ?? 0) > 0 ||
       (section.links?.length ?? 0) > 0 ||
       Boolean(section.source) ||
       section.footer != null;
@@ -363,27 +367,31 @@ export function eventDetailsContent(input: {
 /** Board 5 B. A gem is a place: no address, no map, no map link (the Aug 29 ruling stands). */
 export function gemDetailsContent(input: {
   area?: string | null;
+  /** The short "good for" the CHIP carries (board 5 B: "Good for a quiet morning"). */
   goodFor?: string | null;
+  /** The fuller list the Good to know ROW carries. Absent ⇒ the row shows the chip's words. */
+  goodForRow?: string | null;
+  /** The curator the CHIP names ("curated by Mika"); there is no separate line (Dec 10, fix 7). */
+  curatedBy?: string | null;
   overview?: string | null;
   source?: { name?: string | null; checkedAt?: Date | string | null } | null;
+  /** A shipped fact source note, used verbatim as the ONE line when no named source exists. */
+  sourceNote?: string | null;
   hours?: string | null;
   admission?: string | null;
-  /** The shipped fact's own source note ("host · Checked 20 Oct 2026"), drawn under its row. */
-  hoursNote?: string | null;
-  admissionNote?: string | null;
   transport?: TransportInput | null;
   station?: { station?: string | null; walkMinutes?: number | null } | null;
   lastStop?: { minutes?: number | null; stop?: string | null } | null;
   bookable?: boolean;
 }): DetailsContent {
   const overview = (input.overview ?? "").trim();
-  const source = input.source ? sourceLine(input.source.name, input.source.checkedAt) : null;
-  const withNote = (row: DetailsRow | null, note: string | null | undefined): DetailsRow | null =>
-    row && note && note.trim() ? { ...row, note: note.trim() } : row;
+  // N26, once, at the foot of Good to know (Dec 10, fix 6): one line, no per-row notes.
+  // ONE line under the facts (fix 6): the approved N26 form when a named source is stored, else the shipped note.
+  const source = (input.source ? sourceLine(input.source.name, input.source.checkedAt) : null) ?? ((input.sourceNote ?? "").trim() || null);
   const facts = rows([
-    withNote(textRow(DETAILS_ROW_LABELS.hours, input.hours, "details-row-hours"), input.hoursNote),
-    withNote(textRow(DETAILS_ROW_LABELS.admission, input.admission, "details-row-admission"), input.admissionNote),
-    textRow(DETAILS_ROW_LABELS.goodFor, input.goodFor, "details-row-good-for"),
+    textRow(DETAILS_ROW_LABELS.hours, input.hours, "details-row-hours"),
+    textRow(DETAILS_ROW_LABELS.admission, input.admission, "details-row-admission"),
+    textRow(DETAILS_ROW_LABELS.goodFor, input.goodForRow ?? input.goodFor, "details-row-good-for"),
   ]);
   const sections = compactSections([
     { title: DETAILS_SECTION_TITLES.overview, testId: "section-overview", paragraphs: paragraphs(overview) },
@@ -409,7 +417,13 @@ export function gemDetailsContent(input: {
       paragraphs: input.bookable === false ? ["No booking is needed to visit."] : [],
     },
   ]);
-  return { kind: DETAILS_KIND_LABELS.place, chips: chips([input.area, input.goodFor]), sections };
+  const goodForChip = (input.goodFor ?? "").trim() ? `Good for ${(input.goodFor ?? "").trim().toLowerCase()}` : null;
+  const curatedChip = (input.curatedBy ?? "").trim() ? `curated by ${(input.curatedBy ?? "").trim()}` : null;
+  return {
+    kind: DETAILS_KIND_LABELS.place,
+    chips: chips([input.area, goodForChip, curatedChip]),
+    sections,
+  };
 }
 
 /** Board 5 C. */
@@ -435,7 +449,8 @@ export function serviceDetailsContent(input: {
       title: DETAILS_SECTION_TITLES.whatsIncluded,
       testId: "section-whats-included",
       rows: rows([transportRow(input.transport ?? null)]),
-      bullets: included,
+      // Dec 10, fix 9: sentence lines, no dots, on a service.
+      lines: included,
     },
     {
       title: DETAILS_SECTION_TITLES.meetingPoint,
@@ -444,7 +459,7 @@ export function serviceDetailsContent(input: {
         textRow(DETAILS_ROW_LABELS.area, input.area, "details-row-area"),
         nearestStationRow(input.station ?? null),
       ]),
-      bullets: input.addressAfterBooking ? ["The exact address is sent after you book."] : [],
+      lines: input.addressAfterBooking ? ["The exact address is sent after you book."] : [],
     },
     {
       title: DETAILS_SECTION_TITLES.provider,
@@ -455,7 +470,7 @@ export function serviceDetailsContent(input: {
       title: DETAILS_SECTION_TITLES.booking,
       testId: "section-booking",
       rows: rows([textRow(DETAILS_ROW_LABELS.price, input.price, "details-row-price")]),
-      bullets: input.priceConfirmedBeforePay ? ["The provider confirms a price before you pay."] : [],
+      lines: input.priceConfirmedBeforePay ? ["The provider confirms a price before you pay."] : [],
     },
   ]);
   return {

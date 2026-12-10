@@ -1,14 +1,14 @@
 /**
- * Board 5 B (2026-12-09) — ONE gem Details view, used by the card and by a shared `?gem=` link.
+ * Board 5 B and the Dec 10 modals board — ONE gem Details view, used by the card and by a shared `?gem=` link.
  *
- * Board 5 keeps the place shape: kind, title, chips, the action row, Overview, Good to know (with its source line),
- * Location and getting there, Booking. A gem still carries NO address, no map and no map link (Aug 29 ruling); board
- * 5's logistics ruling allows a NEAREST STATION when one is stored, and nothing stores one yet, so no row draws.
+ * The place shape: kind, serif title, chips (area, "Good for {x}", "curated by {name}" — the curator is a CHIP now, not
+ * a line), Overview, Good to know with ONE source line (N26) under its facts, Location and getting there, Booking.
+ * A gem still carries NO address, no map and no map link (Aug 29 ruling); a NEAREST STATION draws only when stored.
  *
- * The gallery, the credit line and the "Curated by" line are the existing ones — this is not a second gallery.
+ * No overflow menu (Dec 10, fix 4): nothing in a gem's popup is parked under "More", so the top bar has none.
  */
 import { DetailsView } from "./DetailsView";
-import { detailsActions, shareUrl } from "./DetailsActions";
+import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { parseStoredCredit, type DetailsFact } from "@/lib/details";
 import { gemDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { useDetailsPhotos } from "@/hooks/use-details-photos";
@@ -38,6 +38,7 @@ export function GemDetails({
   scheduledDate?: string | null;
   onAdd?: (item: any) => void;
   onClose: () => void;
+  /** The curator the CHIP names ("curated by {name}"), not a separate line (Dec 10, fix 7). */
   curatorName?: string | null;
   /** B5 (2026-12-05): Hours / Admission / Good for rows from the tile's own fields. */
   facts?: DetailsFact[] | null;
@@ -53,17 +54,21 @@ export function GemDetails({
       .join("\n\n") || null;
   const factValue = (label: string): string | null =>
     (facts ?? []).find((f) => f.label.toLowerCase() === label.toLowerCase())?.value ?? null;
-  const factNote = (label: string): string | null =>
-    (facts ?? []).find((f) => f.label.toLowerCase() === label.toLowerCase())?.source || null;
+  const bestFor: string[] = Array.isArray(gem.bestFor)
+    ? gem.bestFor.filter((v: unknown): v is string => typeof v === "string" && !!v.trim())
+    : [];
   const content = gemDetailsContent({
     area: area ?? gemAreaName(gem) ?? null,
-    goodFor: factValue("Good for") ?? detail.goodFor ?? null,
+    // The chip is the short form; the row keeps the fuller list (board 5 B draws both).
+    goodFor: bestFor[0] ?? factValue("Good for") ?? detail.goodFor ?? null,
+    goodForRow: factValue("Good for") ?? (bestFor.length > 1 ? bestFor.join(", ") : null),
+    curatedBy: curatorName ?? null,
     overview,
-    source: detail.factSource ? { name: detail.factSource, checkedAt: detail.factCheckedAt ?? null } : null,
+    source: detail.factSource ? { name: detail.factSource, checkedAt: detail.factCheckedAt ?? detail.factCheckedOn ?? null } : null,
+    // One line either way: the approved N26 form when a named source is stored, else the shipped fact note.
+    sourceNote: (facts ?? []).find((f) => !!f.source)?.source ?? null,
     hours: factValue("Hours"),
-    hoursNote: factNote("Hours"),
     admission: factValue("Admission"),
-    admissionNote: factNote("Admission"),
     transport: (detail.transport ?? null) as TransportInput | null,
     station: detail.station ? { station: detail.station, walkMinutes: detail.stationWalkMinutes ?? null } : null,
     lastStop: detail.lastStopName ? { minutes: detail.lastStopMinutes ?? null, stop: detail.lastStopName } : null,
@@ -100,7 +105,7 @@ export function GemDetails({
   });
   const bookingUrl = bentoBookingUrl({ kind: "loose-gem", data: gem });
 
-  const actions = detailsActions({
+  const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-gem-${gem.id}`,
     testIds: {
       add: `btn-details-add-gem-${gem.id}`,
@@ -108,7 +113,6 @@ export function GemDetails({
       book: `btn-details-book-gem-${gem.id}`,
       save: `btn-details-save-gem-${gem.id}`,
       share: `btn-details-share-gem-${gem.id}`,
-      officialSite: `btn-details-official-gem-${gem.id}`,
     },
     add: onAdd
       ? {
@@ -133,7 +137,6 @@ export function GemDetails({
       title: gem.placeName,
       url: shareUrl(`/discover/location/${encodeURIComponent(city)}?gem=${encodeURIComponent(gem.id)}`),
     },
-    officialUrl: gem.sourceUrl ? String(gem.sourceUrl) : null,
   });
 
   return (
@@ -144,9 +147,9 @@ export function GemDetails({
       kind={content.kind}
       chips={content.chips}
       sections={content.sections}
-      curator={curatorName ? { id: gem.id, name: curatorName } : null}
       photos={photos}
       actions={actions}
+      topIcons={icons}
     />
   );
 }

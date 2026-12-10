@@ -1,12 +1,14 @@
 /**
- * Board 5 C (2026-12-09) — the Details view for a vendor-service listing, drawn through the same shared DetailsView.
+ * Board 5 C and the Dec 10 modals board — the Details view for a vendor-service listing, through the shared DetailsView.
  *
- * No new data path: every field below is one the card already carries, and the fee/booking rail is untouched. Board 5
- * gives a service its own section list — Overview, What's included (Transport first), Meeting point, Provider, Booking
- * — and its action row keeps the shipped ids.
+ * The board's own shape: chips carry the length as "1h 30m", the area and the price; no Duration row (Dec 10, fix 9);
+ * What's included, Meeting point and Booking read as sentence lines, not a dotted list. No overflow menu (fix 4), so the
+ * official-site link is not drawn here at all.
+ *
+ * No new data path: every field below is one the card already carries, and the fee/booking rail is untouched.
  */
 import { DetailsView } from "./DetailsView";
-import { detailsActions, shareUrl } from "./DetailsActions";
+import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { serviceDescription, type DetailsFact } from "@/lib/details";
 import { serviceDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { formatMinutes, formatTransportProvision } from "@/lib/service-good-to-know";
@@ -29,14 +31,13 @@ export function ServiceDetails({
   scheduledDate?: string | null;
   onAdd?: (item: any) => void;
   onClose: () => void;
-  /** B5 (2026-12-05): Duration / Price / Featured rows, beside the existing Transport row. */
+  /** B5 (2026-12-05): the card's Price fact. Duration is a CHIP now, so its row is not drawn (Dec 10). */
   extraFacts?: DetailsFact[] | null;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   if (!service) return null;
 
   const detail = service as any;
-  const externalUrl: string | null = service.vendorBookingLink || service.vendorWebsite || null;
   const photo = service.serviceImage || service.vendorPhoto || null;
   const gallery = Array.isArray(service.galleryImages)
     ? service.galleryImages.filter((url: unknown): url is string => typeof url === "string" && !!url.trim() && url !== photo)
@@ -82,17 +83,7 @@ export function ServiceDetails({
     priceConfirmedBeforePay: detail.quoteOnly === true || (!detail.price && !bookingUrl),
   });
 
-  // Nothing the surface already knew about the listing is dropped: the extra facts (Duration, Price, Featured…) join the
-  // Booking section's rows, beside the Price row the board draws. Price is not repeated.
-  const booking = content.sections.find((s) => s.testId === "section-booking");
-  if (booking) {
-    const extraRows = (extraFacts ?? [])
-      .filter((f) => f.label.toLowerCase() !== "price")
-      .map((f) => ({ label: f.label, value: f.value, ...(f.source ? { note: f.source } : {}) }));
-    booking.rows = [...(booking.rows ?? []), ...extraRows];
-  }
-
-  const actions = detailsActions({
+  const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-svc-details-${service.id}`,
     testIds: {
       add: `btn-svc-details-add-${service.id}`,
@@ -100,7 +91,6 @@ export function ServiceDetails({
       book: `btn-svc-details-book-${service.id}`,
       save: `btn-svc-details-save-${service.id}`,
       share: `btn-svc-details-share-${service.id}`,
-      officialSite: `btn-svc-details-official-${service.id}`,
     },
     add: onAdd
       ? {
@@ -122,7 +112,6 @@ export function ServiceDetails({
       : { kind: "expert", label: "Book", city, subject: service.serviceName },
     save: saveItem,
     share: { title: service.serviceName, url: shareUrl(`/services/${service.id}`) },
-    officialUrl: externalUrl,
   });
 
   return (
@@ -135,6 +124,7 @@ export function ServiceDetails({
       sections={content.sections}
       photos={photos}
       actions={actions}
+      topIcons={icons}
     />
   );
 }
