@@ -69,6 +69,8 @@ export function bentoPhotoUrl(item: any): string | null {
     data.imageUrl,
     data.imagePath,
     data.photoUrl,
+    data.serviceImage,
+    data.vendorPhoto,
     candidate.imageUrl,
     candidate.imagePath,
     candidate.photoUrl,
@@ -80,7 +82,8 @@ export function bentoPhotoUrl(item: any): string | null {
   if (isBannedPhotoUrl(url)) return null;
 
   const kind = textKind(item?.kind);
-  const ownUpload = data.creditRequired === false || kind === "vendor-service" || kind === "expert" || kind === "lead-expert";
+  const partnerEvent = kind === "event" && (String(data.provider ?? "").toLowerCase() === "fever" || Boolean(data.bookingToken));
+  const ownUpload = data.creditRequired === false || kind === "vendor-service" || kind === "expert" || kind === "lead-expert" || partnerEvent;
   const parsed = parseStoredCredit(typeof data.imageCredit === "string" ? data.imageCredit : null);
   const author = String(data.imageAuthor ?? parsed?.author ?? "").trim();
   const licence = String(data.imageLicense ?? parsed?.licence ?? "").trim();

@@ -67,17 +67,23 @@ export function EventDetails({
 
   // V31 rule 1: a Commons photo carries an author AND a licence; the card's stored credit is the source only, so an
   // event image is drawn as the organizer's own and a credited Commons image with no licence draws NO photo block.
+  // Dec 9: a partner/Fever event keeps its tile photo even with no stored credit; Fever adds its approved line.
   const cover = cityEventPhoto(event.imagePath);
+  const provider = String((event as any).provider ?? "").toLowerCase();
+  const isFever = provider === "fever" || Boolean((event as any).bookingToken);
+  const isPartner = isFever || Boolean(provider) || Boolean((event as any).bookingToken) || (event as any).partner === true;
+  const licensed = Boolean(event.imageAuthor && event.imageLicense);
   const photos =
-    cover && event.imageAuthor && event.imageLicense
+    cover && (licensed || isPartner)
       ? [
           {
             url: cover.src,
-            author: event.imageAuthor,
-            licence: event.imageLicense,
+            author: event.imageAuthor ?? null,
+            licence: event.imageLicense ?? null,
             source: event.imageSource ?? "Wikimedia Commons",
-            licenceUrl: licenceUrlFor(event.imageLicense),
-            creditRequired: true,
+            licenceUrl: event.imageLicense ? licenceUrlFor(event.imageLicense) : null,
+            creditRequired: licensed,
+            ...(isFever && !licensed ? { display: "Image: Fever" } : {}),
           },
         ]
       : [];

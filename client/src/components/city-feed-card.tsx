@@ -785,6 +785,10 @@ export function EventSheetBody({ data, action }: { data: any; action?: MoreInfoS
 export function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }: MoreInfoSheetProps) {
   const isDesktopPanel = useIsDesktopPanel();
   const askAvailable = useExpertAvailability({ city: ask?.city ?? null });
+  const supplyPhoto =
+    cardType === "supply"
+      ? (data.imageUrl ?? data.imagePath ?? data.photoUrl ?? data.primaryImageUrl ?? null)
+      : null;
   // F4: the event sheet's body draws its own add (`EventSheetBody`); a gem's or a place's is drawn in the row above it.
   const sheetAdd = cardType !== "event" && action?.onAdd ? action : null;
   // Thin gem detail (2026-08-29 Replit-audit ruling 3): the sheet renders the
@@ -1023,6 +1027,14 @@ export function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action,
         <SheetHeader className="mb-2">
           <SheetTitle className="text-left text-[17px] leading-snug pr-8">{titleMap[cardType]}</SheetTitle>
         </SheetHeader>
+        {supplyPhoto ? (
+          <img
+            src={String(supplyPhoto)}
+            alt={String(data.name ?? data.title ?? "Details")}
+            className="mb-3 aspect-[16/9] w-full rounded-xl object-cover"
+            data-testid="supply-detail-photo"
+          />
+        ) : null}
         {ask ? (
           <div className="flex gap-1.5 pb-1 flex-wrap items-center">
             <CardActions

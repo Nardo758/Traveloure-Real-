@@ -130,7 +130,10 @@ function cardPhoto(event: CityEventCard, sharedSrcs: ReadonlySet<string>) {
   return photo && !shared && creditOk
     ? {
         src: photo.src,
-        credit: <EventPhotoCredit author={event.imageAuthor} authorUrl={event.imageAuthorUrl} licence={event.imageLicense} source={event.imageSource} />,
+        credit:
+          String((event as any).provider ?? "").toLowerCase() === "fever" || Boolean((event as any).bookingToken)
+            ? "Image: Fever"
+            : <EventPhotoCredit author={event.imageAuthor} authorUrl={event.imageAuthorUrl} licence={event.imageLicense} source={event.imageSource} />,
       }
     : null;
 }

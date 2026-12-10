@@ -113,9 +113,18 @@ export function BentoDetails({
       displayName: String(src.displayName ?? "").trim() || bentoDisplayTitle(item),
       offeringId: src.offeringId ?? data.id ?? "recommendation",
     };
+    const whyPhoto = candidate.imageUrl ?? data.imageUrl ?? data.imagePath ?? null;
     return (
       <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
         <DialogContent className="max-w-md" aria-describedby={undefined} data-testid="recommendation-why-dialog">
+          {whyPhoto ? (
+            <img
+              src={String(whyPhoto)}
+              alt={String(candidate.displayName ?? "Details")}
+              className="aspect-[16/9] w-full rounded-xl object-cover"
+              data-testid="recommendation-photo"
+            />
+          ) : null}
           <DialogHeader>
             <DialogTitle>{resolveRecommendationName(candidate)}</DialogTitle>
           </DialogHeader>

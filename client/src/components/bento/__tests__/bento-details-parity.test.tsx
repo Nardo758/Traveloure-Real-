@@ -123,6 +123,8 @@ const service: Fixture = {
     durationMinutes: 90,
     providerHandle: "norisato",
     imageUrl: "https://example.test/tea.jpg",
+    serviceImage: "https://example.test/tea.jpg",
+    galleryImages: ["https://example.test/tea-2.jpg", "https://example.test/tea-3.jpg"],
   },
 };
 
@@ -240,6 +242,12 @@ describe("clean tile front + structured Details", () => {
     assert.match(details, /The bell rings 108 times\. Arrive early\./);
     // Q1 (2026-12-05): the event's photo credit travels with the feed row into the Details sheet.
     assert.match(details, /Photo: Someone \/ Wikimedia Commons \u00b7 CC BY 4\.0/);
+
+    const fever = event({ imageAuthor: null, imageLicense: null, imageSource: null, provider: "fever", bookingToken: "tok-fever" });
+    const feverHtml = renderDetails(fever);
+    assert.match(feverHtml, /details-photo/, "Fever keeps its tile photo in Details");
+    assert.match(plain(feverHtml), /Image: Fever/);
+    assert.match(plain(renderFront([anchorGem, fever, fillerGem, fillerService])), /Image: Fever/);
     assert.equal(details.includes("Invalid Date"), false);
     assert.match(eventHtml, /data-testid="event-details-tickets-e1"/);
     assert.match(eventHtml, /data-testid="event-details-share"/);
@@ -266,6 +274,9 @@ describe("clean tile front + structured Details", () => {
     assert.match(serviceHtml, /data-testid="btn-svc-details-share-s1"/);
     assert.match(serviceHtml, />Book</);
     assert.match(serviceHtml, />Share</);
+    assert.match(serviceHtml, /details-photo-count/, "cover plus gallery_images share the Details gallery");
+    assert.match(serviceHtml, /1 of 3/);
+    assert.match(serviceHtml, /tea\.jpg/);
   });
 
   it("F7 ready-made: front is '{n} days'; Details is a link to the page", () => {

@@ -115,8 +115,13 @@ export function BentoArea({
         // A tile that LENT its photo to the cover keeps no photo of its own.
         const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
         const rawCredit = typeof d.imageCredit === "string" ? d.imageCredit : null;
-        const credit = imageUrl && compactCredit(rawCredit)
-          ? <BentoPhotoCredit raw={rawCredit} id={d.id ?? p.item?.id ?? null} />
+        const isFever = String(d.provider ?? "").toLowerCase() === "fever" || Boolean(d.bookingToken);
+        const credit = imageUrl
+          ? isFever
+            ? <span>Image: Fever</span>
+            : compactCredit(rawCredit)
+              ? <BentoPhotoCredit raw={rawCredit} id={d.id ?? p.item?.id ?? null} />
+              : undefined
           : undefined;
         const actions = actionsFor(p.item, kind);
         const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city, timeZone: cityTimeZone });

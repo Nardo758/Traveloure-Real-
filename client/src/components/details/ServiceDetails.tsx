@@ -36,7 +36,13 @@ export function ServiceDetails({
 
   const externalUrl: string | null = service.vendorBookingLink || service.vendorWebsite || null;
   const photo = service.serviceImage || service.vendorPhoto || null;
-  const photos = photo ? [{ url: String(photo), creditRequired: false }] : [];
+  const gallery = Array.isArray(service.galleryImages)
+    ? service.galleryImages.filter((url: unknown): url is string => typeof url === "string" && !!url.trim() && url !== photo)
+    : [];
+  const photos = [
+    ...(photo ? [{ url: String(photo), creditRequired: false }] : []),
+    ...gallery.map((url: string) => ({ url, creditRequired: false })),
+  ];
   const typeLabel = service.categoryName || service.serviceType || "Service";
   const saveItem = buildSaveItem({
     contentType: "service",
