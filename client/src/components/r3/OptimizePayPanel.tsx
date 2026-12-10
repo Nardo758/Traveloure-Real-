@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { Loader2, Lock } from "lucide-react";
 import { useLocation } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
 import { savedMethodConfirmsOnClick, ON_SESSION_CLICK_NOTE, SAVED_APPLE_PAY_CLICK_NOTE } from "@shared/saved-payment-method";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StripeCheckout from "@/components/booking/StripeCheckout";
@@ -103,6 +104,7 @@ export function OptimizePayPanel({
   onOpenReservation?: () => void;
 }) {
   const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [paySheet, setPaySheet] = useState<OptimizationPaymentSheet | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -140,7 +142,9 @@ export function OptimizePayPanel({
       ...(optimizationPaymentId ? { optimizationPaymentId } : {}),
     });
     onClose();
-    setLocation(`/itinerary-comparison/${comparison.id}`);
+    void queryClient.invalidateQueries({ queryKey: [`/api/trips/${trip.id}/versions`] });
+    void queryClient.invalidateQueries({ queryKey: [`/api/trips/${trip.id}/plancard`] });
+    setLocation(`/plans/${trip.id}?versions=1`);
   }
 
   async function onSheetSuccess(paymentIntentId: string) {
@@ -263,7 +267,7 @@ export function OptimizePayPanel({
           }}
         >
           <div
-            className="h-[100dvh] max-h-[100dvh] w-full overflow-y-auto overscroll-contain border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:h-auto md:max-h-[90dvh] md:max-w-[480px] md:rounded-2xl"
+            className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:max-h-[90dvh] md:max-w-[480px] md:rounded-2xl"
             style={{ backgroundColor: BOARD_FILL, borderColor: BOARD_LINE }}
             onClick={(e) => e.stopPropagation()}
           >

@@ -209,3 +209,17 @@ test("L11 panel: two versions, In use, View, and read-only hides apply", () => {
   assert.match(pay, /Build around a location/);
   assert.match(pay, /r3-pay-fixed-times/);
 });
+
+test("OPT-ROUTE: a finished run lands on the board's Versions panel, never the old page", () => {
+  const pay = fs.readFileSync(path.join(ROOT, "client/src/components/r3/OptimizePayPanel.tsx"), "utf8");
+  assert.match(pay, /setLocation\(`\/plans\/\$\{trip\.id\}\?versions=1`\)/);
+  assert.doesNotMatch(pay, /setLocation\(`\/itinerary-comparison\//);
+  const panel = fs.readFileSync(path.join(ROOT, "client/src/components/r3/VersionsPanel.tsx"), "utf8");
+  assert.match(panel, /autoOpen/);
+  const surface = fs.readFileSync(path.join(ROOT, "client/src/pages/r3/PlanningSurface.tsx"), "utf8");
+  assert.match(surface, /versionsRequested/);
+  assert.match(surface, /autoOpen=\{versionsRequested\}/);
+  const fixed = fs.readFileSync(path.join(ROOT, "client/src/components/plan/FixedPlanControls.tsx"), "utf8");
+  assert.match(fixed, /\/plans\/\$\{tripId\}\?versions=1/);
+  assert.doesNotMatch(fixed, /\/itinerary-comparison\//);
+});

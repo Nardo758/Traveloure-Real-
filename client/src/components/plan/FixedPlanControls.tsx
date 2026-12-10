@@ -144,7 +144,7 @@ export function FixedDayControl({ tripId, view, day }: { tripId: string; view: F
     return (
       <p className="text-xs text-[color:var(--slip-muted)]" data-testid={`slip-fixed-day-changed-${day}`}>
         {FIXED_DAY_CHANGED}{" "}
-        <Link href={`/itinerary-comparison/${view.comparisonId}`} className="font-semibold underline underline-offset-2" data-testid={`slip-fixed-day-compare-${day}`}>
+        <Link href={`/plans/${tripId}?versions=1`} className="font-semibold underline underline-offset-2" data-testid={`slip-fixed-day-compare-${day}`}>
           {COMPARE_VERSIONS_LABEL}
         </Link>
       </p>

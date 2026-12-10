@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -19,10 +19,13 @@ export function VersionsControl({
   tripId,
   canEdit,
   onApplied,
+  autoOpen = false,
 }: {
   tripId: string;
   canEdit: boolean;
   onApplied?: () => void;
+  /** A paid/free run lands on `?versions=1`; the panel opens itself once the read arrives. */
+  autoOpen?: boolean;
 }) {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
@@ -36,6 +39,10 @@ export function VersionsControl({
 
   const cards = useMemo(() => (view ? chooseCards(view) : []), [view]);
   const inUseId = view?.plan.stops.find((s) => s.sourceVariantId)?.sourceVariantId ?? null;
+
+  useEffect(() => {
+    if (autoOpen && view?.versions.length) setOpen(true);
+  }, [autoOpen, view]);
 
   const apply = useMutation({
     mutationFn: async (variantId: string) => {
@@ -66,7 +73,7 @@ export function VersionsControl({
         Versions {"\u00B7"} {count}
       </button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="w-full overflow-y-auto p-4 sm:max-w-[480px] sm:p-6" data-testid="r3-versions-panel">
+        <SheetContent side="right" className="w-full overflow-y-auto p-4 max-sm:bottom-0 max-sm:top-auto max-sm:h-auto max-sm:max-h-[88dvh] max-sm:rounded-t-2xl sm:max-w-[480px] sm:p-6" data-testid="r3-versions-panel">
           <SheetHeader>
             <SheetTitle className="text-[18px] font-semibold" style={{ color: BOARD_INK }}>Versions</SheetTitle>
           </SheetHeader>
@@ -113,7 +120,7 @@ export function VersionsControl({
                     <div className="mt-3 flex items-center justify-between gap-2 border-t pt-2" style={{ borderColor: BOARD_LINE }}>
                       <button
                         type="button"
-                        className="text-[12px] font-semibold underline-offset-2 hover:underline"
+                        className="bg-transparent p-0 text-[12px] font-semibold underline-offset-2 hover:underline focus-visible:outline-none"
                         style={{ color: BOARD_INK }}
                         data-testid={`r3-version-view-${i}`}
                         onClick={() => {
