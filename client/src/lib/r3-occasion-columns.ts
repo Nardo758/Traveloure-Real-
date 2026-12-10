@@ -57,6 +57,11 @@ export interface R3EventLine {
   status?: "gap" | "fixed" | "open_all_day";
   /** The board's role grammar, when the plan states one. */
   role?: string;
+  /**
+   * The plan row this line draws, so the board can offer its booking state and its `data-stop-id`.
+   * The line model stays flat: the row is the source, never a copy of it.
+   */
+  stop?: any;
 }
 
 export interface R3EventColumn {
@@ -97,7 +102,7 @@ function eventLines(rows: readonly R3EventItemInput[]): R3EventLine[] {
   for (const item of ordered) {
     const time = timeOf(item);
     const start = minutesOf(time);
-    const line: R3EventLine = { id: String(item.id), time, name: itemName(item) };
+    const line: R3EventLine = { id: String(item.id), time, name: itemName(item), stop: item };
     // A locked line is `fixed` even when a hole precedes it — the lock is the stronger fact.
     if (item.locked === true) line.status = "fixed";
     else if (start !== null && previousEnd !== null && start - previousEnd >= GAP_MINUTES) line.status = "gap";
@@ -235,6 +240,11 @@ export interface R3HourLine {
   itemType?: string;
   /** The overlap note a stop carries; fixed rows never carry one. */
   fixedNote?: string;
+  /**
+   * The plan row this line draws, so the board can offer its booking state and its `data-stop-id`.
+   * Fixed rows carry no stop (an anchor is not a bookable row).
+   */
+  stop?: any;
 }
 
 /** Map the reservation anchors onto the board's fixed-time vocabulary. */
@@ -363,6 +373,7 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
           ? String(item.name ?? item.title ?? "").trim()
           : "Booked \u00b7 confirmation shown to you only",
         status: "Fixed",
+        stop: item,
       });
       continue;
     }
@@ -374,6 +385,7 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
       status: item.locked === true ? "fixed" : undefined,
       itemType: item.itemType ?? item.type ?? undefined,
       fixedNote: r3FixedStopNote(item, facts.fixedTimes, facts.dayKey ?? facts.fixedTimes?.[0]?.dayKey) ?? undefined,
+      stop: item,
     });
   }
 

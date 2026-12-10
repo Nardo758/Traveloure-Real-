@@ -9,6 +9,8 @@
  * switch or interest chips — the model has no line kind for them.
  */
 import { READINESS_COPY } from "@/lib/r3-readiness";
+import type { QuoteForState } from "@/lib/r3-stop-state";
+import { ToBookCta } from "@/components/r3/ToBookCta";
 import { Lock, Plus } from "lucide-react";
 import { BOARD_COLUMN, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_SINGLE_ADD, R3_SINGLE_CAPTION, type R3HourLine } from "@/lib/r3-occasion-columns";
@@ -29,6 +31,10 @@ export function HourBoard({
   ideas = [],
   onAddIdea,
   onMoveIdea,
+  quotes,
+  isOwner = false,
+  hasDates = true,
+  onBookStop,
 }: {
   /** Opens the move sheet for an idea. Absent when the viewer cannot edit. */
   onMoveIdea?: (idea: any) => void;
@@ -39,6 +45,11 @@ export function HourBoard({
   hasStops?: boolean;
   ideas?: readonly any[];
   onAddIdea?: () => void;
+  /** The plan's live quotes, the owner read and the dated fact: the booking CTA's three gates. */
+  quotes?: readonly QuoteForState[];
+  isOwner?: boolean;
+  hasDates?: boolean;
+  onBookStop?: (stop: any) => void;
 }) {
   const single = mode === "single";
   return (
@@ -120,6 +131,7 @@ export function HourBoard({
             data-testid={isMoment ? "r3-moment-row" : line.kind === "transfer" ? "r3-hour-transfer" : "r3-hour-line"}
             data-kind={line.kind}
             data-moment-highlight={isMoment ? "true" : undefined}
+            data-stop-id={line.stop?.id != null ? String(line.stop.id) : undefined}
           >
             <div className="flex items-baseline gap-2">
               {line.itemType ? (
@@ -154,6 +166,15 @@ export function HourBoard({
                 {line.note}
               </p>
             ) : null}
+            {/* A stop line can book here too; a fixed row has no stop and therefore no pill. */}
+            <ToBookCta
+              stop={line.stop}
+              quotes={quotes}
+              isOwner={isOwner}
+              hasDates={hasDates}
+              onBookStop={onBookStop}
+              testId="r3-hour"
+            />
           </div>
           );
         })}

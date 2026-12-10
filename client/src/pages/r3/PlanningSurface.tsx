@@ -661,7 +661,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     };
   }, [tripId, queryClient]);
 
-  const readinessShown = r3ReadinessShown({ canEdit: canEditBoard, datesConfirmed, stopCount: stops.length });
+  // The counts read the SAME rows the board draws. The hour, single and event boards all render `dayItems`, which is
+  // every day's activities, so every column is counted here too — a one-evening plan with a second day still shows
+  // that day's rows, and its "to book" must be counted with them.
+  const readinessShown = r3ReadinessShown({
+    canEdit: canEditBoard,
+    datesConfirmed,
+    stopCount: stops.length,
+  });
   // REVIEW FIX (board-planning-improvements): the line belongs directly above the days, not at the top of the page.
   // A layout that draws no days (hours, single, events, or the map-only view) keeps it at the top, so it never vanishes.
   const readinessAtTop =
@@ -1027,7 +1034,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "events" ? (
             <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
               <div className="min-w-0 flex-1">
-                <EventBoard columns={eventColumns} />
+                <EventBoard columns={eventColumns} quotes={quotes} isOwner={isOwner} hasDates={datesConfirmed} onBookStop={bookStop} />
               </div>
               {checklistModel || budgetModel ? (
                 <div className="flex w-[280px] shrink-0 flex-col gap-3 max-lg:w-full">
@@ -1051,6 +1058,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   onMoveIdea={canEditBoard ? setIdeaMove : undefined}
                   onAdd={canEditBoard && columns[0] ? () => openAddFor(columns[0].day, columns[0].label.replace(" \u00B7 ", " ")) : undefined}
                   onAddIdea={canEditBoard ? () => openAddFor(null, "Ideas") : undefined}
+                  quotes={quotes}
+                  isOwner={isOwner}
+                  hasDates={datesConfirmed}
+                  onBookStop={bookStop}
                 />
                 <EstimateStrip line={estimate} amount={estimateAmount} />
               </div>
@@ -1062,7 +1073,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "single" ? (
             <div className={desktop ? "flex w-full items-start gap-3" : "flex w-full flex-col gap-3"}>
               <div className="min-w-0 flex-1">
-                <HourBoard lines={singleLines} mode="single" onFixedTime={canEditBoard ? openFixedTime : undefined} />
+                <HourBoard
+                  lines={singleLines}
+                  mode="single"
+                  onFixedTime={canEditBoard ? openFixedTime : undefined}
+                  quotes={quotes}
+                  isOwner={isOwner}
+                  hasDates={datesConfirmed}
+                  onBookStop={bookStop}
+                />
               </div>
               {checklistModel ? (
                 <ChecklistPanel tripId={tripId} items={checklistModel.items} countdown={checklistModel.countdown} />

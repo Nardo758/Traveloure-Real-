@@ -25,7 +25,8 @@ import { r3WhoBadge } from "@/lib/r3-occasion-chrome";
 import { StopMenu, type StopMenuEntry } from "@/components/r3/StopMenu";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { stopStateFor, stopStateTagLabel, type StopState, type QuoteForState } from "@/lib/r3-stop-state";
-import { READINESS_COPY, bookingStateFor } from "@/lib/r3-readiness";
+import { READINESS_COPY } from "@/lib/r3-readiness";
+import { ToBookCta } from "@/components/r3/ToBookCta";
 
 function stopTime(stop: any): string {
   const raw = stop?.startTime ?? stop?.time ?? null;
@@ -229,18 +230,7 @@ export function DaysBoard({
                           </span>
                         ) : null}
                       </div>
-                      {!state && !noDates && bookingStateFor(stop, quotes, { owner: isOwner }) === "to_book" ? (
-                        <p className="mt-1 flex flex-wrap items-center gap-2">
-                          <span className="rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-tight" style={{ borderColor: BOARD_INK, color: BOARD_INK }} data-testid="r3-stop-to-book">
-                            {READINESS_COPY.toBookPill}
-                          </span>
-                          {onBookStop ? (
-                            <button type="button" className="min-h-9 text-[12px] font-semibold underline underline-offset-2" style={{ color: BOARD_INK }} onClick={() => onBookStop(stop)} data-testid="r3-stop-book-link">
-                              {bookLabel("instant")}
-                            </button>
-                          ) : null}
-                        </p>
-                      ) : null}
+                      <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={!noDates} onBookStop={onBookStop} testId="r3-stop" />
                       {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : null}
                       {whoBadges ? (
                         <p className="mt-1 w-fit rounded-full px-1.5 py-0.5 text-[10px] leading-tight" style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }} data-testid="r3-who-badge">

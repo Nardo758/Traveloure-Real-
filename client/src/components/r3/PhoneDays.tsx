@@ -19,7 +19,8 @@ import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { StopMenu } from "@/components/r3/StopMenu";
 import { weekdayOf } from "@/components/r3/DaysBoard";
 import { stopStateFor, stopStateTagLabel } from "@/lib/r3-stop-state";
-import { READINESS_COPY, bookingStateFor } from "@/lib/r3-readiness";
+import { READINESS_COPY } from "@/lib/r3-readiness";
+import { ToBookCta } from "@/components/r3/ToBookCta";
 
 export const PHONE_HINT = "Tap a day to see it. Hold a stop to drag it onto a day above.";
 export const PHONE_ADD = "+ Add to this day";
@@ -194,17 +195,8 @@ export function PhoneDayBody({
                   {READINESS_COPY.moveToDay}
                 </button>
               ) : null}
-              {openDay !== 0 && hasDates && !stopStateFor(stop, quotes) && bookingStateFor(stop, quotes, { owner: isOwner }) === "to_book" ? (
-                <p className="mt-2 flex flex-wrap items-center gap-3">
-                  <span className="rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight" style={{ borderColor: BOARD_INK, color: BOARD_INK }} data-testid="r3-phone-stop-to-book">
-                    {READINESS_COPY.toBookPill}
-                  </span>
-                  {onBookStop ? (
-                    <button type="button" className="min-h-11 text-[13px] font-semibold underline underline-offset-2" style={{ color: BOARD_INK }} onClick={() => onBookStop(stop)} data-testid="r3-phone-stop-book-link">
-                      {bookLabel("instant")}
-                    </button>
-                  ) : null}
-                </p>
+              {openDay !== 0 ? (
+                <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={hasDates} onBookStop={onBookStop} variant="phone" testId="r3-phone-stop" />
               ) : null}
               {!hasDates && r3StopIsBookable(stop) ? (
                 <div className="mt-2">
