@@ -56,11 +56,12 @@ test("M3 an out-of-range or (0,0) pair is refused, never pinned", () => {
   assert.deepEqual(asCoord("35.5", "135.5"), { lat: 35.5, lng: 135.5 });
 });
 
-test("M4 one pin is pin 1; two pins read 1 then 2 in plan order", () => {
+test("M4 one pin carries no number; two pins read 1 then 2 in plan order", () => {
   const item = { id: "e1", name: "Chion-in", lat: 35.0055, lng: 135.782 };
   const single = detailsMapScene({ item });
   assert.equal(single?.pins.length, 1);
-  assert.equal(single?.pins[0].n, 1);
+  // Owner ruling, Dec 10 2026: one pin carries NO number - it is a bare pin, not "1".
+  assert.equal(single?.pins[0].n, null);
   assert.equal(single?.pins[0].id, "e1");
 
   const stop = { id: "s1", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 };

@@ -66,12 +66,14 @@ const EVENT = {
       author: "Traveloure test fixture",
       licence: "Test fixture, not a licensed photo",
       source: "Traveloure test fixture",
+        display: "Photo: Traveloure test fixture, not a licensed photo",
     },
     {
       url: "/images/landing/hero-fushimi-inari.jpg",
       author: "Traveloure test fixture",
       licence: "Test fixture, not a licensed photo",
       source: "Traveloure test fixture",
+        display: "Photo: Traveloure test fixture, not a licensed photo",
     },
   ],
   partner: false,
@@ -87,6 +89,13 @@ const EVENT = {
   stationWalkMinutes: 10,
   lastStopName: "Kodai-ji",
   lastStopMinutes: 14,
+};
+
+/** The five-photo fixture item: its own key, its own rows, every one credited as a fixture. */
+const FIVE = {
+  id: "gem-five",
+  placeId: "place-five",
+  placeName: "Kibune Shrine (five photos)",
 };
 
 const GEM = {
@@ -245,6 +254,14 @@ const API: Record<string, unknown> = {
   // No place has photos unless an entry below names ITS OWN key: a gem is never handed another place's rows.
   "/api/place-photos": { photos: [] },
   // The Kibune Shrine gem's own approved rows (place_photos, source "ours"), credited as test fixtures.
+  "/api/place-photos/place-five": {
+    photos: [
+      { url: "/images/landing/hero-kyoto-temple.jpg", display: "Photo: Traveloure test fixture, not a licensed photo", author: "Traveloure test fixture", licence: "Test fixture", source: "Traveloure test fixture" },
+      { url: "/images/landing/hero-fushimi-inari.jpg", display: "Photo: Traveloure test fixture, not a licensed photo", author: "Traveloure test fixture", licence: "Test fixture", source: "Traveloure test fixture" },
+      { url: "/images/landing/hero-bogota.jpg", display: "Photo: Traveloure test fixture, not a licensed photo", author: "Traveloure test fixture", licence: "Test fixture", source: "Traveloure test fixture" },
+      { url: "/images/landing/hero-generic-expert.jpg", display: "Photo: Traveloure test fixture, not a licensed photo", author: "Traveloure test fixture", licence: "Test fixture", source: "Traveloure test fixture" },
+    ],
+  },
   "/api/place-photos/place-kibune": {
     photos: [
       {
@@ -252,18 +269,20 @@ const API: Record<string, unknown> = {
         author: "Traveloure test fixture",
         licence: "Test fixture, not a licensed photo",
         source: "Traveloure test fixture",
+        display: "Photo: Traveloure test fixture, not a licensed photo",
         sourceUrl: null,
         licenceUrl: null,
-        display: null,
+
       },
       {
         url: "/images/landing/hero-fushimi-inari.jpg",
         author: "Traveloure test fixture",
         licence: "Test fixture, not a licensed photo",
         source: "Traveloure test fixture",
+        display: "Photo: Traveloure test fixture, not a licensed photo",
         sourceUrl: null,
         licenceUrl: null,
-        display: null,
+
       },
     ],
   },
@@ -285,7 +304,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -309,6 +328,19 @@ function Gallery() {
           area="Kurama and Kibune"
           curatorName="Mika"
           facts={gemDetailsFacts(GEM)}
+          onClose={noop}
+          onAdd={noop}
+        />
+      );
+    case "five":
+      // The "+N" fixture: one cover plus four rows from its own place-photos key, so the block holds five photos.
+      return (
+        <GemDetails
+          gem={FIVE as any}
+          city="Kyoto"
+          area="Kurama and Kibune"
+          curatorName="Mika"
+          facts={gemDetailsFacts(FIVE as any)}
           onClose={noop}
           onAdd={noop}
         />

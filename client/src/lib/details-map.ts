@@ -106,14 +106,15 @@ export function detailsMapScene(input: {
         { id: earlierStop.id, n: 1, name: earlierStop.name || "Earlier stop", lat: earlierStop.lat, lng: earlierStop.lng, time: null, state: "plan" as const },
         { id: item.id, n: 2, name: item.name || "This stop", lat: item.lat, lng: item.lng, time: null, state: "plan" as const },
       ]
-    : [{ id: item.id, n: 1, name: item.name || "This stop", lat: item.lat, lng: item.lng, time: null, state: "plan" as const }];
+    : // ONE pin carries NO number (owner ruling, Dec 10 2026): a bare pin, not "1".
+      [{ id: item.id, n: null, name: item.name || "This stop", lat: item.lat, lng: item.lng, time: null, state: "plan" as const }];
   return {
     pins,
     connector: [],
     anchor: null,
     areas: [],
     browse: [],
-    list: pins.map((p) => ({ id: p.id, n: p.n, name: p.name, time: null, located: true, state: p.state })),
+    list: pins.map((p) => ({ id: p.id, n: p.n ?? 0, name: p.name, time: null, located: true, state: p.state })),
     notOnMap: [],
   };
 }

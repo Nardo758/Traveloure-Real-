@@ -21,7 +21,7 @@ import {
 /** The visual shape of one label/value row: the board's 110px label column, 14px text. */
 export function DetailsRowLine({ row }: { row: DetailsRow }) {
   return (
-    <p className="grid grid-cols-[110px_1fr] gap-2.5 text-[14px] leading-[1.45]" data-testid={row.testId}>
+    <p className="grid grid-cols-[136px_1fr] gap-2.5 text-[14px] leading-[1.45]" data-testid={row.testId}>
       <span className="text-[var(--earn-muted,#6A7480)]">{row.label}</span>
       <span>
         {row.value}

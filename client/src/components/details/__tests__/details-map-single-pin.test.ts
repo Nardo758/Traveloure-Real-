@@ -27,7 +27,7 @@ test("D1 a gem's Details map is exactly one pin: its own, no second point and no
   const scene = detailsMapScene({ item });
   assert.ok(scene);
   assert.equal(scene.pins.length, 1, "one pin, never two");
-  assert.equal(scene.pins[0].n, 1);
+  assert.equal(scene.pins[0].n, null, "a single pin shows no number");
   assert.deepEqual(scene.pins[0].id, "gem-kibune");
   assert.deepEqual(scene.connector, [], "no route line between pins");
   assert.equal(scene.anchor, null);
@@ -46,7 +46,12 @@ test("D2 /api/place-photos for another item returns no Kibune rows", () => {
   assert.match(src, /"\/api\/place-photos": \{ photos: \[\] \}/);
   // Exactly one populated place-photos entry, and it is Kibune's own key.
   const entries = Array.from(src.matchAll(/"\/api\/place-photos[^"]*":/g)).map((m) => m[0]);
-  assert.deepEqual(entries, ['"/api/place-photos":', '"/api/place-photos/place-kibune":']);
+  // Exactly the named items, in source order, and no wildcard entry: any other key falls to the empty list above.
+  assert.deepEqual(entries, [
+    '"/api/place-photos":',
+    '"/api/place-photos/place-five":',
+    '"/api/place-photos/place-kibune":',
+  ]);
   // The harness fetches a parameterised key AS that key, so an unknown item asks a path with no rows behind it.
   assert.match(src, /const joined = tail\.length \? `\$\{head\}\/\$\{tail\.join\("\/"\)\}` : head;/);
   // The fixture rows are labelled fixtures: no real Commons byline rides on a repo photo.

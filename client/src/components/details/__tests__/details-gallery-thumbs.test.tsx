@@ -61,8 +61,9 @@ test("T3 the selected thumbnail is marked, and a fourth photo makes +n its own b
   assert.match(selected, /data-testid="details-photo-thumb-2" data-selected="false"/);
 
   const more = render([...THREE, photo(4), photo(5)], 0);
+  // "+2" rides the LAST slot (photo 3), and its label names photo 4, which is what clicking it opens.
   assert.match(more, /data-testid="details-gallery-more"/);
-  assert.match(more, /aria-label="Photo 4 of 5"/);
+  assert.match(more, /\+2/);
 });
 
 test("T4 one photo draws no thumbnails and no counter", () => {

@@ -449,8 +449,8 @@ export function serviceDetailsContent(input: {
       title: DETAILS_SECTION_TITLES.whatsIncluded,
       testId: "section-whats-included",
       rows: rows([transportRow(input.transport ?? null)]),
-      // Dec 10, fix 9: sentence lines, no dots, on a service.
-      lines: included,
+      // Claude's check, fix 9 (Dec 10 2026): dot bullets, exactly like an event's Good to know.
+      bullets: included,
     },
     {
       title: DETAILS_SECTION_TITLES.meetingPoint,

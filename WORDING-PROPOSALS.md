@@ -130,3 +130,11 @@ reads.
 - "Map" (the aria-label on the map block). - **Approved Dec 10.**
 - Nothing else: the pins carry no words, and the ODbL line ("OpenStreetMap contributors") is the required attribution the
   map already draws, not a new string.
+
+## DETAILS-CAPTURES-1: the fixture credit (UNAPPROVED)
+
+Capture fixtures carry a credit that says what they are, once, with no publisher after it.
+
+- "Photo: Traveloure test fixture, not a licensed photo" (the `display` credit on a fixture photo row). **UNAPPROVED.**
+- It replaces the two-part "author / licence" form for fixtures only; a real Commons or Unsplash photo keeps its existing
+  approved line.
