@@ -17,7 +17,7 @@ import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { BentoTile } from "../BentoTile";
 import { BentoWideTile } from "../BentoWideTile";
 import { BentoAnchor } from "../BentoAnchor";
-import { BentoCardActions, BENTO_TILE_ACTION_BOOK, BENTO_TILE_ACTION_DETAILS, addPayloadForItem } from "../BentoCardActions";
+import { BentoCardActions, BENTO_ACTION_DETAILS, BENTO_TILE_ACTION_BOOK, addPayloadForItem } from "../BentoCardActions";
 import { bentoFront, bentoHook, bentoPrice } from "@/lib/bento-front";
 import { bentoPhotoUrl } from "@/lib/bento-photos";
 import { isPhotoUsable } from "@/lib/details";
@@ -252,10 +252,9 @@ test("D3 the expert anchor appends the real lowest price only when one exists", 
   assert.equal(without.includes(", from $"), false);
 });
 
-test("D7 the non-link Book is navy-outlined; Details is an unbordered text link below", () => {
+test("D7 the non-link Book is navy-outlined; Details is the shared outlined button below", () => {
   assert.match(BENTO_TILE_ACTION_BOOK, /border-\[color:var\(--earn-navy\)\]/);
-  assert.match(BENTO_TILE_ACTION_DETAILS, /w-full/);
-  assert.doesNotMatch(BENTO_TILE_ACTION_DETAILS, /border-/);
+  assert.match(BENTO_ACTION_DETAILS, /border-\[#DAD6CC\]/);
 });
 
 test("photo tiles clip to their 8px corner radius", () => {

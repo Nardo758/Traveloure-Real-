@@ -36,8 +36,6 @@ export const BENTO_TILE_ACTION_CLASSNAME =
 export const BENTO_TILE_ACTION_ADD = `${BENTO_TILE_ACTION_CLASSNAME} shrink-0 bg-[var(--earn-navy)] text-white hover:bg-[#17304F]`;
 export const BENTO_TILE_ACTION_BOOK = `${BENTO_TILE_ACTION_CLASSNAME} border border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)] hover:bg-[var(--earn-chip)] group-data-[photo=fallback]:bg-transparent`;
 export const BENTO_TILE_ACTION_BOOK_LIVE = `${BENTO_TILE_ACTION_CLASSNAME} bg-[var(--earn-teal)] text-white hover:bg-[var(--earn-teal-ink)]`;
-export const BENTO_TILE_ACTION_DETAILS =
-  "w-full shrink-0 text-left text-[13px] font-semibold leading-none text-[color:var(--earn-teal-ink)] hover:underline";
 
 /**
  * The payload Add receives. A place's feed data carries `placeName`, not `title`; without this the
@@ -142,7 +140,7 @@ export function BentoCardActions({
       book={book}
       details={{
         testId: "bento-details-" + id,
-        className: BENTO_TILE_ACTION_DETAILS,
+        className: `${BENTO_ACTION_DETAILS} w-full basis-full`,
         ...(detailHref ? {} : { onClick: () => onDetails?.(item) }),
       }}
     />

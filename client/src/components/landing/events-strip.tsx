@@ -228,7 +228,7 @@ export function CityEventCards({
   const showPhotos = events.some((event) => cardPhoto(event, sharedSrcs) !== null);
   return (
     <div
-      className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:pb-0"
+      className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:scroll-px-0 lg:pb-0"
       data-testid="city-events-cards"
       role="list"
       aria-labelledby={titleId}
