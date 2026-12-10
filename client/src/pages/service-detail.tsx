@@ -672,29 +672,42 @@ export default function ServiceDetailPage() {
       navigate(BUY_NOW_CART_PATH);
       return;
     }
+    let item: { id?: string } | undefined;
     try {
-      const item = (await created?.json()) as { id?: string } | undefined;
-      if (!item?.id) throw new Error("no item id");
-      const routed = await apiRequest("POST", `/api/trips/${tripId}/items/${item.id}/route`, {
-        to: "ready_for_checkout",
-      });
-      const body = (await routed.json().catch(() => null)) as { projection?: { action?: string } } | null;
-      // The transition never fails on a projection error (routing.routes.ts safeSync) — so a cart
-      // line that was not written is caught here, not assumed.
-      if (body?.projection?.action === "error") throw new Error("projection failed");
-      queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
-      navigate(BUY_NOW_CART_PATH);
+      item = (await created?.json()) as { id?: string } | undefined;
     } catch (err) {
-      // Ledger `2026-09-26-finalized-checkout-messages`: into a FINALIZED plan the rail answers
-      // `not_in_final` — the item is on the plan but not in its finalized version. The traveler is
-      // told the plan is finalized and offered Reopen, never a generic failure.
-      showRefusal(
-        err,
-        "Added to your plan",
-        CART_ADD_FAILED_SENTENCE,
-      );
-      navigate(planRoute);
+      showRefusal(err, "Couldn't open checkout", "The item could not be read after it was added.");
+      return;
     }
+    if (!item?.id) {
+      showRefusal(new Error("The item was added without an id."), "Couldn't open checkout", "The item was added without an id.");
+      return;
+    }
+    // The routing write is retried ONCE for the item that already exists. A retry must never
+    // create a second plan item; it only asks the projection to run again.
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const routed = await apiRequest("POST", `/api/trips/${tripId}/items/${item.id}/route`, {
+          to: "ready_for_checkout",
+        });
+        const body = (await routed.json().catch(() => null)) as { projection?: { action?: string } } | null;
+        // The transition never fails on a projection error (routing.routes.ts safeSync) — so a cart
+        // line that was not written is caught here, not assumed.
+        if (body?.projection?.action === "error") throw new Error("The item was on the plan, but its cart line was not written.");
+        queryClient.invalidateQueries({ queryKey: ["/api/cart"] });
+        navigate(BUY_NOW_CART_PATH);
+        return;
+      } catch (err) {
+        lastError = err;
+        if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    }
+    // The real refusal is surfaced. The item is already on the plan; the traveler is told checkout
+    // did not open and why, rather than being sent to a cart that holds nothing to pay.
+    const message = lastError instanceof Error ? lastError.message : String(lastError ?? "Routing failed.");
+    showRefusal(lastError, "Couldn't open checkout", `${CART_ADD_FAILED_SENTENCE} ${message}`.trim());
+    navigate(planRoute);
   };
 
   // D-30 (ledger `2026-09-15-d28-d31-service-quotes`): the request store. The traveler prices

@@ -77,6 +77,9 @@ import { OptimizeCard } from "@/components/r3/OptimizeCard";
 import { OptimizePayPanel, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
 import { VersionsControl } from "@/components/r3/VersionsPanel";
 import { VersionsRestoreStrip } from "@/components/plancard/VersionsRestoreStrip";
+import { PaymentBand } from "@/components/r3/PaymentBand";
+import { useFinalizeMutation } from "@/components/plancard/SlipRail";
+import { FinalizeBookingModal } from "@/components/plancard/FinalizeBookingModal";
 import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clockIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
@@ -247,6 +250,16 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const isOwner = r3OwnerFactGate(role);
   const finalized = !!trip?.finalizedAt;
   const canEditBoard = isOwner && !finalized;
+  const [finalizeOpen, setFinalizeOpen] = useState(false);
+  const finalizePlanMutation = useFinalizeMutation(tripId);
+  const runFinalize = () => {
+    if (finalizePlanMutation.isPending) return;
+    finalizePlanMutation.mutate(undefined, {
+      onSuccess: (data) => {
+        if (data.finalCreated !== false && !data.alreadyFinalized) setFinalizeOpen(true);
+      },
+    });
+  };
   const fixedPlan = useFixedPlan(tripId, canEditBoard);
   const optionSetsQuery = useOptionSets(tripId, isOwner);
   const primaryAnchorId = primaryAnchorItemId(optionSetsQuery.data?.sets);
@@ -762,7 +775,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 className="col-span-2 h-11 w-full whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50 sm:col-span-1 sm:w-auto"
                 style={{ backgroundColor: BOARD.ink }}
                 data-testid="r3-header-finalize"
-                disabled={noDates}
+                onClick={runFinalize}
+                disabled={noDates || finalizePlanMutation.isPending}
               >
                 Finalize plan
               </button>
@@ -810,6 +824,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         )}
       </header>
       )}
+      <PaymentBand tripId={tripId} />
       <div className="mt-3">
         <VersionsRestoreStrip tripId={tripId} tripRole={role ?? null} />
       </div>
@@ -1088,7 +1103,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           className="shrink-0 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
           style={{ backgroundColor: BOARD.ink, height: 44 }}
           data-testid="r3-finalize"
-          disabled={noDates}
+          onClick={runFinalize}
+          disabled={noDates || finalizePlanMutation.isPending}
         >
           Finalize plan
         </button>
@@ -1195,6 +1211,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       {/* The one free-draft action's own nodes: the inline dates ask and the existing failure alert. No new copy. */}
       {draft.datesPanel}
       {draft.failureAlert}
+      <FinalizeBookingModal
+        open={finalizeOpen}
+        onOpenChange={setFinalizeOpen}
+        trip={{ id: tripId, destination: trip?.destination ?? null, travelers: (trip as any)?.numberOfTravelers ?? (trip as any)?.travelers ?? null }}
+        activities={planItems as any}
+      />
 
     </div>
   );

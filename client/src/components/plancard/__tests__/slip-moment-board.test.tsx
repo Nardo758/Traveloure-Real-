@@ -26,6 +26,7 @@ import { SlipHeaderMeta } from "../SlipHeaderMeta";
 import { ReservationSheet, hourOptions, planDays, splitAnchor } from "@/components/r3/ReservationSheet";
 import { HourBoard } from "@/components/r3/HourBoard";
 import { ADD_PICKER_GOOGLE_MAX_RESULTS, ADD_PICKER_MAX_RESULTS, addTargetLine } from "@/components/r3/AddItemPicker";
+import { paymentBandCents } from "@/components/r3/PaymentBand";
 
 (globalThis as any).React = React;
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -179,6 +180,22 @@ describe("Reservation sheet", () => {
   it("R6 the picker target line follows the chosen day or Ideas", () => {
     assert.equal(addTargetLine({ dayNumber: 1, label: "Tue 8 Dec" }), "Adding to: Tue 8 Dec");
     assert.equal(addTargetLine({ dayNumber: null, label: "Ideas" }), "Adding to: Ideas");
+  });
+
+  it("QA-036: the payment band reads this plan's cart, and both Finalize buttons run the finalize flow", () => {
+    const band = readFileSync("client/src/components/r3/PaymentBand.tsx", "utf8");
+    assert.match(band, /\/api\/cart\?tripId=/);
+    assert.equal(paymentBandCents({ itemCount: 0, amountDue: "85.00" }), null);
+    assert.equal(paymentBandCents({ itemCount: 1, amountDue: "85.00" }), 8500);
+    assert.match(band, /paymentBandCents\(data\)/);
+    assert.match(band, /data-testid="r3-payment-band"/);
+    const surface = readFileSync("client/src/pages/r3/PlanningSurface.tsx", "utf8");
+    assert.match(surface, /useFinalizeMutation/);
+    assert.equal((surface.match(/onClick=\{runFinalize\}/g) ?? []).length, 2);
+    const detail = readFileSync("client/src/pages/service-detail.tsx", "utf8");
+    assert.match(detail, /for \(let attempt = 0; attempt < 2; attempt\+\+\)/);
+    assert.match(detail, /lastError instanceof Error \? lastError\.message/);
+    assert.match(detail, /showRefusal\(lastError, "Couldn't open checkout"/);
   });
 
   it("CT-3/CT-5/CT-6: picker default time, Home colon copy, and Ideas never re-render as stops", () => {

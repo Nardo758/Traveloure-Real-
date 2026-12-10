@@ -9434,7 +9434,13 @@ app.get("/api/place-photos/:key", async (req, res) => {
     const userId = getUserId(req)!;
     const rawSlug = req.query.experience as string | undefined;
     const experienceSlug = rawSlug ? resolveSlug(rawSlug) : undefined;
-    const items = await storage.getCartItems(userId, experienceSlug);
+    const scopedTripId = typeof req.query.tripId === "string" && req.query.tripId ? req.query.tripId : null;
+    const cartItems = await storage.getCartItems(userId, experienceSlug);
+    // The plan band reads only this plan's projected lines. Existing callers send no tripId and get
+    // the whole cart exactly as before.
+    const items = scopedTripId
+      ? cartItems.filter((item: any) => String(item.tripId ?? "") === scopedTripId)
+      : cartItems;
 
     // Per-item commission lookup — matches the logic in /api/checkout so the
     // quoted fee never diverges from the charged fee.

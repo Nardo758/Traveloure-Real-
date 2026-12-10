@@ -384,11 +384,11 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
         coverageReduced: reduced.has(v.id),
         stops,
         days: diffVersionDays(plan, stops),
-        travelMinutes: Number.isFinite(travelMinutes) ? travelMinutes : null,
+        travelMinutes: typeof travelMinutes === "number" && Number.isFinite(travelMinutes) ? travelMinutes : null,
         estimateCents,
         notPriced: stops.length - priced.length,
         currency,
-        savedMinutes: Number.isFinite(travelMinutes) && draftTravelMinutes != null
+        savedMinutes: typeof travelMinutes === "number" && Number.isFinite(travelMinutes) && draftTravelMinutes != null
           ? Math.max(0, draftTravelMinutes - travelMinutes)
           : null,
       };

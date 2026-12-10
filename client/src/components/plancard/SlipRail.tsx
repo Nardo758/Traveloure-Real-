@@ -1106,7 +1106,7 @@ function PlanCard({
  * a generic success (Phase 3 rider 2), and the staged-but-unbooked note WARNS without blocking —
  * finalize has already committed by the time the count is known (R-F).
  */
-function useFinalizeMutation(tripId: string) {
+export function useFinalizeMutation(tripId: string) {
   const { toast } = useToast();
   const qc = useQueryClient();
   return useMutation({
