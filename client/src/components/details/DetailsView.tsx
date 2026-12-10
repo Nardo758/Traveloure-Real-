@@ -310,7 +310,7 @@ export function DetailsView({
               <img
                 src={avatarUrl}
                 alt=""
-                className="h-16 w-16 rounded-full object-cover"
+                className="h-[72px] w-[72px] rounded-full object-cover"
                 data-testid="details-avatar"
               />
             ) : null}
@@ -386,10 +386,10 @@ export function DetailsView({
               >
                 {kind ?? ""}
               </span>
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-2">
                 {/* Save, Share and the event-only menu are header icons at EVERY width (owner ruled Dec 10, board note
                     (c)): the modal's actions live in the fixed footer, never in the body. */}
-                <span className="flex items-center gap-0.5" data-testid="details-top-icons">
+                <span className="flex items-center gap-2" data-testid="details-top-icons">
                   {topIcons?.save ? (
                     <span className={iconButtonClass} data-testid="details-top-save">
                       {topIcons.save}

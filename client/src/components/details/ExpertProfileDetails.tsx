@@ -57,6 +57,12 @@ export function ExpertProfileDetails({
       : cover
         ? [{ url: cover, creditRequired: false }]
         : [];
+  // The expert's further photos (fixtures now, expert_photos later): the expert's own uploads, no credit invented.
+  const extraPhotos: string[] = Array.isArray(detail.photos) ? (detail.photos as string[]) : [];
+  const allPhotos: Array<{ url: string; creditRequired: boolean }> = [
+    ...(photos as Array<{ url: string; creditRequired?: boolean }>).map((p) => ({ ...p, creditRequired: p.creditRequired ?? false })),
+    ...extraPhotos.filter((u) => typeof u === "string" && !!u.trim()).map((url) => ({ url, creditRequired: false })),
+  ];
 
   // Dec 10, fix 12: avatar, kind, name, THEN the photos — so the popup draws no top gallery and the expert's photos
   // become a plain grid under the header. They are the expert's own uploads, so no credit line rides with them.
@@ -92,8 +98,7 @@ export function ExpertProfileDetails({
       kind={content.kind}
       chips={content.chips}
       sections={content.sections}
-      photos={[]}
-      photosSlot={photoGrid}
+      photos={allPhotos}
       avatarUrl={avatarUrl}
       text={null}
       subtitle={typeof detail.tagline === "string" && detail.tagline.trim() ? detail.tagline : null}

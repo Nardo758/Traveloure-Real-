@@ -64,18 +64,18 @@ const EVENT = {
   // fixtures, said out loud in the credit.
   photos: [
     {
-      url: "/images/landing/hero-kyoto-temple.jpg",
-      author: "Traveloure test fixture",
-      licence: "Test fixture, not a licensed photo",
-      source: "Traveloure test fixture",
-        display: "Photo: Traveloure test fixture, not a licensed photo",
-    },
-    {
       url: "/images/landing/hero-fushimi-inari.jpg",
       author: "Traveloure test fixture",
-      licence: "Test fixture, not a licensed photo",
+      licence: "not a licensed photo",
       source: "Traveloure test fixture",
-        display: "Photo: Traveloure test fixture, not a licensed photo",
+      display: "Photo: Traveloure test fixture, not a licensed photo",
+    },
+    {
+      url: "/images/landing/hero-bogota.jpg",
+      author: "Traveloure test fixture",
+      licence: "not a licensed photo",
+      source: "Traveloure test fixture",
+      display: "Photo: Traveloure test fixture, not a licensed photo",
     },
   ],
   partner: false,
@@ -230,10 +230,17 @@ const READY_MADE = {
   authorName: "Aiko Tanaka",
   imageUrl: "/dev/capture/clay.svg",
   imageCredit:
-    "Aiko Tanaka / Wikimedia Commons, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Capture-Kyoto.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
+    "Aiko Tanaka / Wikimedia Commons, not a licensed photo. Source: https://commons.wikimedia.org/wiki/File:Capture-Kyoto.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
 };
 
+const EXPERT_PHOTOS = [
+  "/images/landing/hero-kyoto-temple.jpg",
+  "/images/landing/hero-fushimi-inari.jpg",
+  "/images/landing/hero-bogota.jpg",
+];
+
 const EXPERT = {
+  photos: EXPERT_PHOTOS,
   id: "expert-aiko",
   handle: "aiko",
   displayName: "Aiko Tanaka",

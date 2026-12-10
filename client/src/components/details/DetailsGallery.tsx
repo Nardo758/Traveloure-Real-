@@ -13,7 +13,7 @@
  */
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PhotoCreditLine } from "./PhotoCredit";
-import { photoCounter, usablePhotos, type DetailsPhoto } from "@/lib/details";
+import { photoCounter, photoCreditLine, usablePhotos, type DetailsPhoto } from "@/lib/details";
 
 /** The index a horizontal swipe lands on. Pure, so the 390 gesture is testable without a browser. */
 export function swipeIndex(input: { startX: number; endX: number; index: number; count: number }): number {
@@ -102,6 +102,7 @@ export function DetailsGallery({
             />
           ) : (
             // Exactly the large photo's height: the two slots split it, gap included, so the right column never runs long.
+            <div className="relative">
             <div className="grid h-[300px] grid-cols-3 grid-rows-2 gap-1 overflow-hidden rounded-[10px]">
               <div className="relative col-span-2 row-span-2" data-testid="details-photo-hero">
                 <img
@@ -120,9 +121,41 @@ export function DetailsGallery({
                     {thumb(gallery[2], 2, more, "col-span-1 row-span-1 h-full", more > 0 ? 3 : 2)}
                   </>
                 )}
-            </div>
+              </div>
+            {more > 0 ? (
+              // More than three photos: the SAME chrome as 390 on the large photo, so the rest are reachable here too.
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous photo"
+                  data-testid="details-photo-prev"
+                  onClick={() => onIndex((safeIndex - 1 + gallery.length) % gallery.length)}
+                  className="absolute left-[33.333%] top-1/2 inline-flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
+                >
+                  <ChevronLeft className="h-6 w-6" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next photo"
+                  data-testid="details-photo-next"
+                  onClick={() => onIndex((safeIndex + 1) % gallery.length)}
+                  className="absolute right-[33.333%] top-1/2 inline-flex h-11 w-11 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[color:var(--earn-navy,#1E3A5F)] shadow-sm"
+                >
+                  <ChevronRight className="h-6 w-6" />
+                </button>
+                <span
+                  className="absolute bottom-3 right-3 rounded-full bg-[rgba(20,30,45,.7)] px-2.5 py-[3px] text-[12px] font-semibold text-white"
+                  data-testid="details-photo-count"
+                >
+                  {photoCounter(safeIndex, gallery.length)}
+                </span>
+              </>
+            ) : null}
+          </div>
           )}
+          {/* A gallery with no credit keeps the same gap the credit line would take (fix 5). */}
           <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
+          {photoCreditLine(current) ? null : <div className="h-[26px]" data-testid="details-photo-credit-gap" />}
         </div>
       ) : (
         <div className={padded ? "px-6 pt-5" : ""}>

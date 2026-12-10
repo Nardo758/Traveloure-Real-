@@ -98,7 +98,7 @@ export function GemDetails({
             licence: cover.licence,
             sourceUrl: cover.sourceUrl,
             licenceUrl: cover.licenceUrl,
-            display: cover.display,
+            display: (gem as any).imageCreditDisplay ?? cover.display,
             creditRequired: true,
           },
         ]
