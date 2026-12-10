@@ -15,7 +15,6 @@ import { useMinWidth } from "@/hooks/use-min-width";
 import { useAuth } from "@/hooks/use-auth";
 import { LAST_OPENED_PLAN_KEY } from "@/lib/traveler-home";
 import { countOptimizableItems, slipOptimizeDisabledReason } from "@/lib/slip-plan-actions";
-import { MoreHorizontal } from "lucide-react";
 import type { SlipData } from "@/components/plancard/SlipView";
 import { primaryAnchorItemId, useOptionSets } from "@/components/plancard/SlipOptionSets";
 import { AddItemPicker, type AddItemTarget } from "@/components/r3/AddItemPicker";
@@ -84,12 +83,21 @@ import { useFinalizeMutation } from "@/components/plancard/SlipRail";
 import { FinalizeBookingModal } from "@/components/plancard/FinalizeBookingModal";
 import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { clockIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
-import { useToast } from "@/hooks/use-toast";
+import { clockIn, machineDayIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
 import { StopSheet } from "@/components/r3/StopSheet";
 import { BOARD_CELL, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
 import { stopStateFor } from "@/lib/r3-stop-state";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, buildHeaders } from "@/lib/queryClient";
+import { ReadinessLine } from "@/components/r3/ReadinessLine";
+import { MoveStopSheet, useMoveStop } from "@/components/plan/MoveStopSheet";
+import {
+  boardMoveVariables,
+  r3FinalizeGate,
+  r3Readiness,
+  r3ReadinessShown,
+  stopRemovalCloseRequest,
+  type ReadinessCount,
+} from "@/lib/r3-readiness";
 import { DaysMapPanel } from "@/components/plan/DaysMapPanel";
 import { r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3Stops } from "@/lib/r3-surface";
 import { daysMapCountLine } from "@/lib/days-map";
@@ -254,14 +262,32 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const canEditBoard = isOwner && !finalized;
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const finalizePlanMutation = useFinalizeMutation(tripId);
+  // The Book link on one stop opens the same chooser for that stop alone; null means the whole plan.
+  const [finalizeScope, setFinalizeScope] = useState<any[] | null>(null);
+  const finalizeGate = r3FinalizeGate({
+    owner: isOwner,
+    finalized,
+    noDates: !datesConfirmed,
+    pending: finalizePlanMutation.isPending,
+  });
   const runFinalize = () => {
-    if (finalizePlanMutation.isPending) return;
+    if (!finalizeGate.shown || finalizeGate.disabled) return;
     finalizePlanMutation.mutate(undefined, {
       onSuccess: (data) => {
-        if (data.finalCreated !== false && !data.alreadyFinalized) setFinalizeOpen(true);
+        if (data.finalCreated !== false && !data.alreadyFinalized) {
+          setFinalizeScope(null);
+          setFinalizeOpen(true);
+        }
       },
     });
   };
+  const bookStop =
+    canEditBoard && !waitlist
+      ? (stop: any) => {
+          setFinalizeScope([stop]);
+          setFinalizeOpen(true);
+        }
+      : undefined;
   const fixedPlan = useFixedPlan(tripId, canEditBoard);
   const optionSetsQuery = useOptionSets(tripId, isOwner);
   const primaryAnchorId = primaryAnchorItemId(optionSetsQuery.data?.sets);
@@ -424,7 +450,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     : null;
   const checklistModel =
     checklistEnabled && checklistItems
-      ? r3ChecklistModel(checklistItems, new Date().toISOString().slice(0, 10))
+      ? r3ChecklistModel(checklistItems, machineDayIn(timeZoneForDestination(trip?.destination)))
       : null;
   // A checklist chip is openable ONLY once its model exists. While the owner's fetch is loading,
   // a non-owner, or an error, the chip stays inert (PR #2177 follow-up).
@@ -494,7 +520,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             ? "covered"
             : "paid";
   const openHeaderOptimize = () => {
-    if (headerPayBusy || noDates || headerOptimizeDisabled || versionsBuilding) return;
+    if (!canEditBoard || headerPayBusy || noDates || headerOptimizeDisabled || versionsBuilding) return;
     setHeaderFeeError(false);
     setHeaderPayWindow(
       trip?.startDate && trip?.endDate ? { startDate: trip.startDate, endDate: trip.endDate } : null,
@@ -521,28 +547,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const [hintShown, setHintShown] = useState(true);
   const queryClient = useQueryClient();
   // The approved Move: the same PATCH the old page's move sheet sends. On success the hint goes (first move only).
-  /**
-   * The move sheet already names the day it wants (`stop.dayNumber` after its own override). A stop with no day on it
-   * falls back to the next day, which is what the phone's older "Move" entry has always done.
-   */
-  const handleMove = async (stop: any) => {
-    const chosen = typeof stop?.dayNumber === "number" ? stop.dayNumber : null;
-    const target = chosen ?? Number(openDay) + 1;
-    try {
-      const res = await fetch(`/api/trips/${tripId}/itinerary-items/${stop.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ dayNumber: target }),
-      });
-      if (res.ok) {
-        setHintShown(false);
-        await queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] });
-      }
-    } catch {
-      /* a failed move leaves the plan and the hint untouched */
-    }
+  // Every move goes through the move sheet's own write (`useMoveStop`): the shared request headers, the plan re-read
+  // and the failure message are its, not this page's. With no day chosen there is nothing to send.
+  const moveMutation = useMoveStop({ tripId, itemId: "", onDone: () => setHintShown(false) });
+  const handleMove = (stop: any) => {
+    const variables = boardMoveVariables(stop);
+    if (variables) moveMutation.mutate(variables);
   };
+  const [ideaMove, setIdeaMove] = useState<any | null>(null);
+  const [deskView, setDeskView] = useState<"days-map" | "days" | "map">("days-map");
   const [skipped, setSkipped] = useState<NextQuestionKey[]>([]);
   // U12: the Add dates sheet. "Skip for now" stores nothing, so the plan asks again on every visit (V34).
   const [datesOpen, setDatesOpen] = useState(false);
@@ -550,7 +563,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // R3 U9: role and the one "asked for" source. Quotes are read once per page, owners only, never in waitlist mode.
   // `role` / `waitlist` are read above, before the fact queries that gate on them.
   const quotesEnabled = role === "owner" && !waitlist;
-  const { data: quotesData } = useQuery<{ quotes?: Array<{ itineraryItemId?: string | null; lifecycle?: string | null }> }>({
+  const { data: quotesData, isFetched: quotesFetched } = useQuery<{ quotes?: Array<{ itineraryItemId?: string | null; lifecycle?: string | null }> }>({
     queryKey: ["/api/me/quotes"],
     enabled: quotesEnabled,
   });
@@ -565,8 +578,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const expertCount = (expertHelp?.levels ?? []).reduce((n, l) => n + Number(l?.expertCount ?? 0), 0);
   const canAsk = role === "owner" && !waitlist && expertCount > 0;
   const [askOpen, setAskOpen] = useState(false);
-  const { toast } = useToast();
   const [pendingRemoval, setPendingRemoval] = useState<{ stop: any; dayLabel: string } | null>(null);
+  const [removalFailed, setRemovalFailed] = useState(false);
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
   const removalTimer = useRef<number | null>(null);
   const removalRef = useRef<{ stop: any; dayLabel: string } | null>(null);
@@ -596,7 +609,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         });
         // The stamped sentence only; the raw error goes to the console.
         console.error("[r3-stop-remove]", err);
-        toast({ title: "Couldn't remove that", variant: "destructive" });
+        setRemovalFailed(true);
+        window.setTimeout(() => setRemovalFailed(false), 6000);
       }
     })();
   };
@@ -625,23 +639,52 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   };
 
   useEffect(() => {
-    const onHide = () => {
+    // Closing the tab and leaving the board both settle a removal that is still waiting on its Undo. The request
+    // carries the headers every other write carries.
+    const flush = () => {
       const item = removalRef.current;
       if (!item) return;
-      try {
-        void fetch(`/api/trips/${tripId}/itinerary-items/${String(item.stop.id)}`, {
-          method: "DELETE",
-          credentials: "same-origin",
-          keepalive: true,
+      if (removalTimer.current) window.clearTimeout(removalTimer.current);
+      removalTimer.current = null;
+      removalRef.current = null;
+      const request = stopRemovalCloseRequest(tripId, String(item.stop.id), buildHeaders());
+      void fetch(request.url, request.init)
+        .then(() => queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] }))
+        .catch(() => {
+          /* leaving the page is best-effort */
         });
-      } catch {
-        // Leaving the page is best-effort.
-      }
     };
-    window.addEventListener("pagehide", onHide);
-    return () => window.removeEventListener("pagehide", onHide);
-  }, [tripId]);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [tripId, queryClient]);
 
+  const readinessShown = r3ReadinessShown({ canEdit: canEditBoard, datesConfirmed, stopCount: stops.length });
+  const readiness = r3Readiness({
+    columns,
+    quotes,
+    quotesReady: !quotesEnabled || quotesFetched,
+    fixedTimes,
+    hiddenIds,
+  });
+  const jumpToStop = (target: ReadinessCount) => {
+    if (!target.firstId) return;
+    if (!desktop && target.firstDay != null) {
+      setPhoneTab("days");
+      setOpenDay(target.firstDay);
+    }
+    const id = target.firstId;
+    // Two frames: the phone has to draw the day before its stop can be found.
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        const el = document.querySelector(`[data-stop-id="${CSS.escape(id)}"]`) as HTMLElement | null;
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }),
+    );
+  };
+  const expertHref = `/experts?tripId=${encodeURIComponent(tripId)}`;
   const openSheet = (stop: any, dayLabel: string, trigger?: HTMLElement | null) => {
     setAskOpen(false);
     const el = trigger ?? (document.activeElement as HTMLElement | null);
@@ -688,15 +731,17 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   }, [todayDay, openDay]);
 
 
-  const who = facts.travelers ? `${facts.travelers} travelers` : "";
+  const who = facts.travelers ? `${facts.travelers} ${facts.travelers === 1 ? "traveler" : "travelers"}` : "";
   const pace = String(trip?.energyProfile ?? trip?.pace ?? "");
 
-  const pill = (label: string, active: boolean, testId: string) => (
+  const pill = (label: string, active: boolean, testId: string, onSelect: () => void) => (
     <button
       key={label}
       type="button"
       data-testid={testId}
       data-active={active ? "true" : "false"}
+      aria-pressed={active}
+      onClick={onSelect}
       className="h-11 rounded-full border px-3 text-[13px] font-medium"
       style={active ? boardOutline : { borderColor: BOARD.line, color: BOARD.ink }}
     >
@@ -751,7 +796,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
               <div className="flex items-center gap-1">
                 {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} /> : null}
-                <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
               </div>
             </div>
           )}
@@ -804,13 +848,13 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 style={{ backgroundColor: BOARD.cta }}
                 data-testid="r3-header-optimize"
                 onClick={openHeaderOptimize}
-                disabled={noDates || !!headerOptimizeDisabled || versionsBuilding}
+                disabled={!canEditBoard || noDates || !!headerOptimizeDisabled || versionsBuilding}
                 title={headerOptimizeDisabled ?? undefined}
               >
                 {headerOptimize}
               </button>
               <Link
-                href="/experts"
+                href={expertHref}
                 className="col-span-2 h-11 w-full whitespace-nowrap rounded-lg border bg-card px-4 text-center text-[13px] font-medium leading-[44px] sm:col-span-1 sm:w-auto"
                 style={{ borderColor: BOARD.line, color: BOARD.ink }}
                 data-testid="r3-header-expert"
@@ -823,7 +867,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 style={{ backgroundColor: BOARD.ink }}
                 data-testid="r3-header-finalize"
                 onClick={runFinalize}
-                disabled={noDates || finalizePlanMutation.isPending}
+                hidden={!finalizeGate.shown}
+                disabled={finalizeGate.disabled}
               >
                 Finalize plan
               </button>
@@ -847,11 +892,20 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             </div>
             <div className="flex items-center gap-2">
               <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
-              {layout.views.map((view, i) => pill(view.label, i === 0, view.testId))}
+              {layout.views
+                .filter((view) => view.id === "days-map" || view.id === "days" || view.id === "map")
+                .map((view) => pill(view.label, deskView === view.id, view.testId, () => setDeskView(view.id as "days-map" | "days" | "map")))}
+              {isOwner ? (
+                <Link
+                  href={expertHref}
+                  className="h-11 whitespace-nowrap rounded-lg border px-3 text-[13px] font-medium leading-[44px]"
+                  style={{ borderColor: BOARD.line, color: BOARD.ink }}
+                  data-testid="r3-header-expert"
+                >
+                  Get help from a local expert
+                </Link>
+              ) : null}
               {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share")} align="end" showDietary={shareShowsDietary} /> : null}
-              <button type="button" aria-label="More" className="h-11 w-11 rounded-lg border" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-menu">
-                <MoreHorizontal className="mx-auto h-4 w-4" />
-              </button>
             </div>
           </>
         ) : (
@@ -860,7 +914,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
               <div className="flex items-center gap-1">
                 {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} /> : null}
-                <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
               </div>
             </div>
             <h1 className="text-[26px] font-bold leading-[1.15] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
@@ -885,6 +938,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           <FixedPlanBar tripId={tripId} view={fixedPlan} />
         </div>
       ) : null}
+      {readinessShown ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
       {/* RULING on #2174: V17 draws its estimate UNDER the hour list; V16/V18 keep it under the bar. */}
       {occasionMode && layout.columns !== "hours" ? <EstimateStrip line={estimate} amount={estimateAmount} /> : null}
 
@@ -894,7 +948,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
 <section className="mt-5 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
         <div className="flex items-start justify-between gap-3">
           <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-testid="r3-strip-title">What you've told us</p>
-          <button type="button" className="text-[13px] font-medium underline-offset-2 hover:underline" style={{ color: BOARD.text }} data-testid="r3-strip-change">Change any of these</button>
         </div>
         <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto" data-testid="r3-strip-chips">
           {layout.chips.map((key) => {
@@ -936,9 +989,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <span className="font-semibold">Next:</span> {copy.sentence.replace(/^Next:\s*/, "")}
             </p>
             <div className="ml-auto flex items-center gap-2">
-              <button type="button" className="h-11 rounded-lg border px-3 text-[13px] font-semibold" style={boardOutline} data-testid="r3-question-action">
-                {copy.action}
-              </button>
               <button type="button" className="h-11 px-2 text-[13px] font-medium text-muted-foreground" data-testid="r3-question-skip" onClick={() => setSkipped((s) => [...s, question!])}>
                 {NEXT_QUESTION_SKIP}
               </button>
@@ -961,6 +1011,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           data={data}
           openDay={openDay}
           onMoveRequested={handleMove}
+          isOwner={isOwner}
+          onBookStop={bookStop}
+          onAdd={canEditBoard ? (day) => {
+            const col = columns.find((c) => c.day === day);
+            openAddFor(day === 0 ? null : day, day === 0 ? "Ideas" : (col?.label ?? `Day ${day}`).replace(" \u00b7 ", " "));
+          } : undefined}
           hasDates={datesConfirmed}
           role={role}
           quotes={quotes}
@@ -995,6 +1051,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   onFixedTime={canEditBoard ? openFixedTime : undefined}
                   hasStops={stops.length > 0}
                   ideas={ideaItems}
+                  onMoveIdea={canEditBoard ? setIdeaMove : undefined}
                   onAdd={canEditBoard && columns[0] ? () => openAddFor(columns[0].day, columns[0].label.replace(" \u00B7 ", " ")) : undefined}
                   onAddIdea={canEditBoard ? () => openAddFor(null, "Ideas") : undefined}
                 />
@@ -1015,11 +1072,18 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ) : null}
             </div>
           ) : null}
-          {layout.columns === "days" && (desktop || occasionMode) ? (
-        <div className="flex w-full flex-col gap-3">
+          {layout.columns === "days" && (occasionMode || (desktop && deskView !== "map")) ? (
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="min-w-0 flex-1">
+            {!desktop && occasionMode ? (
+              <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
+            ) : null}
             <DaysBoard
               data={data}
+              isOwner={isOwner}
+              onBookStop={bookStop}
+              onMoveIdea={canEditBoard ? setIdeaMove : undefined}
+              onlyDay={!desktop && occasionMode ? openDay : null}
               role={role}
               quotes={quotes}
               hiddenIds={hiddenIds}
@@ -1045,7 +1109,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           ) : null}
         </div>
       ) : null}
-          {!occasionMode && layout.panels.includes("map") && (desktop || phoneTab === "map") ? (
+          {!occasionMode && layout.panels.includes("map") && (desktop ? deskView !== "days" : phoneTab === "map") ? (
           <div className="min-w-0 flex-1" data-testid="r3-map">
             {/* ONE chrome row (board V1): All days, the weekdays, then Browse nearby. */}
             <div className="mb-2 flex flex-wrap items-center gap-1.5" data-testid="r3-map-chips">
@@ -1073,9 +1137,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                   {/^Day \d+$/.test(c.label) ? c.label : c.label.split(" ")[0]}
                 </button>
               ))}
-              <button type="button" className="ml-auto flex min-h-11 items-center rounded-full border px-3 py-1 text-[12px] font-medium text-foreground" style={{ borderColor: BOARD.line }} data-testid="r3-map-browse">
-                Browse nearby
-              </button>
             </div>
             {/* the chart itself: beige panel, pins and the stay ring, with the caption bottom-left and the ONE count line bottom-right */}
             <div className="relative overflow-hidden rounded-xl" style={{ backgroundColor: BOARD.column }} data-testid="r3-map-canvas-wrap" data-r3-map>
@@ -1108,6 +1169,16 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           >
             Undo
           </button>
+        </div>
+      ) : null}
+      {removalFailed && !pendingRemoval ? (
+        <div
+          className="fixed inset-x-0 bottom-0 z-50 px-4 py-3 text-[13px] text-white"
+          style={{ backgroundColor: BOARD_INK }}
+          role="status"
+          data-testid="r3-stop-remove-failed"
+        >
+          Couldn't remove that
         </div>
       ) : null}
       {/* V34: the ready-made plan's Optimize card is hidden until dates are saved (its own dates gate stays for
@@ -1162,7 +1233,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           style={{ backgroundColor: BOARD.ink, height: 44 }}
           data-testid="r3-finalize"
           onClick={runFinalize}
-          disabled={noDates || finalizePlanMutation.isPending}
+          hidden={!finalizeGate.shown}
+                disabled={finalizeGate.disabled}
         >
           Finalize plan
         </button>
@@ -1257,6 +1329,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           onLockedChange={() => queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] })}
         />
       ) : null}
+      {ideaMove ? (
+        <MoveStopSheet
+          itemId={String(ideaMove.id)}
+          stopName={String(ideaMove.name ?? ideaMove.title ?? "")}
+          currentDay={0}
+          time={null}
+          timeEditable={false}
+          booked={false}
+          days={columns.map((c) => ({ dayNumber: c.day, dateIso: c.dateKey ?? null, stops: c.stops.length }))}
+          pending={moveMutation.isPending}
+          onMove={(body) => {
+            handleMove({ ...ideaMove, dayNumber: body.dayNumber, pickedStartTime: body.startTime });
+            setIdeaMove(null);
+          }}
+          onClose={() => setIdeaMove(null)}
+        />
+      ) : null}
       {datesOpen ? (
         <AddDatesSheet
           tripId={tripId}
@@ -1271,9 +1360,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       {draft.failureAlert}
       <FinalizeBookingModal
         open={finalizeOpen}
-        onOpenChange={setFinalizeOpen}
+        onOpenChange={(open) => {
+          setFinalizeOpen(open);
+          if (!open) setFinalizeScope(null);
+        }}
         trip={{ id: tripId, destination: trip?.destination ?? null, travelers: (trip as any)?.numberOfTravelers ?? (trip as any)?.travelers ?? null }}
-        activities={planItems as any}
+        activities={(finalizeScope ?? planItems) as any}
       />
 
     </div>

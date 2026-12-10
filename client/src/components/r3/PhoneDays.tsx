@@ -19,6 +19,7 @@ import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { StopMenu } from "@/components/r3/StopMenu";
 import { weekdayOf } from "@/components/r3/DaysBoard";
 import { stopStateFor, stopStateTagLabel } from "@/lib/r3-stop-state";
+import { READINESS_COPY, bookingStateFor } from "@/lib/r3-readiness";
 
 export const PHONE_HINT = "Tap a day to see it. Hold a stop to drag it onto a day above.";
 export const PHONE_ADD = "+ Add to this day";
@@ -132,7 +133,16 @@ export function PhoneDayBody({
   onRemove,
   onMoveRequested,
   hasDates = true,
+  isOwner = false,
+  onBookStop,
+  onAdd,
 }: {
+  /** Only the owner has quotes to read, so only the owner is told a stop is still to book. */
+  isOwner?: boolean;
+  /** Opens the booking step for one stop. Absent when the viewer cannot book from here. */
+  onBookStop?: (stop: any) => void;
+  /** Opens the add picker for the open day (0 is Ideas). Absent when the viewer cannot edit: no Add is drawn. */
+  onAdd?: (day: number) => void;
   data: SlipData;
   openDay: number;
   onMoveRequested: (stop: any) => void;
@@ -154,7 +164,7 @@ export function PhoneDayBody({
       {stops.map((stop: any, i: number) => {
         const id = String(stop?.id ?? `${openDay}-${i}`);
         return (
-          <article key={id} className="relative rounded-xl border bg-card p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-stop-card">
+          <article key={id} className="relative rounded-xl border bg-card p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-stop-card" data-stop-id={String(stop?.id ?? "")}>
             <div className="flex items-start gap-2">
               <GripVertical className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div className="min-w-0 flex-1">
@@ -179,6 +189,23 @@ export function PhoneDayBody({
                   }}
                 />
               </div>
+              {openDay === 0 && role === "owner" ? (
+                <button type="button" className="mt-1 min-h-11 text-[13px] font-semibold underline underline-offset-2" style={{ color: BOARD_INK }} onClick={() => setSheetFor(stop)} data-testid="r3-phone-idea-move">
+                  {READINESS_COPY.moveToDay}
+                </button>
+              ) : null}
+              {openDay !== 0 && hasDates && !stopStateFor(stop, quotes) && bookingStateFor(stop, quotes, { owner: isOwner }) === "to_book" ? (
+                <p className="mt-2 flex flex-wrap items-center gap-3">
+                  <span className="rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight" style={{ borderColor: BOARD_INK, color: BOARD_INK }} data-testid="r3-phone-stop-to-book">
+                    {READINESS_COPY.toBookPill}
+                  </span>
+                  {onBookStop ? (
+                    <button type="button" className="min-h-11 text-[13px] font-semibold underline underline-offset-2" style={{ color: BOARD_INK }} onClick={() => onBookStop(stop)} data-testid="r3-phone-stop-book-link">
+                      {bookLabel("instant")}
+                    </button>
+                  ) : null}
+                </p>
+              ) : null}
               {!hasDates && r3StopIsBookable(stop) ? (
                 <div className="mt-2">
                   <button
@@ -206,24 +233,27 @@ export function PhoneDayBody({
           currentDay={Number(sheetFor.dayNumber ?? openDay)}
           time={String(sheetFor.startTime ?? "") || null}
           timeEditable={false}
-          booked={false}
+          booked={!!sheetFor.booking}
           days={days as any}
           pending={false}
           onMove={(body) => {
-            onMoveRequested({ ...sheetFor, dayNumber: body.dayNumber, startTime: body.startTime ?? sheetFor.startTime });
+            onMoveRequested({ ...sheetFor, dayNumber: body.dayNumber, pickedStartTime: body.startTime });
             setSheetFor(null);
           }}
           onClose={() => setSheetFor(null)}
         />
       ) : null}
+      {onAdd ? (
       <button
         type="button"
         className="flex w-full items-center justify-center rounded-xl border border-dashed py-3 text-[13px] font-medium"
         style={{ borderColor: BOARD_LINE }}
+        onClick={() => onAdd(openDay)}
         data-testid="r3-phone-add"
       >
         {openDay === 0 || !hasDates ? "+ Add" : PHONE_ADD}
       </button>
+      ) : null}
     </div>
   );
 }

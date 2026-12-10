@@ -8,7 +8,7 @@
  * tag, and a removed stop is filtered out while its 10 seconds run. Board text only, all DRAFT.
  */
 import { useState } from "react";
-import { GripVertical, Lock, MoreHorizontal, Plus } from "lucide-react";
+import { GripVertical, Lock, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
 import { BOARD_COLUMN, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { FixedDayControl } from "@/components/plan/FixedPlanControls";
@@ -25,6 +25,7 @@ import { r3WhoBadge } from "@/lib/r3-occasion-chrome";
 import { StopMenu, type StopMenuEntry } from "@/components/r3/StopMenu";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { stopStateFor, stopStateTagLabel, type StopState, type QuoteForState } from "@/lib/r3-stop-state";
+import { READINESS_COPY, bookingStateFor } from "@/lib/r3-readiness";
 
 function stopTime(stop: any): string {
   const raw = stop?.startTime ?? stop?.time ?? null;
@@ -58,8 +59,20 @@ export function DaysBoard({
   onFixedTime,
   onAddDay,
   onAddIdea,
+  isOwner = false,
+  onBookStop,
+  onMoveIdea,
+  onlyDay = null,
 }: {
   data: SlipData;
+  /** Only the owner has quotes to read, so only the owner is told a stop is still to book. */
+  isOwner?: boolean;
+  /** Opens the booking step for one stop. Absent when the viewer cannot book from here. */
+  onBookStop?: (stop: any) => void;
+  /** Opens the move sheet for an idea. Absent when the viewer cannot edit. */
+  onMoveIdea?: (idea: any) => void;
+  /** A phone shows one section at a time: a day number, 0 for Ideas, null for every column. */
+  onlyDay?: number | null;
   tripId?: string;
   onAddDay?: (day: number) => void;
   onAddIdea?: () => void;
@@ -84,11 +97,12 @@ export function DaysBoard({
   const [moveStop, setMoveStop] = useState<any | null>(null);
 
   return (
-    <div className="mt-4 flex items-start gap-3 overflow-x-auto pb-1" data-testid="r3-days-board">
+    <div className={onlyDay != null ? "mt-3 flex flex-col gap-3" : "mt-4 flex items-start gap-3 overflow-x-auto pb-1"} data-testid="r3-days-board">
       {/* Ideas first (board V1): heading, "{n} · no day yet", its cards, and a dashed Add. Empty = heading + Add only. */}
+      {onlyDay == null || onlyDay === 0 ? (
       <section
         className="shrink-0 rounded-xl border p-3"
-        style={{ ...COLUMN, borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN }}
+        style={{ ...(onlyDay != null ? {} : COLUMN), borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN }}
         data-testid="r3-ideas-column"
       >
         <header className="flex items-baseline justify-between gap-1">
@@ -102,8 +116,12 @@ export function DaysBoard({
                 <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
                 {(() => { const Icon = itemTypeIcon(idea); return <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()}
                 <p className="min-w-0 flex-1 text-[13px] font-medium leading-snug text-foreground">{String(idea?.name ?? idea?.title ?? "")}</p>
-                <button type="button" aria-label="More" className="mt-0.5 shrink-0 text-muted-foreground" data-testid="r3-idea-menu"><MoreHorizontal className="h-3.5 w-3.5" /></button>
               </div>
+              {onMoveIdea ? (
+                <button type="button" className="mt-1 min-h-9 text-[12px] font-semibold underline underline-offset-2" style={{ color: BOARD_INK }} onClick={() => onMoveIdea(idea)} data-testid="r3-idea-move">
+                  {READINESS_COPY.moveToDay}
+                </button>
+              ) : null}
             </article>
           ))}
           {onAddIdea ? (
@@ -113,8 +131,9 @@ export function DaysBoard({
           ) : null}
         </div>
       </section>
+      ) : null}
 
-      {columns.map((col) => {
+      {columns.filter((c) => onlyDay == null || c.day === onlyDay).map((col) => {
         const stops = col.stops.filter((s: any) => !hiddenIds?.has(String(s?.id ?? "")));
         const fixed = fixedTimes.filter((f) => f.dayKey === col.dateKey);
         const rows = [
@@ -131,7 +150,7 @@ export function DaysBoard({
         <section
           key={col.day}
           className="shrink-0 rounded-xl border p-3"
-          style={{ ...COLUMN, borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN }}
+          style={{ ...(onlyDay != null ? {} : COLUMN), borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN }}
           data-testid="r3-day-column"
           data-day={col.day}
         >
@@ -193,6 +212,18 @@ export function DaysBoard({
                           </span>
                         ) : null}
                       </div>
+                      {!state && !noDates && bookingStateFor(stop, quotes, { owner: isOwner }) === "to_book" ? (
+                        <p className="mt-1 flex flex-wrap items-center gap-2">
+                          <span className="rounded-full border px-1.5 py-0.5 text-[10px] font-semibold leading-tight" style={{ borderColor: BOARD_INK, color: BOARD_INK }} data-testid="r3-stop-to-book">
+                            {READINESS_COPY.toBookPill}
+                          </span>
+                          {onBookStop ? (
+                            <button type="button" className="min-h-9 text-[12px] font-semibold underline underline-offset-2" style={{ color: BOARD_INK }} onClick={() => onBookStop(stop)} data-testid="r3-stop-book-link">
+                              {bookLabel("instant")}
+                            </button>
+                          ) : null}
+                        </p>
+                      ) : null}
                       {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : null}
                       {whoBadges ? (
                         <p className="mt-1 w-fit rounded-full px-1.5 py-0.5 text-[10px] leading-tight" style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }} data-testid="r3-who-badge">
@@ -253,7 +284,7 @@ export function DaysBoard({
           days={columns.map((c) => ({ dayNumber: c.day, label: c.label })) as any}
           pending={false}
           onMove={(body: any) => {
-            onMoveRequested?.({ ...moveStop, dayNumber: body.dayNumber, startTime: body.startTime ?? moveStop.startTime });
+            onMoveRequested?.({ ...moveStop, dayNumber: body.dayNumber, pickedStartTime: body.startTime });
             setMoveStop(null);
           }}
           onClose={() => setMoveStop(null)}

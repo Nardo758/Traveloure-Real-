@@ -1128,7 +1128,10 @@ export function useFinalizeMutation(tripId: string) {
       if (data.finalCreated === false) {
         toast({
           title: "Plan unchanged",
-          description: `No changes since v${data.finalVersion ?? "?"} — nothing new to finalize.`,
+          description:
+            data.finalVersion != null
+              ? `No changes since v${data.finalVersion}. Nothing new to finalize.`
+              : "Nothing new to finalize.",
         });
         return;
       }

@@ -8,6 +8,7 @@
  * Ledger `2026-12-02-r3-occasion-layouts-shell`. PR A draws no backup card, rain plan, surprise
  * switch or interest chips — the model has no line kind for them.
  */
+import { READINESS_COPY } from "@/lib/r3-readiness";
 import { Lock, Plus } from "lucide-react";
 import { BOARD_COLUMN, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_SINGLE_ADD, R3_SINGLE_CAPTION, type R3HourLine } from "@/lib/r3-occasion-columns";
@@ -27,7 +28,10 @@ export function HourBoard({
   hasStops = true,
   ideas = [],
   onAddIdea,
+  onMoveIdea,
 }: {
+  /** Opens the move sheet for an idea. Absent when the viewer cannot edit. */
+  onMoveIdea?: (idea: any) => void;
   lines: readonly R3HourLine[];
   mode: "hours" | "single";
   onFixedTime?: (line: R3HourLine) => void;
@@ -198,6 +202,11 @@ export function HourBoard({
                   <div key={String(idea?.id ?? `idea-${i}`)} className="flex min-h-10 items-center gap-2 rounded-lg border bg-card px-2.5 py-2" style={{ borderColor: BOARD_LINE }}>
                     <Icon className="h-4 w-4 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />
                     <p className="min-w-0 flex-1 truncate text-[13px] font-medium">{String(idea?.name ?? idea?.title ?? "")}</p>
+                    {onMoveIdea ? (
+                      <button type="button" className="min-h-11 shrink-0 text-[12px] font-semibold underline underline-offset-2 sm:min-h-9" style={{ color: BOARD_INK }} onClick={() => onMoveIdea(idea)} data-testid="r3-hour-idea-move">
+                        {READINESS_COPY.moveToDay}
+                      </button>
+                    ) : null}
                   </div>
                 );
               })}

@@ -303,13 +303,16 @@ test("R3 P0: the surface mounts with ?surface=r3 and is captured at 1280 and 390
   await expect(page.locator('[data-state="collapsed"], [data-state="expanded"]')).toHaveCount(0);
   await expect(page.getByTestId("r3-map-chip-all")).toBeVisible();
   await expect(page.getByTestId("r3-map-chip-day")).toHaveCount(3);
-  await expect(page.getByTestId("r3-map-browse")).toBeVisible();
+  // Dec 10: "Browse nearby" had no handler on this board and was removed with the other dead controls.
+  await expect(page.getByTestId("r3-map-browse")).toHaveCount(0);
   await expect(page.getByTestId("r3-map-caption")).toBeVisible();
   await expect(page.getByTestId("r3-map-count")).toBeVisible();
   // A pin per located stop: six stops, six pins, so the count line says "6 of 6".
   await expect(page.getByTestId("r3-map-count")).toContainText("6 of 6");
-  const content = await page.locator("main").boundingBox();
-  expect(content?.width ?? 0, "the content column is ~1224px with the rail collapsed").toBeGreaterThan(1100);
+  // Dec 10: this page has no `<main>` wrapper (the board is its own frame, `max-w-[1152px]`), so the "the rail never
+  // squeezes the board" claim is measured on the surface itself — it still has to be at full desktop width.
+  const content = await page.getByTestId("r3-surface").boundingBox();
+  expect(content?.width ?? 0, "the board runs at its full desktop width with the rail collapsed").toBeGreaterThan(1100);
   // Let the tiles land before the shot: a capture of an empty canvas proves nothing.
   await page.waitForFunction(() => document.querySelectorAll(".leaflet-tile-loaded").length > 0, { timeout: 20_000 }).catch(() => {});
   await page.waitForTimeout(750);
