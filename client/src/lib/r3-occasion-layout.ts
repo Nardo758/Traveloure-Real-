@@ -78,7 +78,8 @@ export const TRIP_LAYOUT: R3OccasionLayout = {
     { id: "days-map", label: "Days and map", testId: "r3-view-days-map" },
     { id: "days", label: "Days only", testId: "r3-view-days" },
     { id: "map", label: "Map only", testId: "r3-view-map" },
-    { id: "calendar", label: "Calendar", testId: "r3-view-calendar" },
+    // board-landing-v2: the Calendar pill is DROPPED. With no dates it has nothing to draw, and with dates the day
+    // columns already are the calendar; if it returns it needs its own design and must draw in every state.
   ],
   footer: ["days", "stops", "ideas"],
 };

@@ -81,3 +81,13 @@ Idea 15, one booking count per plan (approved Dec 10):
 
 Idea 17, guests see who's coming (approved Dec 10):
 - UNAPPROVED (minted): owner switch label `Show who's coming to guests`, and the guest list's heading `Who's coming`.
+
+## Plan landing v2 (feat/planning-board, Dec 10)
+
+Approved by Leon, Dec 10 (the v2 pack's strings V1-V4):
+- V1 `Waitlist` - Approved, Dec 10.
+- V2 `Open` - Approved, Dec 10.
+- V3 `Tap a city to start your plan.` - Approved, Dec 10.
+- V4 `Pins appear as you add stops.` - Approved, Dec 10.
+
+Retired by v2: L2 `Look around first`. Removed wherever it was drawn.

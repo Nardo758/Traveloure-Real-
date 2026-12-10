@@ -30,6 +30,11 @@ export const R3_LANDING_COPY = {
   start: "Start with what you already know: a booking, a place or an idea.",
   addStop: "Add a stop",
   pickFromIdeas: (n: number) => `Pick from your ideas (${n})`,
+  // board-landing-v2 V1-V4 (approved Dec 10). "Look around first" is RETIRED by v2 and no longer drawn anywhere.
+  waitlist: "Waitlist",
+  open: "Open",
+  tapCity: "Tap a city to start your plan.",
+  pinsAppear: "Pins appear as you add stops.",
 } as const;
 
 export function factEditable(input: {
