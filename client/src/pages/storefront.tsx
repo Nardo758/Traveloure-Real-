@@ -725,7 +725,8 @@ export default function StorefrontPage() {
   // ("View listing →", no buy button), the same words, nothing relabelled.
   const noBooking = bookingClosed || !bookingShown;
   if (legacyId && earner.handle) {
-    return <Redirect to={`/s/${earner.handle}${search ? `?${search}` : ""}`} />;
+    // The hash rides along, so a feed tile's Hire still lands on Offerings after the handle redirect.
+    return <Redirect to={`/s/${earner.handle}${search ? `?${search}` : ""}${typeof window !== "undefined" ? window.location.hash : ""}`} />;
   }
   // Hide the CTA when the signed-in visitor IS the earner — no message-myself button/band.
   // Locked Decision 40 (lane 3): compared by HANDLE, not by `users.id`. A storefront is keyed by

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
-import { earnerProfilePath } from "@/lib/earner-address";
-import { GemImageCredit, servicePriceDisplay } from "@/components/city-feed-card";
+import { earnerProfilePath, EXPERT_OFFERINGS_HASH } from "@/lib/earner-address";
+import { expertHireLabel } from "@/lib/ask-expert-copy";
+import { GemImageCredit } from "@/components/city-feed-card";
 import { BENTO_SHADOW_CLASSNAME } from "./BentoTile";
 import type { RecruitAnchorCover } from "@/lib/recruit-anchor-covers";
 
@@ -23,7 +24,9 @@ const NAVY = "#1E3A5F";
 /**
  * The 2x2 lead (batch 4).
  *
- * With an expert: the full-bleed photo and WHITE text over a LIGHT bottom gradient only.
+ * With an expert: the full-bleed photo and WHITE text over a LIGHT bottom gradient only. The whole
+ * tile is one stretched link to the expert's page; "Hire {first name}" is a second link layered
+ * above it (a sibling, never nested) that opens the same page at Offerings.
  * Without one: the recruit ad — "Become {area}'s lead expert" with an Apply link. There is no
  * third state and no third button (wording pending a later copy pass).
  */
@@ -48,8 +51,7 @@ export function BentoAnchor({
   const firstName = expert?.firstName?.trim() || "your local";
   const fullName = `${expert?.firstName ?? ""} ${expert?.lastName ?? ""}`.trim();
   const title = isExpert ? `${area}, the way ${firstName} walks it` : `Become ${area}'s lead expert`;
-  const expertPrice = servicePriceDisplay(expert?.price);
-  const planLabel = `Plan with ${firstName}${expertPrice ? `, from ${expertPrice}` : ""}`;
+  const profileHref = (expert ? earnerProfilePath(expert as any) : null) ?? "/experts";
   const desc = (expert?.bio ?? "").toString().trim();
   const image = (isExpert ? expert?.profileImageUrl || photo : photo) ?? null;
   const showImage = Boolean(image) && !imgFailed;
@@ -71,7 +73,15 @@ export function BentoAnchor({
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/70 via-black/35 to-transparent" />
         </>
       ) : null}
-      <div className="relative z-10 min-w-0">
+      {isExpert ? (
+        <Link
+          href={profileHref}
+          aria-label={title}
+          className="absolute inset-0 z-[1] rounded-[8px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+          data-testid="bento-anchor-link"
+        />
+      ) : null}
+      <div className={`relative z-10 min-w-0${isExpert ? " pointer-events-none" : ""}`}>
         <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">
           {isExpert ? "NEIGHBORHOOD LEAD \u00B7 LOCAL EXPERT" : "NEIGHBORHOOD LEAD"}
         </div>
@@ -81,21 +91,14 @@ export function BentoAnchor({
         {desc ? <p className="mt-2 line-clamp-2 max-w-[44ch] text-[13px] leading-snug text-white/85">{desc}</p> : null}
         <div className="mt-4 flex flex-wrap gap-2">
           {isExpert ? (
-            <>
-              <Link
-                href={earnerProfilePath(expert as any) ?? "/experts"}
-                className="inline-flex min-h-[44px] items-center rounded-lg px-4 text-[13px] font-bold text-white min-[1024px]:min-h-[36px]"
-                style={{ background: "var(--coral-fill)" }}
-              >
-                {planLabel}
-              </Link>
-              <Link
-                href={earnerProfilePath(expert as any) ?? "/experts"}
-                className="inline-flex min-h-[44px] items-center rounded-lg border border-white/50 px-4 text-[13px] font-semibold text-white min-[1024px]:min-h-[36px]"
-              >
-                View profile
-              </Link>
-            </>
+            <Link
+              href={`${profileHref}${EXPERT_OFFERINGS_HASH}`}
+              className="pointer-events-auto inline-flex min-h-[44px] items-center rounded-lg px-4 text-[13px] font-bold text-white min-[1024px]:min-h-[36px]"
+              style={{ background: "var(--coral-fill)" }}
+              data-testid="bento-anchor-hire"
+            >
+              {expertHireLabel(expert)}
+            </Link>
           ) : (
             <Link
               href={RECRUIT_HREF}
@@ -122,7 +125,7 @@ export function BentoAnchor({
             {coverCredit.creditSuffix}
           </div>
         ) : creditGem && showImage ? (
-          <div className="mt-2 text-[10px] leading-snug text-white/80 [&_p]:text-white/80 [&_a]:text-white/80 [&_a]:underline">
+          <div className="pointer-events-auto mt-2 text-[10px] leading-snug text-white/80 [&_p]:text-white/80 [&_a]:text-white/80 [&_a]:underline">
             <GemImageCredit gem={creditGem} photoUrl={image} />
           </div>
         ) : null}

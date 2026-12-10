@@ -244,12 +244,21 @@ test("D2 a real price is a chip on a place and an event; no price is no chip", (
   assert.equal(bentoPrice(item("loose-gem", {}) as any), null);
 });
 
-test("D3 the expert anchor appends the real lowest price only when one exists", () => {
-  const withPrice = render(<BentoAnchor area="Test" expert={{ firstName: "Aiko", price: 45 }} photo={null} />);
-  assert.match(withPrice, /Plan with Aiko, from \$45/);
-  const without = render(<BentoAnchor area="Test" expert={{ firstName: "Aiko" }} photo={null} />);
-  assert.match(without, /Plan with Aiko</);
-  assert.equal(without.includes(", from $"), false);
+test("D3 the expert anchor is one stretched link with one Hire link above it", () => {
+  const html = render(<BentoAnchor area="Test" expert={{ id: "exp-1", firstName: "Aiko", price: 45 }} photo={null} />);
+  const anchors = html.match(/<a\b[^>]*>/g) ?? [];
+  assert.equal(anchors.length, 2, "the stretched link and Hire, nothing else");
+  const stretched = html.match(/<a\b[^>]*data-testid="bento-anchor-link"[^>]*><\/a>/)?.[0] ?? "";
+  assert.match(stretched, /href="\/experts\/exp-1"/, "the stretched link is empty (nothing nests in it) and opens the expert page");
+  const hire = html.match(/<a\b[^>]*data-testid="bento-anchor-hire"[^>]*>Hire Aiko<\/a>/)?.[0] ?? "";
+  assert.match(hire, /href="\/experts\/exp-1#offerings"/);
+  assert.equal(html.includes("<button"), false, "no button in the tile");
+  assert.equal(html.includes("Plan with"), false);
+  assert.equal(html.includes("View profile"), false);
+  assert.match(render(<BentoAnchor area="Test" expert={{ id: "exp-2" }} photo={null} />), />Hire this expert</);
+  // The expert page lands on Offerings when it opens with the hash, and the handle redirect keeps it.
+  assert.match(read("client/src/components/details/ExpertProfileDetails.tsx"), /window\.location\.hash !== EXPERT_OFFERINGS_HASH/);
+  assert.match(read("client/src/pages/storefront.tsx"), /<Redirect to=\{`\/s\/\$\{earner\.handle\}[^\n]*window\.location\.hash/);
 });
 
 test("D7 the non-link Book is navy-outlined; Details is the shared outlined button below", () => {

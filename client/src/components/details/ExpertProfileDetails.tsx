@@ -9,12 +9,14 @@
  * Each offering keeps its existing buy control, which is where Hire lands: the caller hands each offering the control
  * the live expert page already draws for it, and the single Hire button scrolls to the Offerings section.
  */
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { DetailsView } from "./DetailsView";
 import { DetailsShareButton } from "./DetailsActions";
+import { EXPERT_OFFERINGS_HASH } from "@/lib/earner-address";
 import { expertProfileContent, hireLabel, DETAILS_SECTION_TITLES, type DetailsSection } from "@/lib/details-sections";
 
 const OFFERINGS_TEST_ID = "section-offerings";
+const STICKY_HEADER_OFFSET = 76;
 
 type OfferingInput = { id?: string | null; name: string; price?: string | null; control?: ReactNode };
 
@@ -100,11 +102,19 @@ export function ExpertProfileDetails({
         ? detail.profileImageUrl
         : null;
 
-  const scrollToOfferings = () => {
+  // The site header is sticky, so the section stops below it instead of under it.
+  const scrollToOfferings = (behavior: ScrollBehavior = "smooth") => {
     if (typeof document === "undefined") return;
-    document.querySelector(`[data-testid="${OFFERINGS_TEST_ID}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const section = document.querySelector(`[data-testid="${OFFERINGS_TEST_ID}"]`);
+    if (!section) return;
+    window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY - STICKY_HEADER_OFFSET, behavior });
   };
-  const hire = onHire ?? (hasOfferings ? scrollToOfferings : null);
+  const hire = onHire ?? (hasOfferings ? () => scrollToOfferings() : null);
+  // A feed tile's "Hire {first name}" opens this page with the Offerings hash: land there, once.
+  useEffect(() => {
+    if (!hasOfferings || typeof window === "undefined" || window.location.hash !== EXPERT_OFFERINGS_HASH) return;
+    scrollToOfferings("auto");
+  }, [hasOfferings]);
   const idPart = detail.id ?? detail.handle ?? "expert";
 
   return (

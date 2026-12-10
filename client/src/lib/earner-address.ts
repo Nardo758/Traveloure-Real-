@@ -252,3 +252,6 @@ export function resolveChatUrlTarget(search: string): ChatUrlTarget {
   if (expertId) return { kind: "expert", expertId };
   return null;
 }
+
+/** The expert page scrolls to its Offerings section when it opens with this hash. */
+export const EXPERT_OFFERINGS_HASH = "#offerings";
