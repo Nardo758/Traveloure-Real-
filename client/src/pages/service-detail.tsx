@@ -1502,7 +1502,7 @@ export default function ServiceDetailPage() {
                   className="inline-flex items-center gap-1.5 mt-3 w-fit rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-amber-800 text-[11px] font-medium"
                   data-testid="badge-service-away"
                 >
-                  Away — back {format(new Date(service.away.until), "MMM d")}
+                  Away until {format(new Date(service.away.until), "MMM d")}
                 </span>
               )}
               {isRoom && service.property && (

@@ -138,3 +138,14 @@ Capture fixtures carry a credit that says what they are, once, with no publisher
 - "Photo: Traveloure test fixture, not a licensed photo" (the `display` credit on a fixture photo row). **UNAPPROVED.**
 - It replaces the two-part "author / licence" form for fixtures only; a real Commons or Unsplash photo keeps its existing
   approved line.
+
+## DETAILS-G-1: the away line (APPROVED Dec 10)
+
+The away string changes, on the three places that draw it: the expert profile's grey line under the chips, the provider
+storefront's pill, and the service page's pill.
+
+- Was: "Away — back {date}" ("Away — back Dec 19").
+- Now: "Away until {date}" ("Away until Dec 19"). - **Approved Dec 10** (Leon, relayed in the Details builder session).
+- The date format is unchanged (short month and day), and so are the test ids.
+- No other string is new: the expert's own away message and "This expert isn't taking requests yet." are the existing
+  ones, moved into the same grey line.

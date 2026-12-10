@@ -142,7 +142,7 @@ test("T8 the expert page keeps the away and booking-closed notices as one line u
   assert.ok(from > 0 && branch.includes("notice={"), "the expert branch hands the card a notice");
   for (const needle of [
     'data-testid="badge-storefront-away"',
-    "Away \u2014 back {awayUntilLabel}",
+    "Away until {awayUntilLabel}",
     'data-testid="storefront-away-message"',
     "bookingClosed && !isOwnStorefront",
     'data-testid="storefront-booking-closed"',

@@ -982,7 +982,7 @@ export default function StorefrontPage() {
                    chips: the buy controls below withhold themselves while either holds, and this says why. */
                 away || (bookingClosed && !isOwnStorefront) ? (
                   <>
-                    {away ? <span data-testid="badge-storefront-away">Away — back {awayUntilLabel}</span> : null}
+                    {away ? <span data-testid="badge-storefront-away">Away until {awayUntilLabel}</span> : null}
                     {away?.message ? (
                       <>
                         {" \u00B7 "}
@@ -1106,7 +1106,7 @@ export default function StorefrontPage() {
                     }}
                     data-testid="badge-storefront-away"
                   >
-                    Away — back {awayUntilLabel}
+                    Away until {awayUntilLabel}
                   </span>
                 )}
               </div>
