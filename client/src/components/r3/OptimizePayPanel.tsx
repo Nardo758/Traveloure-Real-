@@ -15,7 +15,8 @@
  * `POST /api/optimization-payments` — this file makes no money decision.
  */
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { Loader2, Lock } from "lucide-react";
 import { useLocation } from "wouter";
 import { savedMethodConfirmsOnClick, ON_SESSION_CLICK_NOTE, SAVED_APPLE_PAY_CLICK_NOTE } from "@shared/saved-payment-method";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -34,6 +35,7 @@ import { findingBadge, optimizeCtaLabel } from "@/components/plan/OptimizerLead"
 import { OPTIMIZE_PAY_LINE } from "@/lib/optimize-pay-copy";
 import type { OptimizationFeeQuote } from "@/lib/optimization-preview";
 import type { Finding } from "@shared/optimizer-lead";
+import type { R3FixedTime } from "@/lib/r3-occasion-columns";
 import { BOARD_BORDER, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_SLATE, BOARD_TEXT } from "@/components/r3/tokens";
 
 /** DRAFT strings for Leon's stamp. */
@@ -63,6 +65,16 @@ export type PayPanelTrip = {
   travelers?: number | null;
 };
 
+function payClock(hour: string): string {
+  const h = Number(hour.slice(0, 2));
+  return new Date(Date.UTC(2026, 0, 1, h)).toLocaleTimeString("en-US", { hour: "numeric", timeZone: "UTC" });
+}
+
+function payDay(dayKey: string): string {
+  const date = parseISO(dayKey);
+  return Number.isNaN(date.getTime()) ? dayKey : format(date, "EEE d MMM");
+}
+
 export function OptimizePayPanel({
   open,
   onClose,
@@ -72,6 +84,9 @@ export function OptimizePayPanel({
   fee,
   state,
   onBusyChange,
+  builtAroundName = null,
+  fixedTimes = [],
+  onOpenReservation,
 }: {
   open: boolean;
   onClose: () => void;
@@ -82,6 +97,10 @@ export function OptimizePayPanel({
   state: PayState;
   window?: PayPanelWindow | null;
   onBusyChange?: (busy: boolean) => void;
+  /** Owner only: the built-around name, the fixed times Optimize keeps, and the sheet opener. */
+  builtAroundName?: string | null;
+  fixedTimes?: readonly R3FixedTime[];
+  onOpenReservation?: () => void;
 }) {
   const [, setLocation] = useLocation();
   const [busy, setBusy] = useState(false);
@@ -244,7 +263,7 @@ export function OptimizePayPanel({
           }}
         >
           <div
-            className="max-h-[100dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:max-h-[90dvh] md:max-w-[520px] md:rounded-2xl"
+            className="h-[100dvh] max-h-[100dvh] w-full overflow-y-auto overscroll-contain border p-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:h-auto md:max-h-[90dvh] md:max-w-[480px] md:rounded-2xl"
             style={{ backgroundColor: BOARD_FILL, borderColor: BOARD_LINE }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -269,6 +288,40 @@ export function OptimizePayPanel({
             <h2 className="mt-1 text-[18px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-pay-heading">
               What Optimize found in your plan
             </h2>
+            {onOpenReservation ? (
+              <div className="mt-2 flex items-center justify-between gap-3" data-testid="r3-pay-built-around">
+                <button
+                  type="button"
+                  className="min-w-0 truncate text-left text-[13px] text-muted-foreground underline-offset-2 hover:underline"
+                  onClick={onOpenReservation}
+                  data-testid="r3-pay-built-around-open"
+                >
+                  {builtAroundName ? `Built around ${builtAroundName}` : "Build around a location"}
+                </button>
+                {builtAroundName ? (
+                  <button
+                    type="button"
+                    className="shrink-0 text-[13px] font-medium underline-offset-2 hover:underline"
+                    style={{ color: BOARD_INK }}
+                    onClick={onOpenReservation}
+                    data-testid="r3-pay-built-around-change"
+                  >
+                    Change
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {fixedTimes.length ? (
+              <ul className="mt-2 space-y-1" data-testid="r3-pay-fixed-times">
+                {fixedTimes.map((f) => (
+                  <li key={f.anchorId} className="flex items-center gap-1.5 text-[13px]" style={{ color: BOARD_INK }}>
+                    <Lock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="tabular-nums">{payDay(f.dayKey)}, {payClock(f.hour)}</span>
+                    <span className="min-w-0 truncate">{f.label}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {shown.length ? (
               <ul className="mt-2 list-disc space-y-1 pl-4" data-testid="r3-pay-findings">
                 {shown.map((f: any, i) => {

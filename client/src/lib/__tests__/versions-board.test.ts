@@ -187,3 +187,25 @@ test("VB9 wiring: apply-days sends picked days only; the board shows clock times
   assert.match(board, /Run of \{runDateLabel\(view\.run\.runAt\)\}/, "labelled with the run date");
   assert.match(board, /DESKTOP_QUERY = "\(min-width: 1024px\)"/);
 });
+
+test("L11 switching: adopting the other version replaces that version's days", () => {
+  const view = makeView();
+  const a = adoptAllPicks(view, "vA");
+  const b = adoptAllPicks(view, "vB");
+  assert.ok(Object.keys(a).length > 0);
+  assert.ok(Object.keys(b).length > 0);
+  assert.notDeepEqual(a, b, "the two versions pick different days");
+});
+
+test("L11 panel: two versions, In use, View, and read-only hides apply", () => {
+  const panel = fs.readFileSync(path.join(ROOT, "client/src/components/r3/VersionsPanel.tsx"), "utf8");
+  assert.match(panel, /r3-version-card-/);
+  assert.match(panel, /In use/);
+  assert.match(panel, /View/);
+  assert.match(panel, /Adopt all/);
+  assert.match(panel, /canEdit && !inUse/);
+  const pay = fs.readFileSync(path.join(ROOT, "client/src/components/r3/OptimizePayPanel.tsx"), "utf8");
+  assert.match(pay, /Built around/);
+  assert.match(pay, /Build around a location/);
+  assert.match(pay, /r3-pay-fixed-times/);
+});

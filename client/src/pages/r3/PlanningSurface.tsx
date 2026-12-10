@@ -75,6 +75,7 @@ import { optimizeCtaLabel } from "@/components/plan/OptimizerLead";
 import { Link } from "wouter";
 import { OptimizeCard } from "@/components/r3/OptimizeCard";
 import { OptimizePayPanel, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
+import { VersionsControl } from "@/components/r3/VersionsPanel";
 import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clockIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
@@ -726,6 +727,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ) : null}
             </div>
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
+              <VersionsControl tripId={tripId} canEdit={canEditBoard} />
               <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
@@ -773,6 +775,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ) : null}
             </div>
             <div className="flex items-center gap-2">
+              <VersionsControl tripId={tripId} canEdit={canEditBoard} />
               {layout.views.map((view, i) => pill(view.label, i === 0, view.testId))}
               <button type="button" className="h-11 rounded-lg border px-3 text-[13px] font-medium" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-share">Share</button>
               <button type="button" aria-label="More" className="h-11 w-11 rounded-lg border" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-menu">
@@ -787,6 +790,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
             </div>
             <h1 className="text-[26px] font-bold leading-[1.15] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
+            <div className="mt-2"><VersionsControl tripId={tripId} canEdit={canEditBoard} /></div>
             {noDates ? (
               <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="r3-nodates-subline">
                 {r3NoDatesSubline({ readyMade, dayCount })}
@@ -1037,6 +1041,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 optimizableCount={optimizableCount}
                 enabled
                 isOwner={(data as any)?.tripRole === "owner"}
+                builtAroundName={builtAroundName}
+                fixedTimes={fixedTimes}
+                onOpenReservation={canEditBoard ? () => setOpenTool("the_reservation") : undefined}
               />
       ) : null}
 
@@ -1118,6 +1125,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           fee={headerFee}
           state={headerPayState}
           onBusyChange={setHeaderPayBusy}
+          builtAroundName={builtAroundName}
+          fixedTimes={fixedTimes}
+          onOpenReservation={canEditBoard ? () => setOpenTool("the_reservation") : undefined}
         />
       ) : null}
       {sheetFor ? (

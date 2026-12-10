@@ -29,12 +29,18 @@ export function OptimizeCard({
   optimizableCount,
   enabled,
   isOwner,
+  builtAroundName = null,
+  fixedTimes = [],
+  onOpenReservation,
 }: {
   trip: PayPanelTrip & { datesConfirmed?: boolean };
   /** The rail's own count, so its refusal line is the one the card shows. */
   optimizableCount: number;
   enabled: boolean;
   isOwner: boolean;
+  builtAroundName?: string | null;
+  fixedTimes?: readonly import("@/lib/r3-occasion-columns").R3FixedTime[];
+  onOpenReservation?: () => void;
 }) {
   const tripId = trip.id;
   const [panelOpen, setPanelOpen] = useState(false);
@@ -161,6 +167,9 @@ export function OptimizeCard({
       fee={fee}
       state={payState}
       onBusyChange={setPayBusy}
+      builtAroundName={builtAroundName}
+      fixedTimes={fixedTimes}
+      onOpenReservation={onOpenReservation}
     />
     </>
   );
