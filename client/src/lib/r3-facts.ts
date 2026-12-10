@@ -23,6 +23,15 @@ export const R3_CHANGE_COPY = {
   stopsKeepDays: "Your stops keep their days.",
 } as const;
 
+/** board-landing strings L1-L5 (approved Dec 10). */
+export const R3_LANDING_COPY = {
+  noPlanLine: "Pick a city and your board opens with its days ready to fill.",
+  lookAround: "Look around first",
+  start: "Start with what you already know: a booking, a place or an idea.",
+  addStop: "Add a stop",
+  pickFromIdeas: (n: number) => `Pick from your ideas (${n})`,
+} as const;
+
 export function factEditable(input: {
   key: FactKey;
   isOwner: boolean;
@@ -47,6 +56,16 @@ export function factEditable(input: {
 /** The label an edit control announces: F1. */
 export function factChangeLabel(fact: string): string {
   return FACT_EDIT_COPY.change(fact);
+}
+
+/**
+ * L9-L12: the board's "Next:" line carries the sentence's QUESTION only ("Next: who's coming?"), and the detail the
+ * sentence adds stays in the sheet. Every sentence in `NEXT_QUESTION_COPY` opens with its question, so the line is
+ * derived, never a second copy of the copy. A sentence with no question mark is left whole.
+ */
+export function boardNextLine(sentence: string): string {
+  const beforeQuestion = sentence.split("?")[0];
+  return beforeQuestion && beforeQuestion !== sentence ? `${beforeQuestion}?` : sentence;
 }
 
 /** Guests see the chip and nothing else: no pencil, no button, no edit target. */

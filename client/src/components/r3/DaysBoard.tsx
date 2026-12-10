@@ -26,6 +26,7 @@ import { StopMenu, type StopMenuEntry } from "@/components/r3/StopMenu";
 import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { stopStateFor, stopStateTagLabel, type StopState, type QuoteForState } from "@/lib/r3-stop-state";
 import { READINESS_COPY } from "@/lib/r3-readiness";
+import { R3_LANDING_COPY } from "@/lib/r3-facts";
 import { ToBookCta } from "@/components/r3/ToBookCta";
 
 function stopTime(stop: any): string {
@@ -274,6 +275,19 @@ export function DaysBoard({
             {onAddDay ? (
               <button type="button" className="flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-dashed text-[12px] text-muted-foreground" style={{ borderColor: BOARD_LINE }} onClick={() => onAddDay(col.day)} data-testid="r3-day-add">
                 <Plus className="h-3 w-3" /> Add
+              </button>
+            ) : null}
+            {/* Board-landing (7): an empty day offers the ideas the plan already holds, so they stop waiting unseen. */}
+            {col.stops.length === 0 && fixed.length === 0 && ideas.length > 0 ? (
+              <button
+                type="button"
+                className="mt-1 w-full text-left text-[12px] font-medium underline underline-offset-2"
+                style={{ color: BOARD_INK }}
+                data-testid="r3-day-ideas"
+                data-count={ideas.length}
+                onClick={() => document.querySelector('[data-testid="r3-ideas-column"]')?.scrollIntoView({ behavior: "smooth", block: "center" })}
+              >
+                {R3_LANDING_COPY.pickFromIdeas(ideas.length)}
               </button>
             ) : null}
           </div>

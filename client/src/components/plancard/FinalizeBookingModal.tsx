@@ -27,6 +27,7 @@ import { openHandoffChooser } from "@/lib/handoff-client";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { PaymentBand } from "@/components/r3/PaymentBand";
 import { Button } from "@/components/ui/button";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -203,6 +204,8 @@ export function FinalizeBookingModal({
             someone. Either way your plan stays yours.
           </DialogDescription>
         </DialogHeader>
+        {/* board-landing (2): the payment band lives in the step that takes money, not at the top of the plan page. */}
+        <PaymentBand tripId={trip.id} />
 
         <div className="space-y-3">
           {/* I book them myself */}

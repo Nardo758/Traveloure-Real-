@@ -104,7 +104,7 @@ import { daysMapCountLine } from "@/lib/days-map";
 import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
 import { WhereSheet, WhoSheet } from "@/components/r3/FactSheets";
 import { Pencil } from "lucide-react";
-import { factChangeLabel, factEditable, type FactKey } from "@/lib/r3-facts";
+import { factChangeLabel, factEditable, boardNextLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
 import { useSlipFreeDraft } from "@/components/plan/useSlipFreeDraft";
 import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
@@ -641,6 +641,13 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     if (key === "when") setDatesOpen(true);
     else if (key === "where" || key === "who") setFactSheet(key);
   };
+  // board-landing (3): the "Next:" line offers its own action. Party opens the party sheet; stay and flight have no
+  // sheet on this board yet (the stay picker is the travel-time lane), so those two keep Skip only.
+  const nextActionFor = (key: NextQuestionKey): (() => void) | undefined => {
+    if (key === "dates") return () => setDatesOpen(true);
+    if (key === "party") return () => setFactSheet("who");
+    return undefined;
+  };
 
   // R3 U9: role and the one "asked for" source. Quotes are read once per page, owners only, never in waitlist mode.
   // `role` / `waitlist` are read above, before the fact queries that gate on them.
@@ -759,11 +766,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     datesConfirmed,
     stopCount: stops.length,
   });
-  // REVIEW FIX (board-planning-improvements): the line belongs directly above the days, not at the top of the page.
-  // A layout that draws no days (hours, single, events, or the map-only view) keeps it at the top, so it never vanishes.
-  const readinessAtTop =
-    readinessShown &&
-    (layout.columns !== "days" || (desktop ? deskView === "map" : !occasionMode && phoneTab === "map"));
+  // board-landing (1, 8): the readiness line is ALWAYS the last row before the columns, on every layout, so it is
+  // rendered once, below, immediately above the days section. No per-layout placement.
   const readiness = r3Readiness({
     columns,
     quotes,
@@ -1022,7 +1026,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         )}
       </header>
       )}
-      <PaymentBand tripId={tripId} />
+      {/* board-landing item 2: the payment band is NOT on the plan's first screen; it is the first row of the step
+          that takes money (the Optimize purchase panel and the Finalize chooser draw it themselves). */}
       <div className="mt-3">
         <VersionsRestoreStrip tripId={tripId} tripRole={role ?? null} />
       </div>
@@ -1036,7 +1041,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       {/* ONE ORDER on every layout: the estimate strip first, then the readiness line directly above the board.
           RULING on #2174 keeps V17's estimate UNDER the hour list, so the hours layout draws it in its column. */}
       {occasionMode && layout.columns !== "hours" ? <EstimateStrip line={estimate} amount={estimateAmount} /> : null}
-      {readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
 
       {desktop || occasionMode ? null : <PhoneTabs tab={phoneTab} onChange={setPhoneTab} />}
 
@@ -1080,12 +1084,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           </div>
         </div>
       ) : null}
+      {/* board-landing (a): the facts are ONE line of chips. No card and no drawn heading; the heading stays as the
+          region's accessible name so the strip is still announced. */}
       {!occasionMode && (desktop || phoneTab === "days") ? (
-<section className="mt-5 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-testid="r3-strip-title">What you've told us</p>
-        </div>
-        <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto" data-testid="r3-strip-chips">
+        <div className="mt-4" data-testid="r3-strip">
+        <span className="sr-only" data-testid="r3-strip-title">What you've told us</span>
+        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto" data-testid="r3-strip-chips">
           {layout.chips.map((key) => {
             const value = ({ where, when, who, staying: stayingArea, pace } as Record<R3ChipKey, string>)[key];
             if (!value) return null;
@@ -1102,17 +1106,16 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             );
           })}
         </div>
-        <div className="my-3 border-t border-border" />
         {noDates ? (
           skipped.includes("dates") ? null : (
-            <div className="flex flex-wrap items-center justify-between gap-2" data-testid="r3-question" data-question="dates">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid="r3-question" data-question="dates">
               <p className="text-[13px] text-foreground">
                 <span className="font-semibold">Next:</span> {R3_NO_DATES_SENTENCE}
               </p>
               <div className="ml-auto flex items-center gap-2">
                 <button
                   type="button"
-                  className="h-11 rounded-lg border px-3 text-[13px] font-semibold"
+                  className="h-9 rounded-lg border px-3 text-[12px] font-semibold"
                   style={boardOutline}
                   data-testid="r3-question-action"
                   onClick={() => setDatesOpen(true)}
@@ -1121,7 +1124,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 </button>
                 <button
                   type="button"
-                  className="h-11 px-2 text-[13px] font-medium text-muted-foreground"
+                  className="h-9 px-2 text-[12px] font-medium text-muted-foreground"
                   data-testid="r3-question-skip"
                   onClick={() => setSkipped((s) => [...s, "dates"])}
                 >
@@ -1131,25 +1134,65 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             </div>
           )
         ) : copy ? (
-          <div className="flex flex-wrap items-center justify-between gap-2" data-testid="r3-question">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid="r3-question" data-question={question ?? undefined}>
             <p className="text-[13px] text-foreground">
-              <span className="font-semibold">Next:</span> {copy.sentence.replace(/^Next:\s*/, "")}
+              <span className="font-semibold">Next:</span> {boardNextLine(copy.sentence.replace(/^Next:\s*/, ""))}
             </p>
             <div className="ml-auto flex items-center gap-2">
-              <button type="button" className="h-11 px-2 text-[13px] font-medium text-muted-foreground" data-testid="r3-question-skip" onClick={() => setSkipped((s) => [...s, question!])}>
+              {question && nextActionFor(question) ? (
+                <button
+                  type="button"
+                  className="h-9 rounded-lg border px-3 text-[12px] font-semibold"
+                  style={boardOutline}
+                  data-testid="r3-question-action"
+                  onClick={nextActionFor(question)!}
+                >
+                  {copy.action}
+                </button>
+              ) : null}
+              <button type="button" className="h-9 px-2 text-[12px] font-medium text-muted-foreground" data-testid="r3-question-skip" onClick={() => setSkipped((s) => [...s, question!])}>
                 {NEXT_QUESTION_SKIP}
               </button>
             </div>
           </div>
         ) : null}
-      </section>
+        </div>
+      ) : null}
+
+      {readinessShown ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
+      {/* board-landing (5): until the first stop, one line says where to start, with the one filled button. */}
+      {!occasionMode && stops.length === 0 ? (
+        <div className="mt-4 flex flex-wrap items-center gap-3" data-testid="r3-empty-plan">
+          <p className="text-[13px]" style={{ color: BOARD.text }} data-testid="r3-empty-plan-line">
+            {R3_LANDING_COPY.start}
+          </p>
+          <div className="ml-auto flex items-center gap-2">
+            {canEditBoard ? (
+              <button
+                type="button"
+                className="h-9 rounded-lg px-3 text-[12px] font-semibold text-white"
+                style={{ backgroundColor: BOARD.cta }}
+                data-testid="r3-empty-plan-add"
+                onClick={() => openAddFor(columns[0]?.day ?? 1, columns[0]?.label ?? "Day 1")}
+              >
+                {R3_LANDING_COPY.addStop}
+              </button>
+            ) : null}
+            <Link
+              href="/discover"
+              className="h-9 rounded-lg border px-3 text-[12px] font-semibold leading-9"
+              style={{ borderColor: BOARD.line, color: BOARD.ink }}
+              data-testid="r3-empty-plan-explore"
+            >
+              {`Explore ${String(trip?.destination ?? "Kyoto").split(",")[0].trim()}`}
+            </Link>
+          </div>
+        </div>
       ) : null}
 
       <section className="mt-4" data-testid="r3-days" data-day-count={dayCount} data-stop-count={stops.length} data-column-model={layout.columns}>
         {desktop || occasionMode ? null : phoneTab === "days" ? (
           <>
-            {/* The line sits directly above the phone's day strip (board-planning-improvements). */}
-            {readinessShown && !readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
             <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
             {/* NEXT belongs to TODAY only (board V25): a plan off its dates draws no NEXT card at all. */}
       {todayDay != null && openDay === todayDay ? (
@@ -1237,8 +1280,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {layout.columns === "days" && (occasionMode || (desktop && deskView !== "map")) ? (
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="min-w-0 flex-1">
-            {/* The line sits directly above the days (board-planning-improvements). */}
-            {readinessShown && !readinessAtTop ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
             {!desktop && occasionMode ? (
               <PhoneDayStrip data={data} openDay={openDay} onOpen={setOpenDay} ideas={ideas} todayDay={todayDay} />
             ) : null}

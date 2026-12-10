@@ -51,3 +51,21 @@ UNAPPROVED (minted here; the drawn strings above came from the pack):
 - Where sheet failure: `Couldn't save where you are going.`
 
 Held: a child's age (F7/F8) is NOT asked. No column holds it, and this lane may not migrate; the SQL is in the report for Leon, unapplied.
+
+## Plan landing (feat/planning-board, Dec 10)
+
+Approved by Leon, Dec 10 (the landing pack's strings L1-L12):
+- L1 `Pick a city and your board opens with its days ready to fill.` - Approved, Dec 10.
+- L2 `Look around first` - Approved, Dec 10.
+- L3 `Start with what you already know: a booking, a place or an idea.` - Approved, Dec 10.
+- L4 `Add a stop` - Approved, Dec 10.
+- L5 `Pick from your ideas ({n})` - Approved, Dec 10.
+- L6 `Day {n} of {total}` - Approved, Dec 10.
+- L7 `YOU ARE INVITED` - Approved, Dec 10.
+- L8 `Are you coming?` - Approved, Dec 10.
+- L9 `Next: when are you going?` - Approved, Dec 10.
+- L10 `Next: who's coming?` - Approved, Dec 10.
+- L11 `Next: where are you staying?` - Approved, Dec 10.
+- L12 `Next: how are you getting there?` - Approved, Dec 10.
+
+UNAPPROVED: none minted by the landing work.
