@@ -279,7 +279,7 @@ export function DetailsView({
   return (
     <div className="fixed inset-0 z-50" data-testid="details-view">
       <div
-        className="absolute inset-0 bg-[rgba(20,30,45,.55)]"
+        className="absolute inset-0 hidden bg-[rgba(20,30,45,.55)] md:block"
         data-testid="details-backdrop"
         onClick={onClose}
         aria-hidden="true"
@@ -294,7 +294,7 @@ export function DetailsView({
           tabIndex={-1}
           className="absolute inset-0 overflow-x-hidden overflow-y-auto bg-[var(--earn-card,#fff)] outline-none"
         >
-          <div className="mx-auto w-full max-w-[720px] space-y-3 p-4 pb-12 md:pt-6">
+          <div className="mx-auto w-full max-w-[720px] space-y-3 px-6 pb-12 pt-5">
             {/* A page keeps the shared gallery too (board 5 F): the same component, above the kind line. */}
             <DetailsGallery
               photos={photos}
@@ -374,7 +374,7 @@ export function DetailsView({
             {/* A 52 bar on top, the SAME at both widths (owner ruling, Dec 10 2026): the kind label on the left, then
                 heart, share, the event-only menu and close on the right. Close is top-right everywhere. */}
             <div
-              className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[#ECE8DF] pl-4 pr-1 md:pl-6 md:pr-3"
+              className="flex h-[52px] shrink-0 items-center justify-between gap-2 border-b border-[#ECE8DF] pl-6 pr-3"
               data-testid="details-topbar"
             >
               {/* Owner ruling, Dec 10 2026: the PHONE header is the desktop header - the kind label on the left, then
@@ -454,7 +454,7 @@ export function DetailsView({
                 wide={wide}
               />
 
-              <div className="space-y-3 px-4 pb-6 pt-1 md:px-6">
+              <div className="space-y-3 px-6 pb-6 pt-1">
                 {/* No eyebrow above the title at ANY width (owner ruling, Dec 10 2026): the header names the kind, so the
                     label is drawn once. A PAGE (ready-made, expert) has no header and keeps its own kind line below. */}
                 {place ? (
@@ -547,7 +547,7 @@ export function DetailsView({
                 720 modal keeps its actions in a fixed footer, as 390 does). Flex siblings, so the body never hides
                 behind it — no padding is needed to keep the last line clear. */}
             <div
-              className="flex shrink-0 items-stretch gap-2 border-t border-[#E7E4DD] bg-[var(--earn-card,#fff)] p-2.5 md:justify-end md:px-6"
+              className="flex shrink-0 items-stretch gap-2 border-t border-[#E7E4DD] bg-[var(--earn-card,#fff)] px-6 py-2.5 md:justify-end"
               data-testid="details-actions-pinned"
             >
               {closedBar}

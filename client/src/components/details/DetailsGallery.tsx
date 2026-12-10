@@ -102,14 +102,14 @@ export function DetailsGallery({
           <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
         </div>
       ) : (
-        <div>
+        <div className="px-6 pt-5">
           {/* The arrows and the counter sit ON the photo, not on the block: the credit line below gets its own row
               (owner ruling, Dec 10 2026), so "1 of 3" never crowds the photo's credit. */}
           <div className="relative">
             <img
               src={hero.url}
               alt={title}
-              className="h-[280px] w-full object-cover"
+              className="h-[280px] w-full rounded-[10px] object-cover"
               data-testid="details-photo-mobile"
               onError={onFail}
             />
@@ -142,7 +142,7 @@ export function DetailsGallery({
               </>
             ) : null}
           </div>
-          <PhotoCreditLine photo={current} className="px-4 pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
+          <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
         </div>
       )}
     </div>
