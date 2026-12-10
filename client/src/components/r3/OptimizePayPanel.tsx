@@ -144,7 +144,7 @@ export function OptimizePayPanel({
     onClose();
     void queryClient.invalidateQueries({ queryKey: [`/api/trips/${trip.id}/versions`] });
     void queryClient.invalidateQueries({ queryKey: [`/api/trips/${trip.id}/plancard`] });
-    setLocation(`/plans/${trip.id}?versions=1`);
+    setLocation(`/plans/${trip.id}?versions=1&building=1`);
   }
 
   async function onSheetSuccess(paymentIntentId: string) {

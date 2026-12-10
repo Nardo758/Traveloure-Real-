@@ -981,7 +981,7 @@ function Router() {
       <Route path="/plans/:tripId/compare/:setId">
         {() => (
           <PageErrorBoundary fallbackHeading="Comparison Not Found">
-            <CityFeedShell><ProtectedRoute component={PlanComparePage} /></CityFeedShell>
+            <PlanPageShell><ProtectedRoute component={PlanComparePage} /></PlanPageShell>
           </PageErrorBoundary>
         )}
       </Route>

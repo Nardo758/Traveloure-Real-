@@ -131,6 +131,8 @@ async function planStops(tripId: string, exec: any = db): Promise<Array<BoardSto
       lat: num(r.latitude),
       lng: num(r.longitude),
       sourceVariantId: r.sourceVariantId ?? null,
+      priceCents: Number.isFinite(Number(r.estimatedCost)) && r.estimatedCost !== "" ? Math.round(Number(r.estimatedCost) * 100) : null,
+      currency: r.currency ?? null,
       routingStatus: r.routingStatus ?? null,
       // A fixed point the optimizer never moves (the same classes apply-days never touches).
       fixed: r.routingStatus !== "in_planning" || !!r.bookingId || itineraryItemIsMachineProtected(r),
@@ -162,6 +164,7 @@ function toBoardStop(r: typeof itineraryVariantItems.$inferSelect): BoardStop {
     durationMinutes: r.duration ?? null,
     lat: num(r.latitude),
     lng: num(r.longitude),
+    priceCents: r.price != null && Number.isFinite(Number(r.price)) ? Math.round(Number(r.price) * 100) : null,
   };
 }
 
@@ -323,6 +326,14 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
   });
   const badges = versionBadges(versions.map((x) => ({ id: x.v.id, stops: x.stops })));
   const recommendedId = recommendedVersion(versions.map((x) => ({ id: x.v.id, stops: x.stops })));
+  const travelRows = await db
+    .select({ variantId: itineraryVariantMetrics.variantId, value: itineraryVariantMetrics.value })
+    .from(itineraryVariantMetrics)
+    .where(and(
+      inArray(itineraryVariantMetrics.variantId, run.variants.map((v) => v.id)),
+      eq(itineraryVariantMetrics.metricKey, "travel_time"),
+    ));
+  const travelBy = new Map(travelRows.map((r) => [r.variantId, Number(r.value)]));
   const used = await retimeCounts(tripId, run.runAt);
   const free: Record<string, boolean> = {};
   const unlimited = await tripHasPass(tripId).catch(() => false);
@@ -339,6 +350,7 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
     // FB-1 step 5c: a flag-only issue never held a version, so it is not "still in the way".
     blocked = { heldCount: run.held.length, openIssues: checkPlan(input).issues.filter((i) => !isFlagOnlyIssue(i)) };
   }
+  const currency = plan.find((p) => p.currency)?.currency ?? null;
   return {
     run: {
       comparisonId: run.comparisonId,
@@ -347,19 +359,28 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
       ...((await viewerOwnsPlan(tripId, viewerId)) ? { charge: await runCharge(run.comparisonId, run.runAt) } : {}),
     },
     plan: { stops: plan },
-    versions: versions.map(({ v, i, stops }) => ({
-      variantId: v.id,
-      // FB-1 step 3: the label follows the version's own slot, so a held A never relabels B as "A".
-      label: versionLabel(v.sortOrder != null && v.sortOrder >= 1 ? v.sortOrder - 1 : i),
-      name: v.name,
-      badge: badges.get(v.id) ?? null,
-      recommended: recommendedId === v.id,
-      anchor: anchorOf(v),
-      flags: flags.get(v.id) ?? [],
-      coverageReduced: reduced.has(v.id),
-      stops,
-      days: diffVersionDays(plan, stops),
-    })),
+    versions: versions.map(({ v, i, stops }) => {
+      const priced = stops.filter((s) => s.priceCents != null);
+      const estimateCents = priced.length ? priced.reduce((sum, s) => sum + (s.priceCents ?? 0), 0) : null;
+      const travelMinutes = travelBy.get(v.id);
+      return {
+        variantId: v.id,
+        // FB-1 step 3: the label follows the version's own slot, so a held A never relabels B as "A".
+        label: versionLabel(v.sortOrder != null && v.sortOrder >= 1 ? v.sortOrder - 1 : i),
+        name: v.name,
+        badge: badges.get(v.id) ?? null,
+        recommended: recommendedId === v.id,
+        anchor: anchorOf(v),
+        flags: flags.get(v.id) ?? [],
+        coverageReduced: reduced.has(v.id),
+        stops,
+        days: diffVersionDays(plan, stops),
+        travelMinutes: Number.isFinite(travelMinutes) ? travelMinutes : null,
+        estimateCents,
+        notPriced: stops.length - priced.length,
+        currency,
+      };
+    }),
     ...(blocked ? { blocked } : {}),
     retimes: { limit, used, windowEndsAt: new Date(run.runAt.getTime() + 24 * 3600_000).toISOString(), free, unlimited },
   };

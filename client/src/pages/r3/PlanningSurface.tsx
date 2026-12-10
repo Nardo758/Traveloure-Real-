@@ -72,10 +72,11 @@ import { r3BudgetByEvent } from "@/lib/r3-budget-by-event";
 import { BudgetByEventPanel } from "@/components/r3/BudgetByEventPanel";
 import { useOptimizerLeadData } from "@/components/plan/use-optimizer-lead-data";
 import { optimizeCtaLabel } from "@/components/plan/OptimizerLead";
-import { Link, useSearch } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { OptimizeCard } from "@/components/r3/OptimizeCard";
 import { OptimizePayPanel, type PayPanelWindow, type PayState } from "@/components/r3/OptimizePayPanel";
 import { VersionsControl } from "@/components/r3/VersionsPanel";
+import { VersionsRestoreStrip } from "@/components/plancard/VersionsRestoreStrip";
 import { PhoneDayBody, PhoneNextCard, PhoneDayStrip, PhoneHint, PhoneTabs, type PhoneTab } from "@/components/r3/PhoneDays";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { clockIn, planTodayDay, timeZoneForDestination } from "@/lib/r3-today";
@@ -136,6 +137,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const desktop = useMinWidth(1024);
   const search = useSearch();
   const versionsRequested = new URLSearchParams(search).get("versions") === "1";
+  const versionsBuilding = versionsRequested && new URLSearchParams(search).get("building") === "1";
+  const [, navigate] = useLocation();
   const { user } = useAuth();
   const { data: accountPlans } = useQuery<Array<{ id: string }>>({
     queryKey: ["/api/trips"],
@@ -435,7 +438,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             ? "covered"
             : "paid";
   const openHeaderOptimize = () => {
-    if (headerPayBusy || noDates || headerOptimizeDisabled) return;
+    if (headerPayBusy || noDates || headerOptimizeDisabled || versionsBuilding) return;
     setHeaderFeeError(false);
     setHeaderPayWindow(
       trip?.startDate && trip?.endDate ? { startDate: trip.startDate, endDate: trip.endDate } : null,
@@ -733,22 +736,22 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 </div>
               ) : null}
             </div>
-            <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
-              <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} />
+            <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 grid grid-cols-[auto_1fr] gap-2"}>
+              <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
               <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
                 style={{ backgroundColor: BOARD.cta }}
                 data-testid="r3-header-optimize"
                 onClick={openHeaderOptimize}
-                disabled={noDates || !!headerOptimizeDisabled}
+                disabled={noDates || !!headerOptimizeDisabled || versionsBuilding}
                 title={headerOptimizeDisabled ?? undefined}
               >
                 {headerOptimize}
               </button>
               <Link
                 href="/experts"
-                className="h-11 whitespace-nowrap rounded-lg border bg-card px-4 text-[13px] font-medium leading-[44px]"
+                className="col-span-2 h-11 w-full whitespace-nowrap rounded-lg border bg-card px-4 text-center text-[13px] font-medium leading-[44px] sm:col-span-1 sm:w-auto"
                 style={{ borderColor: BOARD.line, color: BOARD.ink }}
                 data-testid="r3-header-expert"
               >
@@ -756,7 +759,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               </Link>
               <button
                 type="button"
-                className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
+                className="col-span-2 h-11 w-full whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50 sm:col-span-1 sm:w-auto"
                 style={{ backgroundColor: BOARD.ink }}
                 data-testid="r3-header-finalize"
                 disabled={noDates}
@@ -782,7 +785,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ) : null}
             </div>
             <div className="flex items-center gap-2">
-              <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} />
+              <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
               {layout.views.map((view, i) => pill(view.label, i === 0, view.testId))}
               <button type="button" className="h-11 rounded-lg border px-3 text-[13px] font-medium" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-share">Share</button>
               <button type="button" aria-label="More" className="h-11 w-11 rounded-lg border" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-menu">
@@ -797,7 +800,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
             </div>
             <h1 className="text-[26px] font-bold leading-[1.15] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
-            <div className="mt-2"><VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} /></div>
+            <div className="mt-2"><VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} /></div>
             {noDates ? (
               <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="r3-nodates-subline">
                 {r3NoDatesSubline({ readyMade, dayCount })}
@@ -807,6 +810,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         )}
       </header>
       )}
+      <div className="mt-3">
+        <VersionsRestoreStrip tripId={tripId} tripRole={role ?? null} />
+      </div>
 
       {occasionMode ? (
         <div className="flex items-start justify-between gap-3">
