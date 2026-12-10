@@ -41,6 +41,7 @@ import { ToolChipBar } from "@/components/r3/ToolChipBar";
 import { EstimateStrip } from "@/components/r3/EstimateStrip";
 import { OccasionToolSheet } from "@/components/r3/OccasionToolSheet";
 import { useOccasionSwitches } from "@/hooks/use-occasion-switches";
+import { SharePopover } from "@/components/r3/SharePopover";
 import {
   r3EstimateLine,
   r3FormatMoney,
@@ -270,6 +271,20 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     (typeof primaryAnchorItem?.location === "string" && primaryAnchorItem.location.trim()) ||
     primaryAnchorItem?.name ||
     null;
+  // Share is the owner's, and a hidden occasion hides it exactly as it hides Guests (LD 28).
+  const canShare = isOwner && !!tripId && !occasionHidden;
+  // Dietary notes are owner-only and only meaningful on the two guest-list boards.
+  const shareShowsDietary = layout.group === "hosted_events" || layout.group === "celebrations";
+  const shareTrigger = (testId: string) => (
+    <button
+      type="button"
+      className="h-11 whitespace-nowrap rounded-lg border px-3 text-[13px] font-medium"
+      style={{ borderColor: BOARD.line, color: BOARD.ink }}
+      data-testid={testId}
+    >
+      Share
+    </button>
+  );
   // PR B reads only facts that already exist, through each endpoint's OWN query key (so the sheets
   // that already read them share the cache and their invalidations refresh the board). A
   // non-owner, a hidden occasion, a loading query or an error all leave the slice null.
@@ -306,6 +321,17 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     queryKey: [`/api/trips/${tripId}/checklist`],
     enabled: checklistEnabled,
   });
+  // D14: on group travel the Who's-coming chip reads the link headcount, but only while the link is
+  // on and at least one reply exists. The two populations are never added together.
+  const linkRsvpEnabled = isOwner && !occasionHidden && layout.group === "group_travel";
+  const { data: linkShareState } = useQuery<{ active?: boolean }>({
+    queryKey: [`/api/trips/${tripId}/share-link`],
+    enabled: linkRsvpEnabled,
+  });
+  const { data: linkRsvpSummary } = useQuery<{ summary?: { goingHeadcount?: number } }>({
+    queryKey: [`/api/trips/${tripId}/share-rsvps`],
+    enabled: linkRsvpEnabled,
+  });
   const checklistItems = checklistData?.items ?? null;
   const checklistDue = r3ChecklistDue(checklistItems);
   const rosterFacts =
@@ -320,10 +346,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     guests:
       layout.group === "group_travel"
         ? partyFacts
-          ? { coming: partyFacts.coming, total: partyFacts.total, notReplied: partyFacts.notReplied }
+          ? {
+              coming: partyFacts.coming,
+              total: partyFacts.total,
+              notReplied: partyFacts.notReplied,
+              ...(linkShareState?.active && (linkRsvpSummary?.summary?.goingHeadcount ?? 0) > 0
+                ? { linkGoingHeadcount: linkRsvpSummary?.summary?.goingHeadcount ?? 0 }
+                : {}),
+            }
           : null
         : rosterFacts
-          ? { replied: rosterFacts.replied, total: rosterFacts.total, coming: rosterFacts.coming }
+          ? {
+              replied: rosterFacts.replied,
+              total: rosterFacts.total,
+              coming: rosterFacts.coming,
+              linkReplies: rosterFacts.linkReplies,
+              linkGoingHeadcount: rosterFacts.linkGoingHeadcount,
+            }
           : null,
     vendors:
       layout.group === "hosted_events"
@@ -706,7 +745,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           {desktop ? null : (
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
-              <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              <div className="flex items-center gap-1">
+                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} /> : null}
+                <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              </div>
             </div>
           )}
           {desktop ? (
@@ -749,8 +791,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 </div>
               ) : null}
             </div>
-            <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 grid grid-cols-[auto_1fr] gap-2"}>
+            <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
               <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
+              {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-occasion")} align="end" showDietary={shareShowsDietary} /> : null}
               <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
@@ -801,7 +844,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <div className="flex items-center gap-2">
               <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
               {layout.views.map((view, i) => pill(view.label, i === 0, view.testId))}
-              <button type="button" className="h-11 rounded-lg border px-3 text-[13px] font-medium" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-share">Share</button>
+              {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share")} align="end" showDietary={shareShowsDietary} /> : null}
               <button type="button" aria-label="More" className="h-11 w-11 rounded-lg border" style={{ borderColor: BOARD.line, color: BOARD.ink }} data-testid="r3-menu">
                 <MoreHorizontal className="mx-auto h-4 w-4" />
               </button>
@@ -811,7 +854,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           <>
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
-              <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              <div className="flex items-center gap-1">
+                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} /> : null}
+                <button type="button" aria-label="More" className="p-1 text-foreground" data-testid="r3-menu"><MoreHorizontal className="h-5 w-5" /></button>
+              </div>
             </div>
             <h1 className="text-[26px] font-bold leading-[1.15] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
             <div className="mt-2"><VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} /></div>

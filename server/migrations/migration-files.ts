@@ -2395,4 +2395,9 @@ export const MIGRATION_FILES = [
   "471_market_builder_subject_key.sql",
   // 473 - per-field provenance. Approved Dec 8 2026.
   "473_content_field_provenance.sql",
+  // 475 — shareable plan link, whole-plan and per-event RSVPs, and anonymous hearts. Four NEW tables, born
+  // empty: additive only, no CHECK, no backfill, no default rows. Idempotent per AUTHORING.md. SQL approved
+  // by Leon Dec 8 2026; ledger 2026-12-08-plan-share-rsvp. All four tables and every index are declared in
+  // shared/schema.ts in the same commit (deploy-push durability rule).
+  "475_plan_share_rsvp.sql",
 ] as const;

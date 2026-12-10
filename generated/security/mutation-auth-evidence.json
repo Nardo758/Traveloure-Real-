@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "bb2e5fd4aff5e6c39e3e6bd24dd9ea67fe6cf081ee152ab00777f2d0c9a22c8b",
-  "timestamp": "2026-12-06T23:21:09.371Z",
+  "manifestSha256": "98fc14a629c9300060d72b6883a7df917162d66a4dbf7f4678c65b0cd78f0afe",
+  "timestamp": "2026-12-10T04:55:31.864Z",
   "passed": true,
   "suites": [
     {
@@ -223,6 +223,9 @@
         "DELETE /api/trips/:tripId/itinerary-items/:itemId",
         "DELETE /api/trips/:tripId/option-sets/:setId/options/:optionId",
         "DELETE /api/trips/:tripId/phone-delivery/calendar",
+        "DELETE /api/trips/:tripId/share-link",
+        "DELETE /api/trips/:tripId/share-rsvps",
+        "DELETE /api/trips/:tripId/share-rsvps/:rsvpId",
         "DELETE /api/trips/:tripId/transport-legs/:legId",
         "PATCH /api/cart/:id",
         "PATCH /api/contracts/:id",
@@ -269,6 +272,7 @@
         "PATCH /api/trips/:tripId/expert-traveler-note",
         "PATCH /api/trips/:tripId/itinerary-items/:itemId",
         "PATCH /api/trips/:tripId/occasion",
+        "PATCH /api/trips/:tripId/share-link",
         "PATCH /api/trips/:tripId/transport-legs/:legId",
         "POST /api/bookings",
         "POST /api/bookings/:id/accept-deliverable",
@@ -446,6 +450,8 @@
         "POST /api/trips/:tripId/retime-fixes/:itemId/apply",
         "POST /api/trips/:tripId/ride-suggestions/dismiss",
         "POST /api/trips/:tripId/rides",
+        "POST /api/trips/:tripId/share-link",
+        "POST /api/trips/:tripId/share-link/reset",
         "POST /api/trips/:tripId/slip-events",
         "POST /api/trips/:tripId/stay-pick/seen",
         "POST /api/trips/:tripId/transactions",

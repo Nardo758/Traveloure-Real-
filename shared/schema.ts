@@ -13729,3 +13729,87 @@ export const planChecklistItems = pgTable("plan_checklist_items", {
   tripPositionIdx: index("plan_checklist_items_trip_position_idx").on(table.tripId, table.position),
 }));
 export type PlanChecklistItem = typeof planChecklistItems.$inferSelect;
+export type InsertPlanChecklistItem = typeof planChecklistItems.$inferInsert;
+
+/**
+ * Shareable plan link (migration 475, ledger `2026-12-08-plan-share-rsvp`). ONE live link per plan: the
+ * `uq_plan_share_links_live_trip` partial unique index enforces it in the DB, and a reset revokes the live row and
+ * inserts a new one in one transaction. `token` is the URL secret (32 random bytes, base64url), kept readable so the
+ * owner can copy it again (Decision D4); only friends' keys are hashed. Expiry is computed at read time from the
+ * plan's dates, never stored. Additive, no CHECK; the value sets live in shared/plan-share.ts.
+ */
+export const planShareLinks = pgTable("plan_share_links", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: "set null" }),
+  token: varchar("token", { length: 64 }).notNull(),
+  rsvpClosedAt: timestamp("rsvp_closed_at"),
+  revokedAt: timestamp("revoked_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  tokenUniq: uniqueIndex("uq_plan_share_links_token").on(table.token),
+  liveTripUniq: uniqueIndex("uq_plan_share_links_live_trip").on(table.tripId).where(sql`revoked_at IS NULL`),
+  tripIdx: index("idx_plan_share_links_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanShareLink = typeof planShareLinks.$inferSelect;
+export type InsertPlanShareLink = typeof planShareLinks.$inferInsert;
+
+/**
+ * One friend's reply to the whole plan (migration 475). It belongs to the PLAN (`trip_id`), not the link, so a reset
+ * keeps replies. `manage_token_sha256` is the friend's own edit/remove key, stored only as its hash; the raw key is
+ * returned once. No IP, user agent or session id is stored. `status` in ('going','maybe','declined') is
+ * app-enforced by shared/plan-share.ts, not a DB CHECK.
+ */
+export const planShareRsvps = pgTable("plan_share_rsvps", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  linkId: varchar("link_id").references(() => planShareLinks.id, { onDelete: "set null" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  status: varchar("status", { length: 16 }).notNull(),
+  partySize: integer("party_size").notNull().default(1),
+  dietaryNotes: varchar("dietary_notes", { length: 500 }),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  marketingOptInAt: timestamp("marketing_opt_in_at"),
+  consentCopyVersion: varchar("consent_copy_version", { length: 16 }),
+  manageTokenSha256: varchar("manage_token_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  manageUniq: uniqueIndex("uq_plan_share_rsvps_manage").on(table.manageTokenSha256),
+  tripIdx: index("idx_plan_share_rsvps_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanShareRsvp = typeof planShareRsvps.$inferSelect;
+export type InsertPlanShareRsvp = typeof planShareRsvps.$inferInsert;
+
+/** The same friend's answer to ONE event of the plan; absence of a row means no answer for that event (migration 475). */
+export const planShareRsvpEvents = pgTable("plan_share_rsvp_events", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  rsvpId: varchar("rsvp_id").notNull().references(() => planShareRsvps.id, { onDelete: "cascade" }),
+  experienceId: varchar("experience_id").notNull().references(() => userExperiences.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 16 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  rsvpExperienceUniq: uniqueIndex("uq_plan_share_rsvp_events_rsvp_experience").on(table.rsvpId, table.experienceId),
+  experienceIdx: index("idx_plan_share_rsvp_events_experience").on(table.experienceId),
+}));
+export type PlanShareRsvpEvent = typeof planShareRsvpEvents.$inferSelect;
+export type InsertPlanShareRsvpEvent = typeof planShareRsvpEvents.$inferInsert;
+
+/**
+ * An anonymous "I'd like this" on one plan item (migration 475, group-trip plans). The voter is only the SHA-256 of a
+ * random key the friend's browser holds: no name, email, IP or RSVP link. ONE heart per voter per item.
+ */
+export const planShareHearts = pgTable("plan_share_hearts", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  itemId: varchar("item_id").notNull().references(() => itineraryItems.id, { onDelete: "cascade" }),
+  voterSha256: varchar("voter_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  itemVoterUniq: uniqueIndex("uq_plan_share_hearts_item_voter").on(table.itemId, table.voterSha256),
+  tripIdx: index("idx_plan_share_hearts_trip").on(table.tripId, table.itemId),
+}));
+export type PlanShareHeart = typeof planShareHearts.$inferSelect;
+export type InsertPlanShareHeart = typeof planShareHearts.$inferInsert;

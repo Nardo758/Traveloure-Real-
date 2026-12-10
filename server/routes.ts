@@ -324,6 +324,7 @@ import statementsRoutes from "./routes/statements.routes";
 import launchWaitlistRoutes from "./routes/launch-waitlist.routes";
 import tickerRoutes from "./routes/ticker.routes";
 import phoneDeliveryRoutes from "./routes/phone-delivery.routes";
+import planShareRoutes from "./routes/plan-share.routes";
 import shortLinksRoutes from "./routes/short-links.routes";
 import launchPublicRoutes from "./routes/launch-public.routes";
 import discoverRedirectRoutes from "./routes/discover-redirect.routes";
@@ -1304,6 +1305,11 @@ export async function registerRoutes(
   app.use(tickerRoutes);
   // §8 phone delivery (ledger 2026-10-17-phone-delivery-calendar): the chooser rails and the /cal/<token>.ics feed.
   app.use(phoneDeliveryRoutes);
+
+  // Shareable plan link (ledger `2026-12-08-plan-share-rsvp`): the owner's link on/off/reset rail and, in
+  // Batch 1 item A3, the public read-only `GET /api/plan-share/:token`. Mounted with the other trip routers
+  // and before every SPA fallback, so an unknown token answers the route's own JSON 404, not index.html.
+  app.use(planShareRoutes);
 
   // Short-link + click store (backoffice S3) — POST /api/short-links + GET /r/:code. Mounted per §9.
   app.use(shortLinksRoutes);
