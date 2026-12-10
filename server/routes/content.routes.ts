@@ -6744,6 +6744,8 @@ router.get("/api/search/experiences", isAuthenticated, async (req, res) => {
       const requestedLimit = req.query.limit
         ? Math.min(20, Math.max(1, Number(req.query.limit) || 20))
         : null;
+      // The picker's Google fallback is five rows even though its sourced cap is 20.
+      const googleLimit = requestedLimit ? Math.min(5, requestedLimit) : 15;
       if (!q && !destination) {
         return res.status(400).json({ message: "q or destination is required" });
       }
@@ -6854,7 +6856,7 @@ router.get("/api/search/experiences", isAuthenticated, async (req, res) => {
         const includedType = catToType[category || "all"] || null;
         const searchQuery = [q, destination].filter(Boolean).join(" in ");
         const { searchWorkspacePlaces } = await import("../services/maps-billing/places-text-search");
-        results.push(...(await searchWorkspacePlaces(searchQuery, includedType, requestedLimit ?? 15)));
+        results.push(...(await searchWorkspacePlaces(searchQuery, includedType, googleLimit)));
       }
 
       const capped = requestedLimit ? results.slice(0, requestedLimit) : results;

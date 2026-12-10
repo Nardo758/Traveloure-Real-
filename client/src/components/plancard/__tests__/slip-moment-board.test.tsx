@@ -199,7 +199,8 @@ describe("Reservation sheet", () => {
     assert.match(picker, /params\.set\("sources", source === "platform" \? "platform" : "all"\)/);
     const route = readFileSync("server/routes/content.routes.ts", "utf8");
     assert.match(route, /requestedLimit/);
-    assert.match(route, /searchWorkspacePlaces\(searchQuery, includedType, requestedLimit \?\? 15\)/);
+    assert.match(route, /const googleLimit = requestedLimit \? Math\.min\(5, requestedLimit\) : 15/);
+    assert.match(route, /searchWorkspacePlaces\(searchQuery, includedType, googleLimit\)/);
     assert.match(route, /results\.slice\(0, requestedLimit\)/);
     const platformArm = route.slice(route.indexOf("if (includePlatform)"), route.indexOf("if (includeGoogle)"));
     assert.doesNotMatch(platformArm, /searchWorkspacePlaces/);
