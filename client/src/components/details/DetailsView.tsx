@@ -132,6 +132,7 @@ export function DetailsView({
   photosSlot,
   avatarUrl,
   avatarFallback = false,
+  notice,
   facts,
   actions,
   topIcons,
@@ -178,6 +179,8 @@ export function DetailsView({
   avatarUrl?: string | null;
   /** A profile always draws the 72px circle: the portrait when there is one, else a plain beige disc with no text. */
   avatarFallback?: boolean;
+  /** A profile's one slim grey line under its chips (an expert who is away, or not taking requests yet). */
+  notice?: ReactNode;
   facts?: readonly DetailsFact[] | null;
   /** One control per action the type actually has; drawn in V27's order. */
   actions: Partial<Record<DetailsActionKey, ReactNode>>;
@@ -289,7 +292,7 @@ export function DetailsView({
         aria-label={title}
         data-testid="details-view"
         data-layout="profile"
-        className="relative border-y border-[var(--earn-border,#E7E4DD)] bg-[var(--earn-card,#fff)] px-6 py-6 md:rounded-2xl md:border"
+        className="relative border-y border-[var(--earn-border,#E7E4DD)] bg-[var(--earn-card,#fff)] px-4 py-5 md:rounded-2xl md:border md:p-5"
       >
         {topIcons?.save || topIcons?.share ? (
           <div className="absolute right-3 top-3 flex items-center gap-1" data-testid="details-top-icons">
@@ -353,6 +356,11 @@ export function DetailsView({
               ))}
             </div>
           ) : null}
+          {notice ? (
+            <p className="text-[12.5px] leading-snug text-[var(--earn-muted,#6A7480)]" data-testid="details-notice">
+              {notice}
+            </p>
+          ) : null}
           {rowKeys.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5 pt-1" data-testid="details-actions-desktop">
               {rowKeys.map((key) => (
@@ -376,6 +384,7 @@ export function DetailsView({
               wide={wide}
               padded={false}
               creditSpace={false}
+              tiles
             />
           </div>
         ) : null}

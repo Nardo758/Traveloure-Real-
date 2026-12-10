@@ -34,6 +34,7 @@ export function DetailsGallery({
   wide,
   padded = true,
   creditSpace = true,
+  tiles = false,
 }: {
   photos: readonly DetailsPhoto[] | null | undefined;
   index: number;
@@ -48,6 +49,8 @@ export function DetailsGallery({
   padded?: boolean;
   /** False for a person's OWN photos (board 5 G): they carry no credit line, so no line's worth of space is kept. */
   creditSpace?: boolean;
+  /** Board 5 G: each 1280 tile is rounded on its own with a 6px gap and no shared outline, 280px tall. */
+  tiles?: boolean;
 }) {
   const gallery = usablePhotos(photos).filter(
     (photo, i, all) => all.findIndex((other) => other.url === photo.url) === i,
@@ -73,7 +76,7 @@ export function DetailsGallery({
         <img src={photo.url} alt="" data-testid="details-photo-thumb" className="h-full w-full object-cover" />
         {selected ? (
           <span
-            className="pointer-events-none absolute inset-0 ring-2 ring-inset ring-[color:var(--earn-navy,#1E3A5F)]"
+            className="pointer-events-none absolute inset-0 rounded-[inherit] ring-2 ring-inset ring-[color:var(--earn-navy,#1E3A5F)]"
             data-testid="details-photo-thumb-selected"
           />
         ) : null}
@@ -90,6 +93,7 @@ export function DetailsGallery({
   };
 
   const arrows = gallery.length > 1;
+  const tileRound = tiles ? " rounded-[10px]" : "";
 
   return (
     <div data-testid="details-photo-block">
@@ -106,8 +110,18 @@ export function DetailsGallery({
           ) : (
             // Exactly the large photo's height: the two slots split it, gap included, so the right column never runs long.
             <div className="relative">
-            <div className="grid h-[300px] grid-cols-3 grid-rows-2 gap-1 overflow-hidden rounded-[10px]">
-              <div className="relative col-span-2 row-span-2" data-testid="details-photo-hero">
+            <div
+              className={
+                tiles
+                  ? "grid h-[280px] grid-cols-3 grid-rows-2 gap-1.5"
+                  : "grid h-[300px] grid-cols-3 grid-rows-2 gap-1 overflow-hidden rounded-[10px]"
+              }
+              data-testid="details-gallery-grid"
+            >
+              <div
+                className={`relative col-span-2 row-span-2 ${tiles ? "overflow-hidden rounded-[10px]" : ""}`}
+                data-testid="details-photo-hero"
+              >
                 <img
                   src={current.url}
                   alt={title}
@@ -147,11 +161,11 @@ export function DetailsGallery({
                 ) : null}
               </div>
               {gallery.length === 2
-                ? thumb(gallery[1], 1, 0, "col-span-1 row-span-2 h-full")
+                ? thumb(gallery[1], 1, 0, `col-span-1 row-span-2 h-full${tileRound}`)
                 : (
                   <>
-                    {thumb(gallery[1], 1, 0, "col-span-1 row-span-1 h-full")}
-                    {thumb(gallery[2], 2, more, "col-span-1 row-span-1 h-full", more > 0 ? 3 : 2)}
+                    {thumb(gallery[1], 1, 0, `col-span-1 row-span-1 h-full${tileRound}`)}
+                    {thumb(gallery[2], 2, more, `col-span-1 row-span-1 h-full${tileRound}`, more > 0 ? 3 : 2)}
                   </>
                 )}
               </div>

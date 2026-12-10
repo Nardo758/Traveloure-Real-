@@ -22,6 +22,7 @@ export function ExpertProfileDetails({
   expert,
   onHire,
   share,
+  notice,
 }: {
   expert: any;
   /** Kept so an older caller still compiles; a profile is a page and has nothing to close. */
@@ -31,6 +32,8 @@ export function ExpertProfileDetails({
   onHire?: () => void;
   /** The profile's own link. Absent, no Share control is drawn. */
   share?: { title: string; url: string } | null;
+  /** One slim grey line under the chips: why this expert's offerings cannot be requested right now. */
+  notice?: ReactNode;
 }) {
   if (!expert) return null;
 
@@ -116,6 +119,7 @@ export function ExpertProfileDetails({
       photos={photos}
       avatarUrl={avatarUrl}
       avatarFallback
+      notice={notice}
       text={null}
       subtitle={typeof detail.tagline === "string" && detail.tagline.trim() ? detail.tagline : null}
       topIcons={

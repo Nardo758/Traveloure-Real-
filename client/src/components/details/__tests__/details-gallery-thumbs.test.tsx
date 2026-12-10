@@ -134,14 +134,15 @@ test("T7 an expert with a profile photo shows it, and one with no photos draws n
   assert.doesNotMatch(html, /btn-details-hire-/);
 });
 
-test("T8 the expert page keeps the away and booking-closed notices, above the card, with their strings unchanged", async () => {
+test("T8 the expert page keeps the away and booking-closed notices as one line under the chips, strings unchanged", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync("client/src/pages/storefront.tsx", "utf8").replace(/\r\n/g, "\n");
-  const branch = src.slice(src.indexOf('data-testid="expert-profile-page"'), src.indexOf("<ExpertProfileDetails"));
-  assert.ok(branch.length > 0, "the expert branch is found");
+  const from = src.indexOf("<ExpertProfileDetails");
+  const branch = src.slice(from, src.indexOf("</BrowseShell>", from));
+  assert.ok(from > 0 && branch.includes("notice={"), "the expert branch hands the card a notice");
   for (const needle of [
     'data-testid="badge-storefront-away"',
-    "Away — back {awayUntilLabel}",
+    "Away \u2014 back {awayUntilLabel}",
     'data-testid="storefront-away-message"',
     "bookingClosed && !isOwnStorefront",
     'data-testid="storefront-booking-closed"',
@@ -149,4 +150,35 @@ test("T8 the expert page keeps the away and booking-closed notices, above the ca
   ]) {
     assert.ok(branch.includes(needle), `the expert branch draws: ${needle}`);
   }
+  // The card draws it directly under the chips and above the Hire button.
+  const { ExpertProfileDetails } = await import("@/components/details/ExpertProfileDetails");
+  const html = renderToStaticMarkup(
+    <ExpertProfileDetails
+      expert={{ id: "aiko", displayName: "Aiko Tanaka", city: "Kyoto", offerings: [{ name: "Plan check", control: <a href="/x">View listing</a> }] }}
+      notice={<span>Away</span>}
+    />,
+  );
+  const at = ["details-chips", "details-notice", "btn-details-hire-aiko"].map((id) => html.indexOf(`data-testid="${id}"`));
+  assert.ok(at.every((i) => i >= 0), `chips, notice and Hire are drawn: ${at.join(",")}`);
+  assert.deepEqual([...at].sort((a, b) => a - b), at);
+});
+
+test("T9 the profile gallery rounds each tile on its own at 280px with a 6px gap, and other views keep the shared outline", () => {
+  const draw = (tiles: boolean) =>
+    renderToStaticMarkup(
+      <DetailsGallery photos={[photo(1), photo(2), photo(3)]} index={0} onIndex={() => {}} title="t" failed={false} onFail={() => {}} wide tiles={tiles} />,
+    );
+  const grid = (html: string) => /<div class="([^"]*)" data-testid="details-gallery-grid"/.exec(html)?.[1] ?? "";
+  assert.match(grid(draw(true)), /h-\[280px\]/);
+  assert.match(grid(draw(true)), /gap-1\.5/);
+  assert.doesNotMatch(grid(draw(true)), /overflow-hidden|rounded/);
+  assert.match(draw(true), /class="relative col-span-2 row-span-2 overflow-hidden rounded-\[10px\]"/);
+  assert.equal((draw(true).match(/row-span-1 h-full rounded-\[10px\]/g) ?? []).length, 2);
+  assert.match(grid(draw(false)), /h-\[300px\].*gap-1 overflow-hidden rounded-\[10px\]/);
+});
+
+test("T10 only moderated expert photos are listed or served", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("server/routes/storefront.routes.ts", "utf8");
+  assert.equal((src.match(/isNotNull\(expertPhotos\.moderatedAt\)/g) ?? []).length, 2);
 });

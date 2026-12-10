@@ -963,14 +963,15 @@ async function loadStorefrontFromOwner(
   const gemsSharedCount = gemsSharedRows[0]?.count ?? 0;
   // Board 5 G: an expert's OWN photo list (`expert_photos`, migration 481), in position order. Each is addressed by
   // its row id through the proxy below, so the stored key (which holds the user id) never leaves (LD 40). A database
-  // that has no such table yet answers "no photos", never a failed page.
+  // that has no such table yet answers "no photos", never a failed page. Only a row a moderator has passed
+  // (`moderated_at` set) is listed or served; with none, the page draws no gallery.
   let expertPhotoUrls: string[] = [];
   if (isExpertRole(owner.role)) {
     try {
       const photoRows = await db
         .select({ id: expertPhotos.id })
         .from(expertPhotos)
-        .where(eq(expertPhotos.expertUserId, owner.id))
+        .where(and(eq(expertPhotos.expertUserId, owner.id), isNotNull(expertPhotos.moderatedAt)))
         .orderBy(expertPhotos.position);
       expertPhotoUrls = photoRows.map((row) => `/api/expert-photos/${row.id}`);
     } catch {
@@ -1299,7 +1300,7 @@ router.get("/api/expert-photos/:id", async (req, res) => {
     const [row] = await db
       .select({ imageKey: expertPhotos.imageKey })
       .from(expertPhotos)
-      .where(eq(expertPhotos.id, id))
+      .where(and(eq(expertPhotos.id, id), isNotNull(expertPhotos.moderatedAt)))
       .limit(1);
     if (!row || !EXPERT_PHOTO_KEY_RE.test(row.imageKey)) return res.status(404).json({ message: "Photo not found" });
     const { downloadBytes } = await import("../infrastructure/object-storage");
