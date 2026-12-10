@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 import { TITLE_FONT } from "@/lib/title-font";
 
-/** The standalone page frame: 1180 at 1280, 16px at 390. */
-export const STANDALONE_PAGE_FRAME = "mx-auto w-full max-w-[1180px] px-4 pt-4 sm:px-6 sm:pt-6";
+/** The standalone page frame: the top bar's 1152px width and 12px side padding. */
+export const STANDALONE_PAGE_FRAME = "mx-auto w-full max-w-[1152px] px-3 pt-3 sm:pt-6";
 
 export function StandalonePageTitle({
   children,

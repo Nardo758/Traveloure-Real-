@@ -115,6 +115,20 @@ describe("console grammar — one scope, tokens only", () => {
     }
   });
 
+  it("CT-2 traveler pages use the top bar's 1152px container", () => {
+    const frame = codeClient("components/standalone-page-frame.tsx");
+    assert.match(frame, /max-w-\[1152px\] px-3/);
+    const home = codeClient("pages/dashboard.tsx");
+    assert.match(home, /max-w-\[1152px\]/);
+  });
+
+  it("CT-1 the plan page keeps the V24 top bar", () => {
+    const planShell = codeClient("components/plan-page-shell.tsx");
+    assert.match(planShell, /R3TopBar/);
+    assert.match(planShell, /PaymentMethodSetupGate/);
+    assert.doesNotMatch(planShell, /DashboardLayout/);
+  });
+
   it("T5 the three ruled routes render inside the shell", () => {
     const app = codeClient("App.tsx");
     const routeBlock = (path: string) => {

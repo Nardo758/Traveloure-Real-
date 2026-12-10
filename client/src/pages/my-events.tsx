@@ -311,7 +311,7 @@ export default function MyEvents() {
 
   return (
     <AccountShell>
-      <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div className="mx-auto w-full max-w-[1152px] space-y-6 px-3 pb-8 pt-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">My Events</h1>
           <p className="text-muted-foreground">

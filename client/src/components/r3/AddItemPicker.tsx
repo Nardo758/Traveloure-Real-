@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2, Plus, Search, X } from "lucide-react";
+import { Check, Loader2, Plus, Search } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -123,22 +123,13 @@ export function AddItemPicker({
   const targetLine = addTargetLine(target);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full overflow-y-auto p-4 sm:max-w-[480px] sm:p-6" data-testid="add-item-picker">
-        <SheetHeader className="sticky top-0 z-10 bg-background pb-3">
+      <SheetContent side="right" className="flex h-full w-full flex-col overflow-hidden p-4 sm:max-w-[480px] sm:p-6" data-testid="add-item-picker">
+        <SheetHeader className="shrink-0 pb-3">
           <SheetTitle className="text-[18px] font-semibold">Add to your plan</SheetTitle>
           <SheetDescription className="sr-only">Add to your plan</SheetDescription>
         </SheetHeader>
-        <button
-          type="button"
-          aria-label="Close"
-          className="absolute right-3 top-3 z-20 grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-muted sm:hidden"
-          onClick={() => onOpenChange(false)}
-          data-testid="add-item-close-mobile"
-        >
-          <X className="h-4 w-4" />
-        </button>
 
-        <div className="sticky top-[60px] z-10 space-y-2 bg-background pb-3 pt-1">
+        <div className="shrink-0 space-y-2 bg-background pb-3 pt-1">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -157,17 +148,18 @@ export function AddItemPicker({
               <select
                 value={hour}
                 onChange={(e) => setHour(e.target.value)}
-                className="h-10 rounded-md border bg-transparent px-2 text-[13px]"
+                className="h-10 w-[96px] rounded-md border bg-transparent px-2 text-[13px]"
                 data-testid="add-item-hour"
                 aria-label="Time"
               >
-                <option value="" />
+                <option value="">No time</option>
                 {HOURS.map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
               </select>
             ) : null}
           </div>
         </div>
 
+        <div className="min-h-0 flex-1 overflow-y-auto pt-2">
         {resultsQuery.isLoading ? (
           <div className="space-y-2" data-testid="add-item-loading">
             {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-16 w-full rounded-lg" />)}
@@ -213,6 +205,7 @@ export function AddItemPicker({
             })}
           </div>
         )}
+        </div>
 
         {addError ? (
           <p className="mt-2 text-[12px] text-[color:var(--coral-text)]" data-testid="add-item-save-error">That didn't save.</p>

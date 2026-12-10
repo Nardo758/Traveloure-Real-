@@ -133,7 +133,7 @@ export default function Dashboard() {
 
   return (
     <AccountShell>
-      <div className="p-3 sm:p-6" data-testid="dashboard-content">
+      <div className="mx-auto w-full max-w-[1152px] px-3 pb-8 pt-6" data-testid="dashboard-content">
         {/* Greeting — Fraunces masthead, one derived sentence */}
         <div className="pt-4 mb-6">
           <div

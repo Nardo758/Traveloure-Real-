@@ -232,4 +232,7 @@ test("item icon: every type maps by the item's own type, never its theme", () =>
   assert.equal(itemTypeIcon({ type: "mystery" }), MapPin);
   assert.equal(itemTypeIcon({ type: "mystery", theme: "cultural_heritage" }), Landmark, "an unknown type falls back to the theme icon");
   assert.equal(itemTypeIcon({ type: "restaurant", placeType: "temple" }), Utensils, "the item type wins over a temple theme");
+  assert.equal(itemTypeIcon({ type: "attraction", name: "Kanga-an Temple Shojin Ryori" }), Landmark, "a temple name breaks the generic attraction type");
+  assert.equal(itemTypeIcon({ type: "attraction", name: "Autumn evenings at Kodai-ji", contentType: "city_event" }), CalendarDays);
+  assert.equal(itemTypeIcon({ type: "attraction", name: "Philosopher's Path" }), Footprints);
 });

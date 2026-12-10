@@ -119,7 +119,7 @@ export function HourBoard({
           >
             <div className="flex items-baseline gap-2">
               {line.itemType ? (
-                (() => { const Icon = itemTypeIcon({ type: line.itemType }); return <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()
+                (() => { const Icon = itemTypeIcon({ type: line.itemType, name: line.label }); return <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()
               ) : null}
               {line.time ? (
                 <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground" data-testid="r3-hour-time">

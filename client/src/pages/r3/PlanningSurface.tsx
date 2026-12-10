@@ -214,8 +214,13 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const layout = occasionLayoutForGroup(experienceGroupFor(occasion));
   const occasionMode = isOccasionLayout(layout);
   const planEvents = Array.isArray((data as any)?.events) ? ((data as any).events as any[]) : [];
+  // The day's own stops and Ideas are DIFFERENT rows. The hour list reads only the day stops;
+  // Ideas is its own block, never a second render of an idea inside the evening.
+  const dayItems: any[] = (((data as any)?.days ?? []) as any[]).flatMap((d: any) =>
+    Array.isArray(d?.activities) ? d.activities : [],
+  );
   const planItems: any[] = [
-    ...(((data as any)?.days ?? []) as any[]).flatMap((d: any) => (Array.isArray(d?.activities) ? d.activities : [])),
+    ...dayItems,
     ...(((data as any)?.ideas ?? []) as any[]),
   ];
   // A plan with ANY occasion/event signal must not draw the trip board while its occasion row is
@@ -318,14 +323,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       ? // The moment comes ONLY from the plan's own `proposal_moment` anchor (PR B). A reservation's
         // venue is still never promoted (RULING 2 on #2174); without the anchor no moment is drawn.
         r3HourLines({
-          items: planItems,
+          items: dayItems,
           legs: planLegs,
           moment: layout.group === "moments" ? r3MomentFromAnchors(anchors) : null,
           fixedTimes: hourFixedTimes,
           dayKey: hourDayKey,
         })
       : [];
-  const lastEndTime = planItems
+  const lastEndTime = dayItems
     .map((i: any) => (typeof i?.endTime === "string" ? i.endTime.slice(0, 5) : ""))
     .filter((t: string) => /^\d{2}:\d{2}$/.test(t))
     .sort()
@@ -333,7 +338,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const singleLines =
     layout.columns === "single"
       ? r3HourLines({
-          items: planItems,
+          items: dayItems,
           legs: planLegs,
           endTime: lastEndTime ?? null,
           fixedTimes: hourFixedTimes,
@@ -643,7 +648,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   if (occasionSignal && !isResolved) {
     return (
       <div
-        className="mx-auto max-w-[1152px] px-4 py-6 pb-24"
+        className="mx-auto max-w-[1152px] px-3 py-6 pb-24"
         data-testid="r3-surface"
         data-r3-part="p0"
         data-occasion-pending="true"
@@ -671,7 +676,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
 
   return (
     <div
-      className="mx-auto max-w-[1152px] px-4 py-6 pb-24"
+      className="mx-auto max-w-[1152px] px-3 py-6 pb-24"
       data-testid="r3-surface"
       data-removing={pendingRemoval ? "true" : undefined}
       data-r3-part="p0"

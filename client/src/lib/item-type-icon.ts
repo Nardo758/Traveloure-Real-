@@ -31,6 +31,9 @@ export function itemTypeIcon(input: {
   category?: string | null;
   placeType?: string | null;
   itemType?: string | null;
+  name?: string | null;
+  title?: string | null;
+  contentType?: string | null;
   theme?: string | null;
   themeSlug?: string | null;
 } | null | undefined): LucideIcon {
@@ -57,5 +60,16 @@ export function itemTypeIcon(input: {
   if (/station|transport/.test(type)) return TrainFront;
   if (/tour|walk|activity/.test(type)) return Footprints;
   if (/theater|music|show/.test(type)) return Music;
+  const name = [input?.name, input?.title, input?.contentType]
+    .filter((v): v is string => typeof v === "string" && v.trim().length > 0)
+    .join(" ")
+    .toLowerCase();
+  if (/temple|shrine/.test(name)) return Landmark;
+  if (/restaurant|dining|ryori|kaiseki|soba|ramen|sushi/.test(name)) return Utensils;
+  if (/cafe|tea room|bakery/.test(name)) return Coffee;
+  if (/bar|izakaya/.test(name)) return Wine;
+  if (/onsen|spa|bath/.test(name)) return Waves;
+  if (/city_event|event/.test(name)) return CalendarDays;
+  if (/attraction|experience/.test(type)) return Footprints;
   return themeIcon(input?.theme ?? input?.themeSlug ?? "") ?? MapPin;
 }

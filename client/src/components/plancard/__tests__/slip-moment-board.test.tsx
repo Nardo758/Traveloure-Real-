@@ -180,4 +180,17 @@ describe("Reservation sheet", () => {
     assert.equal(addTargetLine({ dayNumber: 1, label: "Tue 8 Dec" }), "Adding to: Tue 8 Dec");
     assert.equal(addTargetLine({ dayNumber: null, label: "Ideas" }), "Adding to: Ideas");
   });
+
+  it("CT-3/CT-5/CT-6: picker default time, Home colon copy, and Ideas never re-render as stops", () => {
+    const picker = readFileSync("client/src/components/r3/AddItemPicker.tsx", "utf8");
+    assert.match(picker, /<option value="">No time<\/option>/);
+    assert.match(picker, /aria-label="Time"/);
+    assert.match(picker, /overflow-y-auto pt-2/);
+    const comingUp = readFileSync("client/src/components/dashboard/ComingUp.tsx", "utf8");
+    assert.match(comingUp, /something has a date: a plan start, an event, a payment cutoff\./);
+    assert.doesNotMatch(comingUp, /has a date —/);
+    const surface = readFileSync("client/src/pages/r3/PlanningSurface.tsx", "utf8");
+    assert.match(surface, /const dayItems: any\[\]/);
+    assert.match(surface, /items: dayItems/);
+  });
 });

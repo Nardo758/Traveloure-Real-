@@ -94,7 +94,7 @@ export default function DashboardListingPage() {
   const formRole = account.kind === "provider" ? "provider" : "expert";
   return (
     <AccountShell>
-      <div className="p-3 sm:p-6" data-testid="draft-listing-form">
+      <div className="mx-auto w-full max-w-[1152px] px-3 pb-8 pt-6" data-testid="draft-listing-form">
         <h1 className="text-2xl font-bold mb-1">Draft a listing</h1>
         <p className="text-muted-foreground mb-4">{account.phaseDetail}</p>
         <ServiceForm role={formRole} id={id} draftOnly />

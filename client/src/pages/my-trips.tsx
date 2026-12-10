@@ -350,7 +350,7 @@ export default function MyTrips() {
 
   return (
     <AccountShell>
-      <div className="p-6 space-y-6">
+      <div className="mx-auto w-full max-w-[1152px] space-y-6 px-3 pb-8 pt-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <h1 className="text-2xl font-bold text-foreground dark:text-white" data-testid="text-page-title">
