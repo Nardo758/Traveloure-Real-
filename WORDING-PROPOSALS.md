@@ -69,3 +69,15 @@ Approved by Leon, Dec 10 (the landing pack's strings L1-L12):
 - L12 `Next: how are you getting there?` - Approved, Dec 10.
 
 UNAPPROVED: none minted by the landing work.
+
+## Held ideas 12, 15 and 17 (feat/planning-board, Dec 10)
+
+Idea 12, Finalize opens the chooser first (approved Dec 10):
+- The chooser's own heading is reused: `How do you want to book {stop}?` (approved) and the plan-wide heading.
+- UNAPPROVED (minted): the server's refusal for a path it does not know: `Choose how you want to book it`.
+
+Idea 15, one booking count per plan (approved Dec 10):
+- UNAPPROVED (minted): `All booked` - the plan-wide state when no stop is left to book. `{n} to book` is P2, already approved.
+
+Idea 17, guests see who's coming (approved Dec 10):
+- UNAPPROVED (minted): owner switch label `Show who's coming to guests`, and the guest list's heading `Who's coming`.

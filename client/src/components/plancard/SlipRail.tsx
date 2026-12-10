@@ -1110,8 +1110,9 @@ export function useFinalizeMutation(tripId: string) {
   const { toast } = useToast();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", `/api/trips/${tripId}/finalize`);
+    mutationFn: async (vars?: { path?: "myself" | "agent" | "expert" }) => {
+      // Idea 12: the board finalizes when a path is chosen, so the path travels with the one finalize call.
+      const res = await apiRequest("POST", `/api/trips/${tripId}/finalize`, vars?.path ? { path: vars.path } : undefined);
       // finalVersion / finalCreated are the Phase 2 additions (ledger
       // 2026-08-31-trip-card-snapshot-render): which version this finalize resolved to, and whether
       // it wrote a NEW one. Optional so an older server response still typechecks.

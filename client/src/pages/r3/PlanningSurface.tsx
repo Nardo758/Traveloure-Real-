@@ -310,16 +310,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     noDates: !datesConfirmed,
     pending: finalizePlanMutation.isPending,
   });
+  // board idea 12 (approved Dec 10): Finalize OPENS THE CHOOSER. Nothing is stamped by the press; the version is
+  // written only when the traveler picks a path, and closing the chooser changes nothing.
   const runFinalize = () => {
     if (!finalizeGate.shown || finalizeGate.disabled) return;
-    finalizePlanMutation.mutate(undefined, {
-      onSuccess: (data) => {
-        if (data.finalCreated !== false && !data.alreadyFinalized) {
-          setFinalizeScope(null);
-          setFinalizeOpen(true);
-        }
-      },
-    });
+    setFinalizeScope(null);
+    setFinalizeOpen(true);
   };
   const bookStop =
     canEditBoard && !waitlist
@@ -1600,6 +1596,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         }}
         trip={{ id: tripId, destination: trip?.destination ?? null, travelers: (trip as any)?.numberOfTravelers ?? (trip as any)?.travelers ?? null }}
         activities={(finalizeScope ?? planItems) as any}
+        // Idea 12: the plan is finalized at the CHOICE, with the path; opening or closing the chooser stamps nothing.
+        onPick={async (lane) => {
+          await finalizePlanMutation.mutateAsync({ path: lane });
+        }}
         stopName={
           finalizeScope?.length === 1
             ? (finalizeScope[0]?.name ?? finalizeScope[0]?.title ?? null)

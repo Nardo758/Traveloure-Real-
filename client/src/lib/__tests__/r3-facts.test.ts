@@ -153,3 +153,25 @@ test("the change line carries a ten second undo on the stop removal's pattern", 
   assert.match(src, /restoreStops: restoreStopsBody\(change\.moved\)/);
   assert.match(src, /startDate: change\.prevStart/);
 });
+
+test("idea 12: Finalize opens the chooser, and the plan is stamped only at the choice", () => {
+  const board = read("client/src/pages/r3/PlanningSurface.tsx");
+  // Pressing Finalize opens the chooser and calls nothing: no mutation, no version.
+  const runFinalize = board.match(/const runFinalize = \(\) => \{[\s\S]*?\r?\n  \};/);
+  assert.ok(runFinalize, "the handler is there");
+  assert.match(runFinalize![0], /setFinalizeOpen\(true\)/);
+  assert.doesNotMatch(runFinalize![0], /mutate/, "the press stamps nothing");
+  // The choice stamps: onPick runs the ONE finalize mutation with the path.
+  assert.match(board, /onPick=\{async \(lane\) => \{\r?\n\s+await finalizePlanMutation\.mutateAsync\(\{ path: lane \}\);/);
+  // And the call carries the path.
+  assert.match(read("client/src/components/plancard/SlipRail.tsx"), /vars\?\.path \? \{ path: vars\.path \} : undefined/);
+  // The server refuses a path it does not know rather than finalizing anyway.
+  const route = read("server/routes/routing.routes.ts");
+  assert.match(route, /const pickedPath = \(req\.body \?\? \{\}\)\.path;/);
+  assert.match(route, /!\["myself", "agent", "expert"\]\.includes\(String\(pickedPath\)\)/);
+  assert.match(route, /code: "unknown_path"/);
+  // Closing the chooser changes nothing: the close handler only resets state.
+  const close = board.match(/onOpenChange=\{\(open\) => \{[\s\S]*?\n        \}\}/);
+  assert.ok(close, "the close handler is there");
+  assert.doesNotMatch(close![0], /mutate|apiRequest/);
+});

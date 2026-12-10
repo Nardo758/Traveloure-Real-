@@ -72,6 +72,7 @@ export function FinalizeBookingModal({
   trip,
   activities,
   stopName,
+  onPick,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -79,6 +80,12 @@ export function FinalizeBookingModal({
   activities: PlanCardActivity[];
   /** The one stop this chooser was opened for (the board's Book link). Absent means the whole plan. */
   stopName?: string | null;
+  /**
+   * Idea 12 (approved Dec 10): called with the chosen path BEFORE this chooser routes anything. The board uses it
+   * to finalize the plan at the choice, so opening and closing the chooser stamps nothing. Absent for callers that
+   * already finalized (the slip's own flow).
+   */
+  onPick?: (lane: Lane) => Promise<void>;
 }) {
   const { toast } = useToast();
   const { showBulkResult } = useRouteRefusalToast(trip.id);
@@ -104,6 +111,9 @@ export function FinalizeBookingModal({
     if (submitting) return;
     setSubmitting(true);
     try {
+      // Idea 12: the plan is stamped only now, with the path the traveler picked. A board that finalizes on the
+      // choice passes `onPick`; a caller that already finalized (the slip's own flow) passes nothing.
+      if (onPick) await onPick(lane);
       if (lane === "myself") {
         const result = await runBulkRouteToCheckout({
           items: platformItems,
