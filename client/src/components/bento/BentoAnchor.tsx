@@ -56,7 +56,7 @@ export function BentoAnchor({
 
   return (
     <article
-      className={`group relative flex h-full min-h-[280px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[14px] p-5 text-white min-[1024px]:min-h-[220px] ${BENTO_SHADOW_CLASSNAME}`}
+      className={`group relative flex h-full min-h-[280px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[8px] p-5 text-white min-[1024px]:min-h-[220px] ${BENTO_SHADOW_CLASSNAME}`}
       style={{ background: NAVY }}
       data-testid="bento-anchor"
       data-anchor-kind={isExpert ? "expert" : "recruit"}
@@ -99,8 +99,8 @@ export function BentoAnchor({
           ) : (
             <Link
               href={RECRUIT_HREF}
-              className="inline-flex min-h-[44px] items-center rounded-lg px-4 text-[13px] font-bold text-white min-[1024px]:min-h-[36px]"
-              style={{ background: "var(--coral-fill)" }}
+              className="inline-flex h-7 items-center rounded-[4px] px-4 text-[13px] font-bold text-white"
+              style={{ background: "#E05A4E" }}
               data-testid="bento-anchor-apply"
             >
               Apply

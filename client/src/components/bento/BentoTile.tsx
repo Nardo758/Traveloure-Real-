@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { MONO } from "@/components/events/MonthGrid";
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { ReferencePhotoChip } from "@/components/ui/reference-photo-chip";
-import { BENTO_ACTION_BLOCK_CLASSNAME } from "./BentoCardActions";
+import { BENTO_TILE_ACTION_BLOCK_CLASSNAME } from "./BentoCardActions";
 
 export interface TileView {
   kind: string;
@@ -21,6 +21,8 @@ export interface TileView {
   referencePhoto?: boolean;
   /** A5: the service's Featured badge. */
   featured?: boolean;
+  /** The stored photo credit drawn over the photo's lower edge. */
+  credit?: ReactNode;
   /** The shared three-slot CardActions row: Add · Book/Get tickets · Details. */
   actions?: ReactNode;
 }
@@ -49,11 +51,10 @@ export function BentoTile({ view, onOpen }: { view: TileView; onOpen?: () => voi
   return (
     <article
       className={cn(
-        "group relative flex h-full min-h-[200px] min-w-0 flex-col overflow-hidden rounded-[14px] border",
+        "group relative flex h-full min-h-[200px] min-w-0 flex-col overflow-hidden rounded-[8px]",
         hasPhoto ? "bg-white" : "bg-[#F4F1E9]",
         SHADOW,
       )}
-      style={{ borderColor: "var(--earn-border)" }}
       data-testid={`bento-tile-${view.kind}`}
       data-tile-kind={view.kind}
       data-photo={hasPhoto ? "photo" : "fallback"}
@@ -61,7 +62,7 @@ export function BentoTile({ view, onOpen }: { view: TileView; onOpen?: () => voi
       data-title={view.title}
     >
       {hasPhoto ? (
-        <div className="relative h-[168px] w-full shrink-0 overflow-hidden min-[1024px]:h-[132px]">
+        <div className="relative h-[148px] w-full shrink-0 overflow-hidden">
           <img
             src={view.imageUrl!}
             alt=""
@@ -86,9 +87,14 @@ export function BentoTile({ view, onOpen }: { view: TileView; onOpen?: () => voi
               {view.price}
             </span>
           ) : null}
+          {view.credit ? (
+            <div className={cn("absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-2 pt-6 text-[10px] leading-snug text-white/80 [&_a]:text-white/80 [&_a]:underline [&_p]:m-0 [&_p]:text-white/80", view.price && "pr-16")}>
+              {view.credit}
+            </div>
+          ) : null}
         </div>
       ) : null}
-      <div className={cn("flex min-w-0 flex-1 flex-col", hasPhoto ? "gap-0.5 px-3 py-2.5 min-[1024px]:px-2.5" : "gap-2 p-4")}>
+      <div className={cn("flex min-w-0 flex-1 flex-col p-5", hasPhoto ? "gap-1" : "gap-2")}>
         {!hasPhoto && view.price ? (
           <span
             className="absolute right-3 top-3 rounded-lg bg-white px-2 py-1 text-[12px] font-semibold leading-none text-[color:var(--earn-ink)]"
@@ -108,27 +114,21 @@ export function BentoTile({ view, onOpen }: { view: TileView; onOpen?: () => voi
         <button
           type="button"
           onClick={onOpen}
-          className={cn(
-            "line-clamp-2 shrink-0 break-words text-left font-semibold text-[color:var(--earn-navy)]",
-            hasPhoto ? "text-[15px] leading-[1.25]" : "text-[18px] leading-[1.15]",
-          )}
-          style={hasPhoto ? undefined : { fontFamily: FRAUNCES }}
+          className="line-clamp-2 shrink-0 break-words text-left text-[20px] font-semibold leading-[1.15] text-[color:var(--earn-navy)]"
+          style={{ fontFamily: FRAUNCES }}
         >
           {view.title}
         </button>
         {view.hook ? (
           <p
             data-testid="bento-hook"
-            className={cn(
-              "shrink-0 text-[#4A5460]",
-              hasPhoto ? "line-clamp-2 text-[12.5px] leading-[1.4]" : "line-clamp-3 text-[12.5px] leading-[1.4]",
-            )}
+            className="line-clamp-2 shrink-0 text-[14px] leading-[1.4] text-[#4A5460]"
           >
             {view.hook}
           </p>
         ) : null}
         {view.meta ? <div className="shrink-0">{view.meta}</div> : null}
-        {view.actions ? <div className={BENTO_ACTION_BLOCK_CLASSNAME}>{view.actions}</div> : null}
+        {view.actions ? <div className={BENTO_TILE_ACTION_BLOCK_CLASSNAME}>{view.actions}</div> : null}
         {view.note ? <p className="mt-1 shrink-0 text-[10.5px] leading-snug text-[var(--earn-muted)]">{view.note}</p> : null}
       </div>
     </article>

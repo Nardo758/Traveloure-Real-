@@ -8,6 +8,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { BentoTile } from "../BentoTile";
 import { BentoWideTile } from "../BentoWideTile";
 import { BentoAnchor } from "../BentoAnchor";
-import { BentoCardActions, BENTO_ACTION_BOOK, BENTO_ACTION_DETAILS, addPayloadForItem } from "../BentoCardActions";
+import { BentoCardActions, BENTO_TILE_ACTION_BOOK, BENTO_TILE_ACTION_DETAILS, addPayloadForItem } from "../BentoCardActions";
 import { bentoFront, bentoHook, bentoPrice } from "@/lib/bento-front";
 import { bentoPhotoUrl } from "@/lib/bento-photos";
 import { isPhotoUsable } from "@/lib/details";
@@ -25,6 +26,7 @@ import { addDialogQuestion } from "@/components/add-to-experience-dialog";
 (globalThis as any).React = React;
 
 const TEST_HOOK = "TEST HOOK - not for display";
+const read = (path: string) => fs.readFileSync(path, "utf8");
 const CORAL_CLASS = ["earn", "coral", "ink"].join("-");
 const IMAGE = "https://upload.wikimedia.org/wikipedia/commons/7/7f/Test.jpg";
 
@@ -168,11 +170,11 @@ test("BP place with a photo: three actions, one badge, two-line hook, one meta",
   assert.equal(html.includes(CORAL_CLASS), false);
 });
 
-test("BP place without a photo: text-led, three-line hook, Book still present", () => {
+test("BP place without a photo: text-led, two-line hook, Book still present", () => {
   const html = render(tile(placeNoPhoto));
   assertThreeActions(html);
   assert.match(html, /data-photo="fallback"/);
-  assert.match(html, /line-clamp-3/);
+  assert.match(html, /line-clamp-2/);
   assert.match(html, /bento-book-/);
   const article = /<article[^>]*data-photo="fallback"[^>]*>/.exec(html)?.[0] ?? "";
   assert.equal(article.includes("bg-white"), false, "the no-photo article is not white");
@@ -250,9 +252,16 @@ test("D3 the expert anchor appends the real lowest price only when one exists", 
   assert.equal(without.includes(", from $"), false);
 });
 
-test("D7 the non-link Book is navy-outlined; Details keeps its grey outline", () => {
-  assert.match(BENTO_ACTION_BOOK, /border-\[color:var\(--earn-navy\)\]/);
-  assert.match(BENTO_ACTION_DETAILS, /border-\[#DAD6CC\]/);
+test("D7 the non-link Book is navy-outlined; Details is an unbordered text link below", () => {
+  assert.match(BENTO_TILE_ACTION_BOOK, /border-\[color:var\(--earn-navy\)\]/);
+  assert.match(BENTO_TILE_ACTION_DETAILS, /w-full/);
+  assert.doesNotMatch(BENTO_TILE_ACTION_DETAILS, /border-/);
+});
+
+test("photo tiles clip to their 8px corner radius", () => {
+  for (const file of ["BentoTile.tsx", "BentoWideTile.tsx", "BentoAnchor.tsx"]) {
+    assert.match(read(`client/src/components/bento/${file}`), /overflow-hidden rounded-\[8px\]/, file);
+  }
 });
 
 test("Book sends itemCity=the feed city, never the area; itemArea carries the area", () => {

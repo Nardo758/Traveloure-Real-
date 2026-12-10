@@ -932,7 +932,7 @@ function FeedRenderer({
   return (
     <div data-testid="city-feed">
       {areaChipRow}
-      <div className="space-y-12">
+      <div className="space-y-5">
         {displaySections.map((section, si) => {
           if (section.type === "city-separator") {
             return (

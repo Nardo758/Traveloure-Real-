@@ -13,10 +13,10 @@ import { bentoDisplayTitle } from "@/lib/bento-photos";
 import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
 import { earnerProfilePath } from "@/lib/earner-address";
 
-/** G1: the ONE action row every S, W and F tile draws — Add, Book/Get tickets, Details in one line. */
+/** G1: the ONE action row every S, W and F tile draws - Add, Book/Get tickets, Details in one line. */
 export const BENTO_ACTION_BLOCK_CLASSNAME = "mt-auto flex shrink-0 gap-1 pt-1.5";
 
-/** G1a: one button base — 44px mobile / 32px desktop, one line, flexes into the row. */
+/** G1a: one button base - 44px mobile / 32px desktop, one line, flexes into the row. */
 export const BENTO_ACTION_CLASSNAME =
   "inline-flex h-11 flex-auto items-center justify-center whitespace-nowrap rounded-lg px-3 text-[12.5px] font-semibold leading-none transition-colors min-[1024px]:h-8 min-[1024px]:px-[5px] min-[1024px]:text-[11.5px]";
 
@@ -25,6 +25,19 @@ export const BENTO_ACTION_ADD = `${BENTO_ACTION_CLASSNAME} shrink-0 bg-[var(--ea
 export const BENTO_ACTION_BOOK = `${BENTO_ACTION_CLASSNAME} border border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)] hover:bg-[var(--earn-chip)] group-data-[photo=fallback]:bg-transparent`;
 export const BENTO_ACTION_BOOK_LIVE = `${BENTO_ACTION_CLASSNAME} bg-[var(--earn-teal)] text-white hover:bg-[var(--earn-teal-ink)]`;
 export const BENTO_ACTION_DETAILS = `${BENTO_ACTION_CLASSNAME} border border-[#DAD6CC] bg-transparent text-[color:var(--earn-teal-ink)] hover:bg-[var(--earn-chip)]`;
+
+/**
+ * The bento tile's own action set (styling pass 2026-12-09). The landing event row keeps the
+ * original BENTO_ACTION_* exports above, so its render is pixel-identical to the lock.
+ */
+export const BENTO_TILE_ACTION_BLOCK_CLASSNAME = "mt-auto flex flex-wrap items-center gap-1 pt-1.5";
+export const BENTO_TILE_ACTION_CLASSNAME =
+  "inline-flex h-7 flex-auto items-center justify-center whitespace-nowrap rounded-[4px] px-3 text-[13px] font-semibold leading-none transition-colors";
+export const BENTO_TILE_ACTION_ADD = `${BENTO_TILE_ACTION_CLASSNAME} shrink-0 bg-[var(--earn-navy)] text-white hover:bg-[#17304F]`;
+export const BENTO_TILE_ACTION_BOOK = `${BENTO_TILE_ACTION_CLASSNAME} border border-[color:var(--earn-navy)] bg-white text-[color:var(--earn-navy)] hover:bg-[var(--earn-chip)] group-data-[photo=fallback]:bg-transparent`;
+export const BENTO_TILE_ACTION_BOOK_LIVE = `${BENTO_TILE_ACTION_CLASSNAME} bg-[var(--earn-teal)] text-white hover:bg-[var(--earn-teal-ink)]`;
+export const BENTO_TILE_ACTION_DETAILS =
+  "w-full shrink-0 text-left text-[13px] font-semibold leading-none text-[color:var(--earn-teal-ink)] hover:underline";
 
 /**
  * The payload Add receives. A place's feed data carries `placeName`, not `title`; without this the
@@ -78,7 +91,7 @@ export function BentoCardActions({
     <EventGetTicketsButton
       event={eventFacts}
       testIdPrefix="bento-event-tickets"
-      className={eventTicketUrl(eventFacts) ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK}
+      className={eventTicketUrl(eventFacts) ? BENTO_TILE_ACTION_BOOK_LIVE : BENTO_TILE_ACTION_BOOK}
     />
   ) : (
     <PlanActions
@@ -88,7 +101,7 @@ export function BentoCardActions({
       book={{
         variant: "instant",
         testId: "bento-book-" + id,
-        className: bookingUrl ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK,
+        className: bookingUrl ? BENTO_TILE_ACTION_BOOK_LIVE : BENTO_TILE_ACTION_BOOK,
         href: bookingUrl ?? bentoConciergeHref({ id, title, city: feedCity, area: tileArea, kind }),
         external: Boolean(bookingUrl && /^https?:/i.test(bookingUrl)),
       }}
@@ -121,7 +134,7 @@ export function BentoCardActions({
           save={{
             placeable: true,
             testId: "bento-add-" + id,
-            className: BENTO_ACTION_ADD,
+            className: BENTO_TILE_ACTION_ADD,
             onClick: () => onAdd?.(addPayloadForItem(item, title, feedCity, isEvent)),
           }}
         />
@@ -129,7 +142,7 @@ export function BentoCardActions({
       book={book}
       details={{
         testId: "bento-details-" + id,
-        className: BENTO_ACTION_DETAILS,
+        className: BENTO_TILE_ACTION_DETAILS,
         ...(detailHref ? {} : { onClick: () => onDetails?.(item) }),
       }}
     />

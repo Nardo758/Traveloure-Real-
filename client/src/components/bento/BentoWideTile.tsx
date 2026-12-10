@@ -23,6 +23,7 @@ export function BentoWideTile({
   referencePhoto = false,
   featured = false,
   price,
+  credit = null,
   actions,
   kind = "package",
   tall = false,
@@ -40,6 +41,8 @@ export function BentoWideTile({
   referencePhoto?: boolean;
   featured?: boolean;
   price?: string | null;
+  /** The stored photo credit drawn over the photo's lower edge. */
+  credit?: ReactNode;
   actions?: ReactNode;
   kind?: string;
   /** F1: the W stretched to two rows in a small area — stacked at every width. */
@@ -63,26 +66,25 @@ export function BentoWideTile({
 
   const textClass = hasPhoto
     ? tall
-      ? "flex min-w-0 flex-1 flex-col gap-1.5 p-4"
+      ? "flex min-w-0 flex-1 flex-col gap-1.5 p-5"
       : cn(
-          "flex min-w-0 flex-1 flex-col justify-center gap-0.5 px-3 py-2.5 min-[1024px]:gap-1.5 min-[1024px]:p-4",
-          full && "gap-2 min-[1024px]:px-8 min-[1024px]:py-7",
+          "flex min-w-0 flex-1 flex-col justify-center gap-1 p-5",
+          full && "gap-2",
         )
-    : "flex min-w-0 flex-1 flex-col gap-2 px-6 py-[22px]";
+    : "flex min-w-0 flex-1 flex-col gap-2 p-5";
 
   const actionClass = hasPhoto
-    ? "mt-2 flex w-full shrink-0 gap-1 min-[1024px]:max-w-[264px]"
-    : "mt-auto flex w-full shrink-0 gap-1 min-[1024px]:max-w-[264px]";
+    ? "mt-2 flex w-full shrink-0 flex-wrap items-center gap-1 min-[1024px]:max-w-[264px]"
+    : "mt-auto flex w-full shrink-0 flex-wrap items-center gap-1 min-[1024px]:max-w-[264px]";
 
   return (
     <article
       className={cn(
-        "group relative flex h-full min-h-[180px] w-full min-w-0 overflow-hidden rounded-[14px] border",
+        "group relative flex h-full min-h-[180px] w-full min-w-0 overflow-hidden rounded-[8px]",
         hasPhoto ? "bg-white" : "bg-[#F4F1E9]",
         BENTO_SHADOW_CLASSNAME,
         tall ? "flex-col" : "flex-col min-[1024px]:flex-row",
       )}
-      style={{ borderColor: "var(--earn-border)" }}
       data-testid="bento-wide-tile"
       data-tile-kind={kind}
       data-bento-full={full ? "true" : undefined}
@@ -117,6 +119,11 @@ export function BentoWideTile({
               {price}
             </span>
           ) : null}
+          {credit ? (
+            <div className={cn("absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/70 via-black/35 to-transparent px-3 pb-2 pt-6 text-[10px] leading-snug text-white/80 [&_a]:text-white/80 [&_a]:underline [&_p]:m-0 [&_p]:text-white/80", price && "pr-16")}>
+              {credit}
+            </div>
+          ) : null}
         </div>
       ) : null}
       <div className={textClass}>
@@ -142,15 +149,8 @@ export function BentoWideTile({
           </div>
         ) : null}
         <h4
-          className={cn(
-            "line-clamp-2 shrink-0 break-words font-semibold",
-            hasPhoto
-              ? full
-                ? "text-[14.5px] leading-[1.25] min-[1024px]:text-[24px] min-[1024px]:leading-[1.15]"
-                : "text-[14.5px] leading-[1.25] min-[1024px]:text-[17px]"
-              : "text-[24px] leading-[1.15]",
-          )}
-          style={{ color: "var(--earn-navy)", ...(full || !hasPhoto ? { fontFamily: FRAUNCES } : {}) }}
+          className="line-clamp-2 shrink-0 break-words text-[24px] font-semibold leading-[1.15]"
+          style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}
           onClick={onOpen}
           role={onOpen ? "button" : undefined}
           tabIndex={onOpen ? 0 : undefined}
@@ -170,12 +170,7 @@ export function BentoWideTile({
         {hook ? (
           <p
             data-testid="bento-hook"
-            className={cn(
-              "shrink-0 text-[#4A5460]",
-              hasPhoto
-                ? cn("line-clamp-2 text-[12.5px] leading-[1.35]", full && "min-[1024px]:text-[14px]")
-                : "line-clamp-3 text-[14px] leading-[1.4] max-w-[380px]",
-            )}
+            className="line-clamp-2 shrink-0 text-[16px] leading-[1.4] text-[#4A5460]"
           >
             {hook}
           </p>

@@ -181,7 +181,8 @@ describe("clean tile front + structured Details", () => {
     assert.match(front, /Good for proposal/);
     assert.match(front, /curated by Yuki/);
     assert.match(front, /\u00A5500/, "the admission price is now a chip");
-    for (const moved of ["8:30", "20 Oct 2026", "tenryuji.example", "Marco Almbauer", "A quiet garden at dusk."]) {
+    assert.match(front, /Marco Almbauer \/ Wikimedia Commons/, "the stored photo credit stays on the photo");
+    for (const moved of ["8:30", "20 Oct 2026", "tenryuji.example", "A quiet garden at dusk."]) {
       assert.equal(front.includes(moved), false, `${moved} must live in Details, not on the front`);
     }
 

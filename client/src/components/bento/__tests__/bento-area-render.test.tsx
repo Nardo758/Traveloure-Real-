@@ -28,16 +28,29 @@ const expert = {
   id: "expert-aiko",
   data: { id: "expert-aiko", firstName: "Aiko", lastName: "Fixture", bio: "Kyoto-born food guide.", profileImageUrl: "https://example.test/aiko.jpg" },
 };
-const gem1 = { kind: "loose-gem", id: "gem-1", data: { id: "gem-1", placeName: "Fushimi Inari Torii Tunnel", imageUrl: "https://example.test/torii.jpg", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
-const gem2 = { kind: "loose-gem", id: "gem-2", data: { id: "gem-2", placeName: "Tofuku-ji Temple", imageUrl: "https://example.test/tofukuji.jpg", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
-const readyMade = { kind: "package", id: "package-1", data: { id: "package-1", title: "Temples and tea in three days", imageUrl: "https://example.test/package.jpg", nights: 3, imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
-const event = { kind: "event", id: "event-1", data: { id: "event-1", title: "Autumn evenings at Kodai-ji", imageUrl: "https://example.test/kodaiji.jpg", date: "2026-11-01", description: "The temple opens after dark for a week of evening viewing.", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0" } };
+const gem1 = { kind: "loose-gem", id: "gem-1", data: { id: "gem-1", placeName: "Fushimi Inari Torii Tunnel", imageUrl: "https://example.test/torii.jpg", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0", imageCredit: "Aiko / Wikimedia Commons, CC BY-SA 4.0. Source: https://example.test/aiko-source License: https://example.test/aiko-licence" } };
+const gem2 = { kind: "loose-gem", id: "gem-2", data: { id: "gem-2", placeName: "Tofuku-ji Temple", imageUrl: "https://example.test/tofukuji.jpg", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0", imageCredit: "Aiko / Wikimedia Commons, CC BY-SA 4.0. Source: https://example.test/aiko-source License: https://example.test/aiko-licence" } };
+const readyMade = { kind: "package", id: "package-1", data: { id: "package-1", title: "Temples and tea in three days", imageUrl: "https://example.test/package.jpg", nights: 3, imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0", imageCredit: "Aiko / Wikimedia Commons, CC BY-SA 4.0. Source: https://example.test/aiko-source License: https://example.test/aiko-licence" } };
+const event = { kind: "event", id: "event-1", data: { id: "event-1", title: "Autumn evenings at Kodai-ji", imageUrl: "https://example.test/kodaiji.jpg", date: "2026-11-01", description: "The temple opens after dark for a week of evening viewing.", imageAuthor: "Aiko", imageLicense: "CC BY-SA 4.0", imageCredit: "Aiko / Wikimedia Commons, CC BY-SA 4.0. Source: https://example.test/aiko-source License: https://example.test/aiko-licence" } };
 
 const fixtures = [expert, gem1, gem2, readyMade, event].map((item) => ({
   item,
   readyMade: item.kind === "package",
   hasPhoto: Boolean((item.data as any).imageUrl),
 }));
+
+describe("stored photo credits", () => {
+  it("draws the old card's linked credit on every photo tile", () => {
+    const html = renderArea();
+    assert.match(html, /data-testid="bento-photo-credit-gem-1"/);
+    assert.match(html, /Aiko \/ Wikimedia Commons/);
+    assert.match(html, /CC BY-SA 4\.0/);
+    assert.match(html, /href="https:\/\/example\.test\/aiko-source"/);
+    assert.match(html, /href="https:\/\/example\.test\/aiko-licence"/);
+    const credits = (html.match(/data-testid="bento-photo-credit-/g) ?? []).length;
+    assert.equal(credits, 4, "one credit on every photo tile");
+  });
+});
 
 function renderArea(): string {
   const placements = layoutBento(fixtures as any);

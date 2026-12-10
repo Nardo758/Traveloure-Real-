@@ -4,6 +4,8 @@ import { BentoAnchor } from "./BentoAnchor";
 import { BentoTile, type TileView } from "./BentoTile";
 import { BentoWideTile } from "./BentoWideTile";
 import { BentoMeta } from "./BentoMeta";
+import { BentoPhotoCredit } from "./BentoPhotoCredit";
+import { compactCredit } from "@/lib/gem-photo-credit";
 import type { BentoPlacement } from "@/lib/bento-spans";
 import { bentoDisplayTitle, bentoPhotoUrl } from "@/lib/bento-photos";
 import { bentoBadgeIsGeneric, bentoFront } from "@/lib/bento-front";
@@ -112,6 +114,10 @@ export function BentoArea({
         const titleText = bentoDisplayTitle(p.item);
         // A tile that LENT its photo to the cover keeps no photo of its own.
         const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
+        const rawCredit = typeof d.imageCredit === "string" ? d.imageCredit : null;
+        const credit = imageUrl && compactCredit(rawCredit)
+          ? <BentoPhotoCredit raw={rawCredit} id={d.id ?? p.item?.id ?? null} />
+          : undefined;
         const actions = actionsFor(p.item, kind);
         const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city, timeZone: cityTimeZone });
         const meta = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
@@ -144,6 +150,7 @@ export function BentoArea({
                 referencePhoto={front.referencePhoto}
                 featured={front.featured}
                 price={front.price}
+                credit={credit}
                 tall={p.rowSpan === 2}
                 full={p.container === "F"}
                 actions={actions}
@@ -167,6 +174,7 @@ export function BentoArea({
           note: front.commissionNote,
           referencePhoto: front.referencePhoto,
           featured: front.featured,
+          credit,
           actions,
         };
         return (
