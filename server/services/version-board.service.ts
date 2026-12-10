@@ -23,7 +23,7 @@
  */
 import { stampItemSourceClass } from "@shared/content-tiers";
 import crypto from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db";
 import { feeLedger, itineraryComparisons, itineraryItems, itineraryVariantItems, itineraryVariantMetrics, itineraryVariants, planDayRetimes, trips } from "@shared/schema";
 import { rowCoordinatesTrusted } from "@shared/ai-place-text";
@@ -334,6 +334,15 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
       eq(itineraryVariantMetrics.metricKey, "travel_time"),
     ));
   const travelBy = new Map(travelRows.map((r) => [r.variantId, Number(r.value)]));
+  // The run's baseline "Your plan" travel, so T5 can say what the version saves. Absent when the
+  // comparison stored no baseline or it had no travel figure.
+  const [baseline] = await db
+    .select({ travelTime: itineraryVariants.totalTravelTime })
+    .from(itineraryVariants)
+    .where(and(eq(itineraryVariants.comparisonId, run.comparisonId), ne(itineraryVariants.source, "ai_optimized")))
+    .orderBy(asc(itineraryVariants.createdAt))
+    .limit(1);
+  const draftTravelMinutes = baseline?.travelTime ?? null;
   const used = await retimeCounts(tripId, run.runAt);
   const free: Record<string, boolean> = {};
   const unlimited = await tripHasPass(tripId).catch(() => false);
@@ -379,6 +388,9 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
         estimateCents,
         notPriced: stops.length - priced.length,
         currency,
+        savedMinutes: Number.isFinite(travelMinutes) && draftTravelMinutes != null
+          ? Math.max(0, draftTravelMinutes - travelMinutes)
+          : null,
       };
     }),
     ...(blocked ? { blocked } : {}),
