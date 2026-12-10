@@ -103,6 +103,7 @@ import { r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3Stops } from "@/lib/r3-
 import { daysMapCountLine } from "@/lib/days-map";
 import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
 import { WhereSheet, WhoSheet } from "@/components/r3/FactSheets";
+import { FlightsSheet } from "@/components/r3/FlightsSheet";
 import { Pencil } from "lucide-react";
 import { factChangeLabel, factEditable, boardNextLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
@@ -595,6 +596,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const [skipped, setSkipped] = useState<NextQuestionKey[]>([]);
   // U12: the Add dates sheet. "Skip for now" stores nothing, so the plan asks again on every visit (V34).
   const [datesOpen, setDatesOpen] = useState(false);
+  // board-planning-facts section 2: the flights question writes the fixed times the reservation sheet already
+  // writes, through the existing anchors rail. Times only; nothing is booked.
+  const [flightsOpen, setFlightsOpen] = useState(false);
   // board-planning-facts: ONE chip, ONE editor. Where and Who open their sheets; When opens the dates sheet.
   const [factSheet, setFactSheet] = useState<FactKey | null>(null);
   // The lilac line above the strip, and its 10 second undo (the stop removal's own pattern).
@@ -642,6 +646,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const nextActionFor = (key: NextQuestionKey): (() => void) | undefined => {
     if (key === "dates") return () => setDatesOpen(true);
     if (key === "party") return () => setFactSheet("who");
+    if (key === "flight") return () => setFlightsOpen(true);
+    // Stay keeps Skip only until the picker's one stored value exists: `trips.stay_pick` holds a SCORED hotel
+    // (hotelId required), not a traveler's typed answer, so the stay question needs a column first (SQL with Leon).
     return undefined;
   };
 
@@ -1101,8 +1108,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               />
             );
           })}
+          {/* D1 left these open: the fixed times the flights question writes get their own chips (F16, F17), and a
+              chip opens the same sheet that wrote it. A guest gets the plain chip. */}
+          {fixedTimes
+            .filter((f) => f.fixedKind === "arrival" || f.fixedKind === "departure")
+            .map((f) => (
+              <Chip
+                key={`fixed-${f.anchorId}`}
+                label={f.fixedKind === "arrival" ? "Arriving" : "Leaving"}
+                value={f.hour}
+                testId={`r3-chip-${f.fixedKind}`}
+                onEdit={isOwner ? () => setFlightsOpen(true) : undefined}
+                ariaLabel={isOwner ? factChangeLabel(f.fixedKind === "arrival" ? "Arriving" : "Leaving") : undefined}
+              />
+            ))}
         </div>
-        {noDates ? (
+        {/* A guest never sees the "Next:" row (board-planning-facts D): the questions are the editor's. */}
+        {!canEditBoard ? null : noDates ? (
           skipped.includes("dates") ? null : (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid="r3-question" data-question="dates">
               <p className="text-[13px] text-foreground">
@@ -1579,6 +1601,30 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           )}
           onMoved={(moved) => raiseFactsChange(moved, trip?.startDate ?? null, trip?.endDate ?? null)}
           onClose={() => setDatesOpen(false)}
+        />
+      ) : null}
+      {flightsOpen ? (
+        <FlightsSheet
+          tripId={tripId}
+          arriving={
+            fixedTimes.find((f) => f.fixedKind === "arrival")?.hour
+              ? {
+                  date: String(fixedTimes.find((f) => f.fixedKind === "arrival")?.dayKey ?? ""),
+                  time: String(fixedTimes.find((f) => f.fixedKind === "arrival")?.hour ?? ""),
+                  place: String(fixedTimes.find((f) => f.fixedKind === "arrival")?.where ?? ""),
+                }
+              : undefined
+          }
+          leaving={
+            fixedTimes.find((f) => f.fixedKind === "departure")?.hour
+              ? {
+                  date: String(fixedTimes.find((f) => f.fixedKind === "departure")?.dayKey ?? ""),
+                  time: String(fixedTimes.find((f) => f.fixedKind === "departure")?.hour ?? ""),
+                  place: String(fixedTimes.find((f) => f.fixedKind === "departure")?.where ?? ""),
+                }
+              : undefined
+          }
+          onClose={() => setFlightsOpen(false)}
         />
       ) : null}
       {factSheet === "where" ? (

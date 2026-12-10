@@ -26,6 +26,30 @@ import {
   planChangeNoticeText,
 } from "../../../../shared/plan-change-notice";
 import { FACT_EDIT_COPY, R3_CHANGE_COPY, factChangeLabel, factEditable } from "../r3-facts";
+import { FLIGHTS_COPY, flightAnchorBody } from "../../components/r3/FlightsSheet";
+
+test("flights: an answer writes the anchor the reservation sheet already writes, times only", () => {
+  const arrival = flightAnchorBody("arrival", { date: "2026-12-20", time: "16:40", place: "Kansai" });
+  assert.deepEqual(arrival, {
+    anchorType: "flight_arrival",
+    anchorDatetime: "2026-12-20T16:40:00",
+    description: "Arriving",
+    location: "Kansai",
+  });
+  const departure = flightAnchorBody("departure", { date: "2026-12-23", time: "11:05" });
+  assert.deepEqual(departure, { anchorType: "flight_departure", anchorDatetime: "2026-12-23T11:05:00", description: "Leaving" });
+  assert.equal(flightAnchorBody("arrival", { date: "20/12/2026", time: "16:40" }), null, "a date the plan cannot read writes nothing");
+  assert.equal(flightAnchorBody("arrival", { date: "2026-12-20", time: "" }), null, "no time, no anchor");
+  assert.equal(FLIGHTS_COPY.timesOnly, "Times only. Nothing is booked.");
+
+  const board = read("client/src/pages/r3/PlanningSurface.tsx");
+  assert.match(board, /if \(key === "flight"\) return \(\) => setFlightsOpen\(true\);/);
+  assert.match(board, /<FlightsSheet/, "the sheet is mounted");
+  assert.match(board, /testId=\{`r3-chip-\$\{f\.fixedKind\}`\}/, "the Arriving and Leaving chips exist");
+  // The stay question keeps Skip: its stored value needs a column, so no picker is wired yet.
+  assert.match(board, /Stay keeps Skip only until the picker's one stored value exists/);
+  assert.doesNotMatch(board, /if \(key === "stay"\)/);
+});
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
