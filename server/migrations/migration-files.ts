@@ -2397,4 +2397,8 @@ export const MIGRATION_FILES = [
   "473_content_field_provenance.sql",
   // 474 - city event official site URL, separate from the ticket link. Approved Dec 9 2026.
   "474_city_events_official_url.sql",
+  // 481 - card photos: the proposal queue, the event and expert photo lists, the item-level "no licensed photo"
+  // verdict, and the credit links/approval columns the shared credit line needs. Additive, born empty, no backfill.
+  // Owner-approved Dec 10 2026 for local use; shared/schema.ts declares every object (deploy-push durability).
+  "481_card_photos_gallery_storage.sql",
 ] as const;

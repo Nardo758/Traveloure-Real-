@@ -10845,6 +10845,10 @@ export const cityEvents = pgTable("city_events", {
   imageLicense: text("image_license"),
   imageSource: text("image_source"),
   imageDownloadLocation: text("image_download_location"),
+  // Migration 481 (owner-approved Dec 10 2026): the cover credit's two LINKS — the file page and the licence deed.
+  // NULLABLE, no DEFAULT, no CHECK (publish-trap posture); no backfill.
+  imageSourceUrl: text("image_source_url"),
+  imageLicenceUrl: text("image_licence_url"),
   // Migration 335 (ledger `2026-09-30-city-events-vertical-series`). Both NULLABLE, no default, no
   // CHECK, no index. `vertical` ∈ CITY_EVENT_VERTICALS (shared/city-events.ts, app-enforced); NULL =
   // not stated. `series_key` groups one recurring series across years and cities (distinct from the
@@ -11841,6 +11845,15 @@ export const readyMadeTrips = pgTable("ready_made_trips", {
   // official-source photo, or licensed Wikimedia Commons; photoUrl + credit live in heroImageMeta.
   heroImageUrl: text("hero_image_url"),
   heroImageMeta: jsonb("hero_image_meta"), // { unsplashId, photographer, profileUrl, downloadLocation }
+  // Migration 481 (owner-approved Dec 10 2026): the hero's separate credit fields, so it draws the shared credit line.
+  // heroImageMeta keeps the Unsplash download_location the publish step calls; its photographer/profileUrl are
+  // superseded for display. NULLABLE, no DEFAULT, no CHECK (publish-trap posture); no backfill.
+  heroImageAuthor: text("hero_image_author"),
+  heroImageAuthorUrl: text("hero_image_author_url"),
+  heroImageLicence: text("hero_image_licence"),
+  heroImageLicenceUrl: text("hero_image_licence_url"),
+  heroImageSource: text("hero_image_source"),
+  heroImageSourceUrl: text("hero_image_source_url"),
   durationDays: integer("duration_days").notNull(),
   // "Type of Plan" — the headline of the store's quality structure (migration 134). NULL only in
   // draft; the submit gate requires it. Vocabulary: shared/ready-made-plan-types.ts (code-validated,
@@ -13310,8 +13323,156 @@ export const placePhotos = pgTable("place_photos", {
    * last. Read `ORDER BY position NULLS LAST, created_at DESC`, at most 8 per item. Migration 348; no item-type column.
    */
   position: integer("position"),
+  /**
+   * Migration 481 (card photos, owner-approved Dec 10 2026): the credit's LINKS and the approval pair, so a gem photo
+   * draws the same credit line with the same links as an event photo. `attribution` stays the author display. All
+   * NULLABLE, no DEFAULT, no CHECK (publish-trap posture); no backfill.
+   */
+  authorUrl: text("author_url"),
+  sourceUrl: text("source_url"),
+  licenceUrl: text("licence_url"),
+  downloadLocation: text("download_location"),
+  width: integer("width"),
+  height: integer("height"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
 });
 export type PlacePhoto = typeof placePhotos.$inferSelect;
+
+// ─── Migration 481 (card photos, gallery and storage; owner-approved Dec 10 2026 for local use) ────────────────
+// The storage half of the photo flow in deepseek-rebuild-pack/design-pack-2026-12-09 (board 4, ruling (i)): ONE review
+// queue for every kind, a photo list for city events and for experts, and the item-level "no licensed photo" verdict.
+// Every table here is BORN EMPTY — the migration writes no rows and there is no backfill. The value sets (item kinds,
+// sources, matches, flags, statuses) are checked in the database because these tables are new and empty; the columns
+// added to EXISTING tables carry no CHECK (publish-trap posture).
+
+/** The five kinds that may receive a researched photo (board 4 (d)); never a service, an expert or a partner stay. */
+export const PHOTO_PROPOSAL_ITEM_KINDS = ["city_event", "partner_event_venue", "gem", "area_cover", "ready_made"] as const;
+/** What a photo may show (board 4 (e)). */
+export const PHOTO_PROPOSAL_MATCHES = ["place", "venue", "same_event_earlier_year"] as const;
+/** The reviewer's flags (board 4 (f)); a flag never blocks. */
+export const PHOTO_PROPOSAL_FLAGS = ["people_in_frame", "possible_artwork_or_logo", "used_on_another_item"] as const;
+
+export const photoProposals = pgTable("photo_proposals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  itemKind: text("item_kind").notNull(),
+  itemId: text("item_id").notNull(),
+  /** Display snapshot taken when the proposal is written, so the gate can name the item without a join per kind. */
+  itemLabel: text("item_label").notNull(),
+  /** 0 is the cover, 1 and 2 the allowed extras: at most THREE per item (board 4 (g)). */
+  position: integer("position").notNull(),
+  imageUrl: text("image_url").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  source: text("source").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  author: text("author").notNull(),
+  authorUrl: text("author_url"),
+  licence: text("licence").notNull(),
+  licenceUrl: text("licence_url"),
+  /** Unsplash only; their API asks for the download trigger when a photo is put to use. */
+  downloadLocation: text("download_location"),
+  /** The one-line subject note the reviewer reads (S12). */
+  shows: text("shows").notNull(),
+  match: text("match").notNull(),
+  flags: text("flags").array().notNull().default(sql`'{}'::text[]`),
+  status: text("status").notNull().default("proposed"),
+  rejectReason: text("reject_reason"),
+  proposedByRunId: uuid("proposed_by_run_id").references(() => marketBuilds.id, { onDelete: "set null" }),
+  proposedStage: text("proposed_stage"),
+  proposedAt: timestamp("proposed_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The admin who approved it. Never written by the agent (§13). */
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  /** Set when the publish step copied the row into the item's own table, so a re-run cannot double-copy. */
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+}, (table) => [
+  check("photo_proposals_item_kind_check", sql`${table.itemKind} IN ('city_event', 'partner_event_venue', 'gem', 'area_cover', 'ready_made')`),
+  check("photo_proposals_position_check", sql`${table.position} BETWEEN 0 AND 2`),
+  check("photo_proposals_width_check", sql`${table.width} IS NULL OR ${table.width} > 0`),
+  check("photo_proposals_height_check", sql`${table.height} IS NULL OR ${table.height} > 0`),
+  check("photo_proposals_source_check", sql`${table.source} IN ('wikimedia', 'unsplash')`),
+  check("photo_proposals_match_check", sql`${table.match} IN ('place', 'venue', 'same_event_earlier_year')`),
+  check("photo_proposals_flags_check", sql`${table.flags} <@ ARRAY['people_in_frame', 'possible_artwork_or_logo', 'used_on_another_item']::text[]`),
+  check("photo_proposals_status_check", sql`${table.status} IN ('proposed', 'approved', 'rejected')`),
+  check("photo_proposals_partner_event_venue_only", sql`${table.itemKind} <> 'partner_event_venue' OR ${table.match} = 'venue'`),
+  check("photo_proposals_unsplash_download_location", sql`${table.source} <> 'unsplash' OR ${table.downloadLocation} IS NOT NULL`),
+  check("photo_proposals_approved_names_approver", sql`${table.status} <> 'approved' OR (${table.approvedBy} IS NOT NULL AND ${table.approvedAt} IS NOT NULL)`),
+  check("photo_proposals_rejected_names_reason", sql`${table.status} <> 'rejected' OR ${table.rejectReason} IS NOT NULL`),
+  check("photo_proposals_proposed_is_unapproved", sql`${table.status} <> 'proposed' OR (${table.approvedBy} IS NULL AND ${table.approvedAt} IS NULL)`),
+  index("photo_proposals_pending_idx").on(table.status).where(sql`${table.status} = 'proposed'`),
+  index("photo_proposals_item_idx").on(table.itemKind, table.itemId, table.position),
+  // AT MOST THREE LIVE PHOTOS PER ITEM: a rejected row keeps its position and frees the slot.
+  uniqueIndex("photo_proposals_item_slot_uniq").on(table.itemKind, table.itemId, table.position).where(sql`${table.status} IN ('proposed', 'approved')`),
+  // THE SAME FILE MAY NOT BE ON, OR PROPOSED FOR, TWO ITEMS.
+  uniqueIndex("photo_proposals_file_uniq").on(table.source, table.sourceUrl).where(sql`${table.status} <> 'rejected'`),
+  index("photo_proposals_run_idx").on(table.proposedByRunId),
+]);
+export type PhotoProposal = typeof photoProposals.$inferSelect;
+
+/** A city event's extra photos, shaped like `place_photos`. The event's own image stays the cover. */
+export const cityEventPhotos = pgTable("city_event_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: varchar("event_id").notNull().references(() => cityEvents.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  imageUrl: text("image_url").notNull(),
+  source: text("source").notNull(),
+  sourceUrl: text("source_url"),
+  author: text("author"),
+  authorUrl: text("author_url"),
+  licence: text("licence"),
+  licenceUrl: text("licence_url"),
+  downloadLocation: text("download_location"),
+  width: integer("width"),
+  height: integer("height"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("city_event_photos_position_check", sql`${table.position} BETWEEN 0 AND 7`),
+  check("city_event_photos_source_check", sql`${table.source} IN ('ours', 'wikimedia', 'unsplash')`),
+  check("city_event_photos_width_check", sql`${table.width} IS NULL OR ${table.width} > 0`),
+  check("city_event_photos_height_check", sql`${table.height} IS NULL OR ${table.height} > 0`),
+  unique("city_event_photos_event_position_uniq").on(table.eventId, table.position),
+]);
+export type CityEventPhoto = typeof cityEventPhotos.$inferSelect;
+
+/** An expert's own photos. NO credit columns: they are the expert's uploads, not a sourced photo (board 4 (d)). */
+export const expertPhotos = pgTable("expert_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  expertUserId: varchar("expert_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  /** The object key inside the ONE private bucket (`expert/<userId>/<32hex>.<ext>`), never a full URL. */
+  imageKey: text("image_key").notNull(),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  moderatedAt: timestamp("moderated_at", { withTimezone: true }),
+}, (table) => [
+  check("expert_photos_position_check", sql`${table.position} BETWEEN 0 AND 7`),
+  unique("expert_photos_expert_position_uniq").on(table.expertUserId, table.position),
+]);
+export type ExpertPhoto = typeof expertPhotos.$inferSelect;
+
+/**
+ * The two verdicts that are NOT a photo row: "searched, nothing licensed found" (S25/S9) and "not searched" (a run
+ * that ran short of budget). The gate needs them apart, and neither is a proposal.
+ */
+export const photoSourceOutcomes = pgTable("photo_source_outcomes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  itemKind: text("item_kind").notNull(),
+  itemId: text("item_id").notNull(),
+  runId: uuid("run_id").references(() => marketBuilds.id, { onDelete: "cascade" }),
+  outcome: text("outcome").notNull(),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("photo_source_outcomes_item_kind_check", sql`${table.itemKind} IN ('city_event', 'partner_event_venue', 'gem', 'area_cover', 'ready_made')`),
+  check("photo_source_outcomes_outcome_check", sql`${table.outcome} IN ('no_licensed_photo_found', 'not_searched')`),
+  unique("photo_source_outcomes_run_item_uniq").on(table.runId, table.itemKind, table.itemId),
+  index("photo_source_outcomes_item_idx").on(table.itemKind, table.itemId),
+  index("photo_source_outcomes_run_idx").on(table.runId, table.outcome),
+]);
+export type PhotoSourceOutcome = typeof photoSourceOutcomes.$inferSelect;
+
 // Migration 344 (step 5, R-ac): one row per FREE day re-time on the versions board. created_at is set
 // by the app (no DEFAULT). No CHECK, no index, no FK. Read and written only by version-board.service.
 export const planDayRetimes = pgTable("plan_day_retimes", {

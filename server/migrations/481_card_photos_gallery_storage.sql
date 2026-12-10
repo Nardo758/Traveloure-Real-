@@ -163,7 +163,7 @@ CREATE TABLE IF NOT EXISTS city_event_photos (
   approved_by       text,
   approved_at       timestamptz,
   created_at        timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (event_id, position)
+  CONSTRAINT city_event_photos_event_position_uniq UNIQUE (event_id, position)
 );
 
 
@@ -223,7 +223,7 @@ CREATE TABLE IF NOT EXISTS expert_photos (
   image_key      text NOT NULL,
   uploaded_at    timestamptz NOT NULL DEFAULT now(),
   moderated_at   timestamptz,
-  UNIQUE (expert_user_id, position)
+  CONSTRAINT expert_photos_expert_position_uniq UNIQUE (expert_user_id, position)
 );
 
 
@@ -241,7 +241,7 @@ CREATE TABLE IF NOT EXISTS photo_source_outcomes (
   outcome    text NOT NULL CHECK (outcome IN ('no_licensed_photo_found', 'not_searched')),
   note       text,
   created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (run_id, item_kind, item_id)
+  CONSTRAINT photo_source_outcomes_run_item_uniq UNIQUE (run_id, item_kind, item_id)
 );
 
 CREATE INDEX IF NOT EXISTS photo_source_outcomes_item_idx
