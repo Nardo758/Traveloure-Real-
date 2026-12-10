@@ -133,15 +133,16 @@ const CELEBRATION_LAYOUT: R3OccasionLayout = {
 /**
  * V18 group getaway: day columns like a trip, plus the who-is-going badge on a stop. Split
  * activities and Who pays what are chips that open nothing — held for the group package (R860).
+ * The Dec 7 ruling adds the same Checklist tool and rail the hosted-event board uses.
  */
 const GROUP_TRAVEL_LAYOUT: R3OccasionLayout = {
   group: "group_travel",
   columns: "days",
   eyebrow: "Your plan · Group getaway",
-  tools: ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what"],
+  tools: ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what", "checklist"],
   chips: [],
   next: [],
-  panels: [],
+  panels: ["checklist"],
   views: [],
   footer: [],
 };

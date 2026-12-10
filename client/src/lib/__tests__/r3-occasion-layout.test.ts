@@ -90,8 +90,8 @@ test("V18 group getaway: day columns, Split activities and Who pays what as chip
   const l = occasionLayoutForGroup("group_travel");
   assert.equal(l.columns, "days");
   assert.equal(l.eyebrow, "Your plan \u00b7 Group getaway");
-  assert.deepEqual([...l.tools], ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what"]);
-  assert.deepEqual([...l.panels], [], "V18 group draws no checklist or budget panel");
+  assert.deepEqual([...l.tools], ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what", "checklist"]);
+  assert.deepEqual([...l.panels], ["checklist"], "Dec 7: the group board draws the shared Checklist rail");
   assert.deepEqual([...l.views], []);
   assert.deepEqual([...l.footer], []);
 });

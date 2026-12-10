@@ -300,7 +300,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const checklistEnabled =
     occasionMode &&
     isOwner &&
-    (layout.group === "hosted_events" || layout.group === "moments" || layout.group === "celebrations");
+    (layout.group === "hosted_events" ||
+      layout.group === "moments" ||
+      layout.group === "celebrations" ||
+      layout.group === "group_travel");
   const { data: guestRoster } = useQuery<PlanGuestRosterLike>({
     queryKey: [`/api/trips/${tripId}/guests`],
     enabled: rosterEnabled,
@@ -1013,27 +1016,34 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             </div>
           ) : null}
           {layout.columns === "days" && (desktop || occasionMode) ? (
-        <DaysBoard
-          data={data}
-          role={role}
-          quotes={quotes}
-          hiddenIds={hiddenIds}
-          onDetails={openSheet}
-          onRemove={requestRemoval}
-          onMoveRequested={handleMove}
-          noDates={noDates}
-          whoBadges={layout.group === "group_travel"}
-          partySize={travelerCount}
-          tripId={tripId}
-          fixedTimes={fixedTimes}
-          fixedPlan={fixedPlan}
-          onFixedTime={canEditBoard ? openFixedTime : undefined}
-          onAddDay={canEditBoard ? (day) => {
-            const col = columns.find((c) => c.day === day);
-            openAddFor(day, (col?.label ?? `Day ${day}`).replace(" \u00B7 ", " "));
-          } : undefined}
-          onAddIdea={canEditBoard ? () => openAddFor(null, "Ideas") : undefined}
-        />
+        <div className="flex w-full flex-col gap-3">
+          <div className="min-w-0 flex-1">
+            <DaysBoard
+              data={data}
+              role={role}
+              quotes={quotes}
+              hiddenIds={hiddenIds}
+              onDetails={openSheet}
+              onRemove={requestRemoval}
+              onMoveRequested={handleMove}
+              noDates={noDates}
+              whoBadges={layout.group === "group_travel"}
+              partySize={travelerCount}
+              tripId={tripId}
+              fixedTimes={fixedTimes}
+              fixedPlan={fixedPlan}
+              onFixedTime={canEditBoard ? openFixedTime : undefined}
+              onAddDay={canEditBoard ? (day) => {
+                const col = columns.find((c) => c.day === day);
+                openAddFor(day, (col?.label ?? `Day ${day}`).replace(" \u00b7 ", " "));
+              } : undefined}
+              onAddIdea={canEditBoard ? () => openAddFor(null, "Ideas") : undefined}
+            />
+          </div>
+          {layout.group === "group_travel" && checklistModel ? (
+            <ChecklistPanel tripId={tripId} items={checklistModel.items} countdown={checklistModel.countdown} />
+          ) : null}
+        </div>
       ) : null}
           {!occasionMode && layout.panels.includes("map") && (desktop || phoneTab === "map") ? (
           <div className="min-w-0 flex-1" data-testid="r3-map">
