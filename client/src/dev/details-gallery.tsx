@@ -257,10 +257,9 @@ const API: Record<string, unknown> = {
   "/api/saved-items": [],
   "/api/expert-availability": { available: true },
   "/api/experts": [],
-  "/api/place-photos": { photos: [] },
-  // The gem's approved place_photos (the seeder's own rows): two more photos of the same place, each with its own
-  // credit. Test fixtures, so the author says so and no real photographer is named.
-  "/api/place-photos/place-kibune": {
+  // The real /api/place-photos answer for Kibune Shrine: the two approved rows the seeder wrote (place_photos, source
+  // "ours", credited as test fixtures). The hook reads the same key it always reads; only the ANSWER is here.
+  "/api/place-photos": {
     photos: [
       {
         url: "/images/landing/hero-kyoto-temple.jpg",

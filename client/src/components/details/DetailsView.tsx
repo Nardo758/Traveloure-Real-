@@ -463,7 +463,9 @@ export function DetailsView({
               <div className="space-y-3 px-4 pb-6 pt-1 md:px-6">
                 {kind ? (
                   <p
-                    className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--earn-teal-ink,#226B6B)]"
+                    // Shown ONCE (owner ruling, Dec 10 2026): on the desktop modal the header already names the kind, so
+                    // this eyebrow stays for the phone only, where the header has no room for it.
+                    className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--earn-teal-ink,#226B6B)] md:hidden"
                     data-testid="details-kind"
                   >
                     {kind}

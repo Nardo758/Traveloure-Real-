@@ -264,9 +264,11 @@ describe("clean tile front + structured Details", () => {
     assert.match(plain(feverHtml), /Image: Fever/);
     assert.match(plain(renderFront([anchorGem, fever, fillerGem, fillerService])), /Image: Fever/);
     assert.equal(details.includes("Invalid Date"), false);
-    assert.match(eventHtml, /data-testid="event-details-tickets-e1"/);
+    // Owner ruling, Dec 10 2026: an event with NO ticket link has no booking path, so it draws no "Get tickets" (its
+    // Tickets section says "No ticket is listed for this event."). This fixture carries no ticket URL.
+    assert.equal(/event-details-tickets-e1/.test(eventHtml), false, "no Get tickets without a ticket link");
+    assert.equal(/Get tickets/.test(eventHtml), false, "the words are not drawn either");
     assert.match(eventHtml, /data-testid="event-details-share"/);
-    assert.match(eventHtml, /Get tickets/);
     assert.match(eventHtml, /Share/);
   });
 

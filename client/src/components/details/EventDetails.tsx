@@ -208,9 +208,10 @@ export function EventDetails({
         />
       ) : null,
     ask: expertAvailable && event.city ? { city: event.city, subject: event.title } : null,
-    book: ticketUrl
-      ? { kind: "link", href: ticketUrl, label: "Get tickets" }
-      : { kind: "press", label: sent ? "Booking request sent" : "Get tickets", onPress: () => void requestHelp() },
+    // Owner ruling, Dec 10 2026: an event with no ticket link has no booking path (its Tickets section says "No ticket
+    // is listed for this event."), so it draws NO "Get tickets" - the same rule a gem with no booking follows. The bar
+    // is Add to plan and Ask an expert then.
+    ...(ticketUrl ? { book: { kind: "link" as const, href: ticketUrl, label: "Get tickets" } } : {}),
     // Dec 10 2026: Save is drawn wherever the event names a row of ours (the allowlist now holds "event").
     save: saveItem,
     share: { title: event.title, url: sourceId ? shareUrl(`/events/${encodeURIComponent(sourceId)}`) : "" },

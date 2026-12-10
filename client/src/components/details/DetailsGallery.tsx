@@ -60,19 +60,43 @@ export function DetailsGallery({
               <div className={`relative col-span-2 ${thumbs.length === 1 ? "row-span-1" : "row-span-2"}`} data-testid="details-photo-hero">
                 <img src={hero.url} alt={title} className="h-[300px] w-full object-cover" data-testid="details-photo" onError={onFail} />
               </div>
-              {thumbs.map((photo, i) => (
-                <div key={photo.url + i} className={`relative overflow-hidden ${thumbs.length === 1 ? "row-span-1 h-[300px]" : "h-[150px]"}`}>
-                  <img src={photo.url} alt="" data-testid="details-photo-thumb" className="h-full w-full object-cover" />
-                  {i === 1 && extra > 0 ? (
-                    <span
-                      className="absolute inset-0 flex items-center justify-center bg-black/45 text-[13px] font-semibold text-white"
-                      data-testid="details-gallery-more"
-                    >
-                      +{extra}
-                    </span>
-                  ) : null}
-                </div>
-              ))}
+              {thumbs.map((photo, i) => {
+                // Every thumbnail and the "+n" tile is a BUTTON: a pointer swaps the hero (and therefore its credit
+                // line), and so does Enter on a focused one. The selected tile wears the navy ring.
+                const at = i + 1;
+                const selected = at === safeIndex;
+                return (
+                  <button
+                    key={photo.url + i}
+                    type="button"
+                    onClick={() => onIndex(at)}
+                    aria-label={`Photo ${at + 1} of ${gallery.length}`}
+                    aria-current={selected ? "true" : undefined}
+                    data-testid={`details-photo-thumb-${at}`}
+                    data-selected={selected ? "true" : "false"}
+                    className={`relative block overflow-hidden text-left ${thumbs.length === 1 ? "row-span-1 h-[300px]" : "h-[150px]"}`}
+                  >
+                    <img src={photo.url} alt="" data-testid="details-photo-thumb" className="h-full w-full object-cover" />
+                    {selected ? (
+                      <span
+                        className="pointer-events-none absolute inset-0 rounded-[2px] ring-2 ring-inset ring-[color:var(--earn-navy,#1E3A5F)]"
+                        data-testid="details-photo-thumb-selected"
+                      />
+                    ) : null}
+                    {i === 1 && extra > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => onIndex(3)}
+                        aria-label={`Photo 4 of ${gallery.length}`}
+                        data-testid="details-gallery-more"
+                        className="absolute inset-0 flex items-center justify-center bg-black/45 text-[13px] font-semibold text-white"
+                      >
+                        +{extra}
+                      </button>
+                    ) : null}
+                  </button>
+                );
+              })}
             </div>
           )}
           <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
