@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
+import { DetailsMap } from "./DetailsMap";
 import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { EventAddButton } from "@/components/events/EventAddButton";
 import { eventTicketUrl } from "@/components/events/EventGetTicketsButton";
@@ -28,6 +29,7 @@ import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type Ci
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import { eventDetailsContent, type TransportInput } from "@/lib/details-sections";
+import { detailsMapPoint, type DetailsMapPoint } from "@/lib/details-map";
 import type { DetailsFact } from "@/lib/details";
 import { licenceUrlFor } from "@/lib/details";
 import { eventDateChip, eventWhenText } from "@/lib/event-when";
@@ -60,6 +62,7 @@ export function EventDetails({
   onClose,
   onPlanAround,
   extraFacts = null,
+  earlierStop = null,
 }: {
   event: EventLike | CalendarEvent | null;
   open?: boolean;
@@ -68,6 +71,8 @@ export function EventDetails({
   onPlanAround?: () => void;
   /** B5 (2026-12-05): the partner-commission note also appears in Details. */
   extraFacts?: DetailsFact[] | null;
+  /** An earlier located stop of the plan this event sits in: the map's pin 1 (owner ruling, Dec 10 2026). */
+  earlierStop?: DetailsMapPoint | null;
 }) {
   const [sent, setSent] = useState(false);
   const { user } = useAuth();
@@ -143,6 +148,14 @@ export function EventDetails({
     officialUrl: organizerUrl ?? officialUrl,
     ticketUrl,
   });
+
+  // The map block (owner ruling, Dec 10 2026): the venue's stored point, plus an earlier located plan stop when the
+  // caller knows one. No point, no block.
+  const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, sourceId ?? String(event.id), event.title);
+  const locationSection = content.sections.find((s) => s.testId === "section-location");
+  if (locationSection) {
+    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStop} testId="details-map-event" />;
+  }
 
   const requestHelp = async () => {
     if (!sourceId) return;

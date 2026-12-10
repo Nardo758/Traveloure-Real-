@@ -121,3 +121,12 @@ because they are the forms a screen shows at one:
 
 - S8 singular: "1 photo to review"
 - S9 singular: "1 item with no licensed photo"
+
+## DETAILS-MAP-1: the location map block (UNAPPROVED)
+
+One string is new with the Details map block; the block is a picture, so its accessible name is what a screen reader
+reads.
+
+- "Map" (the aria-label on the map block). **UNAPPROVED.**
+- Nothing else: the pins carry no words, and "© OpenStreetMap contributors" is the required ODbL attribution the map
+  already draws, not a new string.

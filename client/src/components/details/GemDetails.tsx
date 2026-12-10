@@ -8,6 +8,8 @@
  * No overflow menu (Dec 10, fix 4): nothing in a gem's popup is parked under "More", so the top bar has none.
  */
 import { DetailsView } from "./DetailsView";
+import { DetailsMap } from "./DetailsMap";
+import { detailsMapPoint, type DetailsMapPoint } from "@/lib/details-map";
 import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { parseStoredCredit, type DetailsFact } from "@/lib/details";
 import { gemDetailsContent, type TransportInput } from "@/lib/details-sections";
@@ -28,6 +30,7 @@ export function GemDetails({
   onClose,
   curatorName,
   facts = null,
+  earlierStop = null,
 }: {
   gem: any;
   /** False while the card's sheet is closed: the view draws nothing. */
@@ -42,6 +45,8 @@ export function GemDetails({
   curatorName?: string | null;
   /** B5 (2026-12-05): Hours / Admission / Good for rows from the tile's own fields. */
   facts?: DetailsFact[] | null;
+  /** An earlier located stop of the plan this gem sits in: the map's pin 1 (owner ruling, Dec 10 2026). */
+  earlierStop?: DetailsMapPoint | null;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   const { photos: placePhotos } = useDetailsPhotos(gem?.placeId ?? gem?.id ?? null, !!gem);
@@ -74,6 +79,14 @@ export function GemDetails({
     lastStop: detail.lastStopName ? { minutes: detail.lastStopMinutes ?? null, stop: detail.lastStopName } : null,
     bookable: Boolean(bentoBookingUrl({ kind: "loose-gem", data: gem })),
   });
+
+  // The map block (owner ruling, Dec 10 2026): the SAME block an event gets, and on a gem it stays pins only, with no
+  // address and no map link. A gem whose place row holds no point draws no block at all.
+  const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, String(gem.id ?? ""), gem.placeName);
+  const locationSection = content.sections.find((s) => s.testId === "section-location");
+  if (locationSection) {
+    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStop} testId="details-map-gem" />;
+  }
 
   // The cover's stored credit, parsed by the ONE parser. A cover without a credit is not drawn (V31 rule 1).
   const cover = parseStoredCredit(typeof gem.imageCredit === "string" ? gem.imageCredit : null);

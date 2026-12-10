@@ -9,6 +9,8 @@
  * with it), no price, no times. `Image: {partner}` is the approved credit for a feed image (S1).
  */
 import { DetailsView } from "./DetailsView";
+import { DetailsMap } from "./DetailsMap";
+import { detailsMapPoint, type DetailsMapPoint } from "@/lib/details-map";
 import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { supplyDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { buildSaveItem } from "@/lib/saved-items";
@@ -24,6 +26,7 @@ export function SupplyDetails({
   onAdd,
   onClose,
   isHotel,
+  earlierStop = null,
 }: {
   supply: any;
   city: string;
@@ -34,6 +37,8 @@ export function SupplyDetails({
   onClose: () => void;
   /** A hotel draws "Stay"; an activity keeps its own word. Absent ⇒ read from the row's own `_kind`. */
   isHotel?: boolean;
+  /** An earlier located stop of the plan this stay sits in: the map's pin 1 (owner ruling, Dec 10 2026). */
+  earlierStop?: DetailsMapPoint | null;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   if (!supply) return null;
@@ -55,6 +60,13 @@ export function SupplyDetails({
     station: detail.station ? { station: detail.station, walkMinutes: detail.stationWalkMinutes ?? null } : null,
     partnerName: partner,
   });
+
+  // The map block (owner ruling, Dec 10 2026): the partner row's own point, or nothing.
+  const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, String(detail.id ?? ""), title);
+  const locationSection = content.sections.find((s) => s.testId === "section-location");
+  if (locationSection) {
+    locationSection.footer = <DetailsMap item={mapPoint} earlierStop={earlierStop} testId="details-map-supply" />;
+  }
 
   const saveItem = buildSaveItem({
     contentType: hotel ? "hotel" : "activity",

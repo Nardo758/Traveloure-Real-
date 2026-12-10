@@ -214,8 +214,14 @@ function SpreadMarkers({
   );
 }
 
-export function SceneMapLeaflet({ scene, center, selectedId, onSelect, onSelectBrowse, r3 = false }: Omit<SceneMapProps, "legs"> & { r3?: boolean }) {
-  const { data: tiles } = useQuery<{ url: string; attribution: string }>({ queryKey: ["/api/maps/tiles"], staleTime: Infinity });
+export function SceneMapLeaflet({ scene, center, selectedId, onSelect, onSelectBrowse, r3 = false, tiles = true }: Omit<SceneMapProps, "legs"> & { r3?: boolean; tiles?: boolean }) {
+  // The Details map (Dec 10 2026) passes `tiles={false}`: a pins-only block that makes NO request at all, so nothing
+  // leaves the page and a capture or a test is the same picture every time. The ODbL attribution is still drawn.
+  const { data: tilesConfig } = useQuery<{ url: string; attribution: string }>({
+    queryKey: ["/api/maps/tiles"],
+    staleTime: Infinity,
+    enabled: tiles,
+  });
   // GC-1: the SAME marker list, minus a Google-derived anchor (named in the legend only).
   const { markers: rawMarkers } = leafletSceneInputs(scene, sceneMarkers(scene));
   const markers = rawMarkers;
@@ -223,16 +229,20 @@ export function SceneMapLeaflet({ scene, center, selectedId, onSelect, onSelectB
     <MapContainer
       center={[center.lat, center.lng]}
       zoom={MAP_DISTRICT_ZOOM - 1}
-      style={{ width: "100%", height: "100%" }}
+      style={{ width: "100%", height: "100%", background: tiles ? undefined : "#E6EBDF" }}
       scrollWheelZoom={false}
+      // A tiles-off block is a picture: no zoom buttons to press on something that never moves.
+      zoomControl={tiles}
       fadeAnimation={!captureMode()}
       zoomAnimation={!captureMode()}
       markerZoomAnimation={!captureMode()}
     >
-      <TileLayer
-        url={tiles?.url ?? "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"}
-        attribution={tiles?.attribution ?? "© OpenStreetMap contributors"}
-      />
+      {tiles ? (
+        <TileLayer
+          url={tilesConfig?.url ?? "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"}
+          attribution={tilesConfig?.attribution ?? "© OpenStreetMap contributors"}
+        />
+      ) : null}
       <Framing scene={scene} r3={r3} />
       {scene.areas.map((a) => (
         <Marker key={a.slug} position={[a.lat, a.lng]} icon={areaIcon(a)} title={a.name} interactive={false} keyboard={false} zIndexOffset={-1000} />

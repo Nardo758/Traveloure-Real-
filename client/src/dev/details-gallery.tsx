@@ -38,6 +38,9 @@ const EVENT = {
   marketKey: "kyoto",
   neighbourhood: "Higashiyama",
   venue: "Chion-in",
+  // The venue's own stored point (city_events.venue_lat/venue_lng). The Details map draws it; nothing is geocoded.
+  venueLat: 35.0055,
+  venueLng: 135.782,
   startsAt: "2026-12-31T22:40:00.000Z",
   endsAt: "2027-01-01T00:30:00.000Z",
   nights: 1,
@@ -116,9 +119,15 @@ const SERVICE = {
   whatIncluded: ["A bowl of matcha and a seasonal sweet", "A guided walk through each step", "Time for photos at the end"],
   meetingPoint: "Gion",
   addressAfterBooking: true,
+  // The listing's confirmed pin (provider_services.latitude/longitude). A blurred point would NOT draw (ruling 7).
+  latitude: 35.0036,
+  longitude: 135.7788,
   station: "Gion-Shijo Station",
   stationWalkMinutes: 6,
 };
+
+/** The plan stop BEFORE the item, for the two-pin state: the same shape a plan read would hand a surface. */
+const EARLIER_STOP = { id: "stop-kodaiji", name: "Kodai-ji", lat: 34.9995, lng: 135.7808 };
 
 const SUPPLY = {
   id: "stay-ryokan",
@@ -248,9 +257,13 @@ function viewFromQuery(): ViewName {
 function Gallery() {
   const view = viewFromQuery();
   const noop = () => {};
+  // `?stop=1` supplies the earlier located plan stop, so the two-pin state is capturable. Nothing else changes: the
+  // same components, the same props a surface would pass.
+  const withStop = new URLSearchParams(window.location.search).get("stop") === "1";
+  const earlierStop = withStop ? EARLIER_STOP : null;
   switch (view) {
     case "event":
-      return <EventDetails event={EVENT as any} onClose={noop} />;
+      return <EventDetails event={EVENT as any} onClose={noop} earlierStop={earlierStop} />;
     case "activity":
       return <SupplyDetails supply={ACTIVITY} city="Kyoto" isHotel={false} onClose={noop} onAdd={noop} />;
     case "gem":
@@ -263,6 +276,7 @@ function Gallery() {
           facts={gemDetailsFacts(GEM)}
           onClose={noop}
           onAdd={noop}
+          earlierStop={earlierStop}
         />
       );
     case "service":
@@ -273,6 +287,7 @@ function Gallery() {
           extraFacts={serviceDetailsFacts(SERVICE)}
           onClose={noop}
           onAdd={noop}
+          earlierStop={earlierStop}
         />
       );
     case "supply":
