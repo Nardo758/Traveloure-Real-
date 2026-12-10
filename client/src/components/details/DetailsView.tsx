@@ -11,6 +11,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { PhotoCreditLine } from "./PhotoCredit";
+import { DetailsRowLine } from "./DetailsRows";
 import {
   authoredByLine,
   detailsPlaceLine,
@@ -24,10 +25,67 @@ import {
   type DetailsFact,
   type DetailsPhoto,
 } from "@/lib/details";
+import type { DetailsSection } from "@/lib/details-sections";
+
+/**
+ * One section of the board's body: a 15px bold head, then paragraphs, rows, bullets, a source line, links and the
+ * section's own control. Every part is optional; an absent part draws nothing (never an empty heading - the builders
+ * drop a section that lost every part).
+ */
+function DetailsSectionBlock({ section }: { section: DetailsSection }) {
+  return (
+    <section
+      className="mt-4 border-t border-[var(--earn-border,#ECE8DF)] pt-3.5"
+      data-testid={section.testId ?? "details-section"}
+    >
+      <h2 className="mb-2 text-[15px] font-bold text-[color:var(--earn-ink,#1F2733)]">{section.title}</h2>
+      {(section.paragraphs ?? []).map((para, i) => (
+        <p key={`s${i}`} className="mb-1.5 text-[14px] leading-[1.5]" data-testid="details-section-paragraph">
+          {para}
+        </p>
+      ))}
+      {(section.rows ?? []).length > 0 ? (
+        <div className="flex flex-col gap-1.5">
+          {(section.rows ?? []).map((row) => (
+            <DetailsRowLine key={`${row.label}:${row.value}`} row={row} />
+          ))}
+        </div>
+      ) : null}
+      {(section.bullets ?? []).map((bullet, i) => (
+        <p
+          key={`b${i}`}
+          className="mb-1.5 pl-3.5 text-[14px] leading-[1.5] text-[color:var(--earn-ink,#1F2733)]"
+          style={{ textIndent: "-14px" }}
+          data-testid="details-section-bullet"
+        >
+          · {bullet}
+        </p>
+      ))}
+      {section.source ? (
+        <p className="mt-1 text-[12px] text-[var(--earn-muted,#6A7480)]" data-testid="details-section-source">
+          {section.source}
+        </p>
+      ) : null}
+      {(section.links ?? []).map((link) => (
+        <p key={link.href} className="mt-1 text-[14px]">
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2"
+            data-testid={link.testId}
+          >
+            {link.label}
+          </a>
+        </p>
+      ))}
+      {section.footer ? <div className="mt-2">{section.footer}</div> : null}
+    </section>
+  );
+}
 
 /** One gallery in the DOM, never both: the hidden copy would double every photo selector. */
-function useWideSheet(): boolean {
-  const query = "(min-width: 768px)";
+function useWideSheet(): boolean {  const query = "(min-width: 768px)";
   const [wide, setWide] = useState<boolean>(() => typeof window !== "undefined" && window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
@@ -43,6 +101,11 @@ export function DetailsView({
   open,
   onClose,
   title,
+  kind,
+  chips,
+  subtitle,
+  sections,
+  layout,
   type,
   neighbourhood,
   city,
@@ -61,6 +124,22 @@ export function DetailsView({
   open: boolean;
   onClose: () => void;
   title: string;
+  /**
+   * Board 5 (Dec 9): the teal kind line above the title — Event, Place, Service, Stay, Recommended, Ready-made,
+   * Local expert. Absent means the surface draws the older place line instead, unchanged.
+   */
+  kind?: string | null;
+  /** Board 5's fact chips under the title ("Thu, Dec 31 · from 10:40 pm", "Higashiyama", "Free to watch"). */
+  chips?: readonly string[] | null;
+  /** The one line a profile carries under its name ("Plans your trip with you, start to finish."). */
+  subtitle?: string | null;
+  /** The view's sections, in board order: Overview, Good to know, Location, Organizer/Provider, Tickets/Booking. */
+  sections?: readonly DetailsSection[] | null;
+  /**
+   * Board 5 draws three shapes: a side sheet (A-D), a centred dialog (E) and a page (F, G). `sheet` is the default;
+   * `fullPage` is kept for the surfaces that already pass it.
+   */
+  layout?: "sheet" | "dialog" | "page";
   /** The place line is built from these three; missing parts drop, no empty separators. */
   type?: string | null;
   neighbourhood?: string | null;
@@ -86,11 +165,14 @@ export function DetailsView({
   fullPage?: boolean;
 }) {
   const wide = useWideSheet();
+  const shape: "sheet" | "dialog" | "page" = layout ?? (fullPage ? "page" : "sheet");
   const gallery = usablePhotos(photos);
   const [index, setIndex] = useState(0);
   const [moreOpen, setMoreOpen] = useState(false);
   const teaserParas = paragraphs(teaser);
   const textParas = paragraphs(text);
+  const chipList = (chips ?? []).map((chip) => (chip ?? "").trim()).filter(Boolean);
+  const sectionList = (sections ?? []).filter(Boolean);
   const ordered = orderedActions(Object.keys(actions) as DetailsActionKey[]);
   // RULED (Leon, 2026-12-05): Book/Get tickets and Share are ALWAYS visible; only Official site
   // may sit under "...". No surface-specific pin/park list can override that.
@@ -134,10 +216,13 @@ export function DetailsView({
         role="dialog"
         aria-modal="true"
         aria-label={title}
+        data-layout={shape}
         className={
-          fullPage
+          shape === "page"
             ? "absolute inset-0 overflow-x-hidden overflow-y-auto bg-[var(--earn-card,#fff)]"
-            : "absolute bottom-0 left-0 right-0 max-h-[92vh] overflow-x-hidden overflow-y-auto rounded-t-2xl bg-[var(--earn-card,#fff)] md:bottom-0 md:left-auto md:right-0 md:top-0 md:h-full md:max-h-none md:w-[448px] md:rounded-none md:rounded-l-2xl"
+            : shape === "dialog"
+              ? "absolute bottom-0 left-0 right-0 max-h-[92vh] overflow-x-hidden overflow-y-auto rounded-t-2xl bg-[var(--earn-card,#fff)] md:bottom-auto md:left-1/2 md:right-auto md:top-1/2 md:max-h-[88vh] md:w-[min(560px,calc(100vw-48px))] md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl md:border md:border-[var(--earn-border,#E7E4DD)]"
+              : "absolute bottom-0 left-0 right-0 max-h-[92vh] overflow-x-hidden overflow-y-auto rounded-t-2xl bg-[var(--earn-card,#fff)] md:bottom-0 md:left-auto md:right-0 md:top-0 md:h-full md:max-h-none md:w-[448px] md:rounded-none md:rounded-l-2xl"
         }
       >
         {/* A bar of its own: the close control never overlaps a photo. */}
@@ -233,7 +318,22 @@ export function DetailsView({
           </div>
         ) : null}
 
-        <div className="space-y-3 p-4 pb-24 md:pb-4">
+        <div
+          className={
+            shape === "page"
+              ? // Board 5 5b: a page is wider around its content column, and the column stays readable.
+                "mx-auto w-full max-w-[720px] space-y-3 p-4 pb-24 md:pb-8 md:pt-6"
+              : "space-y-3 p-4 pb-24 md:pb-4"
+          }
+        >
+          {kind ? (
+            <p
+              className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--earn-teal-ink,#226B6B)]"
+              data-testid="details-kind"
+            >
+              {kind}
+            </p>
+          ) : null}
           {place ? (
             <p className="text-[11px] uppercase tracking-[0.12em] text-[var(--earn-muted,#6B7280)]" data-testid="details-place">
               {place}
@@ -242,6 +342,24 @@ export function DetailsView({
           <h1 className="text-[22px] font-semibold leading-tight" data-testid="details-title">
             {title}
           </h1>
+          {subtitle && subtitle.trim() ? (
+            <p className="text-[14px] leading-snug text-[var(--earn-muted,#6A7480)]" data-testid="details-subtitle">
+              {subtitle.trim()}
+            </p>
+          ) : null}
+          {chipList.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5" data-testid="details-chips">
+              {chipList.map((chip) => (
+                <span
+                  key={chip}
+                  className="rounded-full border border-[var(--earn-border,#E7E4DD)] bg-[var(--earn-ground,#F9F8F5)] px-2.5 py-[3px] text-[12.5px] text-[color:var(--earn-ink,#1F2733)]"
+                  data-testid="details-chip"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          ) : null}
           {byline ? (
             <p className="text-[12px] text-[var(--earn-muted,#6B7280)]" data-testid="details-byline">
               {byline}
@@ -302,7 +420,7 @@ export function DetailsView({
                 type="button"
                 onClick={() => setMoreOpen((v) => !v)}
                 data-testid="details-actions-more-desktop"
-                aria-label="More actions"
+                aria-label="More"
                 className="h-9 shrink-0 rounded-lg border px-3 text-[18px] leading-none"
                 style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
               >
@@ -325,7 +443,7 @@ export function DetailsView({
                 type="button"
                 onClick={() => setMoreOpen((v) => !v)}
                 data-testid="details-actions-more"
-                aria-label="More actions"
+                aria-label="More"
                 className="min-h-[44px] rounded-lg border px-3 text-[18px] leading-none"
                 style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
               >
@@ -346,6 +464,10 @@ export function DetailsView({
               ))}
             </div>
           ) : null}
+
+          {sectionList.map((section) => (
+            <DetailsSectionBlock key={section.testId ?? section.title} section={section} />
+          ))}
         </div>
       </div>
     </div>

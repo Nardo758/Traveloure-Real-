@@ -1,19 +1,21 @@
 /**
- * V31 - ONE gem Details view, used by the card and by a shared `?gem=` link. It owns the gem's gallery, place line,
- * "Curated by" line, teaser and the V27 action row, and it takes the surface's own onAdd/onClose. The surfaces differ
- * only in how the gem arrives: from the card, or fetched by id.
+ * Board 5 B (2026-12-09) — ONE gem Details view, used by the card and by a shared `?gem=` link.
+ *
+ * Board 5 keeps the place shape: kind, title, chips, the action row, Overview, Good to know (with its source line),
+ * Location and getting there, Booking. A gem still carries NO address, no map and no map link (Aug 29 ruling); board
+ * 5's logistics ruling allows a NEAREST STATION when one is stored, and nothing stores one yet, so no row draws.
+ *
+ * The gallery, the credit line and the "Curated by" line are the existing ones — this is not a second gallery.
  */
-import { useState } from "react";
 import { DetailsView } from "./DetailsView";
-import { DETAILS_BOOK_CLASS, DETAILS_BOOK_LIVE_CLASS, parseStoredCredit, type DetailsFact } from "@/lib/details";
+import { detailsActions, shareUrl } from "./DetailsActions";
+import { parseStoredCredit, type DetailsFact } from "@/lib/details";
+import { gemDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { useDetailsPhotos } from "@/hooks/use-details-photos";
-import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { buildSaveItem } from "@/lib/saved-items";
-import { AskExpertButton } from "@/components/ask-expert-button";
 import { useExpertAvailability } from "@/lib/expert-availability";
-import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
-import { SaveToggle } from "@/components/SaveToggle";
-import { gemAreaName, gemTypeMeta } from "@/components/city-feed-card";
+import { bentoBookingUrl } from "@/lib/bento-links";
+import { gemAreaName } from "@/components/city-feed-card";
 import { wikimediaHeroThumbUrl } from "@shared/photo-srcset";
 
 export function GemDetails({
@@ -41,23 +43,54 @@ export function GemDetails({
   facts?: DetailsFact[] | null;
 }) {
   const expertAvailable = useExpertAvailability({ city });
-  const { photos } = useDetailsPhotos(gem?.placeId ?? gem?.id ?? null, !!gem);
-  const [copied, setCopied] = useState(false);
+  const { photos: placePhotos } = useDetailsPhotos(gem?.placeId ?? gem?.id ?? null, !!gem);
   if (!gem) return null;
 
-  const cover = parseStoredCredit(typeof gem.imageCredit === "string" ? gem.imageCredit : null);
-  // P1: the Commons original is 16 MB; serve the same file's 960 px thumb. Other hosts unchanged.
-  const coverUrl = typeof gem.imageUrl === "string" ? (wikimediaHeroThumbUrl(gem.imageUrl) ?? gem.imageUrl) : null;
-  const gallery = [
-    ...(coverUrl && cover
-      ? [{ url: coverUrl, author: cover.author, source: cover.source, licence: cover.licence, sourceUrl: cover.sourceUrl, licenceUrl: cover.licenceUrl, display: cover.display, creditRequired: true }]
-      : []),
-    ...photos.map((photo) => ({ ...photo, url: wikimediaHeroThumbUrl(photo.url) ?? photo.url })),
-  ];
-  const teaser =
+  const detail = gem as any;
+  const overview =
     [gem.description, gem.whyLocalsLoveIt]
       .filter((v, i, a) => typeof v === "string" && v.trim() && a.indexOf(v) === i)
       .join("\n\n") || null;
+  const factValue = (label: string): string | null =>
+    (facts ?? []).find((f) => f.label.toLowerCase() === label.toLowerCase())?.value ?? null;
+  const factNote = (label: string): string | null =>
+    (facts ?? []).find((f) => f.label.toLowerCase() === label.toLowerCase())?.source || null;
+  const content = gemDetailsContent({
+    area: area ?? gemAreaName(gem) ?? null,
+    goodFor: factValue("Good for") ?? detail.goodFor ?? null,
+    overview,
+    source: detail.factSource ? { name: detail.factSource, checkedAt: detail.factCheckedAt ?? null } : null,
+    hours: factValue("Hours"),
+    hoursNote: factNote("Hours"),
+    admission: factValue("Admission"),
+    admissionNote: factNote("Admission"),
+    transport: (detail.transport ?? null) as TransportInput | null,
+    station: detail.station ? { station: detail.station, walkMinutes: detail.stationWalkMinutes ?? null } : null,
+    lastStop: detail.lastStopName ? { minutes: detail.lastStopMinutes ?? null, stop: detail.lastStopName } : null,
+    bookable: Boolean(bentoBookingUrl({ kind: "loose-gem", data: gem })),
+  });
+
+  // The cover's stored credit, parsed by the ONE parser. A cover without a credit is not drawn (V31 rule 1).
+  const cover = parseStoredCredit(typeof gem.imageCredit === "string" ? gem.imageCredit : null);
+  const coverUrl = typeof gem.imageUrl === "string" ? (wikimediaHeroThumbUrl(gem.imageUrl) ?? gem.imageUrl) : null;
+  const photos = [
+    ...(coverUrl && cover
+      ? [
+          {
+            url: coverUrl,
+            author: cover.author,
+            source: cover.source,
+            licence: cover.licence,
+            sourceUrl: cover.sourceUrl,
+            licenceUrl: cover.licenceUrl,
+            display: cover.display,
+            creditRequired: true,
+          },
+        ]
+      : []),
+    ...placePhotos.map((photo) => ({ ...photo, url: wikimediaHeroThumbUrl(photo.url) ?? photo.url })),
+  ];
+
   const saveItem = buildSaveItem({
     contentType: "gem",
     contentId: gem.id,
@@ -66,114 +99,54 @@ export function GemDetails({
     city,
   });
   const bookingUrl = bentoBookingUrl({ kind: "loose-gem", data: gem });
-  const bookHref =
-    bookingUrl ??
-    bentoConciergeHref({ id: String(gem.id ?? ""), title: gem.placeName, city, kind: "loose-gem" });
-  const bookClass = bookingUrl ? DETAILS_BOOK_LIVE_CLASS : DETAILS_BOOK_CLASS;
+
+  const actions = detailsActions({
+    testIdPrefix: `btn-details-gem-${gem.id}`,
+    testIds: {
+      add: `btn-details-add-gem-${gem.id}`,
+      ask: `btn-details-ask-gem-${gem.id}`,
+      book: `btn-details-book-gem-${gem.id}`,
+      save: `btn-details-save-gem-${gem.id}`,
+      share: `btn-details-share-gem-${gem.id}`,
+      officialSite: `btn-details-official-gem-${gem.id}`,
+    },
+    add: onAdd
+      ? {
+          onClick: () =>
+            onAdd({
+              title: gem.placeName,
+              description: gem.description,
+              city,
+              type: "gem",
+              scheduledDate: scheduledDate ?? null,
+              sourceContentId: gem.id,
+            }),
+        }
+      : null,
+    ask: expertAvailable ? { city, subject: gem.placeName } : null,
+    // A gem with no booking link is outlined and opens the existing expert request, exactly as board 5 draws it.
+    book: bookingUrl
+      ? { kind: "link", href: bookingUrl, label: "Book" }
+      : { kind: "expert", label: "Book", city, subject: gem.placeName },
+    save: saveItem,
+    share: {
+      title: gem.placeName,
+      url: shareUrl(`/discover/location/${encodeURIComponent(city)}?gem=${encodeURIComponent(gem.id)}`),
+    },
+    officialUrl: gem.sourceUrl ? String(gem.sourceUrl) : null,
+  });
 
   return (
     <DetailsView
       open={open}
       onClose={onClose}
       title={gem.placeName}
-      type={gemTypeMeta(gem.placeType).label}
-      neighbourhood={area ?? gemAreaName(gem)}
-      city={gem.city ?? city}
-      teaser={teaser}
+      kind={content.kind}
+      chips={content.chips}
+      sections={content.sections}
       curator={curatorName ? { id: gem.id, name: curatorName } : null}
-      photos={gallery}
-      facts={facts}
-      actions={{
-        add: (
-          <button
-            type="button"
-            data-testid={`btn-details-add-gem-${gem.id}`}
-            className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
-            style={{ background: "var(--earn-ink, #1F2937)" }}
-            onClick={() =>
-              onAdd?.({
-                title: gem.placeName,
-                description: gem.description,
-                city,
-                type: "gem",
-                scheduledDate: scheduledDate ?? null,
-                sourceContentId: gem.id,
-              })
-            }
-          >
-            {PLAN_ACTIONS_COPY.saveToPlan}
-          </button>
-        ),
-        ...(expertAvailable
-          ? {
-              ask: (
-                <AskExpertButton
-                  testId={`btn-details-ask-gem-${gem.id}`}
-                  city={city}
-                  subject={gem.placeName}
-                  className={DETAILS_BOOK_CLASS}
-                />
-              ),
-            }
-          : {}),
-        book: (
-          <a
-            href={bookHref}
-            data-testid={`btn-details-book-gem-${gem.id}`}
-            className={bookClass}
-            {...(bookingUrl && /^https?:/i.test(bookingUrl)
-              ? { target: "_blank", rel: "noopener noreferrer" }
-              : {})}
-          >
-            Book
-          </a>
-        ),
-        save: saveItem ? (
-          <SaveToggle
-            item={saveItem}
-            showLabel
-            testId={`btn-details-save-gem-${gem.id}`}
-            className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px]"
-          />
-        ) : null,
-        share: (
-          <button
-            type="button"
-            data-testid={`btn-details-share-gem-${gem.id}`}
-            className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
-            style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
-            onClick={() => {
-              const url = `${window.location.origin}/discover/location/${encodeURIComponent(city)}?gem=${encodeURIComponent(gem.id)}`;
-              if (typeof navigator !== "undefined" && "share" in navigator) {
-                void ((navigator as any)).share({ title: gem.placeName, url }).catch(() => {});
-              } else if (typeof navigator !== "undefined" && (navigator as any).clipboard) {
-                void (navigator as any).clipboard.writeText(url).then(() => {
-                  setCopied(true);
-                  window.setTimeout(() => setCopied(false), 2000);
-                }).catch(() => {});
-              }
-            }}
-          >
-            {copied ? "Link copied" : "Share"}
-          </button>
-        ),
-        ...(gem.sourceUrl
-          ? {
-              officialSite: (
-                <a
-                  href={String(gem.sourceUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid={`btn-details-official-gem-${gem.id}`}
-                  className="block h-9 w-full whitespace-nowrap rounded-lg border px-4 text-left text-[13px] font-medium leading-9"
-                  style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
-                >
-                  Official site
-                </a>
-              ),
-            }
-          : {}),
-      }}
+      photos={photos}
+      actions={actions}
     />
   );
 }

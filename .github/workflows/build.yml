@@ -3245,6 +3245,10 @@ jobs:
       # already use, which keeps the components under test unmodified.
       - name: client/src/components/__tests__ (all)
         run: npx tsx --test client/src/components/__tests__/*.test.ts*
+      # DETAILS-VIEWS-1 (board 5, 2026-12-09): the seven Details views, their sections and the three logistics rows.
+      # A whole-directory glob, so a new Details test is reached the day it is added.
+      - name: client/src/components/details/__tests__ (all)
+        run: npx tsx --test client/src/components/details/__tests__/*.test.ts*
       # Landing hero is an API/client lockstep contract. Keep these exact paths named so
       # neither the server composer nor representative-card proof can disappear behind globs.
       - name: landing-hero-contract (server composer + representative component)

@@ -1,35 +1,50 @@
 /**
- * V31 part 2b — an event card's Details view, drawn through the same shared DetailsView the gem and the service use.
+ * Board 5 A (2026-12-09) — the event Details view, drawn through the ONE shared DetailsView.
  *
- * Board V31: an event opens as a SHEET; its photos are the organizer's (with credit) and its text is our reviewed copy.
- * Every field is the card's own except the organizer line, which is the public event page's existing read
- * (`GET /api/city-events/:sourceId`) — no new data path, and the event page itself is unchanged.
+ * The sheet is the event page's shape in miniature: gallery and credit, kind, title, chips, the action row, then
+ * Overview, Good to know, Location and getting there, Organizer and Tickets. Nothing is invented: the organizer line
+ * is the public event page's own read (`GET /api/city-events/:sourceId`), and a section that loses every part is not
+ * drawn at all.
  *
- * Actions keep the event's own behaviour: the card's add (`EventAddButton`), "Plan around it" (the surface's own door),
- * Share (the event page address) and Official site (the stored ticket link). Partner-catalog events name no row of
- * ours, so they draw no add, no Share and no page fetch.
+ * Actions keep the event's own behaviour: the card's add, the ask chooser (only while the city has an eligible expert),
+ * Get tickets — always shown, and with no ticket link it opens the EXISTING expert request (`expert_queue`, the rail
+ * the events strip already posts) — Save where the platform can save the item, Share and, under "More", Official site.
+ * There is no Details button inside Details.
  */
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
+import { detailsActions, shareUrl } from "./DetailsActions";
 import { EventAddButton } from "@/components/events/EventAddButton";
-import { EventGetTicketsButton, eventTicketUrl } from "@/components/events/EventGetTicketsButton";
-import { AskExpertButton } from "@/components/ask-expert-button";
+import { eventTicketUrl } from "@/components/events/EventGetTicketsButton";
+import { useAuth } from "@/hooks/use-auth";
+import { useSignInModal } from "@/contexts/SignInModalContext";
+import { useActivePlan } from "@/hooks/use-active-plan";
+import { postEventExpertRequest, requestEventHelp } from "@/lib/event-expert-request";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
-import type { DetailsActionKey, DetailsFact } from "@/lib/details";
-import { DETAILS_BOOK_CLASS, DETAILS_BOOK_LIVE_CLASS, licenceUrlFor } from "@/lib/details";
+import { eventDetailsContent, type TransportInput } from "@/lib/details-sections";
+import type { DetailsFact } from "@/lib/details";
+import { licenceUrlFor } from "@/lib/details";
 import { eventWhenText } from "@/lib/event-when";
 
 const eventWhenUs = (first: string, last: string, city: string): string =>
   eventWhenText({ firstDate: first, lastDate: last, city }) ?? first;
 
-const ACTION_INK = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
-const ACTION_LINE = { borderColor: "var(--earn-border, #DAD9D1)" } as const;
-
-type EventLike = CityEventCard & { partner?: boolean; sourceId?: string };
+type EventLike = CityEventCard & {
+  partner?: boolean;
+  sourceId?: string;
+  /** The three-state transport field: not stored yet (the strings file names the gap), so no row is drawn today. */
+  transport?: TransportInput | null;
+  priceNote?: string | null;
+  goodToKnow?: string[] | null;
+  station?: string | null;
+  stationWalkMinutes?: number | null;
+  lastStopMinutes?: number | null;
+  lastStopName?: string | null;
+};
 
 async function fetchEventPage(sourceId: string): Promise<EventPagePayload | null> {
   const res = await fetch(`/api/city-events/${encodeURIComponent(sourceId)}`, { credentials: "include" });
@@ -52,7 +67,10 @@ export function EventDetails({
   /** B5 (2026-12-05): the partner-commission note also appears in Details. */
   extraFacts?: DetailsFact[] | null;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState(false);
+  const { user } = useAuth();
+  const { openSignInModal } = useSignInModal();
+  const { active } = useActivePlan();
   const sourceId = typeof event?.sourceId === "string" && event.sourceId ? event.sourceId : null;
   const partner = event?.partner === true;
   const { data: page } = useQuery<EventPagePayload | null>({
@@ -90,129 +108,90 @@ export function EventDetails({
   const ticketUrl = typeof event.ticketUrl === "string" && /^https?:\/\//i.test(event.ticketUrl) ? event.ticketUrl : null;
   const officialUrl = typeof event.officialUrl === "string" && /^https?:\/\//i.test(event.officialUrl) ? event.officialUrl : null;
   const fallbackHost = ticketUrl && !ticketUrlRefusal(ticketUrl, []) ? organizerHost(ticketUrl) : null;
-  const organizer = page?.organizer
-    ? { name: page.organizer.host, url: page.organizer.url }
-    : fallbackHost && ticketUrl
-      ? { name: fallbackHost, url: ticketUrl }
-      : null;
+  const organizerName = page?.organizer?.host ?? fallbackHost ?? null;
+  const organizerUrl = page?.organizer?.url ?? officialUrl ?? (fallbackHost && ticketUrl ? ticketUrl : null);
   const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
   const expertAvailable = useExpertAvailability({ city: event.city });
+  const detail = event as EventLike;
 
-  const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
-    ...(sourceId && !partner
-      ? {
-          add: (
-            <EventAddButton
-              event={event as CityEventCard}
-              testIdPrefix="event-details-add"
-              className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
-            />
-          ),
-        }
-      : {}),
-    ...(sourceId && !partner
-      ? {
-          book: (
-            <EventGetTicketsButton
-              event={event}
-              testIdPrefix="event-details-tickets"
-              className={
-                eventTicketUrl(event) ? DETAILS_BOOK_LIVE_CLASS : DETAILS_BOOK_CLASS
-              }
-            />
-          ),
-        }
-      : {}),
-    ...(onPlanAround
+  const content = eventDetailsContent({
+    when: eventWhenUs(event.firstDate, event.lastDate, event.city),
+    venue: event.venue ?? null,
+    area,
+    priceNote: detail.priceNote ?? null,
+    overview: event.blurb ?? null,
+    transport: detail.transport ?? null,
+    bullets: detail.goodToKnow ?? null,
+    station: detail.station ? { station: detail.station, walkMinutes: detail.stationWalkMinutes ?? null } : null,
+    lastStop: detail.lastStopName ? { minutes: detail.lastStopMinutes ?? null, stop: detail.lastStopName } : null,
+    organizerName,
+    officialUrl: organizerUrl ?? officialUrl,
+    ticketUrl,
+  });
+
+  const requestHelp = async () => {
+    if (!sourceId) return;
+    const result = await requestEventHelp({
+      signedIn: Boolean(user),
+      event: event as CityEventCard,
+      tripId: active?.id ?? null,
+      openSignIn: openSignInModal,
+      post: postEventExpertRequest,
+    });
+    if (result === "sent") setSent(true);
+  };
+
+  const actions = detailsActions({
+    testIdPrefix: `event-details`,
+    // The shipped ids this sheet always carried, kept: the ticket rail and the share control.
+    testIds: { book: `event-details-tickets-${event.id}`, share: "event-details-share" },
+    // The card's own add control, unchanged: it owns the pending/saved state and the toast.
+    addNode:
+      sourceId && !partner ? (
+        <EventAddButton
+          event={event as CityEventCard}
+          testIdPrefix="event-details-add"
+          className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
+        />
+      ) : null,
+    ask: expertAvailable && event.city ? { city: event.city, subject: event.title } : null,
+    book: ticketUrl
+      ? { kind: "link", href: ticketUrl, label: "Get tickets" }
+      : { kind: "press", label: sent ? "Booking request sent" : "Get tickets", onPress: () => void requestHelp() },
+    // No Save: "event" is not in the server's saved-content allowlist, and a control the API refuses is not drawn.
+    share: { title: event.title, url: sourceId ? shareUrl(`/events/${encodeURIComponent(sourceId)}`) : "" },
+    officialUrl,
+    // Approved Dec 8 and kept inside Details ("Plan around it stays inside Details"); the feed's own sheet never passes
+    // it, which is why board 5's row shows the five item actions and "More" only.
+    extra: onPlanAround
       ? {
           plan: (
             <button
               type="button"
               data-testid="event-details-plan"
               className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-semibold"
-              style={ACTION_LINE}
+              style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
               onClick={onPlanAround}
             >
               Plan around it
             </button>
           ),
         }
-      : {}),
-    ...(expertAvailable
-      ? {
-          ask: (
-            <AskExpertButton
-              testId="event-details-ask"
-              city={event.city}
-              subject={event.title}
-              className={DETAILS_BOOK_CLASS}
-            />
-          ),
-        }
-      : {}),
-    ...(sourceId && !partner
-      ? {
-          share: (
-            <button
-              type="button"
-              data-testid="event-details-share"
-              className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
-              style={ACTION_LINE}
-              onClick={() => {
-                const url = `${window.location.origin}/events/${encodeURIComponent(sourceId)}`;
-                if (typeof navigator !== "undefined" && "share" in navigator) {
-                  void ((navigator as any)).share({ title: event.title, url }).catch(() => {});
-                } else if (typeof navigator !== "undefined" && (navigator as any).clipboard) {
-                  void (navigator as any).clipboard
-                    .writeText(url)
-                    .then(() => {
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 2000);
-                    })
-                    .catch(() => {});
-                }
-              }}
-            >
-              {copied ? "Link copied" : "Share"}
-            </button>
-          ),
-        }
-      : {}),
-    ...(officialUrl
-      ? {
-          officialSite: (
-            <a
-              href={officialUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid="event-details-official"
-              className="block h-9 w-full whitespace-nowrap rounded-lg border px-4 text-left text-[13px] font-medium leading-9"
-              style={ACTION_LINE}
-            >
-              Official site
-            </a>
-          ),
-        }
-      : {}),
-  };
+      : undefined,
+  });
 
   return (
     <DetailsView
       open={open}
       onClose={onClose}
       title={event.title}
-      type={cityEventTag(event.nights ?? 1)}
-      neighbourhood={event.venue}
-      city={event.city}
-      text={event.blurb}
+      kind={content.kind}
+      chips={content.chips}
+      sections={content.sections}
+      text={null}
       photos={photos}
-      organizer={organizer}
+      facts={extraFacts}
       actions={actions}
-      facts={[
-        { label: "When", value: eventWhenUs(event.firstDate, event.lastDate, event.city), source: "" },
-        ...(area ? [{ label: "Area", value: area, source: "" }] : []),
-        ...(extraFacts ?? []),
-      ]}
     />
   );
 }

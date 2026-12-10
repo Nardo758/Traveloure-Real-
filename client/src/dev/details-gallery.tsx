@@ -1,0 +1,285 @@
+/**
+ * Details views — the capture harness (board 5, 2026-12-09).
+ *
+ * WHY A HARNESS AND NOT THE APP. The seven views need data that does not exist yet locally: a three-state transport
+ * field, a nearest station with walk minutes, a previous stop. The strings file names those gaps. Rather than seeding a
+ * database (this lane writes nothing) or hand-building markup that is not the shipped components, this page mounts the
+ * REAL components — EventDetails, GemDetails, ServiceDetails, SupplyDetails, RecommendationDetails, ReadyMadeDetails,
+ * ExpertProfileDetails and the one DetailsView they all draw — over fixtures.
+ *
+ * Every network call is answered from the fixture table below, so a capture is hermetic: no database, no server, no
+ * live network. It is a dev-only page (`npx vite` serves /dev/details-gallery.html); the production build never sees it.
+ *
+ *   ?view=event|gem|service|supply|recommendation|ready-made|expert
+ */
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "@/index.css";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Router } from "wouter";
+import { GuestTripProvider } from "@/contexts/GuestTripContext";
+import { SignInModalProvider } from "@/contexts/SignInModalContext";
+import { EventDetails } from "@/components/details/EventDetails";
+import { GemDetails } from "@/components/details/GemDetails";
+import { ServiceDetails } from "@/components/details/ServiceDetails";
+import { SupplyDetails } from "@/components/details/SupplyDetails";
+import { RecommendationDetails } from "@/components/details/RecommendationDetails";
+import { ReadyMadeDetails } from "@/components/details/ReadyMadeDetails";
+import { ExpertProfileDetails } from "@/components/details/ExpertProfileDetails";
+import { gemDetailsFacts, serviceDetailsFacts } from "@/lib/bento-front";
+
+// ─── Fixtures: the board's own Kyoto example content, as records ────────────────────────────────────
+
+const EVENT = {
+  id: "ev-chionin",
+  sourceId: "kyoto-chionin-bell",
+  title: "New Year's Eve bell at Chion-in",
+  city: "Kyoto",
+  marketKey: "kyoto",
+  neighbourhood: "Higashiyama",
+  venue: "Chion-in",
+  startsAt: "2026-12-31T22:40:00.000Z",
+  endsAt: "2027-01-01T00:30:00.000Z",
+  nights: 1,
+  daysUntil: 22,
+  firstDate: "2026-12-31",
+  lastDate: "2027-01-01",
+  startTime: "22:40",
+  ticketUrl: null,
+  officialUrl: "https://chion-in.example/new-year",
+  blurb:
+    "Seventeen monks strike the great bell 108 times to see out the year. You watch; you don't ring it.\n\nThe bell is among the largest in Japan. The team swings the beam together on a count, and one monk throws his whole weight back on the rope.",
+  // A Commons-hosted cover with a full credit. The capture script intercepts the host and serves a local SVG, so the
+  // gallery and its credit line are drawn exactly as they are in the product, with no live network call.
+  imagePath: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Capture-Chionin.svg/960px-Capture-Chionin.svg",
+  imageAuthor: "Marco Almbauer",
+  imageLicense: "CC BY-SA 4.0",
+  imageSource: "Wikimedia Commons",
+  partner: false,
+  /** Fixture-only: the three fields board 5 adds but no table stores yet. */
+  priceNote: "Free to watch",
+  transport: { state: "not_included", where: "venue" },
+  goodToKnow: [
+    "The grounds fill early. Arrive well before the first strike.",
+    "Entry closes once the viewing area is full.",
+    "It is outdoors and cold. Dress for a long stand.",
+  ],
+  station: "Higashiyama Station",
+  stationWalkMinutes: 10,
+  lastStopName: "Kodai-ji",
+  lastStopMinutes: 14,
+};
+
+const GEM = {
+  id: "gem-kibune",
+  placeId: "place-kibune",
+  placeName: "Kibune Shrine",
+  placeType: "shrine",
+  city: "Kyoto",
+  neighbourhood: "Kurama and Kibune",
+  description: "A mountain shrine reached by a flight of stone steps lined with red lanterns.",
+  whyLocalsLoveIt:
+    "It is dedicated to the god of water. In summer the river below is lined with dining platforms built over the stream.",
+  imageUrl: "/dev/capture/sage.svg",
+  imageCredit:
+    "Marco Almbauer / Wikimedia Commons, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Capture-Kibune.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
+  sourceUrl: "https://kibune.example",
+  bestFor: ["A quiet morning", "photos of the lantern steps"],
+  hours: "6 am to 8 pm, shorter in winter",
+  admission: "Free",
+  factCheckedOn: "2026-12-01",
+  curatedBy: { id: "c1", firstName: "Mika", lastName: "" },
+  transport: null,
+  station: "Kibuneguchi Station",
+  stationWalkMinutes: 30,
+  lastStopName: "Kurama-dera",
+  lastStopMinutes: 55,
+};
+
+const SERVICE = {
+  id: "svc-tea",
+  serviceName: "Tea ceremony in a Gion townhouse",
+  serviceType: "experience",
+  categoryName: "Service",
+  city: "Kyoto",
+  neighborhoodName: "Gion",
+  description:
+    "A host walks you through a full tea ceremony in a restored townhouse, then you whisk a bowl yourself.",
+  providerName: "Hana Tea Room",
+  serviceImage: "/dev/capture/sage.svg",
+  galleryImages: ["/dev/capture/blue.svg", "/dev/capture/clay.svg"],
+  durationMinutes: 90,
+  priceLabel: "By quote",
+  quoteOnly: true,
+  transport: { state: "not_included", where: "meeting_point" },
+  whatIncluded: ["A bowl of matcha and a seasonal sweet", "A guided walk through each step", "Time for photos at the end"],
+  meetingPoint: "Gion",
+  addressAfterBooking: true,
+  station: "Gion-Shijo Station",
+  stationWalkMinutes: 6,
+};
+
+const SUPPLY = {
+  id: "stay-ryokan",
+  _kind: "supply-hotel",
+  name: "Riverside ryokan in Arashiyama",
+  description: "A small inn on the Katsura River, a short walk from Togetsukyo Bridge.",
+  area: "Arashiyama",
+  partner: "Stay Partners",
+  imageUrl: "/dev/capture/blue.svg",
+  transport: { state: "not_stated" },
+  checkIn: "15:00",
+  checkOut: "11:00",
+  station: "Arashiyama Station (Hankyu)",
+  stationWalkMinutes: 8,
+  bookingLink: "https://stay-partners.example.test/ryokan",
+};
+
+const RECOMMENDATION = {
+  offeringId: "rec-ippodo",
+  displayName: "Ippodo Tea Kaboku Tearoom",
+  city: "Kyoto",
+  area: "Kawaramachi / Sanjo",
+  tagline: "Good for tea lovers",
+  reason: "It is a short walk from your Day 2 stops.",
+  expertEndorsed: true,
+  partner: "Fever",
+  imageUrl: "/dev/capture/clay.svg",
+  station: "Kyoto Shiyakusho-mae Station",
+  stationWalkMinutes: 5,
+  lastStopName: "Nishiki Market",
+  lastStopMinutes: 9,
+};
+
+const READY_MADE = {
+  id: "rm-three-days",
+  title: "Three days in Kyoto: temples and tea",
+  market: "Kyoto",
+  durationDays: 3,
+  price: 900,
+  description:
+    "A plan package built by a local expert: three paced days with the walking already worked out.",
+  days: [
+    { label: "Day 1", value: "Higashiyama: Sannenzaka and Ninenzaka, Yasaka Pagoda southern lane, Kodai-ji at dusk" },
+    { label: "Day 2", value: "Arashiyama: Tenryu-ji, the bamboo grove, lunch by the river" },
+    { label: "Day 3", value: "Kurama and Kibune: Kurama-dera, the walk over the hill, Kibune Shrine" },
+  ],
+  transport: { state: "included", where: "between_stops" },
+  dayOneStation: "Kiyomizu-Gojo Station",
+  dayOneWalkMinutes: 12,
+  goodToKnow: ["Best from April to November.", "Day 3 includes a hill walk of about an hour."],
+  authorName: "Aiko Tanaka",
+  imageUrl: "/dev/capture/clay.svg",
+  imageCredit:
+    "Aiko Tanaka / Wikimedia Commons, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Capture-Kyoto.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
+};
+
+const EXPERT = {
+  id: "expert-aiko",
+  handle: "aiko",
+  displayName: "Aiko Tanaka",
+  city: "Kyoto",
+  languages: ["English", "Japanese"],
+  tagline: "Plans your trip with you, start to finish.",
+  about:
+    "I grew up in Kyoto and have guided here for twelve years. I plan slow days: fewer stops, better timing, and somewhere good to sit down.",
+  offerings: [
+    { name: "Plan check", price: "By quote" },
+    { name: "Full trip plan", price: "By quote" },
+  ],
+  coverImageUrl: "/dev/capture/sage.svg",
+};
+
+// ─── Hermetic network: every /api call is answered from here, nothing leaves the page ───────────────
+
+const API: Record<string, unknown> = {
+  "/api/auth/user": { id: "u-capture", email: "capture@traveloure.test", role: "traveler" },
+  "/api/trips": [],
+  "/api/saved-items": [],
+  "/api/expert-availability": { available: true },
+  "/api/experts": [],
+  "/api/place-photos": { photos: [] },
+  "/api/expert-requests": { ok: true },
+};
+
+function installFixtureFetch() {
+  const real = window.fetch.bind(window);
+  window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    const path = url.replace(/^https?:\/\/[^/]+/i, "").split("?")[0];
+    if (path.startsWith("/api/")) {
+      const body = API[path] ?? {};
+      return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    return real(input, init);
+  };
+}
+
+// ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
+
+const VIEWS = ["event", "gem", "service", "supply", "recommendation", "ready-made", "expert"] as const;
+type ViewName = (typeof VIEWS)[number];
+
+function viewFromQuery(): ViewName {
+  const requested = new URLSearchParams(window.location.search).get("view");
+  return (VIEWS as readonly string[]).includes(requested ?? "") ? (requested as ViewName) : "event";
+}
+
+function Gallery() {
+  const view = viewFromQuery();
+  const noop = () => {};
+  switch (view) {
+    case "event":
+      return <EventDetails event={EVENT as any} onClose={noop} />;
+    case "gem":
+      return (
+        <GemDetails
+          gem={GEM}
+          city="Kyoto"
+          area="Kurama and Kibune"
+          curatorName="Mika"
+          facts={gemDetailsFacts(GEM)}
+          onClose={noop}
+          onAdd={noop}
+        />
+      );
+    case "service":
+      return (
+        <ServiceDetails
+          service={SERVICE}
+          city="Kyoto"
+          extraFacts={serviceDetailsFacts(SERVICE)}
+          onClose={noop}
+          onAdd={noop}
+        />
+      );
+    case "supply":
+      return <SupplyDetails supply={SUPPLY} city="Kyoto" isHotel onClose={noop} onAdd={noop} />;
+    case "recommendation":
+      return <RecommendationDetails candidate={RECOMMENDATION} city="Kyoto" onClose={noop} onAdd={noop} />;
+    case "ready-made":
+      return <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} />;
+    case "expert":
+      return <ExpertProfileDetails expert={EXPERT} onClose={noop} onHire={noop} />;
+    default:
+      return null;
+  }
+}
+
+installFixtureFetch();
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+
+createRoot(document.getElementById("capture-root")!).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <Router>
+        <GuestTripProvider>
+          <SignInModalProvider>
+            <Gallery />
+          </SignInModalProvider>
+        </GuestTripProvider>
+      </Router>
+    </QueryClientProvider>
+  </StrictMode>,
+);

@@ -28,3 +28,94 @@ All strings below show their review status. Leon approves wording separately.
 ## CARD-PHOTOS-1: Fever photo credit
 
 - Fever event photo line: "Image: Fever". - Approved (Dec 9).
+
+## DETAILS-VIEWS-1: the seven Details views (board 5)
+
+Source: `card-photos-board.html`, board 5, in the Dec 9 design pack. All of the below are **approved, Dec 9**, and are
+implemented in the Details layer (`client/src/lib/details-sections.ts` and the components beside it).
+
+Words already used elsewhere in the product — Overview, Good to know, Booking, Meeting point, Provider, Tickets,
+Organizer, Offerings, Check-in, Check-out — are reused exactly as they already read, never re-coined. They are listed
+once here because they are new to the **Details views**: none of them existed in `DetailsView` before this lane.
+
+Skipped, because already in code: the S1-S5 gallery and credit strings ("Photo: {author} / {source} · {licence} ·
+checked {date}", "Image: {partner}", "{item name}, photo {n} of {m}", "Previous photo", "Next photo", "Show photo {n}"),
+"{n} of {m}", "+{n}", "Official site", "Add to plan", "Save", "Share", "Book", "Get tickets", "More in Kyoto",
+"curated by {name}", "Hire {first name}", "By quote", "local expert", "plan package".
+
+Section heads
+- N1 "Overview"
+- N2 "Good to know"
+- N3 "Location and getting there"
+- N4 "Organizer"
+- N5 "Provider"
+- N6 "Tickets"
+- N7 "Booking"
+- N8 "What's included"
+- N9 "Meeting point"
+- N10 "Day outline"
+- N11 "Offerings"
+- N12 "Why we suggest it"
+
+Row labels
+- N13 "Venue"
+- N14 "Area"
+- N15 "Hours"
+- N16 "Admission"
+- N17 "Good for"
+- N18 "Price"
+- N19 "Check-in"
+- N20 "Check-out"
+
+Kind labels
+- N21 "Place"
+- N22 "Service"
+- N23 "Stay"
+- N24 "Recommended"
+- N25 "Ready-made"
+
+Lines
+- N26 "Source: {source}, checked {month year}"
+- N27 "No ticket is listed for this event."
+- N28 "No booking is needed to visit."
+- N29 "The exact address is sent after you book."
+- N30 "The provider confirms a price before you pay."
+- N31 "Offered by {partner}"
+- N32 "Price from {partner}"
+- N33 "Price and availability are shown by {partner} when you book."
+- N34 "Built by {name}, local expert"
+- N35 "More" (the overflow menu's name; the control itself shows "···")
+
+Logistics addendum (same board, approved Dec 9)
+- N36 "Transport" (row label; first row of Good to know, or of What's included on a service)
+- N37 "Included. {detail}" (`{detail}` is the provider's own words, for example "Pickup from your hotel.")
+- N38 "Not included. Make your own way to the meeting point."
+- N39 "Not included. Make your own way to the venue."
+- N40 "Not stated. Ask the provider."
+- N41 "Not stated. Check the official site." (events)
+- N42 "Included. Transport between stops is included." (ready-made)
+- N43 "Not included. Transport between stops is not included."
+- N44 "Nearest station" (row label)
+- N45 "{station}, {n} min walk"
+- N46 "From your last stop" (row label; only when the item is in the plan and has a stop before it)
+- N47 "{n} min from {stop}"
+- N48 "Day 1 starts near" (row label, ready-made only)
+
+Plan board day view (`board-plan-legs`), approved in the same Dec 9 ruling and **not built by this lane** (the legs belong
+to the plan board, not to Details):
+- N49 "Pickup included"
+- N50 "Make your own way"
+- N51 "Ask the provider"
+- N52 "Too tight. Travel from {stop} takes {n} min."
+
+One open item, NOT approved and not coined here: board 5 D is titled "Hotel or activity", but the approved kind labels
+(N21-N25) carry only "Stay". An **activity** therefore renders the word "Activity" today. It needs a ruling — either
+"Stay" covers both, or "Activity" joins the list.
+
+## S8 / S9 singulars (approved Dec 9)
+
+The gallery and review strings (S1-S41) are approved; these two singulars were approved with them and are recorded here
+because they are the forms a screen shows at one:
+
+- S8 singular: "1 photo to review"
+- S9 singular: "1 item with no licensed photo"

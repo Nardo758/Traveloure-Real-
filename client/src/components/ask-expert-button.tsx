@@ -28,9 +28,14 @@ export interface AskExpertButtonProps {
   returnTo?: string | null;
   className?: string;
   style?: CSSProperties;
+  /**
+   * The button's words. "Ask an expert" everywhere; Details' Book slot passes "Book"/"Get tickets" because board 5
+   * routes a link-less Book through THIS request rather than minting a second rail (2026-12-09).
+   */
+  label?: string;
 }
 
-export function AskExpertButton({ testId, city, subject, direct, returnTo, className, style }: AskExpertButtonProps) {
+export function AskExpertButton({ testId, city, subject, direct, returnTo, className, style, label }: AskExpertButtonProps) {
   const askExpert = useAskExpert();
   const [open, setOpen] = useState(false);
   const cityName = city?.trim() || null;
@@ -68,13 +73,13 @@ export function AskExpertButton({ testId, city, subject, direct, returnTo, class
           else setOpen(true);
         }}
       >
-        {ASK_EXPERT_COPY.button}
+        {label ?? ASK_EXPERT_COPY.button}
       </button>
       {open && !nothingToChoose ? (
         <Dialog open onOpenChange={(next) => !next && setOpen(false)}>
           <DialogContent className="sm:max-w-sm" aria-describedby={undefined} data-testid="ask-expert-chooser" onClick={(e) => e.stopPropagation()}>
             <DialogHeader>
-              <DialogTitle>{ASK_EXPERT_COPY.button}</DialogTitle>
+              <DialogTitle>{label ?? ASK_EXPERT_COPY.button}</DialogTitle>
             </DialogHeader>
             {experts.isLoading ? (
               <div className="flex justify-center py-4" role="status" aria-busy="true" data-testid="ask-expert-chooser-loading">

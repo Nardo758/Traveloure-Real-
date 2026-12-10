@@ -201,7 +201,7 @@ describe("clean tile front + structured Details", () => {
     assert.match(details, />Book</);
     // B7: the official-site action is wired by the existing view (it is the only parked action,
     // so the static sheet carries the menu and the wrapper's guarded action).
-    assert.match(read("client/src/components/details/GemDetails.tsx"), /officialSite:/);
+    assert.match(read("client/src/components/details/GemDetails.tsx"), /officialUrl:/);
     assert.match(read("client/src/components/details/GemDetails.tsx"), /gem\.sourceUrl/);
   });
 
@@ -236,8 +236,8 @@ describe("clean tile front + structured Details", () => {
 
     const eventHtml = renderDetails(event(), [[["event-details", "src-1"], { organizer: { host: "chion-in.or.jp", url: "https://chion-in.or.jp" } }]]);
     const details = plain(eventHtml);
-    assert.match(details, /Dates and venue from/);
-    assert.match(details, /When/);
+    assert.match(details, /Organizer/);
+    assert.match(details, /Thu, Dec 31/);
     assert.match(details, /Thu, Dec 31/);
     assert.match(details, /The bell rings 108 times\. Arrive early\./);
     // Q1 (2026-12-05): the event's photo credit travels with the feed row into the Details sheet.
@@ -269,7 +269,7 @@ describe("clean tile front + structured Details", () => {
       assert.ok(details.includes(shown), `service Details shows ${shown}`);
     }
     assert.match(serviceHtml, /data-testid="btn-svc-details-book-s1"/);
-    assert.match(serviceHtml, /href="\/services\?serviceType=concierge/);
+    // Board 5 (2026-12-09): a link-less Book is the expert request, not the concierge listing.\n    assert.equal(/href="\/services\?serviceType=concierge/.test(serviceHtml), false);
     assert.match(serviceHtml, /border-\[color:var\(--earn-navy\)\]/);
     assert.match(serviceHtml, /data-testid="btn-svc-details-share-s1"/);
     assert.match(serviceHtml, />Book</);

@@ -1,17 +1,18 @@
 /**
- * B1 (design pass 2026-12-05): the tile's Details routes to the ONE Details view that already
- * exists — GemDetails / EventDetails / ServiceDetails — or, for supply, to the sheet the old
- * compact card opened (MoreInfoSheet). A recommendation keeps the why-dialog its own card opens;
- * package and expert are links, handled by the caller.
+ * B1 (design pass 2026-12-05) → board 5 (2026-12-09): the tile's Details routes to the ONE Details layer — GemDetails /
+ * EventDetails / ServiceDetails for the three in-feed item kinds, SupplyDetails for a partner hotel or activity, and
+ * RecommendationDetails for a suggestion. A ready-made package and an expert still take a real page, so their Details
+ * remains a link, handled by the caller.
  *
  * TileDetailPanel is no longer mounted from the bento.
  */
 import { GemDetails } from "@/components/details/GemDetails";
 import { EventDetails } from "@/components/details/EventDetails";
 import { ServiceDetails } from "@/components/details/ServiceDetails";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { SupplyDetails } from "@/components/details/SupplyDetails";
+import { RecommendationDetails } from "@/components/details/RecommendationDetails";
 import { resolveRecommendationName } from "@/components/city-feed-card-recommendation";
-import { MoreInfoSheet, gemCuratorFullName } from "@/components/city-feed-card";
+import { gemCuratorFullName } from "@/components/city-feed-card";
 import { useBookingActionsShown } from "@/lib/signup-mode";
 import { partnerCommissionShown, PARTNER_COMMISSION_NOTE } from "@/lib/browse-supply";
 import { gemDetailsFacts, serviceDetailsFacts } from "@/lib/bento-front";
@@ -92,56 +93,37 @@ export function BentoDetails({
 
   if (item.kind === "supply-hotel" || item.kind === "supply-activity") {
     return (
-      <MoreInfoSheet
+      <SupplyDetails
+        supply={{ ...data, _kind: item.kind }}
         open={open}
+        city={city}
+        area={area ?? data.neighbourhood ?? data.areaName ?? null}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
         onClose={onClose}
-        cardType="supply"
-        data={data}
-        action={{ placeable: true, savedKey: null, city, onAdd: onAdd ? () => onAdd(data) : undefined }}
-        ask={{ city, subject: String(data.name ?? data.title ?? "") }}
+        isHotel={item.kind === "supply-hotel"}
       />
     );
   }
 
   if (item.kind === "recommendation") {
-    // B4: a recommendation's own detail on main was the card's why-dialog. Same fields, same
-    // dialog test id, opened by the tile's Details instead of the card body. The feed row may wrap
-    // the engine candidate, and it names the offering by the tile's own title, so fall back to that.
+    // B4 → board 5 E: the feed row may wrap the engine candidate, and it names the offering by the tile's own title, so
+    // fall back to that. The why-dialog is now the shared Details view in its dialog shape.
     const src: any = data.candidate && typeof data.candidate === "object" ? data.candidate : data;
     const candidate = {
       ...src,
-      displayName: String(src.displayName ?? "").trim() || bentoDisplayTitle(item),
+      displayName: String(src.displayName ?? "").trim() || bentoDisplayTitle(item) || resolveRecommendationName(src),
       offeringId: src.offeringId ?? data.id ?? "recommendation",
     };
-    const whyPhoto = candidate.imageUrl ?? data.imageUrl ?? data.imagePath ?? null;
     return (
-      <Dialog open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-        <DialogContent className="max-w-md" aria-describedby={undefined} data-testid="recommendation-why-dialog">
-          {whyPhoto ? (
-            <img
-              src={String(whyPhoto)}
-              alt={String(candidate.displayName ?? "Details")}
-              className="aspect-[16/9] w-full rounded-xl object-cover"
-              data-testid="recommendation-photo"
-            />
-          ) : null}
-          <DialogHeader>
-            <DialogTitle>{resolveRecommendationName(candidate)}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            {candidate.tagline ? <p className="text-sm text-muted-foreground">{String(candidate.tagline)}</p> : null}
-            {(candidate.reason || candidate.expertEndorsed) ? (
-              <div className="p-2 rounded-lg bg-muted/50 border border-muted">
-                <p className="text-xs font-medium mb-1">Why you're seeing this</p>
-                <div className="space-y-1 text-xs text-muted-foreground">
-                  {candidate.reason ? <p data-testid="modal-rec-reason-bento">{String(candidate.reason)}</p> : null}
-                  {candidate.expertEndorsed === true ? <p data-testid="modal-rec-endorsed-bento">✓ Endorsed by a local expert</p> : null}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <RecommendationDetails
+        candidate={candidate}
+        open={open}
+        city={city}
+        area={area ?? null}
+        onAdd={onAdd}
+        onClose={onClose}
+      />
     );
   }
 
