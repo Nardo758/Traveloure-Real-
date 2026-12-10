@@ -1,0 +1,155 @@
+/**
+ * The "What you've told us" fact edits: the shrink consequence, the booked block, the Undo body and the chips'
+ * editor gate. The consequence arithmetic is the shared one the writer uses, so these tests pin the exact agreement
+ * between the sheet's promise and the server's move.
+ *
+ * No network, no database: the route is read as source, the rest is pure.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  blockedChangeSentence,
+  dateKeyOf,
+  datesKeepDays,
+  datesShrinkConsequence,
+  movedToIdeasSentence,
+  planDayLabel,
+  planDays,
+  removedDaySentence,
+  restoreStopsBody,
+} from "../../../../shared/dates-shrink";
+import { FACT_EDIT_COPY, R3_CHANGE_COPY, factChangeLabel, factEditable } from "../r3-facts";
+
+const ROOT = path.resolve(import.meta.dirname, "../../../..");
+const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+const stops = [
+  { id: "s1", title: "Fushimi Inari", dayNumber: 1, booked: false },
+  { id: "s2", title: "Nishiki Market", dayNumber: 3, booked: false },
+  { id: "s3", title: "Gion walk", dayNumber: 3, booked: false },
+  { id: "s4", title: "Sake tasting", dayNumber: null, booked: false },
+];
+
+test("days: a window is numbered from 1 and a reversed one is empty", () => {
+  const days = planDays("2027-04-01", "2027-04-03");
+  assert.deepEqual(days.map((d) => d.dateKey), ["2027-04-01", "2027-04-02", "2027-04-03"]);
+  assert.deepEqual(days.map((d) => d.day), [1, 2, 3]);
+  assert.deepEqual(planDays("2027-04-03", "2027-04-01"), []);
+  assert.equal(dateKeyOf(null), null);
+  assert.equal(dateKeyOf("2027-04-01T00:00:00.000Z"), "2027-04-01");
+});
+
+test("shrink: the stopped days' stops move, nothing else does, and their ids survive", () => {
+  const c = datesShrinkConsequence({
+    oldStart: "2027-04-01",
+    oldEnd: "2027-04-03",
+    newStart: "2027-04-01",
+    newEnd: "2027-04-02",
+    stops,
+  });
+  assert.deepEqual(c.removedDays.map((d) => d.day), [3]);
+  assert.deepEqual(c.movedStops.map((s) => s.id), ["s2", "s3"]);
+  assert.equal(c.blocked.length, 0, "nothing blocks an unbooked move");
+  // Nothing is deleted: the same rows, with the same titles, are the ones that move.
+  assert.deepEqual(c.movedStops.map((s) => s.title), ["Nishiki Market", "Gion walk"]);
+  assert.equal(removedDaySentence(c.removedDays[0]), `${planDayLabel("2027-04-03")} is no longer in your trip. Its 2 stops move to Ideas.`);
+});
+
+test("shrink: a booked stop on a removed day blocks the whole change and says which", () => {
+  const c = datesShrinkConsequence({
+    oldStart: "2027-04-01",
+    oldEnd: "2027-04-03",
+    newStart: "2027-04-01",
+    newEnd: "2027-04-02",
+    stops: stops.map((s) => (s.id === "s2" ? { ...s, booked: true } : s)),
+  });
+  assert.equal(c.blocked.length, 1);
+  assert.equal(c.blocked[0].stop.id, "s2");
+  assert.equal(c.blocked[0].dateKey, "2027-04-03");
+  assert.equal(
+    blockedChangeSentence(c.blocked[0]),
+    `Nishiki Market is booked on ${planDayLabel("2027-04-03")}. Change the booking before you change these dates.`,
+  );
+  // The sheet still names what WOULD move, so the refusal is explained rather than silent.
+  assert.equal(c.movedStops.length, 2);
+});
+
+test("shift and grow: a same-length shift keeps every day, a longer window removes none", () => {
+  const shift = { oldStart: "2027-04-01", oldEnd: "2027-04-03", newStart: "2027-04-02", newEnd: "2027-04-04" };
+  assert.equal(datesKeepDays(shift), true);
+  assert.deepEqual(datesShrinkConsequence({ ...shift, stops }).movedStops, []);
+  const grow = { oldStart: "2027-04-01", oldEnd: "2027-04-02", newStart: "2027-04-01", newEnd: "2027-04-05" };
+  assert.deepEqual(datesShrinkConsequence({ ...grow, stops }).removedDays, []);
+  assert.equal(R3_CHANGE_COPY.stopsKeepDays, "Your stops keep their days.");
+});
+
+test("undo: the body puts every moved stop back on the day it came from", () => {
+  const moved = [
+    { id: "s2", title: "Nishiki Market", dayNumber: 3 },
+    { id: "s3", title: "Gion walk", dayNumber: 3 },
+    { id: "s9", title: "No day", dayNumber: null },
+  ];
+  assert.deepEqual(restoreStopsBody(moved), [
+    { id: "s2", dayNumber: 3 },
+    { id: "s3", dayNumber: 3 },
+  ]);
+  assert.equal(movedToIdeasSentence(1), "You changed your dates. 1 stop moved to Ideas.");
+  assert.equal(movedToIdeasSentence(2), "You changed your dates. 2 stops moved to Ideas.");
+  assert.equal(R3_CHANGE_COPY.nothingRemoved, "Nothing is removed. You can move them to a day again.");
+});
+
+test("chips: a guest gets no editor anywhere, and Where closes once a stop exists", () => {
+  for (const key of ["where", "when", "who", "staying", "pace"] as const) {
+    assert.equal(factEditable({ key, isOwner: false, stopCount: 0 }), false, `${key} is not a guest's`);
+  }
+  assert.equal(factEditable({ key: "where", isOwner: true, stopCount: 0 }), true);
+  assert.equal(factEditable({ key: "where", isOwner: true, stopCount: 1 }), false, "Where hides its pencil with a stop");
+  assert.equal(factEditable({ key: "when", isOwner: true, stopCount: 4 }), true, "dates stay editable with stops");
+  assert.equal(factEditable({ key: "who", isOwner: true, stopCount: 4 }), true);
+  assert.equal(factEditable({ key: "staying", isOwner: true, stopCount: 0 }), false, "the stay picker is another lane");
+  assert.equal(factEditable({ key: "pace", isOwner: true, stopCount: 0 }), false, "pace has no column");
+  assert.equal(factChangeLabel("When"), FACT_EDIT_COPY.change("When"));
+  assert.equal(factChangeLabel("When"), "Change When");
+});
+
+test("the strip is a button with a pencil for the editor and a plain chip for a guest", () => {
+  const src = read("client/src/pages/r3/PlanningSurface.tsx");
+  assert.match(src, /factEditable\(\{ key: key as FactKey, isOwner, stopCount: stops\.length \}\)/);
+  assert.match(src, /onEdit=\{editable \? \(\) => openFactEditor\(key as FactKey\) : undefined\}/);
+  assert.match(src, /ariaLabel=\{editable \? factChangeLabel\(R3_CHIP_LABEL\[key\]\) : undefined\}/);
+  assert.match(src, /data-testid=\{`\$\{testId\}-pencil`\}/);
+});
+
+test("the dates sheet names the removed days before Save and sends the move in one request", () => {
+  const sheet = read("client/src/components/r3/AddDatesSheet.tsx");
+  assert.match(sheet, /datesShrinkConsequence\(\{ oldStart: startDate/);
+  assert.match(sheet, /data-testid="r3-dates-removed-day"/);
+  assert.match(sheet, /R3_CHANGE_COPY\.nothingRemoved/);
+  assert.match(sheet, /blockedChangeSentence\(blocked\)/);
+  assert.match(sheet, /moveStopsToIdeas: true/);
+  assert.match(sheet, /onMoved\?\.\(moved\)/);
+});
+
+test("the server performs the move in the one PATCH and refuses a booked stop with 409", () => {
+  const src = read("server/routes.ts");
+  assert.match(src, /const moveStopsToIdeas = rawPatchBody\.moveStopsToIdeas === true;/);
+  assert.match(src, /datesShrinkConsequence\(\{/);
+  assert.match(src, /return res\.status\(409\)\.json\(\{\s*\n\s*message: blockedChangeSentence\(blocked\)/, "the block is a 409 naming the stop");
+  assert.match(src, /for \(const stop of movedStops\) \{\s*\n\s*await storage\.updateItineraryItem\(stop\.id, \{ dayNumber: null \}/);
+  assert.match(src, /const restoreStops = Array\.isArray\(rawPatchBody\.restoreStops\)/);
+  assert.match(src, /res\.json\(\{ \.\.\.updatedTrip, movedStops \}\)/, "the response reports what moved");
+  const shrink = read("server/routes.ts");
+  assert.doesNotMatch(shrink, /DELETE FROM itinerary_items[\s\S]{0,80}moveStopsToIdeas/, "a move never deletes a row");
+});
+
+test("the change line carries a ten second undo on the stop removal's pattern", () => {
+  const src = read("client/src/pages/r3/PlanningSurface.tsx");
+  assert.match(src, /setFactsChange\(\{ moved, prevStart, prevEnd \}\)/);
+  assert.match(src, /window\.setTimeout\(\(\) => setFactsChange\(null\), 10_000\)/);
+  assert.match(src, /data-testid="r3-facts-change"/);
+  assert.match(src, /data-testid="r3-facts-change-undo"/);
+  assert.match(src, /restoreStops: restoreStopsBody\(change\.moved\)/);
+  assert.match(src, /startDate: change\.prevStart/);
+});

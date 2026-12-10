@@ -25,6 +25,7 @@ import { grantConciergeAdvisorOnAccept } from "./services/concierge-engagement.s
 // acceptance window or a dispute deadline on the client (§18 rule 1). No rail, no write, no column.
 import { describeCompletionDeclaration } from "@shared/declared-completion-window";
 import { tripDateRangeRefusal } from "@shared/trip-date-range";
+import { blockedChangeSentence, datesShrinkConsequence } from "@shared/dates-shrink";
 import { bannedCopyPromptLine } from "@shared/banned-copy";
 import { declaredCompletionWindowDays } from "./config/completion-windows.config";
 import { describeAcceptance } from "./services/booking-acceptance.service";
@@ -1682,12 +1683,60 @@ export async function registerRoutes(
       const refusal = tripDateRangeRefusal(nextStart, nextEnd);
       if (refusal) return res.status(400).json(refusal);
 
+      // ── SHRINKING THE DATES MOVES STOPS TO IDEAS (board-planning-facts, ruling 1; no migration) ──
+      // Two optional keys beside the dates, read RAW (they are not trip columns, so the insert schema never sees
+      // them): `moveStopsToIdeas` performs the consequence the sheet just showed, and `restoreStops` is the change
+      // line's Undo putting each stop back on its day. Nothing is deleted either way.
+      const rawPatchBody = (req.body ?? {}) as Record<string, unknown>;
+      const moveStopsToIdeas = rawPatchBody.moveStopsToIdeas === true;
+      const restoreStops = Array.isArray(rawPatchBody.restoreStops)
+        ? (rawPatchBody.restoreStops as Array<{ id?: unknown; dayNumber?: unknown }>)
+        : null;
+
+      let movedStops: Array<{ id: string; title: string; dayNumber: number | null }> = [];
+      if (moveStopsToIdeas) {
+        const items = await storage.getItineraryItems(req.params.id);
+        const consequence = datesShrinkConsequence({
+          oldStart: trip.startDate as any,
+          oldEnd: trip.endDate as any,
+          newStart: nextStart as any,
+          newEnd: nextEnd as any,
+          stops: items.map((i: any) => ({
+            id: String(i.id),
+            title: String(i.title ?? i.name ?? ""),
+            dayNumber: i.dayNumber ?? null,
+            booked: !!i.bookingId,
+          })),
+        });
+        // A booked stop on a removed day refuses the whole change, and says which stop and which day (§13).
+        const blocked = consequence.blocked[0];
+        if (blocked) {
+          return res.status(409).json({
+            message: blockedChangeSentence(blocked),
+            blocked: consequence.blocked.map((b) => ({ id: b.stop.id, title: b.stop.title, dateKey: b.dateKey })),
+          });
+        }
+        movedStops = consequence.movedStops.map((s) => ({ id: s.id, title: s.title, dayNumber: s.dayNumber }));
+      }
+
       const updatedTrip = await storage.updateTrip(req.params.id, sanitizedInput);
+      // The one request performs the move, after the trip's own writer has accepted the dates.
+      for (const stop of movedStops) {
+        await storage.updateItineraryItem(stop.id, { dayNumber: null } as any);
+      }
+      if (restoreStops) {
+        for (const entry of restoreStops) {
+          const id = String(entry?.id ?? "");
+          const day = Number(entry?.dayNumber);
+          if (!id || !Number.isInteger(day) || day < 1) continue;
+          await storage.updateItineraryItem(id, { dayNumber: day } as any);
+        }
+      }
       // Ledger `2026-10-08-e1-zero-questions`: leg compute skips a plan whose dates are unconfirmed, so a
       // re-date (the ONE rail that stamps `dates_confirmed_at`) runs it again. Idempotent and gated by the
       // engine's own qualifier, so a free plan still computes nothing.
       if (sanitizedInput.startDate || sanitizedInput.endDate) enqueuePlanLegRecompute(req.params.id);
-      res.json(updatedTrip);
+      res.json({ ...updatedTrip, movedStops });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json(zodErrorBody(err));

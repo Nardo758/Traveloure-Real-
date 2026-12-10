@@ -102,6 +102,10 @@ import { DaysMapPanel } from "@/components/plan/DaysMapPanel";
 import { r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3Stops } from "@/lib/r3-surface";
 import { daysMapCountLine } from "@/lib/days-map";
 import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
+import { WhereSheet, WhoSheet } from "@/components/r3/FactSheets";
+import { Pencil } from "lucide-react";
+import { factChangeLabel, factEditable, type FactKey } from "@/lib/r3-facts";
+import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
 import { useSlipFreeDraft } from "@/components/plan/useSlipFreeDraft";
 import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
 
@@ -133,16 +137,52 @@ function whenLine(start?: string | null, end?: string | null): string {
   return `${left} \u2013 ${WEEKDAY[e.getDay()]} ${e.getDate()} ${MONTH[e.getMonth()]}`;
 }
 
-function Chip({ label, value, testId }: { label: string; value: string; testId: string }) {
+/**
+ * One fact on "What you've told us". With `onEdit` it is a BUTTON with a pencil (the editor's, F1); without one it is
+ * the plain chip a guest sees (ruling D: chips with no pencil).
+ */
+function Chip({
+  label,
+  value,
+  testId,
+  onEdit,
+  ariaLabel,
+}: {
+  label: string;
+  value: string;
+  testId: string;
+  onEdit?: () => void;
+  ariaLabel?: string;
+}) {
+  const body = (
+    <>
+      <span className="text-[12px] text-muted-foreground">{label}</span>
+      <span className="text-[13px] font-semibold" style={{ color: BOARD.ink }}>{value}</span>
+    </>
+  );
+  if (!onEdit) {
+    return (
+      <span
+        className="inline-flex shrink-0 items-baseline gap-1 whitespace-nowrap rounded-full border px-3 py-1.5"
+        style={{ borderColor: BOARD.line }}
+        data-testid={testId}
+      >
+        {body}
+      </span>
+    );
+  }
   return (
-    <span
-      className="inline-flex shrink-0 items-baseline gap-1 whitespace-nowrap rounded-full border px-3 py-1.5"
+    <button
+      type="button"
+      onClick={onEdit}
+      aria-label={ariaLabel}
+      className="inline-flex min-h-9 shrink-0 items-baseline gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 hover:underline"
       style={{ borderColor: BOARD.line }}
       data-testid={testId}
     >
-      <span className="text-[12px] text-muted-foreground">{label}</span>
-      <span className="text-[13px] font-semibold" style={{ color: BOARD.ink }}>{value}</span>
-    </span>
+      {body}
+      <Pencil className="h-3 w-3 shrink-0" style={{ color: BOARD.ink }} aria-hidden="true" data-testid={`${testId}-pencil`} />
+    </button>
   );
 }
 
@@ -559,6 +599,48 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const [skipped, setSkipped] = useState<NextQuestionKey[]>([]);
   // U12: the Add dates sheet. "Skip for now" stores nothing, so the plan asks again on every visit (V34).
   const [datesOpen, setDatesOpen] = useState(false);
+  // board-planning-facts: ONE chip, ONE editor. Where and Who open their sheets; When opens the dates sheet.
+  const [factSheet, setFactSheet] = useState<FactKey | null>(null);
+  // The lilac line above the strip, and its 10 second undo (the stop removal's own pattern).
+  const [factsChange, setFactsChange] = useState<{
+    moved: Array<{ id: string; title: string; dayNumber: number | null }>;
+    prevStart: string | null;
+    prevEnd: string | null;
+  } | null>(null);
+  const factsChangeTimer = useRef<number | null>(null);
+  const raiseFactsChange = (
+    moved: Array<{ id: string; title: string; dayNumber: number | null }>,
+    prevStart: string | null,
+    prevEnd: string | null,
+  ) => {
+    if (factsChangeTimer.current) window.clearTimeout(factsChangeTimer.current);
+    setFactsChange({ moved, prevStart, prevEnd });
+    factsChangeTimer.current = window.setTimeout(() => setFactsChange(null), 10_000);
+  };
+  const undoFactsChange = () => {
+    const change = factsChange;
+    if (!change) return;
+    if (factsChangeTimer.current) window.clearTimeout(factsChangeTimer.current);
+    factsChangeTimer.current = null;
+    setFactsChange(null);
+    void (async () => {
+      try {
+        // ONE request: the dates come back and every moved stop returns to the day it came from.
+        await apiRequest("PATCH", `/api/trips/${tripId}`, {
+          startDate: change.prevStart,
+          endDate: change.prevEnd,
+          restoreStops: restoreStopsBody(change.moved),
+        });
+        queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] });
+      } catch {
+        /* leaving the undo best-effort: the line is already gone and the plan re-reads on the next visit */
+      }
+    })();
+  };
+  const openFactEditor = (key: FactKey) => {
+    if (key === "when") setDatesOpen(true);
+    else if (key === "where" || key === "who") setFactSheet(key);
+  };
 
   // R3 U9: role and the one "asked for" source. Quotes are read once per page, owners only, never in waitlist mode.
   // `role` / `waitlist` are read above, before the fact queries that gate on them.
@@ -660,6 +742,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       flush();
     };
   }, [tripId, queryClient]);
+
+  // The facts change line's timer clears with the board, so a stale line never outlives its page.
+  useEffect(() => {
+    return () => {
+      if (factsChangeTimer.current) window.clearTimeout(factsChangeTimer.current);
+      factsChangeTimer.current = null;
+    };
+  }, []);
 
   // The counts read the SAME rows the board draws. The hour, single and event boards all render `dayItems`, which is
   // every day's activities, so every column is counted here too — a one-evening plan with a second day still shows
@@ -950,6 +1040,46 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
 
       {desktop || occasionMode ? null : <PhoneTabs tab={phoneTab} onChange={setPhoneTab} />}
 
+      {!occasionMode && isOwner && factsChange ? (
+        <div
+          className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2"
+          style={{ borderColor: BOARD.line, backgroundColor: BOARD.fill }}
+          data-testid="r3-facts-change"
+          data-count={factsChange.moved.length}
+        >
+          <p className="text-[13px] font-medium" style={{ color: BOARD.ink }} data-testid="r3-facts-change-sentence">
+            {movedToIdeasSentence(factsChange.moved.length)}
+          </p>
+          <div className="ml-auto flex items-center gap-3">
+            <button
+              type="button"
+              className="text-[13px] font-semibold underline underline-offset-2"
+              style={{ color: BOARD.ink }}
+              data-testid="r3-facts-change-see"
+              onClick={() => {
+                if (!desktop) {
+                  setPhoneTab("days");
+                  setOpenDay(0);
+                }
+                window.requestAnimationFrame(() =>
+                  document.querySelector('[data-testid="r3-ideas-column"]')?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                );
+              }}
+            >
+              See them
+            </button>
+            <button
+              type="button"
+              className="text-[13px] font-semibold underline underline-offset-2"
+              style={{ color: BOARD.ink }}
+              data-testid="r3-facts-change-undo"
+              onClick={undoFactsChange}
+            >
+              Undo
+            </button>
+          </div>
+        </div>
+      ) : null}
       {!occasionMode && (desktop || phoneTab === "days") ? (
 <section className="mt-5 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
         <div className="flex items-start justify-between gap-3">
@@ -958,7 +1088,18 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         <div className="mt-3 flex flex-nowrap items-center gap-2 overflow-x-auto" data-testid="r3-strip-chips">
           {layout.chips.map((key) => {
             const value = ({ where, when, who, staying: stayingArea, pace } as Record<R3ChipKey, string>)[key];
-            return value ? <Chip key={key} label={R3_CHIP_LABEL[key]} value={value} testId={`r3-chip-${key}`} /> : null;
+            if (!value) return null;
+            const editable = factEditable({ key: key as FactKey, isOwner, stopCount: stops.length });
+            return (
+              <Chip
+                key={key}
+                label={R3_CHIP_LABEL[key]}
+                value={value}
+                testId={`r3-chip-${key}`}
+                onEdit={editable ? () => openFactEditor(key as FactKey) : undefined}
+                ariaLabel={editable ? factChangeLabel(R3_CHIP_LABEL[key]) : undefined}
+              />
+            );
           })}
         </div>
         <div className="my-3 border-t border-border" />
@@ -1375,7 +1516,36 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           startDate={trip?.startDate ?? null}
           endDate={trip?.endDate ?? null}
           dayCount={dayCount}
+          stops={columns.flatMap((col) =>
+            col.stops.map((s: any) => ({
+              id: String(s?.id ?? ""),
+              title: String(s?.name ?? s?.title ?? ""),
+              // The DAY is the column's, not the row's: a plancard activity does not carry its own day number.
+              dayNumber: col.day,
+              booked: !!s?.booking,
+            })),
+          )}
+          onMoved={(moved) => raiseFactsChange(moved, trip?.startDate ?? null, trip?.endDate ?? null)}
           onClose={() => setDatesOpen(false)}
+        />
+      ) : null}
+      {factSheet === "where" ? (
+        <WhereSheet
+          tripId={tripId}
+          destination={String(trip?.destination ?? "")}
+          onClose={() => setFactSheet(null)}
+        />
+      ) : null}
+      {factSheet === "who" ? (
+        <WhoSheet
+          tripId={tripId}
+          current={{
+            adults: (trip as any)?.adults ?? null,
+            kids: (trip as any)?.kids ?? null,
+            petKind: (trip as any)?.petKind ?? null,
+            petCount: (trip as any)?.petCount ?? null,
+          }}
+          onClose={() => setFactSheet(null)}
         />
       ) : null}
       {/* The one free-draft action's own nodes: the inline dates ask and the existing failure alert. No new copy. */}

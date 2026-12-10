@@ -76,6 +76,7 @@ export function InlineDatesPanel({
   fixedDays,
   skipFirst,
   saveStyle,
+  onRangeChange,
 }: {
   tripId: string;
   startDate?: string | Date | null;
@@ -102,8 +103,16 @@ export function InlineDatesPanel({
   skipFirst?: boolean;
   /** U12: the R3 sheet's Save keeps the board's own CTA colour. */
   saveStyle?: CSSProperties;
+  /** The board's dates sheet renders the shrink consequence from the pending range; the slip omits this. */
+  onRangeChange?: (range: { startDate: string; endDate: string }) => void;
 }) {
   const [range, setRange] = useState<DayRange>(() => initialRange({ startDate, endDate, datesConfirmed }));
+  // The board's dates sheet shows what a SHRINK costs before Save, so it has to see the pending range. One
+  // callback, fired on every change; a caller that omits it behaves exactly as before.
+  useEffect(() => {
+    if (range.start && range.end) onRangeChange?.({ startDate: range.start, endDate: range.end });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range.start, range.end]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

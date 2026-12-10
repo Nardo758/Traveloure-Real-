@@ -1,0 +1,55 @@
+/**
+ * The "What you've told us" strip's per-fact edit: which chip may be edited, and what its control is called.
+ *
+ * F1 (approved, Dec 10): the label of a chip's edit control is `Change {fact}`. A chip is a button only when it has
+ * an editor; a guest never gets one (ruling D).
+ *
+ * "Where" is editable ONLY while the plan has no stops (ruling 2): changing the city of a plan with stops is a bigger
+ * change than this board covers, so the pencil is hidden the moment a stop exists.
+ *
+ * Staying and pace have no editor in this lane: the stay picker is the board-travel-time lane's (ruling: launch with
+ * area picks only) and pace is not a stored field. They keep their text and draw no pencil, and that is stated here
+ * rather than left to a reader to guess.
+ */
+export type FactKey = "where" | "when" | "who" | "staying" | "pace";
+
+export const FACT_EDIT_COPY = {
+  change: (fact: string) => `Change ${fact}`,
+} as const;
+
+/** F10 and F12: what a dates change says when it moves stops, and when it keeps their days. */
+export const R3_CHANGE_COPY = {
+  nothingRemoved: "Nothing is removed. You can move them to a day again.",
+  stopsKeepDays: "Your stops keep their days.",
+} as const;
+
+export function factEditable(input: {
+  key: FactKey;
+  isOwner: boolean;
+  /** The plan's day stops. Where is the only chip whose editor depends on them. */
+  stopCount: number;
+}): boolean {
+  if (!input.isOwner) return false;
+  switch (input.key) {
+    case "where":
+      return input.stopCount === 0;
+    case "when":
+    case "who":
+      return true;
+    case "staying":
+    case "pace":
+      return false;
+    default:
+      return false;
+  }
+}
+
+/** The label an edit control announces: F1. */
+export function factChangeLabel(fact: string): string {
+  return FACT_EDIT_COPY.change(fact);
+}
+
+/** Guests see the chip and nothing else: no pencil, no button, no edit target. */
+export function factHasEditor(input: { key: FactKey; isOwner: boolean; stopCount: number }): boolean {
+  return factEditable(input);
+}
