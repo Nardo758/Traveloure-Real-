@@ -78,12 +78,41 @@ describe("console grammar — one scope, tokens only", () => {
     assert.match(scope, /--console-brand:\s*#E85D55/, "the raw console-brand token must exist for inline styles");
   });
 
-  it("T4 BrowseShell is the one chrome chooser: session in, DashboardLayout or Layout out", () => {
+  it("T4 BrowseShell delegates to the CityFeedShell chrome chooser", () => {
     const shell = codeClient("components/browse-shell.tsx");
-    assert.ok(shell.includes("useAuth"), "BrowseShell must read the session");
-    // QA round 4 R4-4 (a) (sanctioned edit): the console shell now carries the Trip Strip in its subheader slot.
-    assert.ok(/<DashboardLayout( subheader=\{<SignedInTripStrip \/>\})?>/.test(shell), "BrowseShell must render DashboardLayout for a signed-in traveler");
-    assert.ok(shell.includes("<Layout>"), "BrowseShell must render the public Layout for a guest");
+    assert.ok(shell.includes("CityFeedShell"), "BrowseShell must use the new city feed shell");
+    assert.ok(!shell.includes("DashboardLayout"), "BrowseShell must not import the old sidebar shell");
+    const city = codeClient("components/city-feed-shell.tsx");
+    assert.ok(city.includes("useAuth"), "CityFeedShell reads the session");
+    assert.ok(city.includes("<Layout>"), "CityFeedShell keeps the public Layout for a guest");
+  });
+
+  it("L10 traveler routes no longer import the old sidebar shell", () => {
+    const travelers = [
+      "App.tsx",
+      "components/browse-shell.tsx",
+      "components/plan-page-shell.tsx",
+      "components/console-aware-layout.tsx",
+      "pages/my-bookings.tsx",
+      "pages/inbox.tsx",
+      "pages/my-events.tsx",
+      "pages/my-trips.tsx",
+      "pages/dashboard.tsx",
+      "pages/dashboard-listing.tsx",
+      "pages/profile.tsx",
+      "pages/cart.tsx",
+    ];
+    for (const rel of travelers) {
+      assert.doesNotMatch(codeClient(rel), /DashboardLayout|dashboard-layout/, rel);
+    }
+    for (const rel of [
+      "pages/expert-status.tsx",
+      "pages/provider-status.tsx",
+      "pages/expert/city-knowledge-test.tsx",
+      "pages/admin/message-moderation.tsx",
+    ]) {
+      assert.match(codeClient(rel), /DashboardLayout/, `${rel} stays on the shared console shell`);
+    }
   });
 
   it("T5 the three ruled routes render inside the shell", () => {

@@ -12,7 +12,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { PlanAddFeedbackHost } from "@/components/plan/PlanAddFeedbackHost";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { BrowseShell } from "@/components/browse-shell";
 import { CityFeedShell } from "@/components/city-feed-shell";
 import { ExpertLayout } from "@/components/expert/expert-layout";
@@ -940,7 +940,7 @@ function Router() {
       <Route path="/trip/:id">
         {() => (
           <PageErrorBoundary fallbackHeading="Trip Not Found">
-            <DashboardLayout><ProtectedRoute component={TripDetails} /></DashboardLayout>
+            <CityFeedShell><ProtectedRoute component={TripDetails} /></CityFeedShell>
           </PageErrorBoundary>
         )}
       </Route>
@@ -954,7 +954,7 @@ function Router() {
         {({ id }) => <Redirect to={`/trip/${id}`} />}
       </Route>
       <Route path="/itinerary-comparison/:id">
-        {() => <DashboardLayout><ProtectedRoute component={ItineraryComparisonPage} /></DashboardLayout>}
+        {() => <CityFeedShell><ProtectedRoute component={ItineraryComparisonPage} /></CityFeedShell>}
       </Route>
       {/* Slip (Spec A/B) — the ONE canonical slip address; messages/My Plans rows link here.
           Auth is the session (server-side plancard gate) — the URL grants nothing. */}
@@ -965,14 +965,14 @@ function Router() {
       <Route path="/plans/:tripId/stays/:itemId/booked">
         {() => (
           <PageErrorBoundary fallbackHeading="Booking Not Found">
-            <DashboardLayout><ProtectedRoute component={StayBookedPage} /></DashboardLayout>
+            <CityFeedShell><ProtectedRoute component={StayBookedPage} /></CityFeedShell>
           </PageErrorBoundary>
         )}
       </Route>
       <Route path="/plans/:tripId/guests">
         {() => (
           <PageErrorBoundary fallbackHeading="Guest List Not Found">
-            <DashboardLayout><ProtectedRoute component={PlanGuestsPage} /></DashboardLayout>
+            <CityFeedShell><ProtectedRoute component={PlanGuestsPage} /></CityFeedShell>
           </PageErrorBoundary>
         )}
       </Route>
@@ -981,7 +981,7 @@ function Router() {
       <Route path="/plans/:tripId/compare/:setId">
         {() => (
           <PageErrorBoundary fallbackHeading="Comparison Not Found">
-            <DashboardLayout><ProtectedRoute component={PlanComparePage} /></DashboardLayout>
+            <CityFeedShell><ProtectedRoute component={PlanComparePage} /></CityFeedShell>
           </PageErrorBoundary>
         )}
       </Route>
@@ -1022,7 +1022,7 @@ function Router() {
         <TravelerHomeRedirect />
       </Route>
       <Route path="/profile">
-        {() => <DashboardLayout><ProtectedRoute component={Profile} /></DashboardLayout>}
+        {() => <AccountShell><ProtectedRoute component={Profile} /></AccountShell>}
       </Route>
       <Route path="/settings">
         <Suspense fallback={<PageLoader />}>
@@ -1658,7 +1658,7 @@ function Router() {
           (uses /api/conversations). Serves traveler role. Distinct from /chat (human
           expert-to-traveler messaging) and from role-specific expert/ea AI tool pages. */}
       <Route path="/ai-assistant">
-        {() => <DashboardLayout><ProtectedRoute component={AIAssistant} /></DashboardLayout>}
+        {() => <CityFeedShell><ProtectedRoute component={AIAssistant} /></CityFeedShell>}
       </Route>
       <Route path="/vendors">
         {() => <Layout><ProtectedRoute component={Vendors} /></Layout>}

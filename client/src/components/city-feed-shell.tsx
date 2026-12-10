@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout";
 import { R3TopBar, type BarPlan } from "@/components/r3/TopBar";
-import { SignedInTripStrip } from "@/components/browse-shell";
+import { SignedInTripStrip } from "@/components/signed-in-trip-strip";
 import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 import { useAuth } from "@/hooks/use-auth";
 import { useTravelerHomePath } from "@/hooks/use-traveler-home";

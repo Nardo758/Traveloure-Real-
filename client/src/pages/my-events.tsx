@@ -22,7 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useBookingActionsShown } from "@/lib/signup-mode";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -310,7 +310,7 @@ export default function MyEvents() {
   });
 
   return (
-    <DashboardLayout>
+    <AccountShell>
       <div className="p-6 max-w-4xl mx-auto space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">My Events</h1>
@@ -341,6 +341,6 @@ export default function MyEvents() {
           </Card>
         )}
       </div>
-    </DashboardLayout>
+    </AccountShell>
   );
 }

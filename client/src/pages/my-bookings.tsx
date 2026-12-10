@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { Link } from "wouter";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -435,25 +435,25 @@ export default function MyBookingsPage() {
 
   if (authLoading) {
     return (
-      <DashboardLayout>
+      <AccountShell>
         <div className={STANDALONE_PAGE_FRAME}>
           <Skeleton className="h-10 w-48 mb-6" />
           <Skeleton className="h-64 w-full" />
         </div>
-      </DashboardLayout>
+      </AccountShell>
     );
   }
 
   if (!user) {
     return (
-      <DashboardLayout>
+      <AccountShell>
         <div className={`${STANDALONE_PAGE_FRAME} text-center`}>
           <Package className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
           <StandalonePageTitle className="mb-2">Bookings and receipts</StandalonePageTitle>
           <p className="text-muted-foreground mb-6">Please sign in to view your bookings</p>
           <Button onClick={() => openSignInModal()} data-testid="button-sign-in">Sign In</Button>
         </div>
-      </DashboardLayout>
+      </AccountShell>
     );
   }
 
@@ -473,7 +473,7 @@ export default function MyBookingsPage() {
   };
 
   return (
-    <DashboardLayout>
+    <AccountShell>
       <div className={STANDALONE_PAGE_FRAME}>
         <StandalonePageTitle className="mb-6" testId="text-page-title">Bookings and receipts</StandalonePageTitle>
 
@@ -572,7 +572,7 @@ export default function MyBookingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </DashboardLayout>
+    </AccountShell>
   );
 }
 

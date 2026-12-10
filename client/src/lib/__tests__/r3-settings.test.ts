@@ -29,6 +29,13 @@ test("the subject and the message are the exact strings the brief fixes", () => 
   assert.equal(body.message, "Account deletion requested from Settings by the signed-in account holder.");
 });
 
+test("L10 · no dead /email-preferences link is rendered", () => {
+  for (const rel of ["client/src/pages/r3-settings.tsx", "client/src/pages/profile.tsx"]) {
+    assert.doesNotMatch(readFileSync(rel, "utf8"), /email-preferences/);
+  }
+  assert.match(readFileSync("client/src/pages/r3-settings.tsx", "utf8"), /r3-settings-payment-row/);
+});
+
 test("L9b · Settings rows are 64px, chevroned, and no rule sits above the first row", () => {
   const src = readFileSync("client/src/pages/r3-settings.tsx", "utf8");
   assert.doesNotMatch(src, /<div className="border-t"[^>]*\/>\s*<a/);

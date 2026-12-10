@@ -1,16 +1,19 @@
-import { DashboardLayout } from "@/components/dashboard-layout";
 import { EALayout } from "@/components/ea-layout";
+import { AccountShell } from "@/components/account-shell";
 import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
 
 /**
- * The plan page keeps the viewer's own console. An executive assistant building a client's
- * plan stays in the EA workspace (LD 52). Everyone else keeps the traveler dashboard chrome.
+ * The plan page owns its V24 bar (the R3 planning surface mounts it). An executive assistant
+ * building a client's plan stays in the EA workspace. No traveler branch mounts the old shell.
  */
 export function PlanPageShell({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
+  const [path] = useLocation();
   if (isLoading) return <>{children}</>;
   if (user?.role === "executive_assistant") {
     return <EALayout title="Plan">{children}</EALayout>;
   }
-  return <DashboardLayout>{children}</DashboardLayout>;
+  if (path === "/plans/past") return <AccountShell>{children}</AccountShell>;
+  return <>{children}</>;
 }

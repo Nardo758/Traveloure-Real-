@@ -22,7 +22,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { useConversationThreads } from "@/hooks/use-conversation-threads";
 import { threadChatPath } from "@/lib/earner-address";
@@ -489,7 +489,7 @@ export default function InboxPage() {
   const unreadUpdatesCount = (notifications ?? []).filter((n) => !n.isRead).length;
 
   return (
-    <DashboardLayout>
+    <AccountShell>
       <div className={`${STANDALONE_PAGE_FRAME} space-y-4`}>
         <div>
           <StandalonePageTitle testId="text-page-title">Messages</StandalonePageTitle>
@@ -497,6 +497,6 @@ export default function InboxPage() {
         </div>
         <MessagesTab />
       </div>
-    </DashboardLayout>
+    </AccountShell>
   );
 }

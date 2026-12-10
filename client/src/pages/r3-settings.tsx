@@ -60,22 +60,6 @@ export function R3SettingsPage() {
       <main className={`${STANDALONE_PAGE_FRAME} max-w-[760px]`}>
         <StandalonePageTitle className="mb-4" testId="text-page-title">Settings</StandalonePageTitle>
         <div className="rounded-xl border p-4" style={cardStyle}>
-          <a
-            href="/email-preferences"
-            className="flex min-h-16 items-center justify-between gap-3"
-            data-testid="r3-settings-email-prefs"
-          >
-            <span className="min-w-0">
-              <span className="block text-[14px] font-semibold" style={{ color: BOARD_INK }}>
-                Contact and email preferences
-              </span>
-              <span className="block text-[12px] text-muted-foreground">Which emails we send you</span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </a>
-
-          <div className="border-t" style={{ borderColor: BOARD_LINE }} />
-
           <Link href="/settings/payment-methods?surface=r3" className="flex min-h-16 items-center justify-between gap-3" data-testid="r3-settings-payment-row">
             <span className="min-w-0">
               <span className="block text-[14px] font-semibold" style={{ color: BOARD_INK }}>
