@@ -58,7 +58,11 @@ export function DaysMapPanel({ tripId, days, anchor, fallbackCenter = null, empt
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const key = daysMapKey(days, chosen);
   const chips = daysMapChips(days, key);
-  const { renderer, onGoogleLoad, onGoogleError } = useMapRenderer(MAPS_BROWSER_KEY.length > 0);
+  // GC-1 and board-landing-v2: the R3 board's map is the OSM canvas, pins only. It never mounts Google, so a key
+  // that is missing, retired or not authorised for this origin cannot leave the board with an error panel where its
+  // city map should be (the bug behind "Days and map is selected but no map is drawn"). A Google-sourced point is
+  // still never drawn here: `leafletMapAllowed` lists those stops instead.
+  const { renderer, onGoogleLoad, onGoogleError } = useMapRenderer(r3 ? false : MAPS_BROWSER_KEY.length > 0);
 
   const activities = useMemo(() => daysMapActivities(days, key), [days, key]);
   const scene = useMemo(
