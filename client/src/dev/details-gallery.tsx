@@ -83,10 +83,13 @@ const GEM = {
   description: "A mountain shrine reached by a flight of stone steps lined with red lanterns.",
   whyLocalsLoveIt:
     "It is dedicated to the god of water. In summer the river below is lined with dining platforms built over the stream.",
-  imageUrl: "/dev/capture/sage.svg",
+  imageUrl: "/images/landing/hero-fushimi-inari.jpg",
   imageCredit:
     "Marco Almbauer / Wikimedia Commons, CC BY-SA 4.0. Source: https://commons.wikimedia.org/wiki/File:Capture-Kibune.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
   sourceUrl: "https://kibune.example",
+  // The gem's stored point, appended by the city gem read as of Dec 10 2026 (travel_pulse_hidden_gems.latitude/longitude).
+  lat: 35.1155,
+  lng: 135.7622,
   bestFor: ["A quiet morning", "photos of the lantern steps"],
   hours: "6 am to 8 pm, shorter in winter",
   admission: "Free",

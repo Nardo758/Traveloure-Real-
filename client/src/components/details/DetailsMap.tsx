@@ -1,18 +1,18 @@
 /**
- * The Details map block (owner ruling, Dec 10 2026): a 120px, pins-only map under "Location and getting there".
+ * The Details map block (owner ruling, Dec 10 2026): a street map with pins, under "Location and getting there".
  *
- * Copied from the boards, reused where the app already has it:
- *   · the block is the board's: 120px tall, 10px radius, the park-green field #E6EBDF
- *   · the pins are the EXISTING planning renderer's (SceneMapLeaflet -> sceneMarkers), the one the versions panel
- *     draws, so a pin looks the same here as on the plan. No new map library, no Google tiles or photos.
- *   · `tiles={false}`: this block makes NO request at all. It is pins on a field, exactly as the board draws it.
+ * The street layer is the SAME base tile layer the plan maps draw: `SceneMapLeaflet`'s TileLayer, fed by
+ * `/api/maps/tiles` (`MAP_FALLBACK_TILE_URL` when configured, otherwise public OpenStreetMap), with its ODbL
+ * attribution. It is never Google: this block mounts the Leaflet renderer explicitly, so a Google browser key changes
+ * nothing here, and there is no Google tile, photo or route line anywhere in it.
  *
+ * The pins are the existing planning renderer's (`sceneMarkers`), so a pin looks the same here as on the plan. One pin
+ * for the item; two when the caller knows an earlier located plan stop, and the framing fits both with padding.
  * It renders NOTHING when the item holds no coordinates (no frame, no placeholder). A gem gets the same block as an
- * event: no address, no map link, no "open in Maps" anywhere.
+ * event with no address and no map link.
  *
- * The renderer is loaded ON THE CLIENT ONLY. Leaflet reads `window` and imports its own stylesheet, so a static import
- * would drag both into every server render of the view (and break the render tests); the dynamic import keeps it out
- * and costs one frame on open.
+ * `tiles` stays a prop so a test or a capture can turn the layer off: no request, no network. The suite never mounts the
+ * renderer (it is loaded on the client only), so the default costs a test nothing.
  */
 import { useEffect, useState, type ComponentType } from "react";
 import { detailsMapScene, type DetailsMapPoint } from "@/lib/details-map";
@@ -31,12 +31,15 @@ export function DetailsMap({
   item,
   earlierStop = null,
   testId = "details-map",
+  tiles = true,
 }: {
   /** The item's own stored point, or null (then nothing is drawn). */
   item: DetailsMapPoint | null;
   /** An earlier, located stop of the plan this item sits in: pin 1, with the item as pin 2. */
   earlierStop?: DetailsMapPoint | null;
   testId?: string;
+  /** On by default (the plan maps' street layer). A test passes false: no tile request at all. */
+  tiles?: boolean;
 }) {
   const scene = detailsMapScene({ item, earlierStop });
   const [Renderer, setRenderer] = useState<LeafletRenderer | null>(null);
@@ -53,7 +56,7 @@ export function DetailsMap({
   const center = scene.pins[scene.pins.length - 1];
   return (
     <div
-      className="relative mt-1.5 h-[120px] overflow-hidden rounded-[10px] bg-[#E6EBDF]"
+      className="relative mt-1.5 h-[180px] overflow-hidden rounded-[10px] bg-[#E6EBDF] md:h-[220px]"
       data-testid={testId}
       role="img"
       aria-label="Map"
@@ -65,16 +68,12 @@ export function DetailsMap({
           selectedId={null}
           onSelect={() => {}}
           onSelectBrowse={() => {}}
-          tiles={false}
-          // `r3` framing fits the block's own pins with a margin and drops Leaflet's "Leaflet |" prefix, so the one
-          // attribution line is the ODbL line the boards show.
+          tiles={tiles}
+          // `r3` re-measures the canvas and FITS the block's pins with padding (48px each side) whenever there are two,
+          // and drops Leaflet's "Leaflet |" prefix so the one attribution line is the ODbL line the boards show.
           r3
         />
       ) : null}
-      {/* ODbL is required wherever a map renders (CLAUDE.md ruling 20/22): drawn over the field, never omitted. */}
-      <span className="pointer-events-none absolute bottom-0.5 right-1.5 text-[9px] text-[#4b5a4b]">
-        {"\u00A9"} OpenStreetMap contributors
-      </span>
     </div>
   );
 }

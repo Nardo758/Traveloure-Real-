@@ -31,6 +31,7 @@ import { feverService } from "./fever.service";
 import { toPublicFeverEvents } from "./fever-public";
 import { resolveBookability } from "@shared/bookability";
 import { toGemTeaser } from "@shared/gem-teaser";
+import { gemMapPoint } from "@shared/gem-map-point";
 import { visibleGemCondition } from "./gem-visibility";
 import type { GemCuratedBy } from "@shared/gem-curated-by";
 import { buildTrendContext, normalizeInventoryClass, type InventoryClass } from "@shared/discover-stub";
@@ -140,7 +141,14 @@ export async function listTravelerCityGems(cityName: string) {
     .orderBy(desc(travelPulseHiddenGems.gemScore));
   const blocks = await photoBlocks();
   const attributed = await attachGemAttribution(rows.map((g) => hideBlockedGemImage(g, blocks)));
-  return attributed.map(toGemTeaser).map((gem) => ({ ...gem, bookability: resolveBookability(gem) }));
+  const byId = new Map(rows.map((row) => [String(row.id), row]));
+  // Owner ruling, Dec 10 2026: a gem's Details draws the same pins-only map an event does, so the LIST carries the
+  // point beside the teaser. The ruled teaser projection is untouched (its key set stays exactly GEM_TEASER_KEYS); a row
+  // with a blank or unusable pair simply has no point and its Details draws no map block.
+  return attributed.map((gem) => {
+    const teaser = toGemTeaser(gem);
+    return { ...teaser, ...(gemMapPoint(byId.get(String(gem.id))) ?? {}), bookability: resolveBookability(teaser) };
+  });
 }
 
 /**
