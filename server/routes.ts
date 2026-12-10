@@ -148,6 +148,7 @@ import {
   isBookingModeChosen,
   convertCartToItinerarySchema,
 } from "@shared/schema";
+import { notifyPlanChangeMovedStops } from "./services/plan-change-notice.service";
 import {
   TAB_CONTENT_TYPE_MAP,
   TAB_AFFILIATE_CATEGORIES,
@@ -1731,6 +1732,11 @@ export async function registerRoutes(
           if (!id || !Number.isInteger(day) || day < 1) continue;
           await storage.updateItineraryItem(id, { dayNumber: day } as any);
         }
+      }
+      // THE CHANGE SENTENCE ON A SHARED PLAN (ruled): the owner and the co-planners see it in the updates panel, a
+      // guest does not. ONE implementation in the service; best-effort, so it may never fail the move.
+      if (movedStops.length > 0) {
+        await notifyPlanChangeMovedStops({ tripId: req.params.id, ownerId: trip.userId, movedCount: movedStops.length });
       }
       // Ledger `2026-10-08-e1-zero-questions`: leg compute skips a plan whose dates are unconfirmed, so a
       // re-date (the ONE rail that stamps `dates_confirmed_at`) runs it again. Idempotent and gated by the

@@ -20,6 +20,11 @@ import {
   removedDaySentence,
   restoreStopsBody,
 } from "../../../../shared/dates-shrink";
+import {
+  PLAN_CHANGE_NOTICE_TYPE,
+  planChangeNoticeRecipients,
+  planChangeNoticeText,
+} from "../../../../shared/plan-change-notice";
 import { FACT_EDIT_COPY, R3_CHANGE_COPY, factChangeLabel, factEditable } from "../r3-facts";
 
 const ROOT = path.resolve(import.meta.dirname, "../../../..");
@@ -142,6 +147,33 @@ test("the server performs the move in the one PATCH and refuses a booked stop wi
   assert.match(src, /res\.json\(\{ \.\.\.updatedTrip, movedStops \}\)/, "the response reports what moved");
   const shrink = read("server/routes.ts");
   assert.doesNotMatch(shrink, /DELETE FROM itinerary_items[\s\S]{0,80}moveStopsToIdeas/, "a move never deletes a row");
+});
+
+test("the change sentence reaches the owner and co-planners, never a guest", () => {
+  const recipients = planChangeNoticeRecipients({
+    ownerId: "u-owner",
+    collaboratorIds: ["u-co1", null, "", "u-owner", "u-co2"],
+    advisorIds: ["u-expert", "u-co1", null],
+  });
+  assert.deepEqual(recipients, ["u-owner", "u-co1", "u-co2", "u-expert"], "owner first, deduped, blanks dropped");
+  assert.equal(planChangeNoticeRecipients({ ownerId: null }).length, 0, "a plan with no principals notifies nobody");
+  assert.equal(planChangeNoticeText(2), "You changed your dates. 2 stops moved to Ideas.");
+  assert.equal(PLAN_CHANGE_NOTICE_TYPE, "itinerary_update");
+  // Guests are not a parameter: the function cannot be handed a share token, so it cannot notify one.
+  assert.equal(planChangeNoticeRecipients.length, 1);
+
+  // The ONE call site: after the move, inside the same dates PATCH.
+  const route = read("server/routes.ts");
+  assert.match(route, /if \(movedStops\.length > 0\) \{[\s\S]{0,160}notifyPlanChangeMovedStops\(\{ tripId: req\.params\.id, ownerId: trip\.userId, movedCount: movedStops\.length \}\)/);
+  assert.ok(route.indexOf("notifyPlanChangeMovedStops({") > route.indexOf("for (const stop of movedStops)"));
+
+  // The recipients and the notice itself live in the ONE service.
+  const service = read("server/services/plan-change-notice.service.ts");
+  assert.match(service, /tripCollaborators\.userId/);
+  assert.match(service, /\["accepted", "assigned"\]\.includes\(String\(a\.status \?\? ""\)\)/, "accepted or assigned advisors only");
+  assert.match(service, /type: PLAN_CHANGE_NOTICE_TYPE/);
+  assert.match(service, /title: text/);
+  assert.match(service, /a notice never fails the move/);
 });
 
 test("the change line carries a ten second undo on the stop removal's pattern", () => {
