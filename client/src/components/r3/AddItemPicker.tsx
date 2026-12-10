@@ -30,6 +30,8 @@ export function addTargetLine(target: AddItemTarget | null): string {
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, "0")}:00`);
+export const ADD_PICKER_MAX_RESULTS = 20;
+export const ADD_PICKER_GOOGLE_MAX_RESULTS = 5;
 
 function hourLabel(hour: string): string {
   const h = Number(hour.slice(0, 2));
@@ -81,6 +83,7 @@ export function AddItemPicker({
   if (destination) params.set("destination", destination);
   if (debounced) params.set("q", debounced);
   params.set("sources", source === "platform" ? "platform" : "all");
+  params.set("limit", String(ADD_PICKER_MAX_RESULTS));
 
   const resultsQuery = useQuery<{ results?: AddPickerResult[] }>({
     queryKey: ["/api/search/experiences", destination, debounced, source],
@@ -92,7 +95,12 @@ export function AddItemPicker({
     enabled: open && !!destination,
     retry: false,
   });
-  const results = useMemo(() => (resultsQuery.data?.results ?? []).slice(0, 5), [resultsQuery.data]);
+  const results = useMemo(() => {
+    const all = resultsQuery.data?.results ?? [];
+    const ours = all.filter((r) => r.source !== "google").slice(0, ADD_PICKER_MAX_RESULTS);
+    const google = all.filter((r) => r.source === "google").slice(0, ADD_PICKER_GOOGLE_MAX_RESULTS);
+    return [...ours, ...google];
+  }, [resultsQuery.data]);
 
   const add = useMutation({
     mutationFn: async (result: AddPickerResult) => {

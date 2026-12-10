@@ -25,7 +25,7 @@ import type { ToolKey } from "@shared/group-manifest";
 import { SlipHeaderMeta } from "../SlipHeaderMeta";
 import { ReservationSheet, hourOptions, planDays, splitAnchor } from "@/components/r3/ReservationSheet";
 import { HourBoard } from "@/components/r3/HourBoard";
-import { addTargetLine } from "@/components/r3/AddItemPicker";
+import { ADD_PICKER_GOOGLE_MAX_RESULTS, ADD_PICKER_MAX_RESULTS, addTargetLine } from "@/components/r3/AddItemPicker";
 
 (globalThis as any).React = React;
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -186,6 +186,15 @@ describe("Reservation sheet", () => {
     assert.match(picker, /<option value="">No time<\/option>/);
     assert.match(picker, /aria-label="Time"/);
     assert.match(picker, /overflow-y-auto pt-2/);
+    assert.equal(ADD_PICKER_MAX_RESULTS, 20);
+    assert.equal(ADD_PICKER_GOOGLE_MAX_RESULTS, 5);
+    assert.match(picker, /params.set\("limit", String\(ADD_PICKER_MAX_RESULTS\)\)/);
+    assert.match(picker, /\.slice\(0, ADD_PICKER_MAX_RESULTS\)/);
+    assert.match(picker, /\.slice\(0, ADD_PICKER_GOOGLE_MAX_RESULTS\)/);
+    const route = readFileSync("server/routes/content.routes.ts", "utf8");
+    assert.match(route, /requestedLimit/);
+    assert.match(route, /searchWorkspacePlaces\(searchQuery, includedType, requestedLimit \?\? 15\)/);
+    assert.match(route, /results\.slice\(0, requestedLimit\)/);
     const comingUp = readFileSync("client/src/components/dashboard/ComingUp.tsx", "utf8");
     assert.match(comingUp, /something has a date: a plan start, an event, a payment cutoff\./);
     assert.doesNotMatch(comingUp, /has a date —/);
