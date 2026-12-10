@@ -42,6 +42,7 @@ import { EstimateStrip } from "@/components/r3/EstimateStrip";
 import { OccasionToolSheet } from "@/components/r3/OccasionToolSheet";
 import { useOccasionSwitches } from "@/hooks/use-occasion-switches";
 import { SharePopover } from "@/components/r3/SharePopover";
+import { singlePlanEventId } from "@/lib/plan-events";
 import {
   r3EstimateLine,
   r3FormatMoney,
@@ -1127,6 +1128,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         tripId={tripId}
         destination={trip?.destination ?? null}
         target={addTarget}
+        userExperienceId={singlePlanEventId(planEvents)}
       />
 
       {occasionMode ? null : (

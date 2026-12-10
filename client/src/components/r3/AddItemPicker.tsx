@@ -52,12 +52,15 @@ export function AddItemPicker({
   tripId,
   destination,
   target,
+  userExperienceId = null,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tripId: string;
   destination: string | null;
   target: AddItemTarget | null;
+  /** The plan's one event, when it has exactly one. Null leaves the add unchanged. */
+  userExperienceId?: string | null;
 }) {
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
@@ -111,6 +114,7 @@ export function AddItemPicker({
         locationName: result.address || result.city || undefined,
         ...(target?.dayNumber && hour ? { startTime: hour } : {}),
         ...(result.platformId ? { providerServiceId: result.platformId } : {}),
+        ...(userExperienceId ? { userExperienceId } : {}),
         ...(Number.isFinite(result.location?.lat) && Number.isFinite(result.location?.lng)
           ? { latitude: result.location!.lat, longitude: result.location!.lng }
           : {}),
