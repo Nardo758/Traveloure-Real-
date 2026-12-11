@@ -25,8 +25,9 @@ export const R3_CHANGE_COPY = {
 
 /** board-landing strings L1-L5 (approved Dec 10). */
 export const R3_LANDING_COPY = {
+  whereTo: "Where to?",
+  today: "Today",
   noPlanLine: "Pick a city and your board opens with its days ready to fill.",
-  lookAround: "Look around first",
   start: "Start with what you already know: a booking, a place or an idea.",
   addStop: "Add a stop",
   pickFromIdeas: (n: number) => `Pick from your ideas (${n})`,

@@ -42,9 +42,11 @@ function soonest<T extends R3HomePlan>(plans: readonly T[]): T {
  * Active (today falls inside the confirmed window) wins over a later trip. Upcoming is the soonest confirmed
  * start after today. Anything else still live — undated, unconfirmed — keeps the list's own order.
  */
-export function r3HomePlanId(plans: readonly R3HomePlan[] | null | undefined, now: Date = new Date()): string | null {
+export function r3HomePlanId(plans: readonly R3HomePlan[] | null | undefined, now: Date = new Date(), lastOpenedId: string | null = null): string | null {
   const live = (plans ?? []).filter((p) => typeof p?.id === "string" && p.id.length > 0 && !r3PlanIsPast(p, now));
   if (live.length === 0) return null;
+  // board-landing-v2: the logo opens the plan the traveler last had open, while that plan is still live.
+  if (lastOpenedId && live.some((p) => p.id === lastOpenedId)) return lastOpenedId;
   const dated = live.filter((p) => datesChosen(p) && isoDay(p.startDate) && isoDay(p.endDate));
   const todayOf = (p: R3HomePlan) => machineDayIn(r3PlanZone(p), now);
   const active = dated.filter((p) => {
@@ -70,6 +72,8 @@ export interface R3HomeInput {
   plansLoading: boolean;
   plansError: boolean;
   now?: Date;
+  /** The plan this browser last had open, when it stored one. */
+  lastOpenedId?: string | null;
 }
 
 export type R3HomeDecision =
@@ -87,7 +91,7 @@ export function r3HomeDecision(input: R3HomeInput): R3HomeDecision {
   if (input.role !== "user") return { kind: "legacy", reason: "other-role" };
   if (input.plansError) return { kind: "legacy", reason: "plans-error" };
   if (input.plansLoading || !Array.isArray(input.plans)) return { kind: "pending", reason: "plans" };
-  const tripId = r3HomePlanId(input.plans, input.now ?? new Date());
+  const tripId = r3HomePlanId(input.plans, input.now ?? new Date(), input.lastOpenedId ?? null);
   if (tripId) return { kind: "plan", tripId };
   return { kind: "no-plan" };
 }

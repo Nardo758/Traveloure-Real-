@@ -105,6 +105,7 @@ import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
 import { WhereSheet, WhoSheet } from "@/components/r3/FactSheets";
 import { FlightsSheet } from "@/components/r3/FlightsSheet";
 import { Pencil } from "lucide-react";
+import { dayOfTotalLine, firstStopLineShown, firstStopSeenKey, planningPromptsShown } from "@/lib/r3-landing";
 import { factChangeLabel, factEditable, boardNextLine, partyLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
 import { AiPlannerCard, useAiPlannerPreview } from "@/components/r3/AiPlannerCard";
@@ -843,6 +844,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // Board V34: a plan with no dates has no "today" - its placeholder window is not a trip.
   const todayDay = datesConfirmed ? planTodayDay(trip?.startDate ?? null, columns.length, planZone) : null;
 
+  // board-landing (4): on the trip's dates the page is for the day in hand. Facts, "Next:", readiness and the
+  // first-stop line are planning prompts and are not drawn; today's column is first and past days go last.
+  const promptsShown = planningPromptsShown(todayDay);
+  const dayOfTotal = dayOfTotalLine(todayDay, columns.length);
+  // board-landing (h): the first-stop line goes with the first stop, for good. The fact that this plan has had a
+  // stop is kept in the browser, so removing that stop does not bring the line back.
+  const [everHadStop, setEverHadStop] = useState(false);
+  useEffect(() => {
+    if (!tripId) return;
+    try {
+      if (stops.length > 0) window.localStorage.setItem(firstStopSeenKey(tripId), "1");
+      setEverHadStop(stops.length > 0 || window.localStorage.getItem(firstStopSeenKey(tripId)) === "1");
+    } catch {
+      setEverHadStop(stops.length > 0);
+    }
+  }, [tripId, stops.length]);
+
   useEffect(() => {
     if (!openedLiveDay.current && todayDay != null && openDay === 1) {
       openedLiveDay.current = true;
@@ -1109,7 +1127,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       ) : null}
       {/* board-planning-facts section A: the facts are ONE white card. The small uppercase label, the chips, then
           (for the editor only) a rule and the "Next:" row. A guest gets the same card with plain chips and no row. */}
-      {!occasionMode && (desktop || phoneTab === "days") ? (
+      {!occasionMode && dayOfTotal ? (
+        <p className="mt-3 text-[14px] font-semibold" style={{ color: BOARD.ink }} data-testid="r3-day-of-total">{dayOfTotal}</p>
+      ) : null}
+      {!occasionMode && promptsShown && (desktop || phoneTab === "days") ? (
         <div className="mt-4 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
         <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-testid="r3-strip-title">What you've told us</p>
         <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="r3-strip-chips">
@@ -1197,9 +1218,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         </div>
       ) : null}
 
-      {readinessShown ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
+      {readinessShown && (occasionMode || promptsShown) ? <ReadinessLine readiness={readiness} onJump={jumpToStop} /> : null}
       {/* board-landing (5): until the first stop, one line says where to start, with the one filled button. */}
-      {!occasionMode && stops.length === 0 ? (
+      {firstStopLineShown({ stopCount: stops.length, everHadStop, todayDay, occasionMode }) ? (
         <div className="mt-4 flex flex-wrap items-center gap-3" data-testid="r3-empty-plan">
           <p className="text-[13px]" style={{ color: BOARD.text }} data-testid="r3-empty-plan-line">
             {R3_LANDING_COPY.start}
@@ -1328,6 +1349,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               onBookStop={bookStop}
               onMoveIdea={canEditBoard ? setIdeaMove : undefined}
               onlyDay={!desktop && occasionMode ? openDay : null}
+              todayDay={occasionMode ? null : todayDay}
               role={role}
               quotes={quotes}
               hiddenIds={hiddenIds}

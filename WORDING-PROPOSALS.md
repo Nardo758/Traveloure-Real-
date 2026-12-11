@@ -209,3 +209,20 @@ UNAPPROVED, not on the board list (added by the build):
 Reused, existing (the board's own reuse list): `Plan around`, `Staying`, `Undo`, `Added`, `Kept`.
 
 Not built from the board: A28, A30 to A33, A36 to A38, A45 to A47, A50, A55.
+
+## Board landing and the no-plan page (feat/planning-board, Dec 11 2026)
+
+Approved strings used as written (Dec 10): L1 `Pick a city and your board opens with its days ready to fill.`,
+L6 `Day {n} of {total}`, L7 `YOU ARE INVITED`, L8 `Are you coming?`, V1 `Waitlist`, V2 `Open`,
+V3 `Tap a city to start your plan.`, V4 `Pins appear as you add stops.`
+
+Reused, existing: `Plan a trip`, `Where to?`, `Day 1`, `0 stops`, `Days and map`, `Days only`, `Map only`, `Days`, `Map`,
+`Today`, `Opening {month}`, `Join the {city} waitlist`.
+
+UNAPPROVED, not on the board lists (added by the build):
+- `YOUR PLAN` - the no-plan page's eyebrow. The board draws it; the string lists do not name it. It was `YOUR PLAN · TRIP`.
+- `Today · {day}` - the heading of today's column on the desktop board, on the trip's dates. The phone strip already said this.
+
+Retired: L2 `Look around first` is removed from the copy table. The no-plan page no longer says `Next:`, `Your plan`,
+`What you've told us`, `Nothing added yet`, `Now open in {cities}.`, `All days` or `Browse nearby`, and it no longer
+draws the Ideas column, Share, the menu or Finalize plan.

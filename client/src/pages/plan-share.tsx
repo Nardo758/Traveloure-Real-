@@ -397,7 +397,7 @@ export function PlanShareView({ data, token }: { data: PublicPlanSharePayload; t
   return (
     <main className="min-h-screen bg-background" data-testid="plan-share-page">
       <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Traveloure</p>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground" data-testid="plan-share-eyebrow">{token && data.rsvpOpen ? "YOU ARE INVITED" : "Traveloure"}</p>
         <h1 className="mt-2 text-[26px] font-bold leading-tight text-foreground sm:text-[34px]" data-testid="plan-share-title">
           {plan.title}
         </h1>

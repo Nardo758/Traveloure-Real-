@@ -256,7 +256,7 @@ test("a stop typed by hand: no photo, no price, no pickup, no Details link, and 
 
 test("the row thumbnail and the lightbox are wired where a render test cannot reach", () => {
   const days = read("client/src/components/r3/DaysBoard.tsx");
-  assert.match(days, /const cover = stopCoverPhoto\(stop\);[\s\S]{0,400}return cover \? \([\s\S]{0,400}onDetails\?\.\(stop[\s\S]{0,120}data-testid="r3-stop-thumb"[\s\S]{0,160}className="h-11 w-11 shrink-0 rounded-lg object-cover"/, "44px, rounded, only with a licensed photo, and it opens the stop sheet");
+  assert.match(days, /const cover = stopCoverPhoto\(stop\);[\s\S]*?return cover \? \([\s\S]{0,700}onDetails\?\.\(stop[\s\S]{0,120}data-testid="r3-stop-thumb"[\s\S]{0,160}className="h-11 w-11 shrink-0 rounded-lg object-cover"/, "44px, rounded, only with a licensed photo, and it opens the stop sheet");
   assert.match(read("client/src/components/r3/PhoneDays.tsx"), /data-testid="r3-phone-stop-thumb"/);
   const sheetSrc = read("client/src/components/r3/StopSheet.tsx");
   assert.match(sheetSrc, /onClick=\{\(\) => setLightbox\(true\)\}/);

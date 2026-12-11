@@ -24,6 +24,7 @@ import { READINESS_COPY } from "@/lib/r3-readiness";
 import { ToBookCta } from "@/components/r3/ToBookCta";
 
 import { AI_PLANNER_COPY, daySlotChips, stopSourceBadge, type AddSlot, type AiPlannerPreview } from "@/lib/ai-planner";
+import { orderDayColumns } from "@/lib/r3-landing";
 export const PHONE_HINT = "Tap a day to see it. Hold a stop to drag it onto a day above.";
 export const PHONE_ADD = "+ Add to this day";
 
@@ -116,7 +117,7 @@ export function PhoneDayStrip({
   return (
     <div className={fill ? "mt-3 flex items-stretch gap-2 pb-1" : "mt-3 flex items-stretch gap-2 overflow-x-auto pb-1"} data-testid="r3-phone-day-strip">
       {chip(0, "Ideas", ideas)}
-        {columns.map((c) =>
+        {orderDayColumns(columns, todayDay).map((c) =>
           c.day === todayDay
             ? chip(c.day, `Today · ${c.shortLabel}`, c.stops.length)
             : chip(c.day, c.shortLabel, c.stops.length),

@@ -28,6 +28,7 @@ import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { stopStateFor, stopStateTagLabel, type StopState, type QuoteForState } from "@/lib/r3-stop-state";
 import { READINESS_COPY } from "@/lib/r3-readiness";
 import { R3_LANDING_COPY } from "@/lib/r3-facts";
+import { orderDayColumns } from "@/lib/r3-landing";
 import { ToBookCta } from "@/components/r3/ToBookCta";
 
 function stopTime(stop: any): string {
@@ -68,7 +69,10 @@ export function DaysBoard({
   onBookStop,
   onMoveIdea,
   onlyDay = null,
+  todayDay = null,
 }: {
+  /** On the trip's dates: today's column is drawn first and outlined, and past days go last. */
+  todayDay?: number | null;
   data: SlipData;
   /** Only the owner has quotes to read, so only the owner is told a stop is still to book. */
   isOwner?: boolean;
@@ -157,7 +161,8 @@ export function DaysBoard({
       </section>
       ) : null}
 
-      {columns.filter((c) => onlyDay == null || c.day === onlyDay).map((col) => {
+      {orderDayColumns(columns, todayDay).filter((c) => onlyDay == null || c.day === onlyDay).map((col) => {
+        const isToday = todayDay != null && col.day === todayDay;
         const stops = col.stops.filter((s: any) => !hiddenIds?.has(String(s?.id ?? "")));
         const fixed = fixedTimes.filter((f) => f.dayKey === col.dateKey);
         const rows = [
@@ -174,12 +179,14 @@ export function DaysBoard({
         <section
           key={col.day}
           className="shrink-0 rounded-xl border border-border bg-card p-3"
-          style={onlyDay != null ? undefined : COLUMN}
+          style={{ ...(onlyDay != null ? {} : COLUMN), ...(isToday ? { borderColor: BOARD_INK, boxShadow: `inset 0 0 0 1px ${BOARD_INK}` } : {}) }}
           data-testid="r3-day-column"
           data-day={col.day}
+          data-today={isToday ? "true" : undefined}
+          data-past={todayDay != null && col.day < todayDay ? "true" : undefined}
         >
           <header className="flex items-baseline justify-between gap-1">
-            <p className="text-[12px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-day-label">{col.label}</p>
+            <p className="text-[12px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-day-label">{isToday ? `${R3_LANDING_COPY.today} \u00B7 ${col.label}` : col.label}</p>
             <span className="text-[11px] text-muted-foreground" data-testid="r3-day-count">{`${col.stops.length} ${col.stops.length === 1 ? "stop" : "stops"}`}</span>
           </header>
           <DayBusyBusLine
@@ -219,23 +226,16 @@ export function DaysBoard({
               const clash = r3FixedStopNote(stop, fixedTimes, col.dateKey);
               return (
                 <article key={stop?.id ?? `${col.day}-${i}`} className="rounded-lg border bg-card p-2" style={{ borderColor: BOARD_LINE }} data-testid="r3-stop-card" data-stop-id={String(stop?.id ?? "")}>
-                  <div className="flex items-start gap-1">
-                    <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    {(() => {
-                      const cover = stopCoverPhoto(stop);
-                      // Licensed photos only; a stop with none keeps the row it had.
-                      return cover ? (
-                        // The thumbnail opens the stop's sheet, where the photo, its credit and the full-size view live.
-                        <button type="button" aria-label={String(stop?.name ?? stop?.title ?? "")} className="h-11 w-11 shrink-0 overflow-hidden rounded-lg" onClick={(e) => onDetails?.(stop, weekdayOf(col), e.currentTarget)} data-testid="r3-stop-thumb">
-                          <img src={cover.url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
-                        </button>
-                      ) : null;
-                    })()}
-                    <div className="min-w-0 flex-1">
+                  {(() => {
+                    const cover = stopCoverPhoto(stop);
+                    const timeRow = (
                       <div className="flex items-center gap-1">
                         {(() => { const Icon = itemTypeIcon(stop); return <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()}
                         <p className="text-[11px] text-muted-foreground" data-testid="r3-stop-time">{stopTime(stop)}</p>
                       </div>
+                    );
+                    const details = (
+                      <>
                       <div className="flex flex-wrap items-start gap-x-1 gap-y-1">
                         {/* The name keeps at least 70% of the column: a tag that cannot fit beside it drops underneath,
                             and the name never yields width to it (so it never sets one letter per line). */}
@@ -274,7 +274,9 @@ export function DaysBoard({
                           </p>
                         </div>
                       ) : null}
-                    </div>
+                      </>
+                    );
+                    const menu = (
                     <StopMenu
                       role={role}
                       variant="desktop"
@@ -285,7 +287,34 @@ export function DaysBoard({
                         else if (entry === "remove") onRemove?.(stop, col.label);
                       }}
                     />
-                  </div>
+                    );
+                    // Licensed photos only. With a photo, the thumbnail shares the top row with the time and the
+                    // menu, and the name gets the card's full width underneath, so a narrow column never squeezes
+                    // it to a word or two. A stop with no photo keeps the row it had.
+                    return cover ? (
+                      <div data-testid="r3-stop-row" data-layout="stacked">
+                        <div className="flex items-center gap-1.5">
+                          <GripVertical className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          {/* The thumbnail opens the stop's sheet, where the photo, its credit and the full-size view live. */}
+                          <button type="button" aria-label={String(stop?.name ?? stop?.title ?? "")} className="h-11 w-11 shrink-0 overflow-hidden rounded-lg" onClick={(e) => onDetails?.(stop, weekdayOf(col), e.currentTarget)} data-testid="r3-stop-thumb">
+                            <img src={cover.url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                          </button>
+                          <div className="min-w-0 flex-1">{timeRow}</div>
+                          {menu}
+                        </div>
+                        <div className="mt-1.5 min-w-0">{details}</div>
+                      </div>
+                    ) : (
+                      <div className="flex items-start gap-1" data-testid="r3-stop-row" data-layout="inline">
+                        <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <div className="min-w-0 flex-1">
+                          {timeRow}
+                          {details}
+                        </div>
+                        {menu}
+                      </div>
+                    );
+                  })()}
                 </article>
               );
             })}
