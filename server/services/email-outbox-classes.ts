@@ -123,6 +123,9 @@ export const STREAM_MARKETING_EMAIL_TYPES = [
   "itinerary_followup_24h",
   "itinerary_reengagement_5d",
   "waitlist_open",
+  // #7: the weekend digest. Its own consent (users.preferences.weekendDigest) is checked by its job and its
+  // unsubscribe cancels its queued rows, so it is not in MARKETING_EMAIL_TYPES (the waitlist consent cancel).
+  "weekend_digest",
 ] as const;
 
 /** Sender inventory type that is not in the five class lists. authCritical classifies the row. */

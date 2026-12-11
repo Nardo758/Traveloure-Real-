@@ -333,6 +333,7 @@ import discoverRedirectRoutes from "./routes/discover-redirect.routes";
 import readyMadeRoutes from "./routes/ready-made.routes";
 import expertLocalEventsRoutes from "./routes/expert-local-events.routes";
 import eventVenuesRoutes from "./routes/event-venues.routes";
+import weekendDigestRoutes from "./routes/weekend-digest.routes";
 import expertConsoleRoutes from "./routes/expert-console.routes";
 import neighborhoodClaimsRoutes from "./routes/neighborhood-claims.routes";
 import calendarRoutes from "./routes/calendar.routes";
@@ -1335,6 +1336,8 @@ export async function registerRoutes(
   app.use(expertLocalEventsRoutes);
   // Venue "what's on" pages (migration 487): two public reads and the admin venue and link routes.
   app.use(eventVenuesRoutes);
+  // #7: the weekend digest setting and its signed-out unsubscribe.
+  app.use(weekendDigestRoutes);
   // Sidebar-audit repair: formerly-dark expert console endpoints (role, ESO service-template
   // catalog, knowledge-nuggets) — ported verbatim out of the unmounted experts.routes.ts (§9).
   app.use(expertConsoleRoutes);

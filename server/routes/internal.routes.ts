@@ -446,6 +446,15 @@ router.post("/internal/jobs/travelpulse-weekly", requireInternalSecret, async (_
   res.status(status).json(body);
 });
 
+// weekend-digest (#7, migration 489): hourly. A city is handled only inside its Thursday evening window, and an
+// account's week is claimed before anything is composed, so a re-run or a second runner sends nothing twice.
+// No body is read.
+router.post("/internal/jobs/weekend-digest", requireInternalSecret, async (_req, res) => {
+  const { runWeekendDigest } = await import("../services/weekend-digest.service");
+  const { status, body } = await runJob("weekend-digest", () => runWeekendDigest());
+  res.status(status).json(body);
+});
+
 // Step 7b (R323): the handoff clocks. Every transition is an atomic conditional, so a re-run (or a
 // second runner) changes nothing twice.
 router.post("/internal/jobs/concierge-accept-timeout", requireInternalSecret, async (_req, res) => {

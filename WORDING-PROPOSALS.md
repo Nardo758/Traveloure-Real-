@@ -425,3 +425,15 @@ The page uses V1 to V26 as approved, with V24 as "Venues with upcoming events". 
 |---|---|
 | Venue page, while it reads | Loading the venue |
 | Venue page, read failed | This venue could not be read right now. Try again in a moment. |
+
+## WEEKEND-DIGEST-1 (weekend digest, part 1, UNAPPROVED)
+
+The email and its rules use D1 to D51 as approved on board-weekend-digest. Five strings are not on the board.
+
+| Where | String |
+|---|---|
+| Email subject with one event | This weekend in {City}: 1 event |
+| Email preview line with one event | {event title}. |
+| Plan block, one day left | day to go |
+| Photo credit under an event photo | Photo: {author}, {license} |
+| Setting refused, city missing or not one we run | Pick a city from the list. |

@@ -35,6 +35,7 @@ const JOB_ROUTES = [
   "/internal/run-occasion-drafts",
   "/internal/jobs/travel-matrix-refresh",
   "/internal/jobs/travelpulse-weekly",
+  "/internal/jobs/weekend-digest",
   "/internal/jobs/facts-recheck",
   "/internal/jobs/leg-google-coords",
   "/internal/jobs/routing-recheck",

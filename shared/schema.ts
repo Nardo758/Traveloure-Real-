@@ -10999,6 +10999,32 @@ export const eventVenues = pgTable("event_venues", {
 ]);
 export type EventVenue = typeof eventVenues.$inferSelect;
 
+/**
+ * Migration 489: the weekend digest send ledger. One row per account per week (the Friday of the weekend in the city's
+ * calendar), claimed BEFORE anything is composed, so a retry or a second server sends nothing more. `variant` is
+ * free | plus and `status` is claimed | queued | skipped (shared/weekend-digest.ts, app-enforced, no CHECK).
+ * `featured_ref` is the Plus day trip, null for the free digest. The subscription itself is not here: it is
+ * `users.preferences.weekendDigest`.
+ */
+export const weekendDigestSends = pgTable("weekend_digest_sends", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  marketKey: varchar("market_key", { length: 64 }).notNull(),
+  weekKey: varchar("week_key", { length: 10 }).notNull(),
+  variant: varchar("variant", { length: 16 }).notNull(),
+  featuredRef: varchar("featured_ref", { length: 64 }),
+  status: varchar("status", { length: 16 }).notNull(),
+  skipReason: varchar("skip_reason", { length: 64 }),
+  eventCount: integer("event_count"),
+  outboxId: bigint("outbox_id", { mode: "number" }),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+  queuedAt: timestamp("queued_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("weekend_digest_sends_user_week_uniq").on(table.userId, table.weekKey),
+  index("weekend_digest_sends_market_week_idx").on(table.marketKey, table.weekKey),
+]);
+export type WeekendDigestSend = typeof weekendDigestSends.$inferSelect;
+
 // H2 (2026-12-05): one authored, approved hook line per tile subject. Keys are stable names/source
 // ids (shared/tile-hook.ts), never row ids; the row is the hook's own table, never a gem/event column.
 export const tileHooks = pgTable("tile_hooks", {

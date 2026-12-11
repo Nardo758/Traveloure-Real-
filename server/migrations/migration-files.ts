@@ -2416,4 +2416,7 @@ export const MIGRATION_FILES = [
   // 487: venue "what's on" pages. The event_venues table (born empty) and the nullable city_events.venue_id.
   // 486 is Planning's number.
   "487_venue_whats_on.sql",
+  // 489: weekend digest send ledger. The weekend_digest_sends table (born empty), unique on account and week.
+  // 488 is Planning's number.
+  "489_weekend_digest.sql",
 ] as const;

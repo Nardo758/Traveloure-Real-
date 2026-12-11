@@ -172,6 +172,7 @@ export function computeOutboxExpiresAt(
     rsvpBy?: unknown;
     eventDate?: unknown;
     tripTimezone?: unknown;
+    digestExpiresAt?: unknown;
   } | null | undefined,
   enqueuedAt: Date,
 ): Date | null {
@@ -181,6 +182,11 @@ export function computeOutboxExpiresAt(
   }
   if (emailType === "guest_invite") {
     return guestInviteExpiresAt(metadata?.rsvpBy, metadata?.eventDate, metadata?.tripTimezone);
+  }
+  // #7: the weekend digest states its own end (Saturday noon in the city). Absent, it has no window.
+  if (emailType === "weekend_digest") {
+    const at = instantOf(metadata?.digestExpiresAt);
+    return at == null ? null : new Date(at);
   }
   const nextOffset = MARKETING_NEXT_STEP_FROM_READY_MS[emailType];
   if (nextOffset == null) return null;
