@@ -285,3 +285,27 @@ UNAPPROVED, new in this build (`DATE_POLL_DRAFT_COPY` in the same file):
 - `This plan already has an open date poll.`
 - `Pick a deadline that is still ahead.`
 - `Check the dates on each option.`
+
+## Plain-language search (feat/planning-board, Dec 11 2026)
+
+APPROVED on the board (board-plain-language-search, S1 to S40) and used as drawn, in `PLS_COPY`, `PLS_FEED_STARTERS` and `PLS_PICKER_STARTERS` (`client/src/lib/plain-search.ts`) and the sentence builders in `shared/plain-language-search.ts`: S1 to S12, S14 to S35, S38 to S40.
+
+Approved but NOT used in this build, with the reason:
+- S36 `Search is not working right now. The filters below still work.` (rules run in the browser, so there is no failing call to report, ruling Q4)
+- S37 `Tonight has passed in {city}. Showing tomorrow evening.` (under the Dec 8 tonight rule the window rolls at 4 am, so tonight never "passes")
+
+UNAPPROVED, new in this build (`PLS_DRAFT_COPY` in the same file, and three lines in the shared sentence builders):
+- `Tonight` and `This weekend` (the two quick filter pills; the board names the filters and gives no string number for the pills)
+- `Tonight is 5 pm to 4 am, {city} time.` (the S19 pattern, applied to Tonight)
+- `This weekend is {Fri date} to {Sun date}.` and `Tonight is {date}.` (the S20 pattern, applied to the weekend and to Tonight)
+- `Any day or time` (zero-match option that drops a lone day or a lone part of day; S29 and S38 cover only the two-part case)
+- `Without "{word}"` (zero-match option that drops one typed word)
+- `{n} results` / `1 result` as the count on each zero-match option
+- `A numbered pin is an area, not an exact address.` (map caption; the feed holds no exact point for a place)
+- `Add` (the feed result button; S24 covers the picker)
+- `Added` (the picker button for a moment after a stop is saved)
+- `From our {city} guide` (heading over the picker's plain-language results)
+- `That didn't load.` and `Retry` (reused from the picker's existing error state, for the guide read)
+- Category chip labels the parser gives a narrower kind: `Live music`, `Festival`, `Dinner`, `Lunch`, `Breakfast`, `Brunch`, `Coffee`, `Ramen`, `Sushi`, `Drinks`, `Temples`, `Museums`, `Gardens`, `Markets`, `Hikes` (the wide ones reuse the pill names `Eat`, `Do`, `Stay`, `Events`, `Photo spots`)
+- Text chips: `kid-friendly`, `pet-friendly` (lower case, as text chips; S16 draws `Kid-friendly` as a chip label)
+- Zero-match headline wording when words or a lone part of day are involved: `Nothing ... matching "{word}" ...`, `Nothing ... in the {part of day}.`, `Nothing matches.`

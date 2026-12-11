@@ -1522,6 +1522,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         destination={trip?.destination ?? null}
         target={addTarget}
         userExperienceId={singlePlanEventId(planEvents)}
+        planStartDate={datesConfirmed ? trip?.startDate ?? null : null}
       />
 
       {occasionMode ? null : (

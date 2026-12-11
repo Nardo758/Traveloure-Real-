@@ -1,5 +1,8 @@
 import { useDebouncedValue, DISCOVER_THEME_DEBOUNCE_MS } from "@/hooks/use-debounced-value";
 import { SPINE_CHIPS, effectiveSpineFilter, shownSpineChips } from "@/lib/spine-chips";
+import { EMPTY_PLAIN_FILTERS, removePlainChip, setPlainCategory, type AreaFilter, type PlainFilters, type Relaxation } from "@shared/plain-language-search";
+import { PLS_COPY, buildPlainItems, feedStarters, plainSearchShown, type PlainFeedItem } from "@/lib/plain-search";
+import { PlainActiveBar, PlainQuickFilters, PlainResults, PlainSearchBox, usePlainSearch } from "@/components/plain-search/PlainSearch";
 import { DISCOVER_HEADLINE_COPY } from "@shared/copy-2026-10-31";
 import { neighbourhoodHomeKey } from "@/lib/wanted-slot-link";
 import { FALLBACK_AREA, fallbackAreaFor, feedItemAreaKey, normalizeAreaKey } from "@/lib/feed-area";
@@ -9,7 +12,7 @@ import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
 import { SEOHead } from "@/components/seo-head";
 import { SEASONAL_WRITER_LIVE } from "@/lib/season-line";
 import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, useMemo } from "react";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import { useMarketStatusSettings } from "@/lib/signup-mode";
@@ -1194,7 +1197,25 @@ export default function DiscoverLocationPage() {
     navigate(buildNeighbourhoodHref(slug));
   };
 
-  const [activeFilter, setActiveFilter] = useState("all");
+  const [activeFilter, setActiveFilterOnly] = useState("all");
+  // Plain-language search: ONE filter state. The category pill is `plain.category`, mirrored into the page's
+  // `activeFilter` by the two setters below and by nothing else, so a search chip and a pill cannot disagree.
+  const [plain, setPlainOnly] = useState<PlainFilters>(EMPTY_PLAIN_FILTERS);
+  const [plainTyped, setPlainTyped] = useState<string | null>(null);
+  const [plainRestoreArea, setPlainRestoreArea] = useState<AreaFilter | null>(null);
+  // The clock a search is read against, taken when the page opens (the city's zone turns it into city time).
+  const [plainNow] = useState(() => new Date());
+  const setPlain = (next: PlainFilters, dropped?: Relaxation) => {
+    setPlainRestoreArea(dropped?.kind === "area" ? plain.area : null);
+    setPlainOnly(next);
+    setActiveFilterOnly(next.category?.id ?? "all");
+  };
+  const setActiveFilter = (id: string) => {
+    const chip = SPINE_CHIPS.find((c) => c.id === id);
+    setPlainRestoreArea(null);
+    setPlainOnly((current) => setPlainCategory(current, id === "all" || !chip ? null : { id: chip.id, label: chip.label }));
+    setActiveFilterOnly(id);
+  };
   // Popover filters (Phase 2c): price band + sort. Defaults are pass-throughs.
   const [priceFilter, setPriceFilter] = useState("any");
   const [sortMode, setSortMode] = useState("recommended");
@@ -1429,6 +1450,19 @@ export default function DiscoverLocationPage() {
   // rail draws — a hidden (zero) chip never filters the feed.
   const spineFilter = effectiveSpineFilter(activeFilter, chipCounts);
 
+  // Plain-language search reads the same feed payload the page already holds: no second fetch, no model call.
+  const plainTimeZone = typeof data?.cityTimeZone === "string" && data.cityTimeZone ? data.cityTimeZone : null;
+  const plainSource = useMemo(
+    () => buildPlainItems({ neighborhoods, gems: allGems, events, services: platformServices }, displayCity),
+    // The four lists come off `data`; `displayCity` names the payloads' city.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, displayCity],
+  );
+  const plainParseContext = useMemo(() => ({ areas: plainSource.areas, timeZoneKnown: plainTimeZone !== null }), [plainSource, plainTimeZone]);
+  const plainState = usePlainSearch(plainSource.items, plain, plainTimeZone, displayCity, plainNow);
+  const plainShown = plainSearchShown(plain);
+  const addPlainItem = (item: PlainFeedItem) => handleAdd({ ...item.addPayload, scheduledDate });
+
   // FP-1 / B4 (docs/testing/PROVIDER_BATCH_EXERCISE.md, P1): the mixed "all" feed keeps its
   // 4-service balance cap; a spine chip is a deliberate search and must show EVERY matching
   // approved listing, not a sample of four (that cap is why a whole approved Kyoto catalog was
@@ -1625,6 +1659,30 @@ export default function DiscoverLocationPage() {
               />
             )}
 
+            {/* Plain-language search (board-plain-language-search): the box sits above the quick filters. */}
+            <div className="max-w-4xl space-y-2" data-testid="pls-feed">
+              <PlainSearchBox
+                placeholder={PLS_COPY.placeholder(displayCity)}
+                starters={feedStarters(city)}
+                parseContext={plainParseContext}
+                showStarters={!plainShown}
+                onSearch={(next, typed) => {
+                  setPlainTyped(typed);
+                  setPlain(next);
+                }}
+              />
+              <PlainActiveBar
+                filters={plain}
+                count={plainShown ? plainState.results.length : null}
+                timeLines={plainState.timeLines}
+                onRemove={(id) => setPlain(removePlainChip(plain, id))}
+                onClear={() => {
+                  setPlainTyped(null);
+                  setPlain(EMPTY_PLAIN_FILTERS);
+                }}
+              />
+            </div>
+
             {/* ── Two-field search + Filters popover ────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_auto] gap-2 max-w-4xl">
               <div className="relative">
@@ -1681,6 +1739,7 @@ export default function DiscoverLocationPage() {
             <CatalogueSearchResults city={displayCity} query={searchQuery} onAdd={handleAdd} />
 
             {/* ── Spine chip rail (Phase 2c — the visible gem-type filter) ── */}
+            <PlainQuickFilters filters={plain} onChange={(next) => setPlain(next)} timeZoneKnown={plainTimeZone !== null} />
             <SpineChipRail active={spineFilter} counts={chipCounts} onSelect={setActiveFilter} />
 
             {/* TB2.7: any selected type with no listings here says so (the concierge line, generalised). */}
@@ -1717,6 +1776,20 @@ export default function DiscoverLocationPage() {
                 The bento is the ONLY rendering under every chip (Phase 2c):
                 a chip filters each neighbourhood's bento to that kind and
                 empty neighbourhoods drop out — no dissolved flat grid. */}
+            {plainShown ? (
+              <PlainResults
+                filters={plain}
+                state={plainState}
+                city={displayCity}
+                typed={plainTyped}
+                restoreArea={plainRestoreArea}
+                onFilters={setPlain}
+                onRestoreArea={() => {
+                  if (plainRestoreArea) setPlain({ ...plain, area: plainRestoreArea });
+                }}
+                onAdd={addPlainItem}
+              />
+            ) : (
             <FeedRenderer
               items={visibleItems}
               city={city}
@@ -1738,7 +1811,8 @@ export default function DiscoverLocationPage() {
                 affiliateLabel: feedConfig.affiliateLabel,
               }}
             />
-            {spineFilter === "all" && !neighbourhoodFilter && (
+            )}
+            {spineFilter === "all" && !neighbourhoodFilter && !plainShown && (
               <TripComplementsStrip city={city} highlight={null} />
             )}
 
