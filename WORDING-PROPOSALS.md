@@ -131,3 +131,10 @@ UNAPPROVED (all on the stop sheet unless said):
 Reused, existing: `Hours not checked yet`, `Hours`, `Price`, `About`, `By quote`, `Close`, the photo credit line
 (`Photo: {author} / {source} · {licence}`) and the duration format (`1h 30m`).
 
+## Adaptive AI planner, part 1 (feat/planning-board, Dec 11)
+
+No string is drawn by this part: the preview endpoint returns counts and codes, and no screen reads it yet.
+Two labels live in the shared contract for the screens that will:
+- `Pickup included` - the leg into a stop with hotel pickup. From Leon's Dec 11 brief; UNAPPROVED until confirmed as wording.
+- `Hours not checked yet` - reused, existing (Q7).
+

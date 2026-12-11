@@ -265,3 +265,7 @@ export function flightTimeConflictLine(
     ? `${stopsWord} on this day ${n === 1 ? "starts" : "start"} before you're out of the airport`
     : `${stopsWord} on this day ${n === 1 ? "runs" : "run"} past the time to leave for your flight`;
 }
+
+// The stop-facts and logistics contract (Dec 11 2026): coordinates, pickup and drop-off legs, hours, too tight,
+// anchors, party and pets, cover photos. One import point for the board, the leg math and the AI planner.
+export * from "./stop-logistics";

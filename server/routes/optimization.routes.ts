@@ -45,6 +45,7 @@ import type { NamedStop } from "../services/anchor-candidates-map";
 import type { CustomPinPlacement, ResolvedCustomPin } from "@shared/custom-location-pin";
 import { loadLegCoverage, loadOptimizerFindings } from "../services/optimizer-lead.service";
 import { buildTripPreviewResponse } from "../services/optimization-preview-trip.service";
+import { loadAiPlannerPreview } from "../services/ai-planner-preview.service";
 import Stripe from "stripe";
 import { getStripeSecretKey } from "../utils/stripe-key";
 import { waitlistPurchaseDecisionFor } from "../services/waitlist-purchase-gate";
@@ -157,6 +158,34 @@ router.post("/api/optimization-preview", isAuthenticated, async (req, res) => {
   } catch (err: any) {
     console.error("[optimization-preview] error:", err);
     return res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/trips/:tripId/ai-planner/preview
+ *
+ * The adaptive AI planner's free pre-pay preview (Leon, Dec 11 2026). A read: no model call, no paid lookup, no
+ * charge, no Stripe object. It returns the plan's state, what a run keeps, adds and checks, where added stops come
+ * from, and the one flat price from the admin fee config (0 under a Trip Pass). The plan is read from the record;
+ * nothing is taken from the caller but the id. A bought ready-made plan is 409.
+ *
+ * Gate: the people who may rewrite the plan's stops (owner or a write-status advisor), since that is what a run does.
+ */
+router.get("/api/trips/:tripId/ai-planner/preview", isAuthenticated, async (req, res) => {
+  try {
+    const tripId = String(req.params.tripId ?? "").trim();
+    const userId = getUserId(req);
+    const denied = await authorizeTripLogistics(tripId, userId, "GET /api/trips/:tripId/ai-planner/preview", { requireWriteAccess: true });
+    if (denied) return res.status(denied.status).json({ error: denied.message });
+    const result = await loadAiPlannerPreview(tripId);
+    if (!result.ok) {
+      if (result.reason === "ready_made") return res.status(409).json({ error: "ready_made_plan" });
+      return res.status(404).json({ error: "not_found" });
+    }
+    return res.json(result.preview);
+  } catch (err) {
+    console.error("[ai-planner-preview] error:", err);
+    return res.status(500).json({ error: "preview_failed" });
   }
 });
 

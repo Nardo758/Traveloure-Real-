@@ -1,0 +1,64 @@
+/**
+ * The adaptive AI planner's free pre-pay preview (Leon, Dec 11 2026; board D1, D3, D8, D10).
+ *
+ * A read. No model call, no paid lookup, no Stripe object, no write. It says which of the five plan states the plan
+ * is in, what a run would keep, what it would add and check, where added stops come from, and the one flat price.
+ * A bought ready-made plan is refused (409 at the route).
+ *
+ * The price has ONE home: the `concierge:ai_task` flat band on the admin fees screen, read through the existing
+ * fail-loud resolver. It is the same at every level and 0 under a Trip Pass. No amount is written in this file.
+ */
+import { and, eq, isNull } from "drizzle-orm";
+import { db } from "../db";
+import { itineraryItems, transportLegs, trips } from "@shared/schema";
+import { buildAiPlannerPreview, resolveAiPlannerPrice, type AiPlannerPreview } from "@shared/ai-planner-preview";
+import type { StoredLeg } from "@shared/getting-there";
+import { logger } from "../infrastructure/logger";
+
+type FactLike = { factType: string; value?: any };
+
+export type AiPlannerPreviewResult = { ok: true; preview: AiPlannerPreview } | { ok: false; reason: "not_found" | "ready_made" };
+
+/** Reads the plan and builds its preview. The route has already decided the caller may see it. */
+export async function loadAiPlannerPreview(tripId: string): Promise<AiPlannerPreviewResult> {
+  const [trip] = await db.select().from(trips).where(eq(trips.id, tripId)).limit(1);
+  if (!trip) return { ok: false, reason: "not_found" };
+  const { readyMadeProvenanceForTrip } = await import("./ready-made-provenance.service");
+  if (await readyMadeProvenanceForTrip(tripId)) return { ok: false, reason: "ready_made" };
+
+  const [items, legRows] = await Promise.all([
+    db.select().from(itineraryItems).where(eq(itineraryItems.tripId, tripId)),
+    db
+      .select({ fromId: transportLegs.fromActivityId, toId: transportLegs.toActivityId, minutes: transportLegs.estimatedDurationMinutes, source: transportLegs.source })
+      .from(transportLegs)
+      .where(and(eq(transportLegs.tripId, tripId), isNull(transportLegs.variantId), isNull(transportLegs.supersededAt))),
+  ]);
+  const { factsForTrip } = await import("./content-facts/place-facts.service");
+  const { loadStopSourceDetails } = await import("./stop-source-details.service");
+  const { resolveAiTaskChargeCents } = await import("./proposal-charge.service");
+  const { coversAction } = await import("./trip-entitlement.service");
+  const [facts, sourceDetails, price] = await Promise.all([
+    factsForTrip(tripId).catch((err) => {
+      logger.warn({ err, tripId }, "[ai-planner-preview] stored facts not read; hours count as not checked");
+      return {} as Record<string, FactLike[]>;
+    }),
+    loadStopSourceDetails(items as any, { city: trip.destination }),
+    resolveAiPlannerPrice(tripId, { flatCents: resolveAiTaskChargeCents, coveredByTripPass: (id) => coversAction(id, "ai_task") }).catch((err) => {
+      logger.error({ err, tripId }, "[ai-planner-preview] the flat price could not be read; the preview carries none");
+      return null;
+    }),
+  ]);
+  const legs: StoredLeg[] = legRows
+    .filter((l) => l.fromId && l.toId)
+    .map((l) => ({ fromId: l.fromId as string, toId: l.toId as string, minutes: l.minutes ?? null, routed: l.source != null && l.source !== "straight_line_est" }));
+  const { preview } = buildAiPlannerPreview({
+    trip: trip as any,
+    items,
+    legs,
+    facts: facts as any,
+    sourceDetails,
+    boughtReadyMade: false,
+    price,
+  });
+  return { ok: true, preview };
+}
