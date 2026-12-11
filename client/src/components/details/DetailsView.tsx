@@ -141,6 +141,7 @@ export function DetailsView({
   curator,
   organizer,
   fullPage = false,
+  galleryFirst = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -199,6 +200,8 @@ export function DetailsView({
    */
   organizer?: { name: string; url?: string | null } | null;
   fullPage?: boolean;
+  /** A profile card that leads with its gallery and credit (board 5 F, the ready-made page) instead of an identity block. */
+  galleryFirst?: boolean;
 }) {
   const wide = useWideSheet();
   const shape: "modal" | "page" = (layout ?? (fullPage ? "page" : "modal")) === "page" ? "page" : "modal";
@@ -295,7 +298,10 @@ export function DetailsView({
         className="relative border-y border-[var(--earn-border,#E7E4DD)] bg-[var(--earn-card,#fff)] px-4 py-5 md:rounded-2xl md:border md:p-5"
       >
         {topIcons?.save || topIcons?.share ? (
-          <div className="absolute right-3 top-3 flex items-center gap-1" data-testid="details-top-icons">
+          <div
+            className={galleryFirst ? "-mr-2 -mt-2 mb-1 flex items-center justify-end" : "absolute right-3 top-3 flex items-center gap-1"}
+            data-testid="details-top-icons"
+          >
             {topIcons?.save ? (
               <span className={iconButtonClass} data-testid="details-top-save">
                 {topIcons.save}
@@ -306,6 +312,21 @@ export function DetailsView({
                 {topIcons.share}
               </span>
             ) : null}
+          </div>
+        ) : null}
+        {galleryFirst && gallery.length > 0 && !heroFailed ? (
+          <div className="mb-3.5" data-testid="details-gallery-first">
+            <DetailsGallery
+              photos={photos}
+              index={index}
+              onIndex={setIndex}
+              title={title}
+              failed={heroFailed}
+              onFail={() => setHeroFailed(true)}
+              wide={wide}
+              padded={false}
+              creditSpace={false}
+            />
           </div>
         ) : null}
         <div className="space-y-3">
@@ -372,7 +393,7 @@ export function DetailsView({
           ) : null}
         </div>
         {/* The SAME gallery as every other view, after the identity block. No photo draws no block and no empty box. */}
-        {gallery.length > 0 && !heroFailed ? (
+        {!galleryFirst && gallery.length > 0 && !heroFailed ? (
           <div className="mt-5">
             <DetailsGallery
               photos={photos}

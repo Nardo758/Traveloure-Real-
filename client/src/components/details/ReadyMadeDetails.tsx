@@ -1,6 +1,6 @@
 /**
- * Board 5 F (2026-12-09) — the READY-MADE plan's Details view. Details part 2: it opens in the SAME modal chrome as
- * every other Details view (kind and icons on top, the actions in the fixed bottom bar), so it always has a close.
+ * Board 5 F (2026-12-09) — the READY-MADE plan's Details view, a PAGE and never a modal: one card in the page's own
+ * flow like the expert page, Save and Share as icons top right, the action row in the body, no modal bar.
  *
  * The board's shape: gallery and credit, kind, title, chips, the action row, Overview, Day outline, Good to know
  * (Transport, then "Day 1 starts near {station}"), Provider ("Built by {name}, local expert") and Booking (Price).
@@ -107,17 +107,21 @@ export function ReadyMadeDetails({
     share: { title, url: shareUrl(`/ready-made/${detail.id}`) },
   });
 
+  // The page's own row is the three primaries; Save and Share are the icons top right, as on the expert page.
+  const { save: _save, share: _share, ...rowActions } = actions;
+
   return (
     <DetailsView
       open={open}
       onClose={onClose}
-      layout="modal"
+      layout="profile"
+      galleryFirst
       title={title}
       kind={content.kind}
       chips={content.chips}
       sections={content.sections}
       photos={photos}
-      actions={actions}
+      actions={rowActions}
       topIcons={icons}
     />
   );

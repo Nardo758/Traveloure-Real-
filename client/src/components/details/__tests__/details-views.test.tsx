@@ -274,14 +274,20 @@ test("V3 the row's actions are the keys the view passes, in the canonical order"
   assert.equal(DETAILS_ACTION_ORDER[DETAILS_ACTION_ORDER.length - 1], "officialSite");
 });
 
-test("V3 a link-less Book is the navy outline that opens the expert request, not a dead link", () => {
+test("V3 no booking link means no Book, and Book never opens the expert request", () => {
   const actions = detailsActions({
     testIdPrefix: "t",
-    book: { kind: "expert", label: "Book", city: "Kyoto", subject: "Kibune Shrine" },
+    book: null,
     share: { title: "x", url: "https://traveloure.test/x" },
   });
-  assert.ok(actions.book, "Book is always drawn");
+  assert.equal(actions.book, undefined, "no link, no Book");
   assert.match(DETAILS_BOOK_CLASS, /earn-navy/, "the outline is navy");
+  const read = (file: string) => fs.readFileSync(`client/src/components/details/${file}`, "utf8");
+  for (const file of ["DetailsActions.tsx", "ServiceDetails.tsx", "SupplyDetails.tsx", "RecommendationDetails.tsx", "GemDetails.tsx"]) {
+    assert.doesNotMatch(read(file), /kind:\s*"expert"/, file);
+  }
+  assert.match(read("ServiceDetails.tsx"), /book: bookingUrl \? \{ kind: "link"/);
+  assert.match(read("SupplyDetails.tsx"), /book: bookingUrl \? \{ kind: "link"/);
 });
 
 // ─── V4: there is no Details button inside Details ──────────────────────────────────────────────────
@@ -431,17 +437,27 @@ test("P2 at 1280 the arrows and the counter sit on the large photo from two phot
   assert.doesNotMatch(one, /details-photo-prev|details-photo-next|details-photo-count/);
 });
 
-test("P2 a gem never draws Book, and a ready-made opens in the modal chrome with the header icons", () => {
+test("P2 a gem never draws Book, and a ready-made is a page card with Save and Share as icons and no modal bar", () => {
   assert.doesNotMatch(source("GemDetails.tsx"), /book:\s*\{/);
   const readyMade = source("ReadyMadeDetails.tsx");
-  assert.match(readyMade, /layout="modal"/);
+  assert.match(readyMade, /layout="profile"/);
+  assert.match(readyMade, /galleryFirst/);
   assert.match(readyMade, /topIcons=\{icons\}/);
-  // The chrome itself: kind and close on top, the three primaries in the fixed bar, no action row in the body.
-  const markup = render("ready-made", { topIcons: { save: <button type="button">s</button>, share: <button type="button">h</button> } });
-  for (const id of ["details-topbar", "details-top-save", "details-top-share", "details-close", "details-actions-pinned"]) {
+  // The card itself: gallery and credit first, then the kind, the title and the row; icons top right; no bars, no close.
+  const { save: _s, share: _h, officialSite: _o, ...row } = itemActions();
+  const markup = render("ready-made", {
+    layout: "profile",
+    galleryFirst: true,
+    actions: row,
+    topIcons: { save: <button type="button">s</button>, share: <button type="button">h</button> },
+  });
+  for (const id of ["details-top-save", "details-top-share", "details-gallery-first", "details-photo-credit", "details-kind", "details-actions-desktop"]) {
     assert.match(markup, new RegExp(`data-testid="${id}"`), id);
   }
-  assert.doesNotMatch(markup, /data-testid="details-actions-desktop"/);
+  assert.doesNotMatch(markup, /details-topbar|details-close|details-actions-pinned|details-backdrop|role="dialog"/);
+  assert.ok(markup.indexOf('data-testid="details-gallery-first"') < markup.indexOf('data-testid="details-kind"'));
+  assert.ok(markup.indexOf('data-testid="details-kind"') < markup.indexOf('data-testid="details-actions-desktop"'));
+  assert.deepEqual((markup.match(/data-testid="details-action-slot-(\w+)"/g) ?? []).map((m) => m.slice(33, -1)), ["add", "ask", "book"]);
 });
 
 test("P2 a photo row that carries its own display line keeps it, so a fixture reads one clean line", () => {

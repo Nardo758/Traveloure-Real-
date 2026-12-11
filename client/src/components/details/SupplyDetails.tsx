@@ -91,9 +91,8 @@ export function SupplyDetails({
         }
       : null,
     ask: expertAvailable ? { city, subject: title } : null,
-    book: bookingUrl
-      ? { kind: "link", href: bookingUrl, label: "Book" }
-      : { kind: "expert", label: "Book", city, subject: title },
+    // No booking link, no Book: Book never opens the expert request.
+    book: bookingUrl ? { kind: "link", href: bookingUrl, label: "Book" } : null,
     save: saveItem,
     share: {
       title,

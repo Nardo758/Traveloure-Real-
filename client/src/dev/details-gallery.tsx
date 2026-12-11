@@ -376,7 +376,14 @@ function Gallery() {
     case "recommendation":
       return <RecommendationDetails candidate={RECOMMENDATION} city="Kyoto" onClose={noop} onAdd={noop} />;
     case "ready-made":
-      return <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} onAdd={noop} />;
+      // A page, not a modal: the card sits on the warm page in the expert page's own frame.
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)]">
+          <div className="mx-auto w-full max-w-[792px] py-6 md:px-4 md:py-10">
+            <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} onAdd={noop} />
+          </div>
+        </div>
+      );
     case "expert":
       return <ExpertProfileDetails expert={EXPERT} />;
     default:

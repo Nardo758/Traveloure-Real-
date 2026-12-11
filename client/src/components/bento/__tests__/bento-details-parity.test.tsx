@@ -287,12 +287,11 @@ describe("clean tile front + structured Details", () => {
       assert.ok(details.includes(shown), `service Details shows ${shown}`);
     }
     assert.equal(details.includes("Duration"), false, "the Duration row is gone");
-    assert.match(serviceHtml, /data-testid="btn-svc-details-book-s1"/);
-    // Board 5 (2026-12-09): a link-less Book is the expert request, not the concierge listing.
+    // Dec 10 (Leon): a service with no booking link draws no Book; Book never opens the expert request.
+    assert.doesNotMatch(serviceHtml, /data-testid="btn-svc-details-book-s1"/);
     assert.equal(/href="\/services\?serviceType=concierge/.test(serviceHtml), false);
-    assert.match(serviceHtml, /border-\[color:var\(--earn-navy\)\]/);
     assert.match(serviceHtml, /data-testid="btn-svc-details-share-s1"/);
-    assert.match(serviceHtml, />Book</);
+    assert.doesNotMatch(serviceHtml, />Book</);
     // Dec 10: Share is an icon (aria-label), not a word in the row.
     assert.match(serviceHtml, /aria-label="Share"/);
     assert.match(serviceHtml, /details-photo-count/, "cover plus gallery_images share the Details gallery");

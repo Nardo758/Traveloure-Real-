@@ -31,11 +31,13 @@ type SaveItemBody = NonNullable<ReturnType<typeof buildSaveItem>>;
 /** Add to plan is the navy fill on every view (Dec 10, fix 2). */
 const ADD_FILL = "bg-[var(--earn-navy,#1E3A5F)] text-white border-[color:var(--earn-navy,#1E3A5F)]";
 
-/** Where Book goes. A link is the item's own page; a press opens the existing request rail. */
+/**
+ * Where Book goes: the item's own link, or a surface's own press. Book never opens the expert request (Leon, Dec 10):
+ * an item with no booking link draws no Book at all.
+ */
 export type DetailsBookAction =
   | { kind: "link"; href: string; label: string }
-  | { kind: "press"; label: string; onPress: () => void }
-  | { kind: "expert"; label: string; city: string | null; subject: string };
+  | { kind: "press"; label: string; onPress: () => void };
 
 export type DetailsActionInput = {
   /** "gem", "svc", "event"… — every control's test id starts here so a test can name the view it pressed. */
@@ -54,7 +56,7 @@ export type DetailsActionInput = {
    * Where Book goes. ABSENT means the item has NO booking path at all (a gem whose own copy says "No booking is needed
    * to visit."): no Book is drawn anywhere then, neither in the bar nor in the row (owner ruling, Dec 10 2026).
    */
-  book?: DetailsBookAction;
+  book?: DetailsBookAction | null;
   save?: SaveItemBody | null;
   share: { title: string; url: string };
   /** Official site is the ONE thing the overflow menu may hold, and an event is the only kind that has one. */
@@ -133,18 +135,6 @@ export function DetailsBookControl({ book, testId }: { book: DetailsBookAction; 
       >
         {book.label}
       </a>
-    );
-  }
-  if (book.kind === "expert") {
-    // The no-link path IS the existing expert request; the same component, the Book label.
-    return (
-      <AskExpertButton
-        testId={testId}
-        city={book.city}
-        subject={book.subject}
-        label={book.label}
-        className={`${DETAILS_BOOK_CLASS} ${tall} justify-center`}
-      />
     );
   }
   return (

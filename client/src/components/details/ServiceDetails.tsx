@@ -117,9 +117,8 @@ export function ServiceDetails({
       : null,
     // An eligible expert only: the ask is never a dead control.
     ask: expertAvailable ? { city, subject: service.serviceName } : null,
-    book: bookingUrl
-      ? { kind: "link", href: bookingUrl, label: "Book" }
-      : { kind: "expert", label: "Book", city, subject: service.serviceName },
+    // No booking link, no Book: Book never opens the expert request.
+    book: bookingUrl ? { kind: "link", href: bookingUrl, label: "Book" } : null,
     save: saveItem,
     share: { title: service.serviceName, url: shareUrl(`/services/${service.id}`) },
   });

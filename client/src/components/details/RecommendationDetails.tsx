@@ -71,7 +71,6 @@ export function RecommendationDetails({
       ? { onClick: () => onAdd({ title, description: candidate.reason ?? null, city, type: "gem", sourceContentId: candidate.offeringId ?? candidate.id }) }
       : null,
     ask: expertAvailable ? { city, subject: title } : null,
-    book: { kind: "expert", label: "Book", city, subject: title },
     save: saveItem,
     share: { title, url: shareUrl(`/discover/location/${encodeURIComponent(city)}`) },
   });
