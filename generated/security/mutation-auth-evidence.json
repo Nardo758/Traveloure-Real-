@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "98fc14a629c9300060d72b6883a7df917162d66a4dbf7f4678c65b0cd78f0afe",
-  "timestamp": "2026-12-10T04:55:31.864Z",
+  "manifestSha256": "0b0458a69ba03ef1db0d497250c27ddbdc5a73c1eb7aa5c7c85a1027201bf4da",
+  "timestamp": "2026-12-11T22:05:11.998Z",
   "passed": true,
   "suites": [
     {
@@ -220,6 +220,7 @@
         "DELETE /api/trips/:id",
         "DELETE /api/trips/:tripId/changes/:changeId",
         "DELETE /api/trips/:tripId/checklist/:itemId",
+        "DELETE /api/trips/:tripId/date-poll/options/:optionId",
         "DELETE /api/trips/:tripId/itinerary-items/:itemId",
         "DELETE /api/trips/:tripId/option-sets/:setId/options/:optionId",
         "DELETE /api/trips/:tripId/phone-delivery/calendar",
@@ -399,6 +400,8 @@
         "POST /api/trips/:tripId/activate-transport",
         "POST /api/trips/:tripId/advisor/narration",
         "POST /api/trips/:tripId/advisors",
+        "POST /api/trips/:tripId/ai-planner/run",
+        "POST /api/trips/:tripId/ai-planner/undo",
         "POST /api/trips/:tripId/alerts",
         "POST /api/trips/:tripId/analytics/infer",
         "POST /api/trips/:tripId/anchor-suggestions",
@@ -411,6 +414,10 @@
         "POST /api/trips/:tripId/checklist",
         "POST /api/trips/:tripId/contracts",
         "POST /api/trips/:tripId/contracts/:contractId/documents",
+        "POST /api/trips/:tripId/date-poll",
+        "POST /api/trips/:tripId/date-poll/close",
+        "POST /api/trips/:tripId/date-poll/options",
+        "POST /api/trips/:tripId/date-poll/pick",
         "POST /api/trips/:tripId/day-boundaries",
         "POST /api/trips/:tripId/days/:day/retime",
         "POST /api/trips/:tripId/emergency-contacts",
@@ -479,6 +486,7 @@
         "PUT /api/provider/services/:id/route-points",
         "PUT /api/provider/services/:id/surcharge-tiers",
         "PUT /api/provider/services/:id/translations/:locale",
+        "PUT /api/trips/:tripId/ai-planner/area-anchor",
         "PUT /api/trips/:tripId/destinations",
         "PUT /api/trips/:tripId/itinerary-items/:itemId/lock",
         "PUT /api/trips/:tripId/profile-overlay"
