@@ -210,6 +210,11 @@ export interface PlanCardActivity {
   confirmationNumber?: string | null;
   /** Explicit sourced/authored activity time. Null means the schedule still needs a duration. */
   durationMinutes?: number | null;
+  /** The stop's own stored description, pickup point and drop-off point; present only when the row holds them. */
+  description?: string | null;
+  stopLengthMinutes?: number;
+  pickupPoint?: string;
+  dropOffPoint?: string;
   /**
    * Trip-Canon Lane 1 Phase 1d (W7) — `itinerary_items.routing_status`, present only on the trip
    * producer (a variant snapshot/generated-itinerary fallback item is not on the routing state

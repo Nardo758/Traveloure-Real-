@@ -34,6 +34,7 @@ import { DayBlock } from "@/components/plan/DayBlock";
 import { LegRow } from "@/components/plan/LegRow";
 import { ItemRow } from "@/components/plan/ItemRow";
 import { ItemSheet } from "@/components/plan/ItemSheet";
+import { stopDetailRows, useBoughtReadyMade } from "@/components/plan/ReadyMadePlanCard";
 import { ItemAskLocalPanel } from "@/components/plan/ItemAskLocalPanel";
 import { PlacePhoto, usePlacePhotos } from "@/components/plan/PlacePhoto";
 import { FeedbackTap } from "@/components/plan/FeedbackTap";
@@ -282,6 +283,8 @@ export function TripCardDays(props: TripCardDaysProps) {
   // times" tap on the Trip Card.
   const [funnelViewId] = useState(newSlipViewId);
   useLocalTeaserShown(tripId, days, "trip_card", funnelViewId);
+  // Dec 10 2026: a plan bought as a ready-made shows each stop's stored description, length and pickup points.
+  const boughtReadyMade = useBoughtReadyMade(tripId);
   const todayIso = calendarDayOf(props.now ?? new Date(), timeZone);
   // Row 179: an item's "Add X for this leg" line, linked to the services browse for its category on this plan. A tap
   // is recorded through the existing upsell click event on the on-trip surface (decision-maker, Oct 31, 2026); a
@@ -650,6 +653,7 @@ export function TripCardDays(props: TripCardDaysProps) {
           timeZone={timeZone}
           photo={photoOf(sheetFor.id)}
           expertNote={sheetFor.expertNote ? { note: sheetFor.expertNote, author: props.advisorName } : null}
+          stopDetails={boughtReadyMade ? stopDetailRows(sheetFor) : null}
           navigateHref={navigateHref({ name: sheetFor.name, lat: sheetFor.lat ?? null, lng: sheetFor.lng ?? null }, props.destination)}
           bookingLine={slipItemBookingLine(sheetFor)}
           onAskLocal={props.isOwner ? () => setAskOpenFor((cur) => (cur === sheetFor.id ? null : sheetFor.id)) : null}

@@ -50,6 +50,8 @@ import { useState } from "react";
 import { TraveloureLogo } from "@/components/ui/traveloure-logo";
 import { useParams, useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { DETAILS_SECTION_TITLES, transportRow } from "@/lib/details-sections";
+import type { ReadyMadeTransport } from "@shared/ready-made-extras";
 import { useBookingActionsShown, useSignupMode } from "@/lib/signup-mode";
 import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -105,6 +107,9 @@ interface DetailListing {
   priceCents: number | null;
   heroImageUrl: string | null;
   heroImageMeta: { photographer?: string; profileUrl?: string } | null;
+  /** Migration 482, present only when stored: the plan's transport line and its Good to know list. */
+  transport?: ReadyMadeTransport | null;
+  goodToKnow?: string[] | null;
   badge: string | null;
   insideCounts: {
     days?: number;
@@ -537,6 +542,10 @@ export default function ReadyMadeDetailPage() {
               </div>
             </RmCard>
 
+            {/* Dec 10 2026 (a ready-made comes complete): the transport line and the Good to know list the listing
+                stores (migration 482). Hidden when neither is stored. */}
+            <ReadyMadeGoodToKnow transport={listing.transport ?? null} bullets={listing.goodToKnow ?? null} />
+
             {/* What's inside the plan — the approval-time snapshot; honest empty state if none.
 
                 THE HEADING IS NOT "What's included" ANY MORE (decision-maker ruling 2026-09-15,
@@ -756,6 +765,34 @@ function RmCard({ children, className = "" }: { children: React.ReactNode; class
     <section className={`border border-[#dfe7e4] rounded-[12px] bg-white p-[22px] mb-[15px] ${className}`}>
       {children}
     </section>
+  );
+}
+
+function ReadyMadeGoodToKnow({ transport, bullets }: { transport: ReadyMadeTransport | null; bullets: string[] | null }) {
+  const row = transportRow(
+    transport ? { state: transport.state, where: "between_stops", detail: transport.note, pickupType: transport.pickupType } : null,
+  );
+  const list = (bullets ?? []).map((b) => b.trim()).filter(Boolean);
+  if (!row && list.length === 0) return null;
+  return (
+    <RmCard>
+      <div data-testid="rm-good-to-know">
+        <RmSectionHeading>{DETAILS_SECTION_TITLES.goodToKnow}</RmSectionHeading>
+        {row ? (
+          <dl className="flex gap-3 mt-[14px] text-[13px] leading-[1.5]" data-testid="rm-transport">
+            <dt className="w-[96px] shrink-0 text-[#738091]">{row.label}</dt>
+            <dd className="min-w-0 text-[#193752]">{row.value}</dd>
+          </dl>
+        ) : null}
+        {list.length ? (
+          <ul className="list-disc pl-5 mt-[12px] space-y-1 text-[13px] leading-[1.5] text-[#193752]" data-testid="rm-good-to-know-list">
+            {list.map((b, i) => (
+              <li key={i}>{b}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </RmCard>
   );
 }
 

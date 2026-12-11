@@ -93,6 +93,7 @@ import { anchorSurfaces, isLodgingItem, replaceStayQuestion, type WhereToStayVie
 import { itemFactsLine } from "@/lib/place-facts";
 import { ITEM_MENU_LABELS, ItemRow, type ItemRowMenu } from "@/components/plan/ItemRow";
 import { ItemSheet } from "@/components/plan/ItemSheet";
+import { stopDetailRows, useBoughtReadyMade } from "@/components/plan/ReadyMadePlanCard";
 import { StayBookButton } from "@/components/plan/StayBookButton";
 import { StayCancelButton } from "@/components/plan/StayCancelButton";
 import { showsStayBook, showsStayCancel, useStayBooking } from "@/lib/stay-booking";
@@ -972,6 +973,8 @@ function SlipDayItem({
   const toggleLock = useToggleItemLock(tripId, a.id, !!a.locked);
   // Step 6 R-ap: the stop's ItemSheet — title tap, ⋯ → Details. Its photo is read only while open.
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Dec 10 2026: a plan bought as a ready-made shows each stop's stored description, length and pickup points.
+  const boughtReadyMade = useBoughtReadyMade(tripId);
   // S1-d-3b (ledger `2026-10-11-s1-d3b-stay-book-ui`): a stay's "Book" — read only when the owner opens the sheet.
   // The SERVER decides which items are bookable stays (`bookable`: the item's chosen option set → a LiteAPI hotel);
   // the page never guesses from the item's name or type, which a chosen hotel's name need not reveal.
@@ -1096,6 +1099,7 @@ function SlipDayItem({
         timeZone={timeZone}
         photo={sheetPhotos[a.id] ?? null}
         expertNote={a.expertNote ? { note: a.expertNote, author: expertName } : null}
+        stopDetails={boughtReadyMade ? stopDetailRows(a) : null}
         onAskLocal={menu?.onAskLocal ? () => { setSheetOpen(false); menu.onAskLocal!(); } : null}
         askLocalLabel={menu?.askLocalSaved ? ITEM_MENU_LABELS.seeQuestion : ITEM_MENU_LABELS.askLocal}
         navigateHref={navigateHref({ name: a.name, lat: a.lat ?? null, lng: a.lng ?? null }, city)}

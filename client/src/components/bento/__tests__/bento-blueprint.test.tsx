@@ -201,8 +201,11 @@ test("BP services: featured badge; Book never hidden with no booking link", () =
   assert.equal(badgeTexts(featuredHtml).includes("DO"), false, "the generic DO badge is not drawn");
 });
 
-test("BP ready-made tile: three actions", () => {
-  assertThreeActions(render(tile(readyMade, { wide: true })));
+test("BP ready-made tile: Book and Details, no Add to plan (Dec 10 2026: a ready-made comes complete)", () => {
+  const ids = actionIds(render(tile(readyMade, { wide: true })));
+  assert.equal(ids.length, 2, `exactly two actions: ${ids.join(", ")}`);
+  assert.match(ids[0], /^bento-book-/);
+  assert.match(ids[1], /^bento-details-/);
 });
 
 test("BP an expert outside the anchor is one slim row: portrait or disc, name, tagline, a text-link Hire", () => {

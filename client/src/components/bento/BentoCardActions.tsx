@@ -50,6 +50,13 @@ export function addPayloadForItem(item: any, title: string, city: string, isEven
   };
 }
 
+/** The ready-made page for a package tile: the listing's own id, with the tile's "package-" prefixes removed. */
+export function readyMadeHref(item: any): string {
+  const own = item?.data?.id;
+  const raw = String(own != null && own !== "" ? own : item?.id ?? "");
+  return `/ready-made/${raw.replace(/^package-(city-wide-)?/, "")}`;
+}
+
 export function BentoCardActions({
   item,
   kind,
@@ -74,7 +81,11 @@ export function BentoCardActions({
   const isEvent = kind === "event";
   const feedCity = city || areaName;
   const tileArea = areaName || city;
-  const bookingUrl = bentoBookingUrl(item);
+  // Dec 10 2026: a ready-made comes complete, so it is never added to a plan. Its page holds the purchase, and both
+  // Book and Details open that page by the listing's own id, never the tile's prefixed id.
+  const isPackage = kind === "package";
+  const packageHref = isPackage ? readyMadeHref(item) : null;
+  const bookingUrl = isPackage ? packageHref : bentoBookingUrl(item);
 
   const eventFacts: EventTicketFacts = {
     id,
@@ -109,11 +120,11 @@ export function BentoCardActions({
 
   // B1: a package takes a real page, so its Details is a LINK; the other kinds open the surface's
   // own Details view through onDetails.
-  const detailHref = kind === "package" ? `/ready-made/${id}` : null;
+  const detailHref = packageHref;
 
   return (
     <CardActions
-      slots={["add", "book", "details"]}
+      slots={isPackage ? ["book", "details"] : ["add", "book", "details"]}
       item={cardContentItem({
         type: isEvent ? "event" : "gem",
         id,

@@ -274,6 +274,14 @@ export interface TripPlanActivity {
   /** Planned duration in minutes (`itinerary_variant_items.duration`). */
   durationMinutes?: number | null;
   /**
+   * The stop's own stored length (`itinerary_items.duration_minutes`). Its own key: `durationMinutes` above feeds the
+   * schedule and closing checks, which this read does not change.
+   */
+  stopLengthMinutes?: number;
+  /** The stop's own stored pickup and drop-off points (`itinerary_items.pickup_point` / `drop_off_point`). */
+  pickupPoint?: string;
+  dropOffPoint?: string;
+  /**
    * The producer's RAW category string (`itinerary_variant_items.service_type` /
    * `itinerary_items.item_type`), unmapped. `type` above is the MAPPED display value; this is the
    * source vocabulary, for consumers that need to re-map it themselves.

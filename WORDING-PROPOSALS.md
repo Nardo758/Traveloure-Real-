@@ -149,3 +149,20 @@ storefront's pill, and the service page's pill.
 - The date format is unchanged (short month and day), and so are the test ids.
 - No other string is new: the expert's own away message and "This expert isn't taking requests yet." are the existing
   ones, moved into the same grey line.
+
+## READY-MADE-COMPLETE-1: stop details on a bought plan (UNAPPROVED)
+
+A plan bought as a ready-made shows each stop's stored details on the stop's sheet. Four labels are new; a row whose
+value is not stored is not drawn.
+
+- "About this stop" (the stop's stored description). **UNAPPROVED.**
+- "Time here" (the stop's stored length, as "45 min", "1 hr" or "1 hr 30 min"). **UNAPPROVED.**
+- "Pickup point" (the stop's stored pickup point). **UNAPPROVED.**
+- "Drop-off point" (the stop's stored drop-off point). **UNAPPROVED.**
+- "{n} min", "{n} hr", "{n} hr {m} min" (the stop length formats). **UNAPPROVED.**
+- "Photo: {author}, {licence}, via {source}" (the hero photo credit on the ready-made page and the bought plan, built
+  from the stored credit fields; a part that is not stored is left out). **UNAPPROVED.**
+- Reused, not new: "Good to know", "Transport", "Included. Transport between stops is included.", "Not included.
+  Transport between stops is not included.", "Not stated. Ask the provider." and "Built by {name}, local expert".
+- The day outline on the ready-made page is the server's existing derived day headline ("{first stop} & more"), an
+  existing string, shown under the existing "Day {n}" label.

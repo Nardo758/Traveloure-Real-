@@ -201,7 +201,8 @@ describe("F1 - card actions from the action engine", () => {
     assert.match(actions, /EventGetTicketsButton/);
     assert.match(actions, /bento-event-tickets/);
     // Book is named in the slot list, so the engine can never filter it out of a bento tile.
-    assert.match(actions, /slots=\{\["add", "book", "details"\]\}/);
+    // Dec 10 2026: a ready-made comes complete, so its tile drops Add; every other tile keeps the three slots.
+    assert.match(actions, /slots=\{isPackage \? \["book", "details"\] : \["add", "book", "details"\]\}/);
     const discover = read("client/src/pages/discover-location.tsx");
     assert.match(discover, /<BentoCardActions/);
   });

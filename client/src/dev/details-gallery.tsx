@@ -27,6 +27,10 @@ import { RecommendationDetails } from "@/components/details/RecommendationDetail
 import { ReadyMadeDetails } from "@/components/details/ReadyMadeDetails";
 import { ExpertProfileDetails } from "@/components/details/ExpertProfileDetails";
 import { Layout } from "@/components/layout";
+import { ReadyMadePlanCardView, stopDetailRows, type BoughtReadyMade } from "@/components/plan/ReadyMadePlanCard";
+import { DayBlock } from "@/components/plan/DayBlock";
+import { ItemRow } from "@/components/plan/ItemRow";
+import { ItemSheet } from "@/components/plan/ItemSheet";
 import { PlanningProvider } from "@/contexts/PlanningContext";
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
 import { TripQueueProvider } from "@/contexts/TripQueueContext";
@@ -226,14 +230,14 @@ const READY_MADE = {
   price: 900,
   description:
     "A plan package built by a local expert: three paced days with the walking already worked out.",
-  days: [
-    { label: "Day 1", value: "Higashiyama: Sannenzaka and Ninenzaka, Yasaka Pagoda southern lane, Kodai-ji at dusk" },
-    { label: "Day 2", value: "Arashiyama: Tenryu-ji, the bamboo grove, lunch by the river" },
-    { label: "Day 3", value: "Kurama and Kibune: Kurama-dera, the walk over the hill, Kibune Shrine" },
+  // The server's own shapes (GET /api/ready-made/:id): one derived headline per day, the migration 482 transport
+  // line and Good to know list. No "Day 1 starts near" row: no station lookup exists, so the page hides it.
+  dayOutline: [
+    { dayNumber: 1, title: "Sannenzaka and Ninenzaka & more" },
+    { dayNumber: 2, title: "Tenryu-ji & more" },
+    { dayNumber: 3, title: "Kurama-dera & more" },
   ],
-  transport: { state: "included", where: "between_stops" },
-  dayOneStation: "Kiyomizu-Gojo Station",
-  dayOneWalkMinutes: 12,
+  transport: { state: "included", pickupType: null, note: null, pickupPlace: null },
   goodToKnow: ["Best from April to November.", "Day 3 includes a hill walk of about an hour."],
   authorName: "Aiko Tanaka",
   imageUrl: "/dev/capture/clay.svg",
@@ -330,13 +334,56 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
   const requested = new URLSearchParams(window.location.search).get("view");
   return (VIEWS as readonly string[]).includes(requested ?? "") ? (requested as ViewName) : "event";
 }
+
+const BOUGHT_READY_MADE: BoughtReadyMade = {
+  id: "rm-three-days",
+  title: "Three days in Kyoto: temples and tea",
+  builtBy: "Aiko",
+  heroImageUrl: "/dev/capture/clay.svg",
+  heroImageCredit: { author: "Traveloure test fixture, not a licensed photo", authorUrl: null, licence: null, licenceUrl: null, source: null, sourceUrl: null },
+  transport: { state: "included", pickupType: null, note: null, pickupPlace: null },
+  goodToKnow: ["Best from April to November.", "Day 3 includes a hill walk of about an hour."],
+};
+
+const BOUGHT_STOPS = [
+  {
+    id: "stop-1",
+    name: "Sannenzaka and Ninenzaka",
+    type: "activity",
+    status: "planned",
+    time: "09:00",
+    endTime: "10:30",
+    location: "Higashiyama",
+    cost: 0,
+    comments: 0,
+    expertNote: "Go before the shops open; the lanes are empty until about ten.",
+    description: "Two stone-paved lanes that climb toward Kiyomizu-dera, lined with wooden townhouses.",
+    stopLengthMinutes: 90,
+    pickupPoint: "Hotel lobby, 08:40",
+    dropOffPoint: "Kiyomizu-michi bus stop",
+  },
+  {
+    id: "stop-2",
+    name: "Kodai-ji at dusk",
+    type: "activity",
+    status: "planned",
+    time: "16:30",
+    endTime: "17:30",
+    location: "Higashiyama",
+    cost: 0,
+    comments: 0,
+    expertNote: "",
+    description: "A Zen temple with a bamboo grove and a garden lit after dark in season.",
+    stopLengthMinutes: 60,
+  },
+];
 
 function Gallery() {
   const view = viewFromQuery();
@@ -358,6 +405,30 @@ function Gallery() {
           onAdd={noop}
         />
       );
+    case "bought-plan": {
+      // A plan bought as a ready-made, fixtures only: the plan-level card, one day of the board's own rows, and
+      // (with ?sheet=1) one stop's item sheet with its stored description, length and pickup points.
+      const sheet = new URLSearchParams(window.location.search).get("sheet") === "1";
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)]">
+          <div className="mx-auto w-full max-w-[792px] space-y-4 p-4 sm:p-6" data-testid="bought-plan-harness">
+            <ReadyMadePlanCardView listing={BOUGHT_READY_MADE} />
+            <DayBlock dayKey="day-1" heading="Day 1" stats="2 stops" defaultOpen>
+              {BOUGHT_STOPS.map((stop) => (
+                <ItemRow key={stop.id} item={stop as any} mode="read" role="traveler" />
+              ))}
+            </DayBlock>
+            <ItemSheet
+              open={sheet}
+              onOpenChange={noop}
+              item={{ id: BOUGHT_STOPS[0].id, name: BOUGHT_STOPS[0].name, time: BOUGHT_STOPS[0].time, location: BOUGHT_STOPS[0].location }}
+              stopDetails={stopDetailRows(BOUGHT_STOPS[0])}
+              expertNote={{ note: BOUGHT_STOPS[0].expertNote, author: "Aiko" }}
+            />
+          </div>
+        </div>
+      );
+    }
     case "five":
       // The "+N" fixture: a provider gallery of five photos (cover + four), so "+2" rides the last slot.
       return (
@@ -390,7 +461,7 @@ function Gallery() {
         <Layout>
           <div className="min-h-screen bg-[var(--earn-ground)]">
             <div className="mx-auto w-full max-w-[792px] py-6 md:px-4 md:py-10">
-              <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} onAdd={noop} />
+              <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} />
             </div>
           </div>
         </Layout>

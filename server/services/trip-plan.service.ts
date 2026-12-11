@@ -1039,6 +1039,13 @@ export async function assembleTripPlan(
       // BP-1: present only when resolved (§13).
       ...(bookingPaths.has(item.id) ? { bookingPath: bookingPaths.get(item.id)! } : {}),
 
+      // Dec 10 2026 (a bought ready-made has every feature of the trip card): the stop's own stored description,
+      // length, pickup point and drop-off point. Present only when the row holds them.
+      ...(typeof item.description === "string" && item.description.trim() ? { description: item.description.trim() } : {}),
+      ...(typeof item.durationMinutes === "number" && item.durationMinutes > 0 ? { stopLengthMinutes: item.durationMinutes } : {}),
+      ...(typeof (item as any).pickupPoint === "string" && (item as any).pickupPoint.trim() ? { pickupPoint: (item as any).pickupPoint.trim() } : {}),
+      ...(typeof (item as any).dropOffPoint === "string" && (item as any).dropOffPoint.trim() ? { dropOffPoint: (item as any).dropOffPoint.trim() } : {}),
+
       // Migration 277 (ledger 2026-09-03-item-event-link): the EVENT this item is scheduled
       // under. PRESENT ONLY when the row really carries a link, so an unlinked item — every item
       // on a single-event plan — serializes exactly as it did before this field existed (§13,

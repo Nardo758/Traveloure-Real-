@@ -140,7 +140,9 @@ describe("B4 bento area render", () => {
   it("B1 every non-anchor tile draws Add to plan + Book (or Get tickets) + Details", () => {
     for (let index = 0; index < nonAnchor.length; index++) {
       const chunk = nonAnchor[index];
-      assert.match(chunk, /Add to plan/, `tile ${index}: Add to plan`);
+      // Dec 10 2026: a ready-made comes complete, so its tile has Book and Details and no Add to plan.
+      if (chunk === readyChunk) assert.doesNotMatch(chunk, /Add to plan/, "the ready-made tile has no Add to plan");
+      else assert.match(chunk, /Add to plan/, `tile ${index}: Add to plan`);
       assert.ok(
         /(^|[^a-z])Book([^a-z]|$)/.test(chunk) || chunk.includes("Get tickets"),
         `tile ${index}: Book or Get tickets`,

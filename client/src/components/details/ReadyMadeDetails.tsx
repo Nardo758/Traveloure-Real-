@@ -13,7 +13,7 @@ import { DetailsView } from "./DetailsView";
 import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { readyMadeDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { parseStoredCredit } from "@/lib/details";
-import { useExpertAvailability } from "@/lib/expert-availability";
+import { heroCreditLine } from "@shared/ready-made-extras";
 import { buildSaveItem } from "@/lib/saved-items";
 
 export function ReadyMadeDetails({
@@ -21,21 +21,20 @@ export function ReadyMadeDetails({
   city,
   open = true,
   onClose,
-  onAdd,
 }: {
   listing: any;
   city: string;
   open?: boolean;
   onClose: () => void;
-  /** The surface's own add door (the plan rail the page already uses). */
-  onAdd?: (item: any) => void;
 }) {
-  const expertAvailable = useExpertAvailability({ city });
   if (!listing) return null;
 
   const detail = listing as any;
   const title = String(detail.title ?? detail.name ?? "");
-  const days: { label: string; value: string }[] = Array.isArray(detail.days)
+  // The server's day outline (one derived headline per day) first; the older fixture shapes after it.
+  const days: { label: string; value: string }[] = Array.isArray(detail.dayOutline)
+    ? detail.dayOutline.map((day: any) => ({ label: `Day ${day?.dayNumber}`, value: String(day?.title ?? "") }))
+    : Array.isArray(detail.days)
     ? detail.days.map((day: any, i: number) => ({
         label: String(day?.label ?? `Day ${i + 1}`),
         value: String(day?.value ?? day?.summary ?? ""),
@@ -54,7 +53,10 @@ export function ReadyMadeDetails({
     priceNote: price,
     overview: detail.description ?? detail.summary ?? null,
     days,
-    transport: (detail.transport ?? null) as TransportInput | null,
+    // A ready-made's transport line is about the plan between its stops; the stored note follows "Included.".
+    transport: detail.transport
+      ? ({ where: "between_stops", ...detail.transport, detail: detail.transport.detail ?? detail.transport.note ?? null } as TransportInput)
+      : null,
     dayOneStarts:
       detail.dayOneStation || detail.startStation
         ? { station: detail.dayOneStation ?? detail.startStation, walkMinutes: detail.dayOneWalkMinutes ?? detail.startWalkMinutes ?? null }
@@ -65,8 +67,14 @@ export function ReadyMadeDetails({
   });
 
   // The package's own cover credit, parsed by the ONE credit parser; an uncredited cover is not drawn (V31 rule 1).
-  const cover = typeof detail.imageUrl === "string" ? detail.imageUrl : null;
-  const credit = parseStoredCredit(typeof detail.imageCredit === "string" ? detail.imageCredit : null);
+  const cover = typeof detail.imageUrl === "string" ? detail.imageUrl : typeof detail.heroImageUrl === "string" ? detail.heroImageUrl : null;
+  const stored = detail.heroImageCredit ?? null;
+  const storedLine = heroCreditLine(stored);
+  const credit =
+    parseStoredCredit(typeof detail.imageCredit === "string" ? detail.imageCredit : null) ??
+    (stored && storedLine
+      ? { author: stored.author ?? "", source: stored.source ?? "", licence: stored.licence ?? "", sourceUrl: stored.sourceUrl ?? null, licenceUrl: stored.licenceUrl ?? null, display: storedLine }
+      : null);
   const photos =
     cover && credit
       ? [
@@ -83,8 +91,8 @@ export function ReadyMadeDetails({
         ]
       : [];
 
-  // Fix 5 (Dec 10): a ready-made gets Add to plan, Ask an expert and Save. Save needed "package" on the saved-content
-  // allowlist — an app-level list, no migration (the "event" precedent, Dec 10).
+  // Dec 10 2026: a ready-made comes complete, so its actions are Book (the purchase flow on its page) and Save; it is
+  // never added to a plan. Save needed "package" on the saved-content allowlist, an app-level list, no migration.
   const saveItem = buildSaveItem({
     contentType: "package",
     contentId: detail.id,
@@ -95,19 +103,12 @@ export function ReadyMadeDetails({
 
   const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-rm-${detail.id}`,
-    add: onAdd
-      ? {
-          onClick: () =>
-            onAdd({ title, description: detail.description ?? detail.summary ?? null, city, type: "package", sourceContentId: String(detail.id) }),
-        }
-      : null,
-    ask: expertAvailable ? { city, subject: title } : null,
     book: { kind: "link", href: `/ready-made/${detail.id}`, label: "Book" },
     save: saveItem,
     share: { title, url: shareUrl(`/ready-made/${detail.id}`) },
   });
 
-  // The page's own row is the three primaries; Save and Share are the icons top right, as on the expert page.
+  // The page's own row is Book; Save and Share are the icons top right, as on the expert page.
   const { save: _save, share: _share, ...rowActions } = actions;
 
   return (

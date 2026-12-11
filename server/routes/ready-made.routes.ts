@@ -48,6 +48,8 @@ import { resolveMarketSlug } from "../services/trend-engine/operating-markets";
 // of the shared upsert and never inserts the row itself.
 import { notifyExpertOfReadyMadeRevisionRequest } from "../services/ready-made-notifications.service";
 import { ADMIN_ROLES } from "@shared/roles";
+import { readDayOutline, readGoodToKnow, readHeroCredit, readReadyMadeTransport } from "@shared/ready-made-extras";
+import { assembleTripPlan } from "../services/trip-plan.service";
 const router = Router();
 
 const AUTHOR_ROLES = new Set<string>(["local_expert", "travel_expert", ...ADMIN_ROLES]); // D3 (Leon, 2026-07-25)
@@ -1254,6 +1256,18 @@ router.get("/api/ready-made/:id", async (req, res) => {
         priceCents: readyMadeTrips.priceCents,
         heroImageUrl: readyMadeTrips.heroImageUrl,
         heroImageMeta: readyMadeTrips.heroImageMeta,
+        heroImageAuthor: readyMadeTrips.heroImageAuthor,
+        heroImageAuthorUrl: readyMadeTrips.heroImageAuthorUrl,
+        heroImageLicence: readyMadeTrips.heroImageLicence,
+        heroImageLicenceUrl: readyMadeTrips.heroImageLicenceUrl,
+        heroImageSource: readyMadeTrips.heroImageSource,
+        heroImageSourceUrl: readyMadeTrips.heroImageSourceUrl,
+        sourceTripId: readyMadeTrips.sourceTripId,
+        transportState: readyMadeTrips.transportState,
+        transportPickupType: readyMadeTrips.transportPickupType,
+        transportNote: readyMadeTrips.transportNote,
+        transportPickupPlace: readyMadeTrips.transportPickupPlace,
+        goodToKnow: readyMadeTrips.goodToKnow,
         badge: readyMadeTrips.badge,
         insideCounts: readyMadeTrips.insideCounts,
         status: readyMadeTrips.status,
@@ -1277,6 +1291,16 @@ router.get("/api/ready-made/:id", async (req, res) => {
       return res.status(404).json({ message: "Trip not found" }); // no draft-listing oracle
     }
 
+    // Dec 10 2026 (a ready-made comes complete): the day outline is the store lane's own day-and-title read of the
+    // source plan (the `teaser` level: one derived headline per day, no stop list, no times, no points). A failed
+    // read leaves the outline out; it never fails the page.
+    const dayOutline = await assembleTripPlan(row.sourceTripId, "teaser")
+      .then((plan) => readDayOutline(plan.days as any))
+      .catch((err) => {
+        console.warn("[ready-made] day outline read failed (non-fatal):", (err as any)?.message);
+        return [];
+      });
+
     res.json({
       listing: {
         id: row.id,
@@ -1290,6 +1314,11 @@ router.get("/api/ready-made/:id", async (req, res) => {
         priceCents: row.priceCents,
         heroImageUrl: row.heroImageUrl,
         heroImageMeta: row.heroImageMeta,
+        // Present only when stored (migration 481 credit fields, migration 482 transport and Good to know).
+        heroImageCredit: readHeroCredit(row),
+        transport: readReadyMadeTransport(row),
+        goodToKnow: readGoodToKnow(row.goodToKnow),
+        dayOutline,
         badge: row.badge,
         insideCounts: row.insideCounts,
         authorName: row.authorFirstName ?? "Expert",
@@ -1666,6 +1695,21 @@ router.get("/api/ready-made/purchases/by-clone/:tripId", isAuthenticated, async 
         expertFirstName: users.firstName,
         expertHandle: users.handle,
         advisorWorkspaceStatus: tripExpertAdvisors.workspaceStatus,
+        // Dec 10 2026: the bought plan shows what the ready-made stated, read through the purchase.
+        listingId: readyMadeTrips.id,
+        listingTitle: readyMadeTrips.title,
+        heroImageUrl: readyMadeTrips.heroImageUrl,
+        heroImageAuthor: readyMadeTrips.heroImageAuthor,
+        heroImageAuthorUrl: readyMadeTrips.heroImageAuthorUrl,
+        heroImageLicence: readyMadeTrips.heroImageLicence,
+        heroImageLicenceUrl: readyMadeTrips.heroImageLicenceUrl,
+        heroImageSource: readyMadeTrips.heroImageSource,
+        heroImageSourceUrl: readyMadeTrips.heroImageSourceUrl,
+        transportState: readyMadeTrips.transportState,
+        transportPickupType: readyMadeTrips.transportPickupType,
+        transportNote: readyMadeTrips.transportNote,
+        transportPickupPlace: readyMadeTrips.transportPickupPlace,
+        goodToKnow: readyMadeTrips.goodToKnow,
       })
       .from(readyMadePurchases)
       .innerJoin(readyMadeTrips, eq(readyMadeTrips.id, readyMadePurchases.readyMadeTripId))
@@ -1709,6 +1753,17 @@ router.get("/api/ready-made/purchases/by-clone/:tripId", isAuthenticated, async 
         expertUserId: row.expertUserId,
         expertName: row.expertFirstName ?? "your expert",
         expertHandle: row.expertHandle ?? null,
+      },
+      // The ready-made this plan was bought as. `builtBy` is the expert's stored first name or null, never a
+      // stand-in; a photo with no stored credit is not sent, so the plan draws no uncredited photo.
+      listing: {
+        id: row.listingId,
+        title: row.listingTitle,
+        builtBy: row.expertFirstName ?? null,
+        heroImageUrl: readHeroCredit(row) ? row.heroImageUrl ?? null : null,
+        heroImageCredit: readHeroCredit(row),
+        transport: readReadyMadeTransport(row),
+        goodToKnow: readGoodToKnow(row.goodToKnow),
       },
     });
   } catch (err: any) {

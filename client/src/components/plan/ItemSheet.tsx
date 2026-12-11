@@ -24,6 +24,11 @@ export interface ItemSheetProps {
   timeZone?: string | null;
   photo?: PhotoView | null;
   expertNote?: { note: string; author: string | null } | null;
+  /**
+   * The stop's own stored description, length, pickup point and drop-off point (a bought ready-made carries them).
+   * Passed only by a surface that shows them; an empty list draws nothing.
+   */
+  stopDetails?: readonly { label: string; value: string; testId: string }[] | null;
   /** "Ask a local about this" — the row's own R-m door (records interest with no local live). */
   onAskLocal?: (() => void) | null;
   askLocalLabel?: string;
@@ -70,6 +75,16 @@ export function ItemSheet(props: ItemSheetProps) {
               We haven't checked this stop's details yet.
             </p>
           )}
+          {props.stopDetails?.length ? (
+            <dl className="space-y-2" data-testid={`item-sheet-stop-details-${a.id}`}>
+              {props.stopDetails.map((row) => (
+                <div key={row.testId} className="text-sm" data-testid={`item-sheet-${row.testId}-${a.id}`}>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{row.label}</dt>
+                  <dd className="whitespace-pre-wrap text-foreground">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
           {props.expertNote ? <ExpertNote note={props.expertNote.note} author={props.expertNote.author} /> : null}
           {props.bookingLine ? <p className="text-xs text-muted-foreground">{props.bookingLine}</p> : null}
           <div className="flex flex-wrap gap-2 pt-1">

@@ -108,7 +108,7 @@ export function tileAction(item: FeedItem, ctx: TileActionContext = {}): TileAct
   if (label === null) return null;
   const data = record(item.data);
   if (item.kind === "package") {
-    const id = hasValue(data.id) ? String(data.id) : item.id;
+    const id = String(hasValue(data.id) ? data.id : item.id).replace(/^package-(city-wide-)?/, "");
     return { label, href: `/ready-made/${id}` };
   }
   if (item.kind === "earn-card") return { label, href: "/earn" };
