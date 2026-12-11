@@ -14,6 +14,8 @@
  *  • Approval is not self-service: status is displayed, never edited here (D1a). Changing a
  *    headline claim on an approved listing sends it back for re-review, and we say so out loud.
  */
+import { RecheckBanner, ReviewLevelCard, type RecheckInfo } from "./review-level-card";
+import { RECHECK_COPY, REVIEW_LEVEL_COPY } from "@shared/ready-made-review-level";
 import { LiveEditBanner, type LiveEditInfo } from "./live-edit-banner";
 import { LIVE_EDIT_COPY } from "@shared/ready-made-live-edit";
 import { BuildStandardMeter } from "@/components/expert/build-standard-meter";
@@ -89,6 +91,7 @@ export interface ReadyMadeListing {
   status: "draft" | "submitted" | "approved" | "rejected" | "withdrawn";
   rejectionReason: string | null;
   liveEdit?: LiveEditInfo | null;
+  recheck?: RecheckInfo | null;
   buildReview?: {
     score: number;
     issues: Array<{ type: string; severity: string; message: string }>;
@@ -264,7 +267,7 @@ export default function ReadyMadeListingPanel({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.message ?? "Could not save the listing");
-      return body as { listing: ReadyMadeListing; reReviewRequired: boolean };
+      return body as { listing: ReadyMadeListing; reReviewRequired: boolean; wentOnSale?: boolean };
     },
     onSuccess: (body) => {
       qc.invalidateQueries({ queryKey: [`/api/expert/workspace-context/${tripId}`] });
@@ -278,6 +281,8 @@ export default function ReadyMadeListingPanel({
       toast(
         body.reReviewRequired
           ? { title: "Saved. Edit in review", description: LIVE_EDIT_COPY.waits }
+          : body.wentOnSale
+          ? { title: "Saved. On sale now", description: REVIEW_LEVEL_COPY.lightLine }
           : { title: "Listing saved" },
       );
     },
@@ -362,6 +367,25 @@ export default function ReadyMadeListingPanel({
   // their purchase (a purchase snapshots the trip at fulfillment — nothing here touches that);
   // this only hides the listing going forward. Not terminal — /submit accepts 'withdrawn' back
   // into the review queue (see the "Resubmit" section below).
+  // "Ask to go back on sale" (R103): the server runs the gate again and says what happened.
+  const [askResult, setAskResult] = useState<string | null>(null);
+  const askBack = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/expert/ready-made/${listing.id}/ask-back-on-sale`, {
+        method: "POST", headers: { "content-type": "application/json" }, credentials: "include",
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.message ?? "Could not send the request");
+      return body as { message: string };
+    },
+    onSuccess: (body) => {
+      setAskResult(body.message);
+      qc.invalidateQueries({ queryKey: [`/api/expert/workspace-context/${tripId}`] });
+      qc.invalidateQueries({ queryKey: readinessQueryKey(listing.id) });
+    },
+    onError: (e: Error) => { setAskResult(e.message); qc.invalidateQueries({ queryKey: readinessQueryKey(listing.id) }); },
+  });
+
   const withdraw = useMutation({
     mutationFn: async () => {
       const res = await fetch(`/api/expert/ready-made/${listing.id}/withdraw`, {
@@ -426,7 +450,7 @@ export default function ReadyMadeListingPanel({
       <div style={{ background: status.bg, borderRadius: 10, padding: "9px 11px", marginBottom: 14 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 7, marginBottom: 4 }}>
           <span data-testid="text-listing-status" style={{ fontSize: 11, fontWeight: 800, color: status.fg, letterSpacing: "0.04em", textTransform: "uppercase" }}>
-            {status.label}
+            {listing.recheck?.state === "paused" ? RECHECK_COPY.paused : status.label}
           </span>
           {/* W2-B: withdraw is offered from any status that has actually entered the pipeline
               (submitted/approved/rejected) — draft was never public/pending, withdrawn already is. */}
@@ -452,7 +476,7 @@ export default function ReadyMadeListingPanel({
             </button>
           )}
         </div>
-        <div style={{ fontSize: 11, color: status.fg, lineHeight: 1.5 }}>{status.note}</div>
+        {listing.recheck?.state !== "paused" && <div style={{ fontSize: 11, color: status.fg, lineHeight: 1.5 }}>{status.note}</div>}
         {listing.status === "rejected" && listing.rejectionReason && (
           <div data-testid="text-listing-rejection" style={{ marginTop: 6, fontSize: 11, color: "#991B1B", background: "white", border: "1px solid #FCA5A5", borderRadius: 7, padding: "6px 8px" }}>
             {listing.rejectionReason}
@@ -460,7 +484,17 @@ export default function ReadyMadeListingPanel({
         )}
       </div>
 
-      {listing.status === "approved" && <LiveEditBanner liveEdit={listing.liveEdit} />}
+      {listing.status === "approved" && (
+        <RecheckBanner
+          recheck={listing.recheck}
+          failures={readiness?.recheckFailures ?? []}
+          onAsk={() => askBack.mutate()}
+          asking={askBack.isPending}
+          askResult={askResult}
+        />
+      )}
+      {listing.status === "approved" && listing.recheck?.state !== "paused" && <LiveEditBanner liveEdit={listing.liveEdit} />}
+      <ReviewLevelCard />
 
       {/* Cover photo (Leon, Dec 11 2026): a pasted photo link with its typed credit. "Use this photo" stays off until
           the photographer, the licence and the source are all filled; the server refuses a cover without them too. */}

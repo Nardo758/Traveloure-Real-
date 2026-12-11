@@ -39,6 +39,7 @@ import ReadyMadeListingPanel from "@/components/expert/ready-made-listing-panel"
 import { WorkstationCanvas } from "@/pages/expert/workspace";
 import { PlanningProvider } from "@/contexts/PlanningContext";
 import { ReadyMadeMinScoreSetting, ReadyMadeReviewPanel } from "@/components/admin/ready-made-review-panel";
+import { ReadyMadeNotOnSale } from "@/components/details/ReadyMadeNotOnSale";
 import { ReadyMadeBuyerPreview } from "@/components/expert/ready-made-buyer-preview";
 import { evaluateBuildStandard, scoreShortfallLine } from "@shared/ready-made-build-standard";
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
@@ -292,6 +293,12 @@ const API: Record<string, unknown> = {
   get "/api/expert/ready-made/harness-standard/readiness"() { return standardReadinessFixture(); },
   // Part 4: the admin review of a first submission and of an edit to a live listing, and the author's live listing.
   "/api/admin/ready-made/min-quality-score": { minimumScore: 70 },
+  // Part 5: the author's review level, a listing warned by the monthly check and a paused one.
+  "/api/expert/ready-made/review-level": { level: "full", approved: 2, sales: 6, cleanDays: 41, approvedMet: false, salesMet: false, cleanMet: false, reviewedSinceResetMet: true, lastResetAt: null, lastResetReason: null },
+  "/api/expert/ready-made/harness-warned/earnings-preview": { available: false, reason: "fixture" },
+  get "/api/expert/ready-made/harness-warned/readiness"() { return { ...liveReadinessFixture(), recheckFailures: RECHECK_FAILURES.slice(0, 1) }; },
+  "/api/expert/ready-made/harness-paused/earnings-preview": { available: false, reason: "fixture" },
+  get "/api/expert/ready-made/harness-paused/readiness"() { return { ...liveReadinessFixture(), recheckFailures: RECHECK_FAILURES }; },
   get "/api/admin/ready-made/harness-review/review"() {
     const r = standardReadinessFixture();
     return { id: "harness-review", isLiveEdit: false, changes: [], missing: r.blocking, standard: r.standard, reviewNotes: "Checked the Gion tea house against its own site on Dec 9." };
@@ -414,7 +421,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner", "recheck-warning-banner", "paused-listing-view"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -545,6 +552,22 @@ const LIVE_EDIT_LISTING = {
   heroImageUrl: "/dev/capture/clay.svg", heroImageAuthor: "Traveloure test fixture", heroImageLicence: "not a licensed photo", heroImageSource: "Traveloure",
   liveEdit: { state: "pending", changes: ["Transport between stops", "Good to know", "Pets", "Stops and legs"], message: null },
 };
+const RECHECK_FAILURES = [
+  { requirement: "after_closing", message: "Tea house in Gion starts at 14:00, after it closes on every day.", action: "Open the stop", itemId: "q4", dayNumber: 1 },
+  { requirement: "after_closing", message: "Tofuku-ji Temple starts at 11:15, after it closes on every day.", action: "Open the stop", itemId: "q2", dayNumber: 1 },
+];
+const WARNED_LISTING = {
+  ...LIVE_EDIT_LISTING, id: "harness-warned", liveEdit: { state: "none", changes: [], message: null },
+  recheck: { state: "warned", warnedAt: "2026-12-04T09:00:00Z", deadline: "2026-12-18T09:00:00Z", pausedAt: null, pausedReason: null, editWaiting: false },
+};
+const PAUSED_LISTING = {
+  ...LIVE_EDIT_LISTING, id: "harness-paused", liveEdit: { state: "none", changes: [], message: null },
+  recheck: { state: "paused", warnedAt: "2026-11-20T09:00:00Z", deadline: "2026-12-04T09:00:00Z", pausedAt: "2026-12-04T09:00:00Z", pausedReason: "recheck_unfixed", editWaiting: false },
+};
+function liveReadinessFixture() {
+  const standard = evaluateBuildStandard({ listing: LIVE_EDIT_LISTING as any, stops: STANDARD_STOPS.filter((s) => s.dayNumber === 1) as any, legs: [], comparablePerDayCents: [] });
+  return { blocking: [], advisory: [], standard };
+}
 function standardReadinessFixture() {
   const standard = evaluateBuildStandard({
     listing: STANDARD_LISTING as any,
@@ -703,6 +726,29 @@ function Gallery() {
             <ReadyMadeMinScoreSetting />
             <div className="rounded-xl border p-4"><ReadyMadeReviewPanel id="harness-review" onDone={noop} /></div>
             <div className="rounded-xl border p-4"><ReadyMadeReviewPanel id="harness-edit" onDone={noop} /></div>
+          </div>
+        </div>
+      );
+    case "recheck-warning-banner":
+      // A live listing the monthly check warned: still on sale, with what failed and the date to fix it by.
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="recheck-warning-harness">
+          <div className="mx-auto flex w-full max-w-[420px] flex-col rounded-xl border bg-white">
+            <ReadyMadeListingPanel listing={WARNED_LISTING as any} tripId="harness-build" days={[{ dayNumber: 1, items: [{ id: "q1" }] }]} />
+          </div>
+        </div>
+      );
+    case "paused-listing-view":
+      // Paused: the author's panel, and what the store page shows a buyer for a listing that is not on sale.
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="paused-listing-harness">
+          <div className="mx-auto grid w-full max-w-[1100px] gap-4 md:grid-cols-[420px_1fr]">
+            <div className="flex w-full flex-col rounded-xl border bg-white">
+              <ReadyMadeListingPanel listing={PAUSED_LISTING as any} tripId="harness-build" days={[{ dayNumber: 1, items: [{ id: "q1" }] }]} />
+            </div>
+            <div className="self-start rounded-xl border bg-white" data-testid="paused-store-view">
+              <ReadyMadeNotOnSale />
+            </div>
           </div>
         </div>
       );

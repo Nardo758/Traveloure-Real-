@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "f209b53ae61e087362cd04b2a988d736206ddf8082c644a4923b5b713c33aa56",
-  "timestamp": "2026-12-11T16:18:32.797Z",
+  "manifestSha256": "b099edc37e4d3d9ba774e8b871883516011cd0a35b8b49c3dd0f2bd550e27eec",
+  "timestamp": "2026-12-11T17:34:36.357Z",
   "passed": true,
   "suites": [
     {
@@ -147,8 +147,11 @@
         "POST /api/admin/qa/run-nightly",
         "POST /api/admin/ready-made/:id/approve",
         "POST /api/admin/ready-made/:id/edit/approve",
+        "POST /api/admin/ready-made/:id/edit/checked",
         "POST /api/admin/ready-made/:id/edit/send-back",
+        "POST /api/admin/ready-made/:id/pause",
         "POST /api/admin/ready-made/:id/reject",
+        "POST /api/admin/ready-made/:id/unpause",
         "POST /api/admin/ready-made/disputes/:purchaseId/dismiss",
         "POST /api/admin/ready-made/disputes/:purchaseId/refund",
         "POST /api/admin/reconciliation/exceptions/:id/suppression",
@@ -325,6 +328,7 @@
         "POST /api/expert/neighborhood-claims",
         "POST /api/expert/neighborhood-claims/:id/submit",
         "POST /api/expert/ready-made",
+        "POST /api/expert/ready-made/:id/ask-back-on-sale",
         "POST /api/expert/ready-made/:id/build-review",
         "POST /api/expert/ready-made/:id/submit",
         "POST /api/expert/ready-made/:id/withdraw",
@@ -515,6 +519,7 @@
         "POST /api/expert/neighborhood-claims",
         "POST /api/expert/neighborhood-claims/:id/submit",
         "POST /api/expert/ready-made",
+        "POST /api/expert/ready-made/:id/ask-back-on-sale",
         "POST /api/expert/ready-made/:id/build-review",
         "POST /api/expert/ready-made/:id/submit",
         "POST /api/expert/ready-made/:id/withdraw",

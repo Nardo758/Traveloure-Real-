@@ -1137,7 +1137,8 @@ export const transportFieldChecks = {
   transportPickupPlace: z.string().trim().max(200).nullable().optional(),
 };
 /** Migration 483 value sets (no DB CHECK exists; app code is the enforcement). */
-export const readyMadeEditReviewStatusEnum = ["pending", "rejected"] as const;
+// after_check (ready-made builder part 5): the edit went on sale under light review and waits for our after-check.
+export const readyMadeEditReviewStatusEnum = ["pending", "rejected", "after_check"] as const;
 export const readyMadePausedReasonEnum = ["recheck_unfixed", "reviewer"] as const;
 export const readyMadeDisputeOutcomeEnum = ["upheld", "dismissed"] as const;
 export const readyMadeDisputeOutcomeSchema = z.enum(readyMadeDisputeOutcomeEnum).nullable();

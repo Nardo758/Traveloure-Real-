@@ -997,7 +997,10 @@ export async function registerRoutes(
 
   // A live ready-made stays on sale as approved while its author edits the build (migration 483 part A): what is on
   // sale is frozen before an author's write to their own build, and the edit is marked for review. Grants nothing.
-  app.use(liveBuildEditHook(getUserId));
+  app.use(liveBuildEditHook(getUserId, async (listingId) => {
+    const [{ tryLightPublish }, { readyMadeGate }] = await Promise.all([import("./services/ready-made-review.service"), import("./routes/ready-made.routes")]);
+    return tryLightPublish(listingId, readyMadeGate as any);
+  }));
 
   // ─── Maintenance mode gate ──────────────────────────────────────────────────
   // When the admin flips the "Maintenance Mode" switch on /admin/system

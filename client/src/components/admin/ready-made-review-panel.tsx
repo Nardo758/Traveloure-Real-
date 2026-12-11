@@ -18,6 +18,7 @@ import { CheckCircle2, Undo2 } from "lucide-react";
 import { PHOTO_RIGHTS_CONFIRMED_LABEL } from "@/lib/cms-console-copy";
 import { BuildStandardMeter } from "@/components/expert/build-standard-meter";
 import type { BuildStandardResult } from "@shared/ready-made-build-standard";
+import { pausedBecauseLine, RECHECK_COPY, REVIEW_LEVEL_COPY, reviewProgressLine, type ReviewLevelResult } from "@shared/ready-made-review-level";
 import { admitMinQualityScore, LIVE_EDIT_COPY, notReadyLine, REVIEW_COPY, REVIEW_MESSAGE_MAX_CHARS, REVIEW_NOTES_MAX_CHARS } from "@shared/ready-made-live-edit";
 
 export interface ReadyMadeReview {
@@ -27,6 +28,10 @@ export interface ReadyMadeReview {
   missing: Array<{ requirement: string; message: string }>;
   standard: BuildStandardResult;
   reviewNotes: string;
+  isAfterCheck?: boolean;
+  reviewLevel?: ReviewLevelResult;
+  pausedAt?: string | null;
+  pausedReason?: string | null;
 }
 
 export const reviewQueryKey = (id: string) => [`/api/admin/ready-made/${id}/review`] as const;
@@ -66,6 +71,17 @@ export function ReadyMadeReviewPanel({ id, onDone }: { id: string; onDone: () =>
     onError: (e: Error) => toast({ title: "Not sent", description: e.message, variant: "destructive" }),
   });
 
+  const checked = useMutation({
+    mutationFn: () => send("POST", `/api/admin/ready-made/${id}/edit/checked`, {}),
+    onSuccess: () => { toast({ title: "Marked checked" }); onDone(); },
+    onError: (e: Error) => toast({ title: "Not saved", description: e.message, variant: "destructive" }),
+  });
+  const pause = useMutation({
+    mutationFn: () => send("POST", `/api/admin/ready-made/${id}/${data?.pausedAt ? "unpause" : "pause"}`, {}),
+    onSuccess: () => { toast({ title: data?.pausedAt ? "Back on sale" : "Listing paused" }); qc.invalidateQueries({ queryKey: reviewQueryKey(id) }); onDone(); },
+    onError: (e: Error) => toast({ title: "Not saved", description: e.message, variant: "destructive" }),
+  });
+
   if (isLoading) return <Skeleton className="h-40 w-full" />;
   if (isError || !data) return <p className="text-sm text-destructive" data-testid={`rm-review-failed-${id}`}>The review could not be loaded.</p>;
 
@@ -79,6 +95,26 @@ export function ReadyMadeReviewPanel({ id, onDone }: { id: string; onDone: () =>
           {data.changes.length > 0 && (
             <div className="mt-1" data-testid={`rm-edit-changes-${id}`}>{LIVE_EDIT_COPY.changedHeading}: {data.changes.join(", ")}</div>
           )}
+        </div>
+      )}
+
+      {data.reviewLevel && (
+        <div className="rounded-md border p-3 text-sm" data-testid={`rm-review-level-${id}`}>
+          <span className="font-semibold">{REVIEW_LEVEL_COPY.heading}: {data.reviewLevel.level === "light" ? REVIEW_LEVEL_COPY.light : REVIEW_LEVEL_COPY.full}</span>
+          <div className="text-xs text-muted-foreground">{reviewProgressLine(data.reviewLevel)}</div>
+        </div>
+      )}
+      {data.isAfterCheck && (
+        <div className="rounded-md border border-teal-300 bg-teal-50 p-3 text-sm text-teal-900" data-testid={`rm-after-check-${id}`}>
+          <div className="font-semibold">{REVIEW_LEVEL_COPY.afterCheckFlag}</div>
+          <Button variant="outline" size="sm" className="mt-2" onClick={() => checked.mutate()} disabled={checked.isPending} data-testid={`button-rm-checked-${id}`}>
+            {REVIEW_LEVEL_COPY.afterCheckDone}
+          </Button>
+        </div>
+      )}
+      {data.pausedAt && (
+        <div className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900" data-testid={`rm-paused-${id}`}>
+          <span className="font-semibold">{RECHECK_COPY.paused}.</span> {data.pausedReason === "reviewer" ? RECHECK_COPY.pausedByReviewer : pausedBecauseLine(data.pausedAt, data.missing.length)}
         </div>
       )}
 
@@ -119,12 +155,19 @@ export function ReadyMadeReviewPanel({ id, onDone }: { id: string; onDone: () =>
       {refusal ? <p className="text-sm text-destructive" data-testid={`rm-refusal-${id}`}>{refusal}</p> : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => approve.mutate()} disabled={blocked || approve.isPending} data-testid={`button-rm-approve-${id}`}>
+        {!data.isAfterCheck && <Button onClick={() => approve.mutate()} disabled={blocked || approve.isPending} data-testid={`button-rm-approve-${id}`}>
           <CheckCircle2 className="mr-2 h-4 w-4" /> {data.isLiveEdit ? REVIEW_COPY.approveEdit : REVIEW_COPY.approve}
-        </Button>
-        <Button variant="destructive" onClick={() => sendBack.mutate()} disabled={sendBack.isPending || !message.trim()} data-testid={`button-rm-reject-${id}`}>
-          <Undo2 className="mr-2 h-4 w-4" /> {REVIEW_COPY.sendBack}
-        </Button>
+        </Button>}
+        {!data.isAfterCheck && (
+          <Button variant="destructive" onClick={() => sendBack.mutate()} disabled={sendBack.isPending || !message.trim()} data-testid={`button-rm-reject-${id}`}>
+            <Undo2 className="mr-2 h-4 w-4" /> {REVIEW_COPY.sendBack}
+          </Button>
+        )}
+        {data.isLiveEdit && (!data.pausedAt || data.pausedReason === "reviewer") && (
+          <Button variant="outline" onClick={() => pause.mutate()} disabled={pause.isPending} data-testid={`button-rm-pause-${id}`}>
+            {data.pausedAt ? RECHECK_COPY.adminUnpause : RECHECK_COPY.adminPause}
+          </Button>
+        )}
       </div>
     </div>
   );

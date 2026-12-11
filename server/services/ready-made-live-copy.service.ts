@@ -155,7 +155,7 @@ async function tripIdForWrite(path: string): Promise<string | null> {
  * its own gate. When the session user authors the trip and its listing is live, what is on sale is frozen BEFORE the
  * route runs, and the edit is marked for review only after the route answers with a success.
  */
-export function liveBuildEditHook(getUserId: (req: any) => string | null | undefined) {
+export function liveBuildEditHook(getUserId: (req: any) => string | null | undefined, afterMarked?: (listingId: string) => Promise<unknown>) {
   return async (req: any, res: any, next: () => void) => {
     try {
       if (!isBuildContentWrite(req.method, req.path)) return next();
@@ -176,6 +176,8 @@ export function liveBuildEditHook(getUserId: (req: any) => string | null | undef
           .update(readyMadeTrips)
           .set({ editReviewStatus: "pending", editSubmittedAt: new Date(), updatedAt: new Date() } as any)
           .where(and(eq(readyMadeTrips.id, listing.id), eq(readyMadeTrips.status, "approved")))
+          // Light review: the caller's hook decides whether this edit goes on sale at once. Never awaited by the request.
+          .then(() => afterMarked?.(listing.id))
           .catch((err: unknown) => logger.error({ err, tripId }, "[ready-made] live edit was not marked for review"));
       });
     } catch (err) {

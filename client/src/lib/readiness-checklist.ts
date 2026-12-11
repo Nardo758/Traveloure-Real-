@@ -29,6 +29,8 @@ export interface ReadinessResponse {
   advisory: ReadinessLine[];
   /** The build standard's 13 items and quality score, as the server evaluated them. Absent on an older response. */
   standard?: BuildStandardResult;
+  /** The monthly check's failing lines on the version on sale. Empty unless the listing is warned or paused. */
+  recheckFailures?: ReadinessLine[];
 }
 
 /**

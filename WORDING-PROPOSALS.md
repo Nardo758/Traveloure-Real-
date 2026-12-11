@@ -327,3 +327,36 @@ New strings, UNAPPROVED:
 | Minimum score hint | A whole number from 0 to 100. It applies to every ready-made. |
 | Minimum score button and toast | Save minimum / Minimum saved |
 | Minimum score refusal | The minimum is a whole number from 0 to 100. |
+
+## READY-MADE-AUTHOR-5 (review levels, monthly check, 14-day warning, paused listing) - all UNAPPROVED
+
+Board strings used as written: R86, R87, R88, R89, R90, R91, R92, R93 (progress line), R98, R99, R100, R102, R103.
+
+Board strings adapted, UNAPPROVED:
+
+| Where | String | Note |
+|---|---|---|
+| Warning banner (R95 form) | Monthly check: {the check's own line} Fix it by {date} or the listing is paused. | The check's stored-hours line replaces "{stop} now closes at {time}" |
+| Paused, one stop (R100 form) | Paused on {date} because 1 stop needs fixing. | Singular form of R100 |
+
+Board strings not shown yet: R94 (buyer raised a problem), R96 (closed for good), R97 (last and next check dates), R101 (change the time link).
+
+New strings, UNAPPROVED:
+
+| Where | String |
+|---|---|
+| Review level, after a reset | After going back to full review you also need one new approval from our team. |
+| Admin, edit on sale under light review | On sale under light review. Check it now. |
+| Admin, after-check button and toast | Mark checked / Marked checked |
+| Paused by a reviewer | Our team paused this listing. |
+| Ask sent, full review | We have your request. Our team checks it before it goes back on sale. |
+| Ask passed, light review | The listing is back on sale. |
+| Ask refused | Not ready yet. Fix what is listed, then ask again. |
+| Warning, fix waiting on us | Your fix is with our team. The listing is not paused while we check it. |
+| Warning, no line to show | Monthly check: A stop needs fixing. Fix it by {date} or the listing is paused. |
+| Store page, listing not on sale | If you already bought it, your plan is in My plans and has not changed. |
+| Admin pause buttons and toasts | Pause listing / Put back on sale / Listing paused / Back on sale |
+| Save toast, light review | Saved. On sale now |
+| Server refusals | This listing is not paused / This listing is not on sale / This listing was not paused by a reviewer / No edit is awaiting an after-check / This listing changed. Reload and try again. |
+
+New stored value (not a visible string): `edit_review_status = 'after_check'`, an edit on sale under light review that our team has not checked yet. No migration; the column has no CHECK.

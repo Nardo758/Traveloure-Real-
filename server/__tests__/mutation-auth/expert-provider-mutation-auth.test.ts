@@ -177,6 +177,7 @@ const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade"
   "POST /api/expert/ready-made/:id/build-review": "readyMade",
   "POST /api/expert/ready-made/:id/submit": "readyMade",
   "POST /api/expert/ready-made/:id/withdraw": "readyMade",
+  "POST /api/expert/ready-made/:id/ask-back-on-sale": "readyMade",
   "DELETE /api/expert/ready-made/build/:id": "readyMade",
   "PATCH /api/expert/ready-made/build/:tripId": "readyMade",
   "POST /api/expert/ready-made/from-trip/:tripId": "readyMade",
@@ -636,6 +637,15 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
   await send(withdraw, "author", readyMadeAuthorCookie, { id: listingId }, {}, 200);
   assert.equal((await readyMadeListingRow(listingId))?.status, "withdrawn");
 
+  // "Ask to go back on sale" (ready-made builder part 5). The fixture listing is not paused, so the author gets past
+  // the ownership gate and is refused by the state check (409); nobody's request changes the row.
+  const askBack = "POST /api/expert/ready-made/:id/ask-back-on-sale";
+  await send(askBack, "anonymous", undefined, { id: listingId }, {}, 401);
+  await send(askBack, "ordinary user (non-author)", sessionCookie, { id: listingId }, {}, 404);
+  await send(askBack, "author", readyMadeAuthorCookie, { id: listingId }, {}, 409);
+  assert.equal((await readyMadeListingRow(listingId))?.status, "withdrawn",
+    "asking on a listing that is not paused must change nothing");
+
   const deletionBuild = parseJson(await send(create, "author (delete fixture)", readyMadeAuthorCookie, {}, {
     title: "Mutation auth disposable delete build",
     destination: "Kyoto",
@@ -654,6 +664,6 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
     .filter((key) => RESOURCE_PROBES[key] === "readyMade")
     .sort();
   assert.deepEqual([...probed].sort(), expected,
-    "ready-made RESOURCE_PROBES and their live probes must name the same eight rails");
+    "ready-made RESOURCE_PROBES and their live probes must name the same nine rails");
   emitEvidence({ kind: "summary", readyMadeResourceProbed: probed.size });
 });

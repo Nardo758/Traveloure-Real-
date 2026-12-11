@@ -17,6 +17,7 @@
  *
  * No day outline on this page (owner, Dec 10: not now): stop names stay private until the trip is the buyer's.
  */
+import { ReadyMadeNotOnSale } from "@/components/details/ReadyMadeNotOnSale";
 import { lazy, Suspense, useState } from "react";
 import { useParams, useLocation, Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -160,15 +161,7 @@ export default function ReadyMadeDetailPage() {
   if (error || !listing) {
     return (
       <>
-        <div className="flex min-h-[60vh] items-center justify-center bg-[var(--earn-ground)]">
-          <div className="mx-auto max-w-md px-6 py-16 text-center" data-testid="rm-not-found">
-            <h1 className="mb-2 text-[24px] font-semibold text-foreground">Trip not found</h1>
-            <p className="mb-6 text-[13px] text-muted-foreground">It may have been removed or isn't available yet.</p>
-            <Button asChild>
-              <Link href="/ready-made">Browse Ready Made Trips</Link>
-            </Button>
-          </div>
-        </div>
+        <ReadyMadeNotOnSale />
       </>
     );
   }

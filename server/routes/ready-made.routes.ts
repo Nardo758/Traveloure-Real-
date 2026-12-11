@@ -18,6 +18,8 @@
 import { dayCountRefusal } from "@shared/ready-made-stop-rules";
 import { authorDraftView, holdsLiveEdits, liveEditState, mergePendingChanges, pendingChangeLabels, readPendingChanges, splitLiveEditPatch } from "@shared/ready-made-live-edit";
 import { buyerBuildTripId, ensureLiveCopy } from "../services/ready-made-live-copy.service";
+import { askBackOnSale, loadReviewLevel, onSaleVersion, recheckFailures, tryLightPublish } from "../services/ready-made-review.service";
+import { recheckDeadline, recheckState, RECHECK_COPY } from "@shared/ready-made-review-level";
 import { Router } from "express";
 import { getUserId } from "../utils/auth";
 import { requireVerifiedEmail } from "../services/verified-email-action-gate";
@@ -500,6 +502,16 @@ function authorListingPayload(row: Record<string, any>) {
       state: liveEditState(row),
       changes: pendingChangeLabels(row.pendingChanges),
       message: liveEditState(row) === "rejected" ? (row.rejectionReason ?? null) : null,
+      afterCheck: row.status === "approved" && row.editReviewStatus === "after_check",
+    },
+    // The monthly check's standing on this listing. What failed is on the readiness read, which runs the check.
+    recheck: {
+      state: row.status === "approved" ? recheckState(row) : "ok",
+      warnedAt: row.recheckWarnedAt ?? null,
+      deadline: recheckDeadline(row.recheckWarnedAt),
+      pausedAt: row.pausedAt ?? null,
+      pausedReason: row.pausedReason ?? null,
+      editWaiting: row.status === "approved" && row.editReviewStatus === "pending",
     },
   };
 }
@@ -956,7 +968,14 @@ router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => 
       .where(and(eq(readyMadeTrips.id, stored.id), eq(readyMadeTrips.status, stored.status)))
       .returning();
     if (!saved) return res.status(409).json({ message: "This listing changed while you were editing. Reload and try again." });
-    const updated = authorListingPayload(saved as Record<string, any>);
+    // Light review (R90): an edit that passes goes on sale in this same request and waits for our after-check.
+    let wentOnSale = false;
+    let current = saved;
+    if (live && saved.editReviewStatus === "pending") {
+      wentOnSale = (await tryLightPublish(saved.id, readyMadeGate as any)).published;
+      if (wentOnSale) current = (await loadAuthorListing(saved.id, userId)) ?? saved;
+    }
+    const updated = authorListingPayload(current as Record<string, any>);
 
     // Keep the source trip's title in step with the listing's. They are born identical in the
     // create transaction, and the author edits ONE title in the UI — letting them drift leaves the
@@ -975,7 +994,7 @@ router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => 
       unsplashService.trackDownload(dl).catch(() => {});
     }
 
-    res.json({ listing: updated, reReviewRequired: materialChange });
+    res.json({ listing: updated, reReviewRequired: materialChange && !wentOnSale, wentOnSale });
   } catch (err: any) {
     console.error("[ready-made] patch error:", err);
     res.status(500).json({ message: "Failed to update listing", error: err.message });
@@ -990,9 +1009,13 @@ router.get("/api/expert/ready-made/:id/readiness", isAuthenticated, async (req, 
   try {
     const userId = sessionUserId(req);
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
-    const listing = await loadAuthorDraft(req.params.id, userId);
-    if (!listing) return res.status(404).json({ message: "Listing not found" });
-    res.json(await readyMadeReadiness(listing));
+    const stored = await loadAuthorListing(req.params.id, userId);
+    if (!stored) return res.status(404).json({ message: "Listing not found" });
+    const readiness = await readyMadeReadiness(authorDraftView(stored as Record<string, any>) as typeof stored);
+    // A warned or paused listing also gets the monthly check's own lines, read from the version on sale.
+    const flagged = stored.status === "approved" && recheckState(stored) !== "ok";
+    const recheckLines = flagged ? recheckFailures((await readyMadeGate(onSaleVersion(stored) as any)).standard.blocks) : [];
+    res.json({ ...readiness, recheckFailures: recheckLines });
   } catch (err: any) {
     console.error("[ready-made] readiness failed:", err);
     res.status(500).json({ message: "Failed to load the readiness checklist" });
@@ -1200,6 +1223,43 @@ router.get("/api/ready-made/purchases/mine", isAuthenticated, async (req, res) =
 });
 
 /** The author's own listings (console list — ungated on approval, like every owner console). */
+/**
+ * GET /api/expert/ready-made/review-level: the signed-in expert's own review level and progress (R86 to R93). One
+ * derived read; nothing is stored. The expert is the session, never a query value.
+ */
+router.get("/api/expert/ready-made/review-level", isAuthenticated, async (req, res) => {
+  try {
+    const userId = sessionUserId(req);
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    res.json(await loadReviewLevel(userId));
+  } catch (err: any) {
+    console.error("[ready-made] review level failed:", err);
+    res.status(500).json({ message: "Failed to load the review level" });
+  }
+});
+
+/**
+ * POST /api/expert/ready-made/:id/ask-back-on-sale: "Ask to go back on sale" on a paused listing (R103). The gate
+ * runs again on the author's draft. A block refuses it with the lines; a pass goes back on sale at once under light
+ * review and into our queue under full review. Author only, with the usual 404. The body is not read.
+ */
+router.post("/api/expert/ready-made/:id/ask-back-on-sale", isAuthenticated, async (req, res) => {
+  try {
+    const userId = sessionUserId(req);
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    const listing = await loadAuthorListing(req.params.id, userId);
+    if (!listing) return res.status(404).json({ message: "Listing not found" });
+    if (listing.status !== "approved" || !listing.pausedAt) return res.status(409).json({ message: "This listing is not paused" });
+    const result = await askBackOnSale(listing, readyMadeGate as any);
+    if (result.outcome === "refused") return res.status(400).json({ message: RECHECK_COPY.askRefused, missing: result.missing });
+    if (result.outcome === "raced") return res.status(409).json({ message: "This listing changed. Reload and try again." });
+    res.json({ outcome: result.outcome, message: result.outcome === "back_on_sale" ? RECHECK_COPY.askedBack : RECHECK_COPY.askedFull });
+  } catch (err: any) {
+    console.error("[ready-made] ask back on sale failed:", err);
+    res.status(500).json({ message: "Failed to send the request" });
+  }
+});
+
 router.get("/api/expert/ready-made/mine", isAuthenticated, async (req, res) => {
   try {
     const userId = sessionUserId(req);

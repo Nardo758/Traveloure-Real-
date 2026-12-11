@@ -30,6 +30,7 @@ import { resetQaPasswordAsAdmin } from "../services/password-reset-tokens.servic
 import { sendPasswordChangedEmail } from "../services/email.service";
 import { assertReadyMadeComplete, readyMadeGate } from "./ready-made.routes";
 import { liveCopy } from "../services/ready-made-live-copy.service";
+import { loadReviewLevel, promoteLiveEdit, readyMadeInsideCounts } from "../services/ready-made-review.service";
 import { getReadyMadeMinQualityScore } from "../services/ready-made-build-standard.service";
 import { READY_MADE_MIN_QUALITY_SCORE_SETTING } from "@shared/ready-made-build-standard";
 import { admitMinQualityScore, authorDraftView, pendingChangeLabels, readPendingChanges, REVIEW_COPY, REVIEW_MESSAGE_MAX_CHARS, REVIEW_NOTES_MAX_CHARS } from "@shared/ready-made-live-edit";
@@ -1498,43 +1499,6 @@ router.post("/api/admin/coordination-states/:id/review-ledger-gap", isAuthentica
 // reject-reason required, §15 atomic conditional transitions. Approval is the gate the author
 // cannot self-satisfy (D1a) — the submit endpoint can only ever reach 'submitted'.
 
-/** insideCounts for a build, as the store card shows them. Read at an approval, never at page read. */
-async function readyMadeInsideCounts(sourceTripId: string) {
-    // insideCounts from the REAL build (never fabricated, §13): distinct days, total items,
-    // and the per-type breakdown the store card renders as "what's inside".
-    const typeRows = await db
-      .select({ itemType: itineraryItems.itemType, count: sql<number>`count(*)::int` })
-      .from(itineraryItems)
-      .where(eq(itineraryItems.tripId, sourceTripId))
-      .groupBy(itineraryItems.itemType);
-    const dayRows = await db
-      .select({ dayNumber: itineraryItems.dayNumber })
-      .from(itineraryItems)
-      .where(eq(itineraryItems.tripId, sourceTripId))
-      .groupBy(itineraryItems.dayNumber);
-    // D-4 (decision-maker ruling 2026-09-15, punchlist D-4 option A; ledger
-    // `2026-09-15-d4-item-kind-contract`): the same snapshot also counts the items by KIND, so a
-    // shopper can see how much of a plan is a bookable Traveloure listing and how much is a
-    // recommendation BEFORE they buy — the honesty D-3 asked for, one level finer than its
-    // separation notice. Derived through the ONE shared derivation (`itemKind`, shared/item-kind.ts)
-    // from the rows' own link columns; nothing is stored on the item and no label is invented.
-    // Counted here rather than at read time because `insideCounts` is the approval-time SNAPSHOT
-    // of the build — the same reason `byType` is computed here (§13: it describes the plan as
-    // approved, not as it drifts afterwards).
-    // R151 (ledger `2026-09-27-admin-kind-reflects-refunds`): each item is read WITH its booking's
-    // status, and a CLOSED booking (`CLOSED_BOOKING_STATUSES` — cancelled/refunded) is not a booking
-    // the item holds, so it is never counted `included`. The refund path keeps `booking_id` on the
-    // row as history, which is why the raw column alone over-counted.
-    const byKind = await countItemKindsForTrip(sourceTripId);
-    return {
-      days: dayRows.length,
-      items: typeRows.reduce((sum, r) => sum + r.count, 0),
-      byType: Object.fromEntries(typeRows.map((r) => [r.itemType ?? "activity", r.count])),
-      byKind,
-      snapshotAt: new Date().toISOString(),
-    };
-}
-
 async function requireReadyMadeAdmin(req: any, res: any) {
   const user = await getFullAdminUser(getUserId(req)!);
   if (!user || !isAdminRole(user.role)) {
@@ -1580,12 +1544,14 @@ router.get("/api/admin/ready-made/:id/review", isAuthenticated, async (req, res)
   try {
     const [row] = await db.select().from(readyMadeTrips).where(eq(readyMadeTrips.id, req.params.id)).limit(1);
     if (!row) return res.status(404).json({ message: "Listing not found" });
-    const isLiveEdit = row.status === "approved" && row.editReviewStatus === "pending";
+    const isAfterCheck = row.status === "approved" && row.editReviewStatus === "after_check";
+    const isLiveEdit = (row.status === "approved" && row.editReviewStatus === "pending") || isAfterCheck;
     if (row.status !== "submitted" && !isLiveEdit) return res.status(409).json({ message: "Listing is not awaiting review" });
     const draft = authorDraftView(row as Record<string, any>);
-    const [gate, [author]] = await Promise.all([
+    const [gate, [author], reviewLevel] = await Promise.all([
       readyMadeGate(draft as any),
       db.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, row.authorId)).limit(1),
+      loadReviewLevel(row.authorId),
     ]);
     res.json({
       id: row.id,
@@ -1600,6 +1566,10 @@ router.get("/api/admin/ready-made/:id/review", isAuthenticated, async (req, res)
       missing: gate.missing,
       standard: gate.standard,
       reviewNotes: row.reviewNotes ?? "",
+      isAfterCheck,
+      reviewLevel,
+      pausedAt: row.pausedAt ?? null,
+      pausedReason: row.pausedReason ?? null,
     });
   } catch (err: any) {
     console.error("Admin ready-made review error:", err);
@@ -1652,38 +1622,17 @@ router.post("/api/admin/ready-made/:id/edit/approve", isAuthenticated, async (re
     const screen = readyMadeApprovalScreen({ listing: draft as any, dayText, body: req.body });
     if (!screen.ok) return res.status(422).json(screen.refusal);
 
-    const insideCounts = await readyMadeInsideCounts(row.sourceTripId);
-    const liveTripId = await liveCopy.make({ sourceTripId: row.sourceTripId, title: draft.title, market: draft.market, durationDays: draft.durationDays });
-    const [updated] = await db
-      .update(readyMadeTrips)
-      .set({
-        ...(readPendingChanges(row.pendingChanges) ?? {}),
-        liveTripId,
-        insideCounts,
-        pendingChanges: null,
-        editReviewStatus: null,
-        editSubmittedAt: null,
-        rejectionReason: null,
-        reviewedAt: new Date(),
-        reviewedBy: user.id,
-        updatedAt: new Date(),
-      } as any)
-      .where(and(
-        eq(readyMadeTrips.id, row.id),
-        eq(readyMadeTrips.status, "approved"),
-        eq(readyMadeTrips.editReviewStatus, "pending"),
-        sql`${readyMadeTrips.editSubmittedAt} IS NOT DISTINCT FROM ${row.editSubmittedAt}`,
-      ))
-      .returning();
+    // ONE promotion (`promoteLiveEdit`): the held fields, the new frozen copy and the cleared edit state in one
+    // conditional statement. Our approval also clears a monthly-check warning and puts a paused listing back on sale.
+    const updated = await promoteLiveEdit(row, { reviewedBy: user.id, afterCheck: false, clearPause: true });
     if (!updated) {
-      await liveCopy.discard(liveTripId);
       return res.status(409).json({ message: "This edit changed while you were reviewing it. Reload and review it again." });
     }
     // The copy that was on sale is kept: a purchase paid a moment ago may still be copying from it.
     await recordAdminAudit({
       actorId: user.id, actorRole: user.role as string, action: "ready_made_edit_approve",
       resourceType: "ready_made_trip", resourceId: row.id,
-      metadata: { changes: pendingChangeLabels(row.pendingChanges, true), previousLiveTripId: row.liveTripId ?? null, liveTripId },
+      metadata: { changes: pendingChangeLabels(row.pendingChanges, true), previousLiveTripId: row.liveTripId ?? null, liveTripId: updated.liveTripId, wasPaused: !!row.pausedAt },
       ipAddress: req.ip ?? null, userAgent: req.get("user-agent") ?? null,
     });
     void import("../services/ready-made-share-data.service")
@@ -1722,6 +1671,75 @@ router.post("/api/admin/ready-made/:id/edit/send-back", isAuthenticated, async (
   }
 });
 
+// POST /api/admin/ready-made/:id/edit/checked: our after-check of an edit that went on sale under light review.
+// It only clears the after-check mark; the edit is already on sale.
+router.post("/api/admin/ready-made/:id/edit/checked", isAuthenticated, async (req, res) => {
+  const user = await requireReadyMadeAdmin(req, res);
+  if (!user) return;
+  try {
+    const [updated] = await db
+      .update(readyMadeTrips)
+      .set({ editReviewStatus: null, editSubmittedAt: null, reviewedAt: new Date(), reviewedBy: user.id } as any)
+      .where(and(eq(readyMadeTrips.id, req.params.id), eq(readyMadeTrips.status, "approved"), eq(readyMadeTrips.editReviewStatus, "after_check")))
+      .returning({ id: readyMadeTrips.id });
+    if (!updated) return res.status(409).json({ message: "No edit is awaiting an after-check" });
+    await recordAdminAudit({
+      actorId: user.id, actorRole: user.role as string, action: "ready_made_edit_after_check",
+      resourceType: "ready_made_trip", resourceId: req.params.id, metadata: {}, ipAddress: req.ip ?? null, userAgent: req.get("user-agent") ?? null,
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("Admin ready-made after-check error:", err);
+    res.status(500).json({ message: "Failed to record the check" });
+  }
+});
+
+// POST /api/admin/ready-made/:id/pause: a reviewer takes a live listing off sale (`paused_reason = 'reviewer'`).
+// Plans already bought are untouched. One conditional statement: an already paused listing matches nothing.
+router.post("/api/admin/ready-made/:id/pause", isAuthenticated, async (req, res) => {
+  const user = await requireReadyMadeAdmin(req, res);
+  if (!user) return;
+  try {
+    const [updated] = await db
+      .update(readyMadeTrips)
+      .set({ pausedAt: new Date(), pausedReason: "reviewer", active: false, updatedAt: new Date() } as any)
+      .where(and(eq(readyMadeTrips.id, req.params.id), eq(readyMadeTrips.status, "approved"), eq(readyMadeTrips.active, true), isNull(readyMadeTrips.pausedAt)))
+      .returning({ id: readyMadeTrips.id });
+    if (!updated) return res.status(409).json({ message: "This listing is not on sale" });
+    await recordAdminAudit({
+      actorId: user.id, actorRole: user.role as string, action: "ready_made_pause",
+      resourceType: "ready_made_trip", resourceId: req.params.id, metadata: { reason: "reviewer" }, ipAddress: req.ip ?? null, userAgent: req.get("user-agent") ?? null,
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("Admin ready-made pause error:", err);
+    res.status(500).json({ message: "Failed to pause the listing" });
+  }
+});
+
+// POST /api/admin/ready-made/:id/unpause: undo a REVIEWER's pause. A listing the monthly check paused comes back
+// only through the gate ("Ask to go back on sale", then our approval), so this never matches one.
+router.post("/api/admin/ready-made/:id/unpause", isAuthenticated, async (req, res) => {
+  const user = await requireReadyMadeAdmin(req, res);
+  if (!user) return;
+  try {
+    const [updated] = await db
+      .update(readyMadeTrips)
+      .set({ pausedAt: null, pausedReason: null, active: true, updatedAt: new Date() } as any)
+      .where(and(eq(readyMadeTrips.id, req.params.id), eq(readyMadeTrips.status, "approved"), eq(readyMadeTrips.pausedReason, "reviewer"), isNotNull(readyMadeTrips.pausedAt)))
+      .returning({ id: readyMadeTrips.id });
+    if (!updated) return res.status(409).json({ message: "This listing was not paused by a reviewer" });
+    await recordAdminAudit({
+      actorId: user.id, actorRole: user.role as string, action: "ready_made_unpause",
+      resourceType: "ready_made_trip", resourceId: req.params.id, metadata: {}, ipAddress: req.ip ?? null, userAgent: req.get("user-agent") ?? null,
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("Admin ready-made unpause error:", err);
+    res.status(500).json({ message: "Failed to put the listing back on sale" });
+  }
+});
+
 // GET /api/admin/ready-made/pending — submitted listings + author identity + build coverage.
 router.get("/api/admin/ready-made/pending", isAuthenticated, async (req, res) => {
   const user = await getFullAdminUser(getUserId(req)!);
@@ -1735,13 +1753,14 @@ router.get("/api/admin/ready-made/pending", isAuthenticated, async (req, res) =>
         rmt.pricing_mode, rmt.price_cents, rmt.hero_image_url, rmt.submitted_at,
         rmt.source_trip_id,
         (rmt.status = 'approved') AS is_live_edit, rmt.edit_submitted_at,
+        (rmt.edit_review_status = 'after_check') AS is_after_check, rmt.paused_at, rmt.paused_reason,
         u.first_name AS author_first_name, u.last_name AS author_last_name, u.role AS author_role,
         (SELECT COUNT(*) FROM itinerary_items ii WHERE ii.trip_id = rmt.source_trip_id)::int AS item_count,
         (SELECT COUNT(DISTINCT ii.day_number) FROM itinerary_items ii WHERE ii.trip_id = rmt.source_trip_id)::int AS days_with_items
       FROM ready_made_trips rmt
       JOIN users u ON u.id = rmt.author_id
-      WHERE rmt.active = true
-        AND (rmt.status = 'submitted' OR (rmt.status = 'approved' AND rmt.edit_review_status = 'pending'))
+      WHERE (rmt.active = true OR rmt.paused_at IS NOT NULL)
+        AND (rmt.status = 'submitted' OR (rmt.status = 'approved' AND rmt.edit_review_status IN ('pending', 'after_check')))
       ORDER BY COALESCE(CASE WHEN rmt.status = 'approved' THEN rmt.edit_submitted_at END, rmt.submitted_at) ASC NULLS LAST
     `);
     res.json({ pending: result.rows ?? [] });
@@ -2104,7 +2123,7 @@ router.post("/api/admin/ready-made/disputes/:purchaseId/refund", isAuthenticated
 
     // Terminal flip — atomic, resolver identity KEPT (provenance posture).
     const [resolved] = await db.update(readyMadePurchases)
-      .set({ disputeStatus: "resolved_refunded", disputeResolvedAt: new Date(), disputeResolvedBy: user.id } as any)
+      .set({ disputeStatus: "resolved_refunded", disputeOutcome: "upheld", disputeResolvedAt: new Date(), disputeResolvedBy: user.id } as any)
       .where(and(eq(readyMadePurchases.id, purchaseId), eq(readyMadePurchases.disputeStatus, "open")))
       .returning();
     if (!resolved) {
@@ -2165,7 +2184,7 @@ router.post("/api/admin/ready-made/disputes/:purchaseId/dismiss", isAuthenticate
     const { purchaseId } = req.params;
     const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 2000) : "";
     const [resolved] = await db.update(readyMadePurchases)
-      .set({ disputeStatus: "resolved_dismissed", disputeResolvedAt: new Date(), disputeResolvedBy: user.id } as any)
+      .set({ disputeStatus: "resolved_dismissed", disputeOutcome: "dismissed", disputeResolvedAt: new Date(), disputeResolvedBy: user.id } as any)
       .where(and(eq(readyMadePurchases.id, purchaseId), eq(readyMadePurchases.disputeStatus, "open")))
       .returning();
     if (!resolved) {

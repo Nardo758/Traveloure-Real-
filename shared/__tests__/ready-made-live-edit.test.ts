@@ -69,8 +69,9 @@ test("A2 approve runs the shared gate before it writes and has no way round it",
 test("A3 approving an edit runs the same gate on the author's draft, and a refusal writes nothing", () => {
   const approve = between(admin, 'router.post("/api/admin/ready-made/:id/edit/approve"', "\n});");
   assert.ok(approve.includes("const draft = authorDraftView(row"));
-  assert.ok(approve.indexOf("readyMadeGate(draft") < approve.indexOf("liveCopy.make("));
-  assert.ok(approve.indexOf('"Not ready to approve"') < approve.indexOf(".update(readyMadeTrips)"));
+  assert.ok(approve.indexOf("readyMadeGate(draft") < approve.indexOf("promoteLiveEdit("));
+  assert.ok(approve.indexOf('"Not ready to approve"') < approve.indexOf("promoteLiveEdit("));
+  assert.ok(!approve.includes(".update(readyMadeTrips)"), "the route writes only through the one promotion");
   assert.ok(!/force|bypass|skipGate|override/i.test(approve));
 });
 test("A4 the review read returns the gate's own result", () => {
@@ -98,11 +99,11 @@ test("A7 reviewer notes are saved by their own route and no author read returns 
   assert.ok(payload.includes("reviewNotes: _internal"));
   assert.ok(routes.includes("res.json({ listings: rows.map((r) => authorListingPayload("));
   assert.ok(routes.includes("listing: listing ? authorListingPayload("));
-  assert.ok(routes.includes("const updated = authorListingPayload(saved"));
+  assert.ok(routes.includes("const updated = authorListingPayload(current"));
 });
 test("A8 the queue lists edits to live listings beside first submissions", () => {
   const queue = between(admin, 'router.get("/api/admin/ready-made/pending"', "\n});");
-  assert.ok(queue.includes("rmt.status = 'approved' AND rmt.edit_review_status = 'pending'"));
+  assert.ok(queue.includes("rmt.status = 'approved' AND rmt.edit_review_status IN ('pending', 'after_check')"));
   assert.ok(queue.includes("AS is_live_edit"));
 });
 test("A9 the not-ready line counts the blocks", () => {
@@ -202,7 +203,7 @@ test("R2 what is on sale is frozen before the save is judged or written", () => 
   assert.ok(fn.indexOf("await ensureLiveCopy(") < fn.indexOf('res.on("finish"'));
   assert.ok(fn.includes("eq(readyMadeTrips.authorId, userId)"), "only the build's own author");
   assert.ok(fn.includes("if (res.statusCode >= 400) return;"), "a refused write marks nothing");
-  assert.ok(read("server/routes.ts").includes("app.use(liveBuildEditHook(getUserId));"));
+  assert.ok(read("server/routes.ts").includes("app.use(liveBuildEditHook(getUserId, async (listingId) => {"));
 });
 test("R3 buyers read the approved build: the store page, the teaser map, the preview, the share images", () => {
   const detail = between(routes, 'router.get("/api/ready-made/:id", async', 'router.get("/api/ready-made/:id/teaser-map.svg"');
@@ -228,16 +229,19 @@ test("R5 the public reads never select the held edit", () => {
   const byClone = routes.slice(routes.indexOf('router.get("/api/ready-made/purchases/by-clone/:tripId"'));
   assert.ok(!byClone.slice(0, byClone.indexOf("\n});")).includes("pendingChanges"));
 });
-test("R6 approving an edit promotes the held fields and the new frozen copy in one conditional statement", () => {
-  const approve = between(admin, 'router.post("/api/admin/ready-made/:id/edit/approve"', "\n});");
-  const set = between(approve, ".set({", "} as any)");
-  for (const part of ["...(readPendingChanges(row.pendingChanges) ?? {})", "liveTripId,", "pendingChanges: null", "editReviewStatus: null", "editSubmittedAt: null"]) {
+test("R6 an edit is promoted by one conditional statement: the held fields and the new frozen copy together", () => {
+  const svc = read("server/services/ready-made-review.service.ts");
+  const promote = between(svc, "export async function promoteLiveEdit", "\n}\n");
+  const set = between(promote, ".set({", "} as any)");
+  for (const part of ["...(readPendingChanges(row.pendingChanges) ?? {})", "liveTripId,", "pendingChanges: null", "editReviewStatus: opts.afterCheck ? \"after_check\" : null"]) {
     assert.ok(set.includes(part), part);
   }
-  assert.equal(approve.split(".update(readyMadeTrips)").length - 1, 1, "one statement");
-  assert.ok(approve.includes('eq(readyMadeTrips.editReviewStatus, "pending")'));
-  assert.ok(approve.includes("IS NOT DISTINCT FROM ${row.editSubmittedAt}"), "an edit saved after the reviewer read it is not promoted");
-  assert.ok(approve.includes("await liveCopy.discard(liveTripId);"));
+  assert.equal(promote.split(".update(readyMadeTrips)").length - 1, 1, "one statement");
+  assert.ok(promote.includes('eq(readyMadeTrips.editReviewStatus, "pending")'));
+  assert.ok(promote.includes("IS NOT DISTINCT FROM ${row.editSubmittedAt}"), "an edit saved after the reviewer read it is not promoted");
+  assert.ok(promote.includes("await liveCopy.discard(liveTripId);"));
+  const approve = between(admin, 'router.post("/api/admin/ready-made/:id/edit/approve"', "\n});");
+  assert.ok(approve.includes("promoteLiveEdit(row, { reviewedBy: user.id, afterCheck: false, clearPause: true })"));
 });
 test("R7 a first approval freezes the build it approved", () => {
   const approve = between(admin, 'router.post("/api/admin/ready-made/:id/approve"', "\n});");
@@ -251,7 +255,8 @@ test("R8 the frozen copy has no owner and no author", () => {
   assert.ok(make.includes("buildClonedItineraryItem(") && make.includes("buildClonedLeg("), "the purchase copy's own builders");
 });
 test("R9 the author's reads use the draft and the day count is held on a live listing", () => {
-  assert.equal(routes.split("await loadAuthorDraft(req.params.id, userId)").length - 1, 3);
+  assert.equal(routes.split("await loadAuthorDraft(req.params.id, userId)").length - 1, 2);
+  assert.ok(routes.includes("readyMadeReadiness(authorDraftView(stored as Record<string, any>)"), "the readiness read judges the draft");
   const dayCount = read("server/services/ready-made-day-count.ts");
   assert.ok(dayCount.includes('eq(readyMadeTrips.status, "approved")') && dayCount.includes("'{durationDays}'"));
   assert.ok(dayCount.includes('ne(readyMadeTrips.status, "approved")'));
