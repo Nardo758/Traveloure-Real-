@@ -56,6 +56,10 @@ import { VenuesRow } from "@/components/venues/VenuesWithEventsRow";
 import { DetailsRowLine } from "@/components/details/DetailsRows";
 import { eventDetailsContent } from "@/lib/details-sections";
 import type { VenuePageData } from "@/lib/venue-page";
+import { WeekendDigestCardView } from "@/components/weekend-digest/WeekendDigestCard";
+import { WeekendDigestPromptView } from "@/components/weekend-digest/WeekendDigestPrompt";
+import { WeekendDigestUnsubscribeView } from "@/pages/weekend-digest-unsubscribe";
+import type { DigestUnsubscribeState, WeekendDigestState } from "@/lib/weekend-digest";
 import { gemDetailsFacts, serviceDetailsFacts } from "@/lib/bento-front";
 
 // ─── Fixtures: the board's own Kyoto example content, as records ────────────────────────────────────
@@ -517,7 +521,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["venue-whats-on-page", "venue-whats-on-empty", "venue-entry-points", "expert-event-form", "expert-event-list", "admin-event-verify", "expert-event-feed-details", "event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner", "recheck-warning-banner", "paused-listing-view"] as const;
+const VIEWS = ["digest-settings-card", "digest-feed-prompt", "digest-unsubscribe", "venue-whats-on-page", "venue-whats-on-empty", "venue-entry-points", "expert-event-form", "expert-event-list", "admin-event-verify", "expert-event-feed-details", "event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner", "recheck-warning-banner", "paused-listing-view"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -734,6 +738,60 @@ function Gallery() {
               onDone={noop}
               onCancel={noop}
             />
+          </div>
+        </div>
+      );
+    }
+    case "digest-settings-card": {
+      // Weekend digest (#7): the settings card off, on with its saved line, and without a verified address.
+      const cities = [{ marketKey: "kyoto", cityName: "Kyoto" }, { marketKey: "porto", cityName: "Porto" }, { marketKey: "edinburgh", cityName: "Edinburgh" }];
+      const base: WeekendDigestState = { enabled: false, marketKey: null, cityName: null, emailVerified: true, sentTo: "l***@example.com", nextSendDate: null, cities };
+      const cards: { id: string; state: WeekendDigestState; savedDate: string | null }[] = [
+        { id: "off", state: base, savedDate: null },
+        { id: "on", state: { ...base, enabled: true, marketKey: "kyoto", cityName: "Kyoto", nextSendDate: "2026-12-17" }, savedDate: "Thu, Dec 17" },
+        { id: "unverified", state: { ...base, emailVerified: false }, savedDate: null },
+      ];
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="digest-settings-harness">
+          <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4">
+            {cards.map((card) => (
+              <div key={card.id} data-testid={`digest-card-${card.id}`}>
+                <WeekendDigestCardView state={card.state} city={card.state.marketKey ?? "kyoto"} saving={false} savedDate={card.savedDate} error={null} onToggle={noop} onCity={noop} />
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+    case "digest-feed-prompt": {
+      // The prompt as it sits above the city feed's venues row, asking and after a yes.
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="digest-prompt-harness">
+          <div className="mx-auto w-full max-w-[1000px]">
+            <WeekendDigestPromptView cityName="Kyoto" phase="ask" error={null} onYes={noop} onNo={noop} />
+            <WeekendDigestPromptView cityName="Kyoto" phase="done" error={null} onYes={noop} onNo={noop} />
+            <VenuesRow
+              venues={[
+                { name: "Yasaka Shrine", cityKey: "kyoto", slug: "yasaka-shrine", path: "/venues/kyoto/yasaka-shrine", neighbourhood: "Gion", upcomingCount: 3 },
+                { name: "Minamiza Theatre", cityKey: "kyoto", slug: "minamiza-theatre", path: "/venues/kyoto/minamiza-theatre", neighbourhood: "Gion", upcomingCount: 2 },
+              ]}
+            />
+          </div>
+        </div>
+      );
+    }
+    case "digest-unsubscribe": {
+      // The signed-out unsubscribe page in its four states.
+      const states: DigestUnsubscribeState[] = [
+        { kind: "confirm", cityName: "Kyoto", marketKey: "kyoto", maskedEmail: "l***@example.com", posting: false },
+        { kind: "done", cityName: "Kyoto", marketKey: "kyoto" },
+        { kind: "already", cityName: "Kyoto", marketKey: "kyoto" },
+        { kind: "invalid" },
+      ];
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="digest-unsubscribe-harness">
+          <div className="mx-auto grid w-full max-w-[1000px] md:grid-cols-2">
+            {states.map((s) => <WeekendDigestUnsubscribeView key={s.kind} state={s} onStop={noop} onRetry={noop} />)}
           </div>
         </div>
       );

@@ -13,6 +13,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useR3SurfaceState } from "@/lib/r3-surface";
 import { r3DeletionRequestBody } from "@/lib/r3-settings";
 import { apiRequest } from "@/lib/queryClient";
+import { WeekendDigestCard } from "@/components/weekend-digest/WeekendDigestCard";
 
 type ConfirmState = "ask" | "sending" | "sent" | "error";
 
@@ -87,6 +88,11 @@ export function R3SettingsPage() {
           >
             Request account deletion
           </button>
+        </div>
+
+        {/* #7: the weekend digest. Its own switch, separate from the plan reminder emails. */}
+        <div className="mt-4">
+          <WeekendDigestCard />
         </div>
 
         {confirm ? (

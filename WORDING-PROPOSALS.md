@@ -437,3 +437,14 @@ The email and its rules use D1 to D51 as approved on board-weekend-digest. Five 
 | Plan block, one day left | day to go |
 | Photo credit under an event photo | Photo: {author}, {license} |
 | Setting refused, city missing or not one we run | Pick a city from the list. |
+
+## WEEKEND-DIGEST-2 (weekend digest screens, part 2, UNAPPROVED)
+
+The settings card, the feed prompt and the unsubscribe page use the board's strings as approved. Four strings are not on the board.
+
+| Where | String |
+|---|---|
+| Settings card and feed prompt, save failed | That did not save. Try again. |
+| Unsubscribe page, while it reads | Checking your link |
+| Unsubscribe page, read or stop failed | That did not go through. Try again. |
+| Unsubscribe page, retry button | Try again |

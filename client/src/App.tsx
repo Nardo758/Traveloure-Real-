@@ -188,6 +188,7 @@ const AdminTicker = lazy(() => import("@/pages/admin/ticker"));
 // LW-1c: the launch market's waitlist page.
 const LaunchWaitlistPage = lazy(() => import("@/pages/launch-waitlist"));
 const WaitlistUnsubscribePage = lazy(() => import("@/pages/waitlist-unsubscribe"));
+const WeekendDigestUnsubscribePage = lazy(() => import("@/pages/weekend-digest-unsubscribe"));
 const AdminEventPackages = lazy(() => import("@/pages/admin/event-packages"));
 const AdminPlatformProviders = lazy(() => import("@/pages/admin/platform-providers"));
 const AdminRoutingQueue = lazy(() => import("@/pages/admin/routing-queue"));
@@ -846,6 +847,10 @@ function Router() {
       {/* 291b: the waitlist unsubscribe page (?token=…). Public. GET confirms; only the button's POST revokes. */}
       <Route path="/unsubscribe">
         <Layout><WaitlistUnsubscribePage /></Layout>
+      </Route>
+      {/* #7: the weekend digest unsubscribe page (?token=...). Signed out. GET reads; only the button's POST stops it. */}
+      <Route path="/email/weekend-digest/unsubscribe">
+        <Layout><WeekendDigestUnsubscribePage /></Layout>
       </Route>
       <Route path="/blog/:slug">
         <Layout><BlogPostPage /></Layout>

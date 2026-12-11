@@ -110,6 +110,7 @@ import { layoutBento } from "@/lib/bento-spans";
 import { oneExpertPerSection, prepareBentoGroup, stableExpertOrder, type BentoGroupModel } from "@/lib/bento-group-prep";
 import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
 import { VenuesWithEventsRow } from "@/components/venues/VenuesWithEventsRow";
+import { WeekendDigestPrompt } from "@/components/weekend-digest/WeekendDigestPrompt";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
@@ -1776,6 +1777,9 @@ export default function DiscoverLocationPage() {
                 empty neighbourhoods drop out — no dissolved flat grid. */}
             {/* Migration 487: venues in this city (or the chosen area) with at least one upcoming event. Draws nothing
                 when there are none. */}
+            {/* #7: the weekend digest prompt. Draws nothing unless the traveler is signed in, verified, has it off
+                and has not dismissed it for this city. */}
+            {spineFilter === "all" && <WeekendDigestPrompt city={city} />}
             {spineFilter === "all" && <VenuesWithEventsRow city={city} neighborhood={neighbourhoodFilter} />}
             <FeedRenderer
               items={visibleItems}
