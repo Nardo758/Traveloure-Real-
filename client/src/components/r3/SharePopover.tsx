@@ -18,6 +18,7 @@ export interface PlanShareLinkState {
   createdAt: string | null;
   expiresAt: string | null;
   rsvpClosed: boolean;
+  showGoing?: boolean;
   url: string | null;
 }
 
@@ -106,6 +107,11 @@ export function SharePopover({
   const toggleClosed = useMutation({
     mutationFn: async (closed: boolean) =>
       (await apiRequest("PATCH", `/api/trips/${tripId}/share-link`, { rsvpClosed: closed })).json(),
+    onSuccess: () => void refresh(),
+  });
+  const toggleShowGoing = useMutation({
+    mutationFn: async (on: boolean) =>
+      (await apiRequest("PATCH", `/api/trips/${tripId}/share-link`, { showGoing: on })).json(),
     onSuccess: () => void refresh(),
   });
   const deleteReply = useMutation({
@@ -224,6 +230,17 @@ export function SharePopover({
                   Close replies
                 </label>
               </div>
+              {/* Idea 17: off unless the owner turns it on. Guests then see first names of those going, nothing else. */}
+              <label className="mt-2 flex min-h-11 items-center gap-2 text-[12px] text-foreground">
+                <input
+                  type="checkbox"
+                  checked={state?.showGoing === true}
+                  onChange={(event) => toggleShowGoing.mutate(event.target.checked)}
+                  disabled={busy}
+                  data-testid="share-show-going"
+                />
+                {"Show who's coming to guests"}
+              </label>
 
               {(rsvpList?.replies ?? []).length > 0 ? (
                 <ul className="mt-2 max-h-56 divide-y overflow-y-auto" data-testid="share-reply-list">

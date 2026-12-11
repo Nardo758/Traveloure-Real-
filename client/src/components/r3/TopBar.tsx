@@ -4,6 +4,7 @@
  * Plan pages under `?surface=r3` only. The bar sits IN FLOW at the top of the page (no sticky, no overlap): each menu is
  * anchored to its own trigger. Board strings are DRAFT.
  */
+import { planToBookLabel, type PlanToBook } from "@shared/plan-to-book";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +28,8 @@ export interface BarPlan {
   destination?: string | null;
   timezone?: string | null;
   datesConfirmedAt?: string | null;
+  /** Idea 15: the plan's booking count from the list read. Absent when the server could not count. */
+  toBook?: PlanToBook | null;
 }
 
 export type R3TopBarTone = "planner" | "site";
@@ -126,6 +129,16 @@ export function R3TopBar({
                               <span className="block text-[13px] font-medium" style={{ color: palette.ink }}>{p.title ?? "Your plan"}</span>
                               <span className="block text-[12px] text-muted-foreground">{dates || "No dates yet"}</span>
                             </span>
+                            {planToBookLabel(p.toBook) ? (
+                              <span
+                                className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium"
+                                style={(p.toBook?.toBook ?? 0) > 0 ? { borderColor: palette.ink, color: palette.ink } : { borderColor: palette.line }}
+                                data-testid="r3-plan-row-to-book"
+                                data-to-book={p.toBook?.toBook ?? 0}
+                              >
+                                {planToBookLabel(p.toBook)}
+                              </span>
+                            ) : null}
                           </span>
                         </Link>
                       </li>

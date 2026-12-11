@@ -229,7 +229,7 @@ export function PlanShareRsvpForm({ token, data }: { token: string; data: Public
     return (
       <section className="mt-6 rounded-xl border border-border bg-card p-4" data-testid="plan-share-rsvp-saved">
         <p className="text-[14px] font-medium text-foreground">Your reply is saved</p>
-        <p className="mt-1 text-[12px] text-muted-foreground">Your reply is shown to the plan owner only.</p>
+        <p className="mt-1 text-[12px] text-muted-foreground" data-testid="plan-share-reply-privacy">{planShareReplyPrivacyLine(Array.isArray(data.going))}</p>
         <button
           type="button"
           className="mt-3 h-9 text-[13px] font-medium underline underline-offset-2"
@@ -343,7 +343,7 @@ export function PlanShareRsvpForm({ token, data }: { token: string; data: Public
         </div>
       ) : null}
 
-      <p className="mt-4 text-[12px] text-muted-foreground">Your reply is shown to the plan owner only.</p>
+      <p className="mt-4 text-[12px] text-muted-foreground" data-testid="plan-share-reply-privacy">{planShareReplyPrivacyLine(Array.isArray(data.going))}</p>
       {error ? <p className="mt-2 text-[12px] text-destructive">{error}</p> : null}
       <button
         type="button"
@@ -389,6 +389,16 @@ export function PlanShareUnavailable() {
 }
 
 /** The read-only plan. Pure props, so the client test can render it without a network or a router. */
+/**
+ * Who sees a reply. With the owner's "who's coming" switch on, a Going answer puts the friend's first name on
+ * this page, so the form says so before they answer.
+ */
+export function planShareReplyPrivacyLine(namesShown: boolean): string {
+  return namesShown
+    ? "If you answer Going, other guests see your first name. The rest of your reply is shown to the plan owner only."
+    : "Your reply is shown to the plan owner only.";
+}
+
 export function PlanShareView({ data, token }: { data: PublicPlanSharePayload; token?: string }) {
   const plan = data.plan;
   const dates = plan.datesConfirmed && plan.startDate
@@ -422,6 +432,20 @@ export function PlanShareView({ data, token }: { data: PublicPlanSharePayload; t
         ) : null}
 
         {token ? <PlanShareRsvpForm token={token} data={data} /> : null}
+
+        {/* Idea 17: only when the owner turned it on, and only first names of those who answered Going. */}
+        {Array.isArray(data.going) && data.going.length > 0 ? (
+          <section className="mt-6 rounded-xl border border-border bg-card p-4" data-testid="plan-share-going">
+            <h2 className="text-[15px] font-semibold text-foreground">{"Who's coming"}</h2>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {data.going.map((name, i) => (
+                <li key={`${name}-${i}`} className="rounded-full border border-border px-3 py-1 text-[13px] text-foreground" data-testid="plan-share-going-name">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {data.events.length ? (
           <section className="mt-6 space-y-2">

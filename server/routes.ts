@@ -56,6 +56,7 @@ import path from "path";
 import { REORDER_BODY_ERROR, reorderDayNumber, reorderRefused } from "@shared/itinerary-reorder";
 import { storage, ExpertApplicationExistsError, stampItemSourceClass, type BookingStatusNotification, type BookingStatusInTransaction } from "./storage";
 import { withOccasionLabels } from "./services/occasion-label.service";
+import { withToBookCounts } from "./services/plan-to-book-counts.service";
 import { claimFreeDraft, promoteFreeDraft, releaseFreeDraft, freeDraftRefusalBody, FREE_DRAFT_REFUSAL_STATUS } from "./services/free-draft-cap.service";
 import { isFreeDraftEligible } from "@shared/content-tiers";
 import { freeDraftGemContext } from "@shared/share-projection";
@@ -1452,7 +1453,8 @@ export async function registerRoutes(
     const status = req.query.status as string | undefined;
     const trips = await storage.getTrips(userId, status);
     // R3-23: the ONE occasion label from `occasion_slug` (null stays null, A-8).
-    res.json(await withOccasionLabels(trips as any[]));
+    // Idea 15: each row carries its booking count (left off when the read fails).
+    res.json(await withToBookCounts(await withOccasionLabels(trips as any[])));
   });
 
   // GET /api/trips/:id — handled by tripsRoutes (trips.routes.ts), which owns the canonical

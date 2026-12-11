@@ -34,6 +34,7 @@ import {
   getLinkState,
   resetLink,
   setRsvpClosed,
+  setShowGoing,
 } from "../services/plan-share.service";
 import {
   PlanShareRsvpRefusal,
@@ -91,6 +92,8 @@ async function ownerTier(req: any, res: any): Promise<string | null> {
 /** Enable, reset and delete carry no body, but a body with an unknown key is still refused (`.strict()`). */
 const emptyBody = z.object({}).strict();
 const rsvpClosedBody = z.object({ rsvpClosed: z.boolean() }).strict();
+// Idea 17: the same owner rail takes the one other switch. One switch per call; anything else is refused.
+const showGoingBody = z.object({ showGoing: z.boolean() }).strict();
 
 router.get("/api/trips/:tripId/share-link", isAuthenticated, async (req, res) => {
   noStore(res);
@@ -147,11 +150,14 @@ router.delete("/api/trips/:tripId/share-link", isAuthenticated, async (req, res)
 router.patch("/api/trips/:tripId/share-link", isAuthenticated, async (req, res) => {
   noStore(res);
   const parsed = rsvpClosedBody.safeParse(req.body ?? {});
-  if (!parsed.success) return res.status(400).json({ error: "Invalid body" });
+  const going = parsed.success ? null : showGoingBody.safeParse(req.body ?? {});
+  if (!parsed.success && !going?.success) return res.status(400).json({ error: "Invalid body" });
   const userId = await ownerTier(req, res);
   if (!userId) return;
   try {
-    const { state } = await setRsvpClosed(String(req.params.tripId), userId, parsed.data.rsvpClosed);
+    const { state } = parsed.success
+      ? await setRsvpClosed(String(req.params.tripId), userId, parsed.data.rsvpClosed)
+      : await setShowGoing(String(req.params.tripId), userId, going!.data!.showGoing);
     res.json(state);
   } catch (err) {
     refuse(res, err, "rsvp-closed");

@@ -279,6 +279,44 @@ export interface PublicPlanSharePayload {
   heartsEnabled: boolean;
   /** The admin's `guest_data_retention_days`, only when set. */
   retentionDays?: number;
+  /**
+   * Idea 17: first names of the friends who answered Going, in reply order. PRESENT ONLY when the owner
+   * turned it on. Never a last name, an email, or anyone who answered maybe or declined.
+   */
+  going?: string[];
   /** The viewer's own hearted item ids when a voter key was sent (Batch 3). */
   viewerHeartedItemIds?: string[];
+}
+
+/** Idea 17: the owner's switch lives on `trips.preferences` under this server-owned key. Absent means off. */
+export const PLAN_SHARE_SHOW_GOING_KEY = "shareShowsGoing" as const;
+
+/** Off unless the stored value is exactly `true`. */
+export function planShareShowsGoing(preferences: unknown): boolean {
+  return !!preferences && typeof preferences === "object" && (preferences as Record<string, unknown>)[PLAN_SHARE_SHOW_GOING_KEY] === true;
+}
+
+/** The most names the public page lists. */
+export const PLAN_SHARE_GOING_NAMES_CAP = 60;
+
+/**
+ * The first name out of what a friend typed: the first word, and nothing when that word looks like an
+ * email address. The rest of the name never leaves the server.
+ */
+export function planShareFirstName(name: unknown): string | null {
+  const first = String(name ?? "").trim().split(/\s+/)[0] ?? "";
+  if (!first || first.includes("@")) return null;
+  return first.slice(0, 40);
+}
+
+/** First names of the Going replies only, in the order given, capped. */
+export function planShareGoingNames(replies: ReadonlyArray<{ name: unknown; status: unknown }>): string[] {
+  const out: string[] = [];
+  for (const reply of replies) {
+    if (reply?.status !== "going") continue;
+    const first = planShareFirstName(reply.name);
+    if (first) out.push(first);
+    if (out.length >= PLAN_SHARE_GOING_NAMES_CAP) break;
+  }
+  return out;
 }

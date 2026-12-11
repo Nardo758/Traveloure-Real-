@@ -299,7 +299,8 @@ export function PhoneHint({ show }: { show: boolean }) {
 }
 
 /** Board V25 panel 1: the day's next stop, at the top of Today. Nothing renders when the day has none left. */
-export function PhoneNextCard({ stops, nowClock }: { stops: readonly any[]; nowClock?: string }) {
+/** `idPrefix` names the mount: the phone's card keeps `r3-phone-next`, the desktop board's is `r3-next`. */
+export function PhoneNextCard({ stops, nowClock, idPrefix = "r3-phone-next", className = "mt-3" }: { stops: readonly any[]; nowClock?: string; idPrefix?: string; className?: string }) {
   const now = nowClock ?? `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
   const upcoming = (stops ?? [])
     .filter((s: any) => typeof s?.startTime === "string" && s.startTime.length >= 5)
@@ -308,11 +309,11 @@ export function PhoneNextCard({ stops, nowClock }: { stops: readonly any[]; nowC
     .sort((a, b) => a.time.localeCompare(b.time))[0];
   if (!upcoming) return null;
   return (
-    <section className="mt-3 rounded-xl p-4 text-white" style={{ backgroundColor: BOARD_CTA }} data-testid="r3-phone-next">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-80" data-testid="r3-phone-next-label">
+    <section className={`${className} rounded-xl p-4 text-white`} style={{ backgroundColor: BOARD_CTA }} data-testid={idPrefix}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-80" data-testid={`${idPrefix}-label`}>
         NEXT
       </p>
-      <p className="mt-1 text-[16px] font-semibold" data-testid="r3-phone-next-name">
+      <p className="mt-1 text-[16px] font-semibold" data-testid={`${idPrefix}-name`}>
         <BreakableText text={String(upcoming.stop?.name ?? upcoming.stop?.title ?? "")} /> · {upcoming.time.slice(0, 5)}
       </p>
     </section>

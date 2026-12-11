@@ -226,3 +226,16 @@ UNAPPROVED, not on the board lists (added by the build):
 Retired: L2 `Look around first` is removed from the copy table. The no-plan page no longer says `Next:`, `Your plan`,
 `What you've told us`, `Nothing added yet`, `Now open in {cities}.`, `All days` or `Browse nearby`, and it no longer
 draws the Ideas column, Share, the menu or Finalize plan.
+
+## Ideas 15 and 17, today mode's desktop NEXT card (feat/planning-board, Dec 11 2026)
+
+Reused, approved or existing: `{n} to book` (P2), `NEXT`, `Day {n} of {total}` (L6), `Pins appear as you add stops.` (V4),
+`Pins only. Numbers follow the days, left to right.`
+
+UNAPPROVED, now in the build (the first three were logged Dec 10 as minted and are still unapproved):
+- `All booked` - a plan row in the plan list when every bookable stop is booked.
+- `Show who's coming to guests` - the owner's switch in the Share panel.
+- `Who's coming` - the heading over the first names on the shared page.
+- `If you answer Going, other guests see your first name. The rest of your reply is shown to the plan owner only.` - on the
+  guest reply form while the switch is on. It replaces `Your reply is shown to the plan owner only.`, which stays as
+  written while the switch is off.

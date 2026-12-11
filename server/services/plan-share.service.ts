@@ -29,6 +29,9 @@ import {
   isSharablePlan,
   mintPlanShareToken,
   planShareExpiresAt,
+  planShareGoingNames,
+  planShareShowsGoing,
+  PLAN_SHARE_SHOW_GOING_KEY,
   planShareTokenLooksValid,
   type PublicPlanGroup,
   type PublicPlanShareEvent,
@@ -62,6 +65,8 @@ export interface PlanShareLinkState {
   createdAt: string | null;
   expiresAt: string | null;
   rsvpClosed: boolean;
+  /** Idea 17: the owner lets guests see first names of those going. Off unless turned on. */
+  showGoing: boolean;
   /** The owner's public link. The token lives inside it; no separate token field is ever returned. */
   url: string | null;
 }
@@ -192,6 +197,7 @@ function stateFor(trip: TripRow, link: LinkRow | null, now: Date): PlanShareLink
     createdAt: iso(link?.createdAt),
     expiresAt: iso(expiresAt),
     rsvpClosed: !!link?.rsvpClosedAt,
+    showGoing: planShareShowsGoing(trip.preferences),
     url: active && link ? `/plan-share/${link.token}` : null,
   };
 }
@@ -310,6 +316,35 @@ export async function setRsvpClosed(
   return { state };
 }
 
+/**
+ * Idea 17: the owner's switch. Off by default; stored on the plan (not the link), so a reset keeps the
+ * choice. Needs a live link, like the replies switch. Turning it off removes the key.
+ */
+export async function setShowGoing(
+  tripId: string,
+  _userId: string,
+  on: boolean,
+  now = new Date(),
+): Promise<{ state: PlanShareLinkState }> {
+  const state = await db.transaction(async (tx) => {
+    await tx.select({ id: trips.id }).from(trips).where(eq(trips.id, tripId)).for("update");
+    const { trip } = await loadShareableTrip(tx, tripId);
+    const live = await liveLink(tx, tripId);
+    if (!live || !isLiveAt(trip, live, now)) throw notFound();
+    const [updated] = await tx
+      .update(trips)
+      .set({
+        preferences: on
+          ? sql`jsonb_set(COALESCE(${trips.preferences}, '{}'::jsonb), ${`{${PLAN_SHARE_SHOW_GOING_KEY}}`}::text[], 'true'::jsonb)`
+          : sql`COALESCE(${trips.preferences}, '{}'::jsonb) - ${PLAN_SHARE_SHOW_GOING_KEY}::text`,
+      } as any)
+      .where(eq(trips.id, tripId))
+      .returning();
+    return stateFor(updated as TripRow, live, now);
+  });
+  return { state };
+}
+
 /** `YYYY-MM-DD` plus N days, in UTC (a calendar date has no zone; never re-read it in the server's). */
 function addDays(isoDay: string, days: number): string {
   return new Date(Date.parse(`${isoDay}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
@@ -419,6 +454,17 @@ export async function buildPublicPlanSharePayload(
   const countFor = (status: string): number =>
     Number((statusRows.find((row) => row.status === status)?.n as number | undefined) ?? 0);
 
+  // Idea 17: first names of the Going replies, only when the owner turned it on.
+  const goingNames = planShareShowsGoing(trip.preferences)
+    ? planShareGoingNames(
+        await db
+          .select({ name: planShareRsvps.name, status: planShareRsvps.status })
+          .from(planShareRsvps)
+          .where(and(eq(planShareRsvps.tripId, trip.id), eq(planShareRsvps.status, "going")))
+          .orderBy(planShareRsvps.createdAt),
+      )
+    : null;
+
   const publicGroup: PublicPlanGroup = group === "plain_plan" ? "trips" : group;
   const retentionDays = await readGuestDataRetentionDays();
 
@@ -438,6 +484,7 @@ export async function buildPublicPlanSharePayload(
       maybe: countFor("maybe"),
       declined: countFor("declined"),
     },
+    ...(goingNames ? { going: goingNames } : {}),
     rsvpOpen: !link.rsvpClosedAt,
     // The heart rail ships in Batch 3. Until then the public page says nothing can be liked.
     heartsEnabled: false,

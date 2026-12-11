@@ -37,6 +37,7 @@ import { Router } from "express";
 import type { Response } from "express";
 import { storage } from "../storage";
 import { withOccasionLabels } from "../services/occasion-label.service";
+import { withToBookCounts } from "../services/plan-to-book-counts.service";
 import { eventTypeForSlug } from "@shared/occasions";
 import { writePlanPenOccasion, readPlanPenOccasionSlug } from "../services/plan-pen-occasion.service";
 import { resortDayByTime } from "../services/day-order.service";
@@ -399,7 +400,8 @@ router.get(api.trips.list.path, isAuthenticated, async (req, res) => {
       (req.user as any)?.claims?.role
     );
     // R3-23: the ONE occasion label from `occasion_slug` (null stays null, A-8).
-    res.json(await withOccasionLabels(trips as any[]));
+    // Idea 15: each row carries its booking count (left off when the read fails).
+    res.json(await withToBookCounts(await withOccasionLabels(trips as any[])));
   });
 
 

@@ -105,7 +105,7 @@ import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
 import { WhereSheet, WhoSheet } from "@/components/r3/FactSheets";
 import { FlightsSheet } from "@/components/r3/FlightsSheet";
 import { Pencil } from "lucide-react";
-import { dayOfTotalLine, firstStopLineShown, firstStopSeenKey, planningPromptsShown } from "@/lib/r3-landing";
+import { dayOfTotalLine, firstStopLineShown, firstStopSeenKey, mapCaptionFor, planningPromptsShown } from "@/lib/r3-landing";
 import { factChangeLabel, factEditable, boardNextLine, partyLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
 import { AiPlannerCard, useAiPlannerPreview } from "@/components/r3/AiPlannerCard";
@@ -1130,6 +1130,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       {!occasionMode && dayOfTotal ? (
         <p className="mt-3 text-[14px] font-semibold" style={{ color: BOARD.ink }} data-testid="r3-day-of-total">{dayOfTotal}</p>
       ) : null}
+      {/* Today mode (idea 6, decision i): the desktop board draws the phone's NEXT card, same content, on the trip's
+          dates only. Nothing renders when today has no stop left. */}
+      {!occasionMode && desktop && todayDay != null ? (
+        <PhoneNextCard stops={columns.find((c) => c.day === todayDay)?.stops ?? []} nowClock={clockIn(planZone)} idPrefix="r3-next" className="mt-3 max-w-md" />
+      ) : null}
       {!occasionMode && promptsShown && (desktop || phoneTab === "days") ? (
         <div className="mt-4 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
         <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-testid="r3-strip-title">What you've told us</p>
@@ -1410,8 +1415,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <DaysMapPanel tripId={tripId} days={mapDays as any} anchor={mapAnchor as any} emptyNote={null} chrome="bare" r3 dayKey={mapDay === "all" ? ("all" as any) : (mapDay as any)} />
               <p className="pointer-events-none absolute bottom-8 left-3 z-[600] rounded bg-white/85 px-2 py-0.5 text-[11px] text-muted-foreground" data-testid="r3-map-caption">
                 {/* board-landing-v2 (V4): before any stop has coordinates the map says what it will draw, not what
-                    it cannot: the city is already centred, pins arrive with the stops. */}
-                {stops.some((s: any) => s?.latitude && s?.longitude) ? "Pins only. Numbers follow the days, left to right." : R3_LANDING_COPY.pinsAppear}
+                    it cannot: the city is already centred, pins arrive with the stops. The test is the map's own located
+                    count (the one the count line reads), so a pin from a catalog place counts too. */}
+                {mapCaptionFor(mapCounts.located)}
               </p>
             </div>
             <p className="mt-2 text-[12px] text-muted-foreground" data-testid="r3-map-count">

@@ -564,6 +564,66 @@ describe("public plan read: headers, allowlist and no leaks", () => {
   });
 });
 
+describe("idea 17: guests see first names of those going, only when the owner turns it on", () => {
+  it("is off by default, lists Going first names when on, and goes away when turned off", async () => {
+    const owner = await signIn("going");
+    const tripId = await makeTrip({ userId: owner.userId });
+    const { token } = await enableLink(owner.cookie, tripId);
+    const reply = (name: string, status: string, email: string | null) =>
+      db.insert(planShareRsvps).values({
+        tripId,
+        name,
+        email,
+        status,
+        manageTokenSha256: crypto.createHash("sha256").update(crypto.randomBytes(16)).digest("hex"),
+      } as any);
+    await reply("Aiko Tanaka", "going", "aiko@example.com");
+    await reply("Ben Secretlast", "going", null);
+    await reply("Maybe Person", "maybe", null);
+    await reply("Nope Person", "declined", null);
+    await reply("mail@example.com", "going", null);
+
+    const state = await request(server, "GET", `/api/trips/${tripId}/share-link`, { cookie: owner.cookie });
+    assert.equal(state.data.showGoing, false);
+    const off = await request(server, "GET", `/api/plan-share/${token}`);
+    assert.equal(off.status, 200);
+    assert.equal("going" in off.data, false, "off by default: the key is absent");
+
+    const on = await request(server, "PATCH", `/api/trips/${tripId}/share-link`, { cookie: owner.cookie, body: { showGoing: true } });
+    assert.equal(on.status, 200, JSON.stringify(on.data));
+    assert.equal(on.data.showGoing, true);
+    const shown = await request(server, "GET", `/api/plan-share/${token}`);
+    assert.deepEqual(shown.data.going, ["Aiko", "Ben"]);
+    const text = JSON.stringify(shown.data);
+    for (const secret of ["Tanaka", "Secretlast", "aiko@example.com", "mail@example.com", "Maybe", "Nope"]) {
+      assert.equal(text.includes(secret), false, `${secret} must not be on the public page`);
+    }
+
+    // The choice belongs to the plan: a reset link keeps it, and the general plan rail cannot set it.
+    const reset = await request(server, "POST", `/api/trips/${tripId}/share-link/reset`, { cookie: owner.cookie });
+    assert.equal(reset.data.showGoing, true);
+
+    const offAgain = await request(server, "PATCH", `/api/trips/${tripId}/share-link`, { cookie: owner.cookie, body: { showGoing: false } });
+    assert.equal(offAgain.data.showGoing, false);
+    const hidden = await request(server, "GET", `/api/plan-share/${tokenOf(reset.data.url)}`);
+    assert.equal("going" in hidden.data, false);
+  });
+
+  it("refuses a stranger, a mixed body and a non-boolean", async () => {
+    const owner = await signIn("going-owner");
+    const stranger = await signIn("going-stranger");
+    const tripId = await makeTrip({ userId: owner.userId });
+    await enableLink(owner.cookie, tripId);
+    const hit = (cookie: string | undefined, body: object) => request(server, "PATCH", `/api/trips/${tripId}/share-link`, { cookie, body });
+    assert.equal((await hit(stranger.cookie, { showGoing: true })).status, 404);
+    assert.equal((await hit(undefined, { showGoing: true })).status, 401);
+    assert.equal((await hit(owner.cookie, { showGoing: true, rsvpClosed: true })).status, 400);
+    assert.equal((await hit(owner.cookie, { showGoing: "yes" })).status, 400);
+    const state = await request(server, "GET", `/api/trips/${tripId}/share-link`, { cookie: owner.cookie });
+    assert.equal(state.data.showGoing, false);
+  });
+});
+
 describe("owner RSVP list, headcount and delete", () => {
   async function makeRsvp(tripId: string, values: Record<string, unknown>): Promise<string> {
     const [row] = await db

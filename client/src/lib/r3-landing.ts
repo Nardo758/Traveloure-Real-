@@ -9,6 +9,7 @@
  *    and a map with one pin per city. An open city is a solid chip and a filled pin; a waitlist city is a dashed
  *    chip and a hollow pin.
  */
+import { R3_LANDING_COPY } from "./r3-facts";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 
 // ---- On the trip's dates ----
@@ -119,4 +120,10 @@ export function cityPinStyle(city: Pick<NoPlanCity, "open">): { hollow: boolean 
 /** The pins the map draws: only cities we hold coordinates for. */
 export function noPlanPins(cities: readonly NoPlanCity[]): Array<NoPlanCity & { point: { lat: number; lng: number } }> {
   return cities.filter((c): c is NoPlanCity & { point: { lat: number; lng: number } } => c.point != null);
+}
+
+/** The map's caption. The empty-state line shows only while the map draws no pin at all. */
+export const MAP_PINS_CAPTION = "Pins only. Numbers follow the days, left to right.";
+export function mapCaptionFor(locatedPins: number): string {
+  return locatedPins > 0 ? MAP_PINS_CAPTION : R3_LANDING_COPY.pinsAppear;
 }
