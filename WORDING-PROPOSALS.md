@@ -138,3 +138,32 @@ Two labels live in the shared contract for the screens that will:
 - `Pickup included` - the leg into a stop with hotel pickup. From Leon's Dec 11 brief; UNAPPROVED until confirmed as wording.
 - `Hours not checked yet` - reused, existing (Q7).
 
+## Adaptive AI planner, part 2: the button and the pre-pay preview card (feat/planning-board, Dec 11)
+
+UNAPPROVED, from board-adaptive-ai-planner (A numbers are the board list's):
+- A1 `Build my plan · {price}` / A2 `Build around {anchor} · {price}` / A3 `Fill the gaps · {price}` - the adaptive button. The full state reuses `Optimize · {price}`.
+- A4 `What this run will do`
+- A5 `Builds a first plan for your {n} days in {city}: stops, meals and an order that works.` (also `1 day`)
+- A6 `Builds your days around {anchor}. {anchor} stays where it is.`
+- A7 `Fills {n} open slots and {m} meals around the stops you picked.` (also `1 open slot`, `1 meal`)
+- A8 `Checks the order, travel times and closing times of your {n} stops.`
+- A9 `Kept` / A10 `Added` / A11 `Checked`
+- A12 `Nothing to keep yet.`
+- A13 `{n} booked and {m} pinned stops stay where they are.`
+- A14 `Your {n} stops stay on their days.` (also `Your 1 stop stays on its day.`)
+- A15 `About {n} stops and {m} meals.`
+- A16 `Travel times between stops.` / A17 `Opening and closing times, where we have them.`
+- A18 `{n} stops clash with a closing time.` (also `1 stop clashes with a closing time.`)
+- A19 `Where stops come from` / A20 `Our catalog first, then sites we index, then Google. Each stop says which.`
+- A24 `One payment for this run. You see every change and can undo it.`
+- A25 `Pay {price} and build` / A26 `Pay {price} and fill`
+- A27 `Add dates so we know how many days to build.`
+
+UNAPPROVED, not on the board list (added by the build):
+- `{anchor} stays where it is.` - the Kept row on an anchored plan with nothing booked or pinned (the second sentence of A6, alone).
+- `Pay {price} and optimize` - the preview's Pay action on a full plan. The board gives no Pay string for that state.
+- `Pickup included` - now drawn on the hour list's leg line into a stop with hotel pickup (logged under part 1).
+
+Reused, existing: `Not now`, `Get help from a local expert`, `Optimize`.
+Note: the price is printed by the app's existing money formatter, so it reads `$7.00` and, under a Trip Pass, `$0.00`.
+

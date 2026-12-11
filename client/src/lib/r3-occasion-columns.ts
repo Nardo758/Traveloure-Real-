@@ -8,6 +8,7 @@
  */
 import { anchorWallClockMs } from "@shared/anchor-time";
 import { r3SingleDate } from "@/lib/r3-occasion-chrome";
+import { PICKUP_INCLUDED_LABEL, pickupReplacesInboundLeg } from "@shared/stop-logistics";
 
 const WALK = "walk";
 const TAXI = "taxi";
@@ -177,6 +178,8 @@ export interface R3LegInput {
   /** True when the leg is the trip home — the V17 "Getting home · taxi · {n} min" leg line. */
   home?: boolean;
   to?: string | null;
+  /** The stop the leg arrives at, as the plan read states it. */
+  toActivityId?: string | null;
 }
 
 export interface R3HourItemInput {
@@ -389,8 +392,19 @@ export function r3HourLines(facts: R3HourFacts): R3HourLine[] {
     });
   }
 
+  // A stop with hotel pickup collects the party, so the leg into it is not a walk or a taxi. The rule is the shared
+  // contract's (`pickupReplacesInboundLeg`); the stored leg is left as it is.
+  const pickupInto = new Set(
+    (facts.items ?? [])
+      .filter((item) => item?.id && pickupReplacesInboundLeg((item as any)?.sourceDetails?.transport))
+      .map((item) => String(item.id)),
+  );
   (facts.legs ?? []).forEach((leg, i) => {
-    const line = leg ? r3LegLine(leg, i) : null;
+    const line = !leg
+      ? null
+      : leg.toActivityId && pickupInto.has(String(leg.toActivityId))
+        ? { id: String(leg.id ?? `leg-${i}`), kind: "transfer" as const, time: clock(leg.leaveBy), label: PICKUP_INCLUDED_LABEL }
+        : r3LegLine(leg, i);
     if (line) lines.push(line);
   });
 

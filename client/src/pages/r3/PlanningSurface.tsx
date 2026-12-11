@@ -107,7 +107,7 @@ import { FlightsSheet } from "@/components/r3/FlightsSheet";
 import { Pencil } from "lucide-react";
 import { factChangeLabel, factEditable, boardNextLine, partyLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
-import { useSlipFreeDraft } from "@/components/plan/useSlipFreeDraft";
+import { AiPlannerCard, useAiPlannerPreview } from "@/components/r3/AiPlannerCard";
 import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -247,24 +247,14 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // U12 (V34): "no dates yet" is the confirmed-date predicate, never the placeholder window on the row. A plan with
   // no dates draws Day 1..N, no WHEN chip, no Today/NEXT, no Optimize, and Book/Finalize off with one line each.
   const datesConfirmed = trip?.datesConfirmed === true;
-  // V24: `?draft=ai` must be consumed on the R3 board too, not only by the legacy slip rail. The hook owns the
-  // one free-draft action (dates ask, POST, refetch, toasts); this page only mounts its two existing nodes.
-  const draft = useSlipFreeDraft(
-    {
-      id: tripId,
-      destination: trip?.destination,
-      startDate: trip?.startDate,
-      endDate: trip?.endDate,
-      travelers: trip?.numberOfTravelers ?? trip?.travelers ?? null,
-      datesConfirmed: trip?.datesConfirmed ?? null,
-    },
-    tripId,
-  );
+  // The free AI draft is retired on this surface (Leon, Dec 11 2026): `?draft=ai` now opens the adaptive AI button's
+  // pre-pay preview (`AiPlannerCard`) and starts nothing.
   const noDates = !datesConfirmed;
   const readyMade = !!data.readyMadeSource;
   // V34 draws the ready-made plan's Optimize card away until dates are saved. Scoped to that clone deliberately: an
   // ordinary undated plan keeps the card's own dates gate (U8b's money-path flow), which asks before it charges.
   const hideOptimize = noDates && readyMade;
+  const [optimizeHandoff, setOptimizeHandoff] = useState(false);
 
   const facts: NextQuestionFacts = {
     datesConfirmed: trip?.datesConfirmed === true,
@@ -306,6 +296,13 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // the owner their own roster/party/contracts/anchors. `waitlist` still gates the quote/expert-help
   // money rails below.
   const isOwner = r3OwnerFactGate(role);
+  // The adaptive AI button's preview, re-read when the plan's stops or dates change.
+  const aiPlanner = useAiPlannerPreview({
+    tripId,
+    isOwner,
+    readyMade,
+    planKey: [trip?.startDate, trip?.endDate, datesConfirmed, ...rawItems.map((i: any) => `${i?.id}:${i?.dayNumber ?? ""}:${i?.startTime ?? ""}:${i?.locked ? 1 : 0}`)].join("|"),
+  });
   const finalized = !!trip?.finalizedAt;
   const canEditBoard = isOwner && !finalized;
   const [finalizeOpen, setFinalizeOpen] = useState(false);
@@ -1436,7 +1433,17 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
       ) : null}
       {/* V34: the ready-made plan's Optimize card is hidden until dates are saved (its own dates gate stays for
           ordinary undated plans - see `hideOptimize`). */}
-      {!occasionMode && !hideOptimize && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
+      {/* The adaptive AI button sits where the Optimize card sits. The Optimize card is drawn when the owner chose
+          Optimize from the preview (the existing payment gate), and when there is no preview to show. */}
+      {!occasionMode && aiPlanner.shown && aiPlanner.preview && !optimizeHandoff && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
+        <AiPlannerCard
+          preview={aiPlanner.preview}
+          city={trip?.destination ?? null}
+          expertHref={expertHref}
+          onPay={aiPlanner.preview.level === "optimize" ? () => setOptimizeHandoff(true) : undefined}
+        />
+      ) : null}
+      {!occasionMode && !hideOptimize && !aiPlanner.loading && (!aiPlanner.shown || optimizeHandoff) && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <OptimizeCard
                 trip={{
                   id: tripId,
@@ -1661,9 +1668,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           onClose={() => setFactSheet(null)}
         />
       ) : null}
-      {/* The one free-draft action's own nodes: the inline dates ask and the existing failure alert. No new copy. */}
-      {draft.datesPanel}
-      {draft.failureAlert}
       <FinalizeBookingModal
         open={finalizeOpen}
         onOpenChange={(open) => {
