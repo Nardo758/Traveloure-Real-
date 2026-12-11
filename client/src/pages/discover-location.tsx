@@ -163,8 +163,8 @@ function HeroBand({
 
   const eyebrowFragments = heroEyebrowFragments(country);
 
-  // D1/D3: the Marketplace rail's Destinations tab lands on the default city feed, and the header
-  // carries a small link back to the full /destinations grid.
+  // D1/D3: the Marketplace rail's Destinations tab lands on the default city feed. The city grid is gone, so the
+  // header's small link opens the default city feed too.
   const defaultCityPath = useDefaultCityPath();
 
   const Tile = NAV_LEAF_ICONS["Destinations"] ?? Palmtree;
@@ -201,14 +201,17 @@ function HeroBand({
                 >
                   <span data-testid="text-city-name">{displayCity}</span>
                 </h1>
-                <Link
-                  href="/destinations"
-                  className="text-[12.5px] font-semibold hover:underline"
-                  style={{ color: "var(--coral-text)" }}
-                  data-testid="link-all-destinations-feed"
-                >
-                  All destinations {"\u2192"}
-                </Link>
+                {/* The city grid is gone: the link opens the default city feed, and is not drawn on that feed itself. */}
+                {defaultCityPath.toLowerCase() !== `/discover/location/${city}`.toLowerCase() ? (
+                  <Link
+                    href={defaultCityPath}
+                    className="text-[12.5px] font-semibold hover:underline"
+                    style={{ color: "var(--coral-text)" }}
+                    data-testid="link-all-destinations-feed"
+                  >
+                    All destinations {"\u2192"}
+                  </Link>
+                ) : null}
               </div>
               {subLine && (
                 <p className="text-sm text-[color:var(--earn-muted)] mt-1 max-w-[60ch]" data-testid="text-hero-subline">

@@ -429,9 +429,16 @@ describe("hero pills", () => {
     );
     const html = render(PAYLOAD);
     assert.ok(html.includes("Where do you want to begin?"));
-    for (const href of rows.flatMap((r) => r.items.map((i) => i.href))) {
-      assert.ok(html.includes(`href="${href.replace(/&/g, "&amp;")}"`), `${href} is a pill`);
+    for (const item of rows.flatMap((r) => r.items)) {
+      // The Destinations pill opens the default city feed (the city grid is gone, 2026-12-11); the others keep their own address.
+      if (item.defaultCity) {
+        const pill = html.match(/<a\b[^>]*data-testid="hero-pill-destinations"[^>]*>/)?.[0] ?? "";
+        assert.match(pill, /href="\/discover\/location\/[a-z-]+"/, "Destinations opens a city feed");
+        continue;
+      }
+      assert.ok(html.includes(`href="${item.href.replace(/&/g, "&amp;")}"`), `${item.href} is a pill`);
     }
+    assert.ok(!html.includes('href="/destinations"'), "no pill opens the old grid");
   });
 });
 

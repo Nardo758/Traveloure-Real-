@@ -93,6 +93,7 @@ test("F5 every footer route mounts the shared chrome, and none uses the console 
   assert.ok(hrefs.length >= 15, "footer hrefs were read");
   for (const href of new Set(hrefs)) {
     if (href === "/faq") continue; // a redirect to /help
+    if (href === "/destinations") continue; // a redirect to the default city feed (the city grid is gone, 2026-12-11)
     const at = app.indexOf(`<Route path="${href}">`);
     assert.ok(at >= 0, `${href} has a route`);
     const body = app.slice(at, app.indexOf("</Route>", at));

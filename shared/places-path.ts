@@ -52,6 +52,24 @@ export function placesFeedRedirectTarget(
   return `/discover/location/${encodeURIComponent(market ? market.marketKey : named.toLowerCase())}`;
 }
 
+/**
+ * The /destinations city grid is gone (2026-12-11): the address now replaces to a city feed. `?city=` picks the named
+ * city's feed (the old hand-off), every other query parameter is carried over, and no city means the caller's default
+ * city feed. Pure: the SPA redirect and its test read the same rule.
+ */
+export function destinationsRedirectTarget(search: string | null | undefined, defaultCityPath: string): string {
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams((search ?? "").replace(/^\?/, ""));
+  } catch {
+    params = new URLSearchParams();
+  }
+  const base = placesFeedRedirectTarget(params.get("city"), defaultCityPath);
+  params.delete("city");
+  const qs = params.toString();
+  return `${base}${qs ? `?${qs}` : ""}`;
+}
+
 /** C-5: the chips, in the approved order — category key → approved label. */
 export const PLACES_CHIP_LABELS: ReadonlyArray<readonly [string, string]> = [
   ["hidden_viewpoints", "Viewpoints"],

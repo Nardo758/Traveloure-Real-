@@ -89,9 +89,10 @@ describe("D2/D5/D6 destinations land on the default city feed", () => {
     assert.match(location, /const defaultCityPath = useDefaultCityPath\(\)/);
     assert.match(location, /key === "travelpulse" \? defaultCityPath : url/);
     assert.match(location, /data-testid="link-all-destinations-feed"/);
-    // D3: the grid itself stays at /destinations and still renders the city grid, no redirect.
+    // D3 as amended (2026-12-11): the city grid is gone; /destinations replaces to the default city feed.
     const app = read("client/src/App.tsx");
-    assert.match(app, /<Route path="\/destinations">\s*<BrowseShell><DiscoverPage surface="travelpulse" \/><\/BrowseShell>\s*<\/Route>/);
+    assert.match(app, /<Route path="\/destinations">\s*<DestinationsRedirect \/>\s*<\/Route>/);
+    assert.doesNotMatch(app, /surface="travelpulse"/);
   });
 
   it("D5 a city feed lights the Marketplace group", () => {

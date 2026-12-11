@@ -244,6 +244,15 @@ const PlanComparePage = lazy(() => import("@/pages/plan-compare"));
  * city feed — the default city from D2 when the old address names none.
  * P4 (2026-12-05): the old `?city=` hand-off still selects the named city's feed.
  */
+/**
+ * The /destinations city grid is gone (2026-12-11). The address, and every legacy address that redirects to it,
+ * replaces to the default city feed (D2's resolver), keeping the query string; `?city=` picks that city's feed.
+ */
+function DestinationsRedirect() {
+  const fallback = useDefaultCityPath();
+  const search = useSearch();
+  return <Redirect to={destinationsRedirectTarget(search, fallback)} replace />;
+}
 function PlacesCityRedirect() {
   const fallback = useDefaultCityPath();
   let city: string | null = null;
@@ -281,7 +290,7 @@ import { emailVerificationHoldRequired, isEmailVerificationHoldPath } from "@/li
 import { applicationStatusQuery } from "@/lib/application-status-query";
 import { accessDeniedCopy, type ApplicationPhase } from "@shared/application-status";
 import { EMAIL_SIGN_IN_REQUIRED_MESSAGE } from "@shared/email-sign-in-required";
-import { placesFeedRedirectTarget } from "@shared/places-path";
+import { destinationsRedirectTarget, placesFeedRedirectTarget } from "@shared/places-path";
 import { useDefaultCityPath } from "@/lib/signup-mode";
 import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 
@@ -700,7 +709,7 @@ function Router() {
         <CatalogueSearchRedirect />
       </Route>
       <Route path="/destinations">
-        <BrowseShell><DiscoverPage surface="travelpulse" /></BrowseShell>
+        <DestinationsRedirect />
       </Route>
       <Route path="/ready-made">
         <BrowseShell><DiscoverPage surface="packages" /></BrowseShell>

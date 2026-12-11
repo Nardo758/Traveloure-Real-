@@ -5,6 +5,8 @@
  * row says so (E5). The vibe chips filter destinations only, never events.
  */
 import { Link } from "wouter";
+import { placesFeedRedirectTarget } from "@shared/places-path";
+import { useDefaultCityPath } from "@/lib/signup-mode";
 import { SEASON_GROUP_LABELS, type WhereToGoRow, type SeasonGroup } from "@shared/events-calendar";
 import { MONO } from "./MonthGrid";
 
@@ -52,6 +54,8 @@ export function WhereToGo({
   vibe: string;
   onVibe: (v: string) => void;
 }) {
+  // The city grid is gone: each row opens its own city's feed.
+  const defaultCityPath = useDefaultCityPath();
   return (
     <section className="mt-10 flex flex-col gap-4" data-testid="events-where-to-go">
       <div className="flex flex-col gap-1">
@@ -129,7 +133,7 @@ export function WhereToGo({
                     </span>
                   )}
                   <Link
-                    href={`/destinations?city=${encodeURIComponent(r.place.city)}`}
+                    href={placesFeedRedirectTarget(r.place.city, defaultCityPath)}
                     className="mt-auto pt-1 text-[12.5px] font-semibold underline-offset-2 hover:underline"
                     style={{ color: "var(--earn-teal-ink)" }}
                   >
