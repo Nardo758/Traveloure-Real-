@@ -342,6 +342,16 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
     );
   }
 
+  // The stop facts the expert confirmed ride with the copy, with their own dates. A failed copy never fails the
+  // purchase (§15b): the buyer still gets the plan, and the miss is logged.
+  let copiedFacts = 0;
+  try {
+    const { copyConfirmedFactsForClone } = await import("./content-facts/place-facts.service");
+    copiedFacts = await copyConfirmedFactsForClone({ fromTripId: listing.sourceTripId, toTripId: cloneTrip.id, itemIdMap });
+  } catch (err) {
+    logger.error({ err, purchaseId, cloneTripId: cloneTrip.id }, "[ready-made] confirmed facts were not copied");
+  }
+
   // §15: the paid→cloned transition is the concurrency guard.
   const [claimed] = await db
     .update(readyMadePurchases)
@@ -352,6 +362,11 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
   if (!claimed) {
     // Lost the race — another fulfill already cloned. Remove our orphan (items cascade).
     await db.delete(trips).where(eq(trips.id, cloneTrip.id));
+    // The facts table has no foreign key to the plan, so the orphan's copied facts are removed by name.
+    if (copiedFacts > 0) {
+      const { removeCopiedFactsForPlan } = await import("./content-facts/place-facts.service");
+      await removeCopiedFactsForPlan(cloneTrip.id).catch((err) => logger.error({ err, cloneTripId: cloneTrip.id }, "[ready-made] orphan facts were not removed"));
+    }
     const [winner] = await db
       .select()
       .from(readyMadePurchases)

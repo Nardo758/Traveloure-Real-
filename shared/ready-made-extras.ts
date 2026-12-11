@@ -31,6 +31,15 @@ function text(value: unknown): string | null {
 }
 
 /** The stored transport line, or null when no state is stored or the stored value is outside the set. */
+/** R59 (UNAPPROVED): the one answer every Optimize rail gives for a bought ready-made plan. */
+export const READY_MADE_OPTIMIZE_REFUSAL = "Optimize isn't available on a ready-made plan. It comes complete.";
+export const READY_MADE_OPTIMIZE_REFUSAL_CODE = "ready_made_complete";
+/** Pure. What an Optimize rail answers (status 409) for a bought ready-made; null for any other plan. */
+export function readyMadeOptimizeRefusalBody(isBoughtReadyMade: boolean): { code: string; error: string; message: string } | null {
+  if (!isBoughtReadyMade) return null;
+  return { code: READY_MADE_OPTIMIZE_REFUSAL_CODE, error: READY_MADE_OPTIMIZE_REFUSAL, message: READY_MADE_OPTIMIZE_REFUSAL };
+}
+
 export function readReadyMadeTransport(row: {
   transportState?: unknown;
   transportPickupType?: unknown;
@@ -46,6 +55,24 @@ export function readReadyMadeTransport(row: {
     note: text(row?.transportNote),
     pickupPlace: text(row?.transportPickupPlace),
   };
+}
+
+/**
+ * The ONE rule for "transport answered" on a ready-made (Leon, Dec 11 2026): the expert said Included or Not included.
+ * "Not stated", an empty value and an unknown value all count as not answered. The readiness list, the publish gate
+ * and the admin screen read this and nothing else.
+ */
+export function readyMadeTransportAnswered(row: { transportState?: unknown } | null | undefined): boolean {
+  const state = text(row?.transportState);
+  return state === "included" || state === "not_included";
+}
+
+/** R72 (UNAPPROVED): the fix line shown while transport is not answered. */
+export const READY_MADE_TRANSPORT_UNANSWERED = "Say whether transport between stops is included.";
+
+/** The readiness line for an unanswered transport question, or null when it is answered. */
+export function readyMadeTransportLine(row: { transportState?: unknown } | null | undefined): { requirement: "transport"; message: string } | null {
+  return readyMadeTransportAnswered(row) ? null : { requirement: "transport", message: READY_MADE_TRANSPORT_UNANSWERED };
 }
 
 /** The stored Good to know list as trimmed strings, or null when there is none. */

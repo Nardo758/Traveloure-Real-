@@ -34,6 +34,7 @@ import { ReadyMadePlanCardView, stopDetailRows, type BoughtReadyMade } from "@/c
 import { DayBlock } from "@/components/plan/DayBlock";
 import { ItemRow } from "@/components/plan/ItemRow";
 import { ItemSheet } from "@/components/plan/ItemSheet";
+import { LegReviewDrawer } from "@/components/plan/LegReviewDrawer";
 import { PlanningProvider } from "@/contexts/PlanningContext";
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
 import { TripQueueProvider } from "@/contexts/TripQueueContext";
@@ -276,6 +277,21 @@ const EXPERT = {
 // ─── Hermetic network: every /api call is answered from here, nothing leaves the page ───────────────
 
 const API: Record<string, unknown> = {
+  // The leg drawer's own review read (the drawer fetches nothing else).
+  "/api/trips/harness-trip/transport-legs/review": {
+    legs: [
+      {
+        id: "leg-1",
+        dayNumber: 1,
+        fromActivityId: "leg-stop-1",
+        toActivityId: "leg-stop-2",
+        from: { lat: 34.9671, lng: 135.7727 },
+        to: { lat: 34.9949, lng: 135.785 },
+        picked: false,
+      },
+    ],
+    firstUnpickedIndex: 0,
+  },
   "/api/auth/user": { id: "u-capture", email: "capture@traveloure.test", role: "traveler" },
   "/api/trips": [],
   // The live ready-made page's listing, in the server's own shape (GET /api/ready-made/:id).
@@ -367,7 +383,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -415,6 +431,52 @@ const BOUGHT_STOPS = [
     expertNote: "",
     description: "A Zen temple with a bamboo grove and a garden lit after dark in season.",
     stopLengthMinutes: 60,
+  },
+];
+
+// A stop fact the ready-made's expert confirmed, as it reads once copied into the buyer's plan.
+const BOUGHT_STOP_FACTS = [
+  {
+    id: "copy-1",
+    factType: "tip",
+    need: "poi.practical",
+    value: { text: "The lanes are stepped. Leave rolling bags at the hotel.", copiedFromFactId: "fact-1" },
+    origin: "expert_nugget",
+    sourceUrl: null,
+    provenance: "A local expert",
+    checkedAt: "2026-11-20T03:00:00.000Z",
+    verifiedAt: "2026-11-20T03:00:00.000Z",
+    stale: false,
+    publishable: true,
+  },
+];
+
+// The expert's leg drawer, fixtures only: one leg between two located stops.
+const LEG_DRAWER_TRIP = "harness-trip";
+const LEG_DRAWER_DAYS = [
+  {
+    dayNum: 1,
+    activities: [
+      { id: "leg-stop-1", name: "Fushimi Inari Taisha", type: "activity", status: "planned", time: "09:00", location: "Fushimi", cost: 0, comments: 0, lat: 34.9671, lng: 135.7727 },
+      { id: "leg-stop-2", name: "Kiyomizu-dera", type: "activity", status: "planned", time: "11:30", location: "Higashiyama", cost: 0, comments: 0, lat: 34.9949, lng: 135.785 },
+    ],
+  },
+];
+const LEG_DRAWER_LEGS = [
+  {
+    id: "leg-1",
+    dayNumber: 1,
+    fromActivityId: "leg-stop-1",
+    toActivityId: "leg-stop-2",
+    fromName: "Fushimi Inari Taisha",
+    toName: "Kiyomizu-dera",
+    recommendedMode: "transit",
+    userSelectedMode: null,
+    candidateModes: ["transit", "walking", "taxi"],
+    estimatedDurationMinutes: 24,
+    distanceDisplay: "4.1 km",
+    proposalStatus: "proposed",
+    source: "osrm",
   },
 ];
 
@@ -472,12 +534,30 @@ function Gallery() {
               onOpenChange={noop}
               item={{ id: BOUGHT_STOPS[0].id, name: BOUGHT_STOPS[0].name, time: BOUGHT_STOPS[0].time, location: BOUGHT_STOPS[0].location }}
               stopDetails={stopDetailRows(BOUGHT_STOPS[0])}
+              facts={BOUGHT_STOP_FACTS as any}
+              timeZone="Asia/Tokyo"
               expertNote={{ note: BOUGHT_STOPS[0].expertNote, author: "Aiko" }}
             />
           </div>
         </div>
       );
     }
+    case "leg-drawer":
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="leg-drawer-harness">
+          <LegReviewDrawer
+            open
+            onOpenChange={noop}
+            tripId={LEG_DRAWER_TRIP}
+            days={LEG_DRAWER_DAYS as any}
+            legs={LEG_DRAWER_LEGS as any}
+            canEdit
+            onLegPatch={async () => undefined}
+            onShowStop={noop}
+            onFinished={noop}
+          />
+        </div>
+      );
     case "five":
       // The "+N" fixture: a provider gallery of five photos (cover + four), so "+2" rides the last slot.
       return (

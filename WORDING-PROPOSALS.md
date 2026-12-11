@@ -166,3 +166,16 @@ value is not stored is not drawn.
   Transport between stops is not included.", "Not stated. Ask the provider." and "Built by {name}, local expert".
 - The day outline on the ready-made page is the server's existing derived day headline ("{first stop} & more"), an
   existing string, shown under the existing "Day {n}" label.
+
+## READY-MADE-COMPLETE-2: Optimize refusal, confirmed facts, leg drawer, transport (UNAPPROVED)
+
+Four strings from the ready-made builder board (numbers are the board's).
+
+- R59 "Optimize isn't available on a ready-made plan. It comes complete." (what every Optimize endpoint answers for a
+  bought ready-made; the buttons are hidden, so a traveler normally never sees it). **UNAPPROVED.**
+- R44 "Confirmed by your expert, {date}" (under a stop fact the ready-made's expert confirmed, on the buyer's stop
+  sheet; the date is short, as in "20 Nov"). **UNAPPROVED.**
+- R45 "The map shows both ends. No route line is drawn." (under the expert's leg drawer map). **UNAPPROVED.**
+- R72 "Say whether transport between stops is included." (the author's readiness list while transport is not answered;
+  "Not stated" does not count as an answer). **UNAPPROVED.**
+- Removed with the leg drawer's route line: "{mode} route", "Route: Google Maps" and "stop order, not a route".

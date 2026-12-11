@@ -374,10 +374,13 @@ function BuildCard({
   optimizerSlot,
   optimizeActionSlot = null,
   leadCopy = null,
+  readyMade = false,
 }: {
   trip: SlipTrip;
   tripId: string;
   isOwner: boolean;
+  /** A bought ready-made comes complete: the Optimize card, its control and the Trip Pass offer are never drawn. */
+  readyMade?: boolean;
   leadCopy?: SlipLeadCopy | null;
   /** LD 52 (C): the owner, or the delegate who builds the plan for them (browse + add only). */
   canEditItems: boolean;
@@ -458,7 +461,7 @@ function BuildCard({
    * truth and nothing here derives either (§14). Fetched only when Optimize could actually run,
    * and fail-soft: a refusal leaves the line rendering NOTHING rather than a zero (§13).
    */
-  const previewEnabled = isOwner && aiAction === "optimize" && !optimizeDisabledReason;
+  const previewEnabled = isOwner && !readyMade && aiAction === "optimize" && !optimizeDisabledReason;
   // R321 S11-8: the ONE data source both OptimizerLead mounts read (the versions board too).
   const leadData = useOptimizerLeadData(trip.id, previewEnabled);
 
@@ -622,7 +625,9 @@ function BuildCard({
   // error or a "no"/"waitlist" answer hides it (never greys it); the server still authorises the press.
   const caps = useTripCapabilities(trip.id);
   const optimizerWaitlist = !useBookingActionsShown() || !optimizeShown(caps.data);
-  const optimizerBlock = (
+  // A bought ready-made comes complete (Leon, Dec 11 2026): the block is empty, so the card, its control and the
+  // Trip Pass offer under it are never drawn.
+  const optimizerBlock = readyMade ? null : (
         <>
           {/* Surface step 4 (spec §8): the ONE optimizer card — findings, the realised delta after a
               run, and the fee on the CTA. Same handler the old row had (the build-around step first). */}
@@ -1456,10 +1461,13 @@ export function SlipRail({
   optimizerSlot = null,
   optimizeActionSlot = null,
   leadCopy = null,
+  readyMade = false,
 }: {
   trip: SlipTrip;
   tripId: string;
   isOwner: boolean;
+  /** The plan is a bought ready-made (`data.readyMadeSource`): no Optimize anywhere on the rail. */
+  readyMade?: boolean;
   /**
    * The optimizer card's group-specific words (a Moment's title and intro), resolved by `SlipView`
    * from the plan's own facts. Null ⇒ the board's Trip wording.
@@ -1539,6 +1547,7 @@ export function SlipRail({
         optimizerSlot={optimizerSlot}
         optimizeActionSlot={optimizeActionSlot}
         leadCopy={leadCopy}
+        readyMade={readyMade}
       />
     </div>
   );

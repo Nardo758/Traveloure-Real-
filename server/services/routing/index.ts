@@ -9,7 +9,7 @@
  * function STORES what it is answered — engine legs, Optimize version legs, leg options — so Google Routes is
  * never returned here: a Google duration or distance is never stored. Without OSRM a routed plan gets no new
  * routed leg (it shows straight-line "est." legs, P0 ruling 4); its existing legs stay on screen until the
- * 9b-b rebuild and the deletion PR (T3). Live, unstored Google calls (leg-route-path, live directions) do not
+ * 9b-b rebuild and the deletion PR (T3). Live, unstored Google calls (live directions) do not
  * come through here and are unchanged.
  */
 import type { RoutingAdapter } from "@shared/routing-engine";

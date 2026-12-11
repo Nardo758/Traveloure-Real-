@@ -3079,6 +3079,7 @@ export function SlipView({
           stopsLine={stopsLine}
           zoneLine={zoneLine}
           optimizerSlot={optimizerSlot}
+          readyMade={!!data.readyMadeSource}
           optimizeActionSlot={optimizeActionSlot}
           leadCopy={leadCopy}
         />

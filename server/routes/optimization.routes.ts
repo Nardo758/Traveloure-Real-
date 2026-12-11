@@ -45,6 +45,7 @@ import type { NamedStop } from "../services/anchor-candidates-map";
 import type { CustomPinPlacement, ResolvedCustomPin } from "@shared/custom-location-pin";
 import { loadLegCoverage, loadOptimizerFindings } from "../services/optimizer-lead.service";
 import { buildTripPreviewResponse } from "../services/optimization-preview-trip.service";
+import { readyMadeOptimizeRefusal } from "../services/ready-made-optimize-refusal";
 import Stripe from "stripe";
 import { getStripeSecretKey } from "../utils/stripe-key";
 import { waitlistPurchaseDecisionFor } from "../services/waitlist-purchase-gate";
@@ -86,6 +87,9 @@ router.post("/api/optimization-preview", isAuthenticated, async (req, res) => {
       // Computes a preview from the body's items; persists nothing (F1 Phase 0).
       const denied = await authorizeTripLogistics(namedTripId, userId, "POST /api/optimization-preview", { requireWriteAccess: false });
       if (denied) return res.status(denied.status).json({ error: denied.message });
+      // A bought ready-made comes complete: Optimize is refused outright, on every rail.
+      const complete = await readyMadeOptimizeRefusal(namedTripId);
+      if (complete) return res.status(409).json(complete);
     }
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -196,6 +200,9 @@ router.get("/api/optimization-preview", isAuthenticated, async (req, res) => {
     const userId = getUserId(req);
     const denied = await authorizeTripLogistics(tripId, userId, "GET /api/optimization-preview");
     if (denied) return res.status(denied.status).json({ error: denied.message });
+    // A bought ready-made comes complete: Optimize is refused outright, on every rail.
+    const complete = await readyMadeOptimizeRefusal(tripId);
+    if (complete) return res.status(409).json(complete);
 
     // QA round 3 PR 5: every part is read through `buildTripPreviewResponse`, which names a part it cannot read in
     // `notChecked` and still answers (§13 — never a 500 for a plan the preview cannot fully read).
@@ -358,6 +365,9 @@ router.post("/api/optimization-payments", isAuthenticated, requireVerifiedEmail(
     if (ownerId !== userId) {
       return res.status(403).json({ error: "Not authorized to optimize this resource" });
     }
+    // A bought ready-made comes complete: refused before any fee read or Stripe call.
+    const complete = await readyMadeOptimizeRefusal(typeof tripId === "string" ? tripId : null);
+    if (complete) return res.status(409).json(complete);
 
     // Fix #971: refuse BEFORE any Stripe call, same as the comparisons-create pre-flight —
     // a trip target with nothing optimizable and a non-empty cart means the traveler needs

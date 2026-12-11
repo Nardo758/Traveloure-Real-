@@ -371,7 +371,8 @@ export function TripCardDays(props: TripCardDaysProps) {
   // The free plan's prompt (R-ay): the same findings the slip's Optimize card reads.
   const { data: preview } = useQuery<{ findings?: Finding[] }>({
     queryKey: ["/api/optimization-preview", { tripId }],
-    enabled: !props.optimized && props.isOwner,
+    // A bought ready-made comes complete: no Optimize prompt is read or drawn.
+    enabled: !props.optimized && props.isOwner && !boughtReadyMade,
     retry: false,
   });
   const freeLine = !props.optimized ? freeFindingsPromptLine(preview?.findings) : null;

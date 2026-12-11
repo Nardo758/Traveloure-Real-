@@ -48,7 +48,7 @@ import { resolveMarketSlug } from "../services/trend-engine/operating-markets";
 // of the shared upsert and never inserts the row itself.
 import { notifyExpertOfReadyMadeRevisionRequest } from "../services/ready-made-notifications.service";
 import { ADMIN_ROLES } from "@shared/roles";
-import { readDayOutline, readGoodToKnow, readHeroCredit, readReadyMadeTransport } from "@shared/ready-made-extras";
+import { readDayOutline, readGoodToKnow, readHeroCredit, readReadyMadeTransport, readyMadeTransportLine } from "@shared/ready-made-extras";
 import { assembleTripPlan } from "../services/trip-plan.service";
 const router = Router();
 
@@ -579,6 +579,8 @@ type ReadyMadeCompletenessListing = {
   market: string;
   durationDays: number;
   sourceTripId: string;
+  /** Read by the transport line only (`readyMadeTransportLine`); absent reads as not answered. */
+  transportState?: string | null;
 };
 
 export type ReadyMadeRequirementLine = {
@@ -700,6 +702,11 @@ export async function readyMadeReadiness(
     durationDays: listing.durationDays,
     legs,
   });
+  // Transport answered: the ONE rule (`readyMadeTransportAnswered`), where "Not stated" does not count. It is listed
+  // here and does NOT yet stop a submit: no author screen can save the answer today, so a blocking line would stop
+  // every submission and every approval. It moves into `assertReadyMadeComplete` with the listing panel that saves it.
+  const transportLine = readyMadeTransportLine(listing);
+  if (transportLine) advisory.unshift(transportLine);
   return { blocking, advisory };
 }
 

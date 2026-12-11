@@ -174,7 +174,9 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const readyMade = !!data.readyMadeSource;
   // V34 draws the ready-made plan's Optimize card away until dates are saved. Scoped to that clone deliberately: an
   // ordinary undated plan keeps the card's own dates gate (U8b's money-path flow), which asks before it charges.
-  const hideOptimize = noDates && readyMade;
+  // A bought ready-made comes complete (Leon, Dec 11 2026): no Optimize card and no Optimize control, with or
+  // without dates. The server refuses the run too.
+  const hideOptimize = readyMade;
 
   const facts: NextQuestionFacts = {
     datesConfirmed: trip?.datesConfirmed === true,
@@ -633,6 +635,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ) : null}
             </div>
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
+              {readyMade ? null : (
               <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
@@ -644,6 +647,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               >
                 {headerOptimize}
               </button>
+              )}
               <Link
                 href="/experts"
                 className="h-11 whitespace-nowrap rounded-lg border bg-card px-4 text-[13px] font-medium leading-[44px]"

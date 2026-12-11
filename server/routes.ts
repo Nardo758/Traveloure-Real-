@@ -10324,6 +10324,10 @@ app.get("/api/place-photos/:key", async (req, res) => {
           { requireWriteAccess: true },
         );
         if (denial) return res.status(denial.status).json({ message: "Access denied" });
+        // A bought ready-made comes complete: Optimize is refused outright, before anything is created.
+        const { readyMadeOptimizeRefusal } = await import("./services/ready-made-optimize-refusal");
+        const complete = await readyMadeOptimizeRefusal(tripId);
+        if (complete) return res.status(409).json(complete);
       }
 
       // ── Lane 5b: resolve the baseline BEFORE anything is created or verified ────────────────
@@ -10755,6 +10759,10 @@ app.get("/api/place-photos/:key", async (req, res) => {
           { requireWriteAccess: true },
         );
         if (denial) return res.status(denial.status).json({ message: "Access denied" });
+        // A bought ready-made comes complete: Optimize is refused outright, before the pay gate.
+        const { readyMadeOptimizeRefusal } = await import("./services/ready-made-optimize-refusal");
+        const complete = await readyMadeOptimizeRefusal(comparison.tripId);
+        if (complete) return res.status(409).json(complete);
 
         const tripInputs = await loadTripOptimizerInputs(comparison.tripId);
         baselineItems = tripInputs.baselineItems;
