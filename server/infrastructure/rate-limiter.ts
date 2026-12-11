@@ -358,6 +358,24 @@ export const planDatePollMineRateLimiter = createRateLimiter({
   describePath: () => "/api/plan-share/[token]/date-poll/votes",
 });
 
+/** "Interested" marks (migration 488): one signed-in person, keyed by the session's user, never a body value. */
+export const contentInterestMarkRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 120,
+  keyGenerator: (req) => `content-interest-mark:${String((req as any).user?.claims?.sub ?? (req as any).user?.id ?? req.ip ?? "unknown")}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/interests",
+});
+
+/** The batched interest read behind the feed. Public, so keyed by address. */
+export const contentInterestReadRateLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 120,
+  keyGenerator: (req) => `content-interest-read:${sha256Hex(String(req.ip ?? "unknown"))}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/interests/summary",
+});
+
 /**
  * The friend's own-reply rails (GET/PUT/DELETE `/api/plan-share/rsvps/mine`). The key rides in the
  * `X-Plan-Share-Manage` header, never in the path, and the limiter bucket is keyed by its hash so

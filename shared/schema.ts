@@ -13897,3 +13897,23 @@ export const planDatePollVotes = pgTable("plan_date_poll_votes", {
   optionIdx: index("idx_plan_date_poll_votes_option").on(table.optionId),
 }));
 export type PlanDatePollVote = typeof planDatePollVotes.$inferSelect;
+
+/**
+ * One person's "I'm interested" in one feed event (migration 488, board-interested-popular). `content_type` is
+ * 'city_event' (our own) or 'event' (a partner's); the set lives in shared/content-interests.ts, not a DB CHECK.
+ * A row is deleted when the mark is taken back. Written only by `server/services/content-interests.service.ts`:
+ * the owner is the session and no insert schema is exported, so no client body reaches it. Both indexes are declared
+ * here (deploy-push rule).
+ */
+export const contentInterests = pgTable("content_interests", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  contentType: varchar("content_type", { length: 20 }).notNull(),
+  contentId: varchar("content_id", { length: 255 }).notNull(),
+  cityKey: varchar("city_key", { length: 100 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  userContentUniq: uniqueIndex("uq_content_interests_user_content").on(table.userId, table.contentType, table.contentId),
+  contentIdx: index("idx_content_interests_content").on(table.contentType, table.contentId),
+}));
+export type ContentInterest = typeof contentInterests.$inferSelect;

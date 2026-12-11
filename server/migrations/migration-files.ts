@@ -2410,4 +2410,8 @@ export const MIGRATION_FILES = [
   // approved by Leon Dec 11 2026. All four tables and every index are declared in shared/schema.ts in the same
   // commit. 485 is reserved on the details branch and is not on this branch.
   "486_group_date_polls.sql",
+  // 488 - "Interested" on feed events: content_interests. One NEW table, born empty: additive only, no CHECK, no
+  // backfill. Idempotent. SQL approved by Leon Dec 11 2026. The table and both indexes are declared in
+  // shared/schema.ts in the same commit. 487 is reserved for venue "what's on" and is not on this branch.
+  "488_interested_popular.sql",
 ] as const;

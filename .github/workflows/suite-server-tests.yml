@@ -264,6 +264,8 @@ jobs:
         run: npx tsx --test --test-concurrency=1 --test-force-exit shared/date-poll.test.ts server/__tests__/plan-date-poll.routes.db.test.ts
       - name: Plain-language search - parser, city-time windows, free rule, stored hours, chip sync, relaxations (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit shared/plain-language-search.test.ts
+      - name: Interested on feed events - threshold, on-your-plans privacy, idempotent mark, partner events (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/content-interests.test.ts server/__tests__/content-interests.routes.db.test.ts
       - name: Plan share A3/B1 - client page loading, 404, no-price render and the RSVP form module (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit client/src/pages/plan-share.test.tsx
       - name: GC-1 Google coordinates never drawn on a non-Google rendering; no minutes or distances on images (node:test)

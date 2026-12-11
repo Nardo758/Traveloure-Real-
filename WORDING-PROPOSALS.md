@@ -309,3 +309,13 @@ UNAPPROVED, new in this build (`PLS_DRAFT_COPY` in the same file, and three line
 - Category chip labels the parser gives a narrower kind: `Live music`, `Festival`, `Dinner`, `Lunch`, `Breakfast`, `Brunch`, `Coffee`, `Ramen`, `Sushi`, `Drinks`, `Temples`, `Museums`, `Gardens`, `Markets`, `Hikes` (the wide ones reuse the pill names `Eat`, `Do`, `Stay`, `Events`, `Photo spots`)
 - Text chips: `kid-friendly`, `pet-friendly` (lower case, as text chips; S16 draws `Kid-friendly` as a chip label)
 - Zero-match headline wording when words or a lone part of day are involved: `Nothing ... matching "{word}" ...`, `Nothing ... in the {part of day}.`, `Nothing matches.`
+
+## Interested and "Popular on your plans", part 1: server (feat/planning-board, Dec 11 2026)
+
+APPROVED on the board (board-interested-popular, I1 to I30). Part 1 holds only the strings the shared rules build, in `shared/content-interests.ts`: I1, I2, I3, I14, I15, I16, I18, I19, I20, I27. The rest arrive with the client in part 2. I24 and I25 ("Count me in the totals") are dropped by ruling Q5, and I4 ("{n} saved") is not used in v1 by ruling Q6.
+
+UNAPPROVED, new in this build (API messages a traveler could see only if a request fails):
+- `Invalid request`
+- `Not found`
+- `Something went wrong`
+- `Authentication required` (reused from the existing rails)

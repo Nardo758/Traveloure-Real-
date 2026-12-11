@@ -329,6 +329,7 @@ import tickerRoutes from "./routes/ticker.routes";
 import phoneDeliveryRoutes from "./routes/phone-delivery.routes";
 import planShareRoutes from "./routes/plan-share.routes";
 import planDatePollRoutes from "./routes/plan-date-poll.routes";
+import contentInterestsRoutes from "./routes/content-interests.routes";
 import shortLinksRoutes from "./routes/short-links.routes";
 import launchPublicRoutes from "./routes/launch-public.routes";
 import discoverRedirectRoutes from "./routes/discover-redirect.routes";
@@ -1316,6 +1317,8 @@ export async function registerRoutes(
   app.use(planShareRoutes);
   // Group date polls on the same share link (migration 486).
   app.use(planDatePollRoutes);
+  // "Interested" on feed events (migration 488).
+  app.use(contentInterestsRoutes);
 
   // Short-link + click store (backoffice S3) — POST /api/short-links + GET /r/:code. Mounted per §9.
   app.use(shortLinksRoutes);
