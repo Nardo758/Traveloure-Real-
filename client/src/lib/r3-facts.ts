@@ -77,3 +77,16 @@ export function boardNextLine(sentence: string): string {
 export function factHasEditor(input: { key: FactKey; isOwner: boolean; stopCount: number }): boolean {
   return factEditable(input);
 }
+
+/**
+ * F2 and F3: the Who chip's value, "2 adults, 1 child". Adults lead; children are named only when there are some.
+ * A plan that has not stated its adults answers "" and the caller falls back to what it already showed.
+ */
+export function partyLine(input: { adults?: number | null; kids?: number | null }): string {
+  const adults = Number(input.adults ?? 0);
+  if (!Number.isInteger(adults) || adults < 1) return "";
+  const kids = Number(input.kids ?? 0);
+  const left = adults === 1 ? "1 adult" : `${adults} adults`;
+  if (!Number.isInteger(kids) || kids < 1) return left;
+  return `${left}, ${kids === 1 ? "1 child" : `${kids} children`}`;
+}

@@ -25,7 +25,7 @@ import {
   planChangeNoticeRecipients,
   planChangeNoticeText,
 } from "../../../../shared/plan-change-notice";
-import { FACT_EDIT_COPY, R3_CHANGE_COPY, factChangeLabel, factEditable } from "../r3-facts";
+import { FACT_EDIT_COPY, R3_CHANGE_COPY, factChangeLabel, factEditable, partyLine } from "../r3-facts";
 import { FLIGHTS_COPY, flightAnchorBody } from "../../components/r3/FlightsSheet";
 
 test("flights: an answer writes the anchor the reservation sheet already writes, times only", () => {
@@ -231,3 +231,42 @@ test("idea 12: Finalize opens the chooser, and the plan is stamped only at the c
   assert.ok(close, "the close handler is there");
   assert.doesNotMatch(close![0], /mutate|apiRequest/);
 });
+
+test("board section A: the facts sit in one card, and the Who chip reads adults then children", () => {
+  assert.equal(partyLine({ adults: 2, kids: 1 }), "2 adults, 1 child");
+  assert.equal(partyLine({ adults: 1, kids: 2 }), "1 adult, 2 children");
+  assert.equal(partyLine({ adults: 3, kids: 0 }), "3 adults");
+  assert.equal(partyLine({ adults: 2, kids: null }), "2 adults");
+  assert.equal(partyLine({ adults: null, kids: 2 }), "", "no stated adults, no line: the caller keeps its head count");
+
+  const board = read("client/src/pages/r3/PlanningSurface.tsx");
+  assert.match(board, /className="mt-4 rounded-xl border border-border bg-card p-4" data-testid="r3-strip"/, "one white card");
+  assert.match(board, /uppercase[^"]*" data-testid="r3-strip-title">What you've told us</, "the label is drawn, small and uppercase");
+  // A guest gets the card and the chips and never the row.
+  assert.match(board, /\{!canEditBoard \? null : noDates \?/);
+});
+
+test("board section B: one shell, a party sheet of two steppers, and a stacked flights sheet", () => {
+  const sheets = read("client/src/components/r3/FactSheets.tsx");
+  assert.match(sheets, /createPortal\(/, "the backdrop is drawn on the body, so it covers the viewport");
+  assert.match(sheets, /"absolute inset-0 flex flex-col overflow-y-auto p-6"/, "full screen at 390 with a 24px gutter");
+  assert.match(sheets, /label="Adults"/);
+  assert.match(sheets, /label="Children"/);
+  // Not approved for this sheet: pets and a child's age.
+  assert.doesNotMatch(sheets, /InlineWhoPanel|petKind|petCount|Age of child/);
+  assert.match(sheets, /style=\{\{ backgroundColor: BOARD_INK \}\}/, "Save is the black button");
+
+  const flights = read("client/src/components/r3/FlightsSheet.tsx");
+  assert.equal(flights.match(/FLIGHTS_COPY\.arriveTitle\}/g)?.length, 1, "the arrival question is the title and is not repeated");
+  assert.match(flights, /FLIGHTS_COPY\.arriveWhere/);
+  assert.ok(flights.indexOf("FLIGHTS_COPY.arriveWhere}") < flights.indexOf("FLIGHTS_COPY.leaveTitle}"), "arrival block, then leaving");
+  assert.doesNotMatch(flights, /flex flex-wrap items-center gap-2/, "no side-by-side row to overflow at 390");
+
+  const days = read("client/src/components/r3/DaysBoard.tsx");
+  assert.equal(days.match(/className="shrink-0 rounded-xl border border-border bg-card p-3"/g)?.length, 2, "Ideas and each day carry the bottom bar's edge");
+  assert.match(board_(), /rounded-xl border border-border bg-card" data-testid="r3-map-canvas-wrap"/);
+});
+
+function board_(): string {
+  return read("client/src/pages/r3/PlanningSurface.tsx");
+}

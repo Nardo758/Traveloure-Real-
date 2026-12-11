@@ -105,7 +105,7 @@ import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
 import { WhereSheet, WhoSheet } from "@/components/r3/FactSheets";
 import { FlightsSheet } from "@/components/r3/FlightsSheet";
 import { Pencil } from "lucide-react";
-import { factChangeLabel, factEditable, boardNextLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
+import { factChangeLabel, factEditable, boardNextLine, partyLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
 import { useSlipFreeDraft } from "@/components/plan/useSlipFreeDraft";
 import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
@@ -136,6 +136,13 @@ function whenLine(start?: string | null, end?: string | null): string {
   const left = `${WEEKDAY[s.getDay()]} ${s.getDate()}`;
   if (!e || Number.isNaN(e.getTime())) return left;
   return `${left} \u2013 ${WEEKDAY[e.getDay()]} ${e.getDate()} ${MONTH[e.getMonth()]}`;
+}
+
+/** "Thu 1 Apr, 15:00" for an Arriving or Leaving chip; the hour alone when the fixed time carries no day. */
+function fixedTimeChipValue(dayKey: unknown, hour: string): string {
+  const d = typeof dayKey === "string" && /^\d{4}-\d{2}-\d{2}/.test(dayKey) ? new Date(`${dayKey.slice(0, 10)}T00:00:00`) : null;
+  if (!d || Number.isNaN(d.getTime())) return hour;
+  return `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}, ${hour}`;
 }
 
 /**
@@ -840,7 +847,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   }, [todayDay, openDay]);
 
 
-  const who = facts.travelers ? `${facts.travelers} ${facts.travelers === 1 ? "traveler" : "travelers"}` : "";
+  // F2/F3: "2 adults, 1 child" when the plan states its adults; a plan that only holds a head count keeps it.
+  const who =
+    partyLine({ adults: (trip as any)?.adults ?? null, kids: (trip as any)?.kids ?? null }) ||
+    (facts.travelers ? `${facts.travelers} ${facts.travelers === 1 ? "traveler" : "travelers"}` : "");
   const pace = String(trip?.energyProfile ?? trip?.pace ?? "");
 
   const pill = (label: string, active: boolean, testId: string, onSelect: () => void) => (
@@ -1087,12 +1097,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           </div>
         </div>
       ) : null}
-      {/* board-landing (a): the facts are ONE line of chips. No card and no drawn heading; the heading stays as the
-          region's accessible name so the strip is still announced. */}
+      {/* board-planning-facts section A: the facts are ONE white card. The small uppercase label, the chips, then
+          (for the editor only) a rule and the "Next:" row. A guest gets the same card with plain chips and no row. */}
       {!occasionMode && (desktop || phoneTab === "days") ? (
-        <div className="mt-4" data-testid="r3-strip">
-        <span className="sr-only" data-testid="r3-strip-title">What you've told us</span>
-        <div className="flex flex-nowrap items-center gap-2 overflow-x-auto" data-testid="r3-strip-chips">
+        <div className="mt-4 rounded-xl border border-border bg-card p-4" data-testid="r3-strip">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted-foreground" data-testid="r3-strip-title">What you've told us</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="r3-strip-chips">
           {layout.chips.map((key) => {
             const value = ({ where, when, who, staying: stayingArea, pace } as Record<R3ChipKey, string>)[key];
             if (!value) return null;
@@ -1116,7 +1126,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               <Chip
                 key={`fixed-${f.anchorId}`}
                 label={f.fixedKind === "arrival" ? "Arriving" : "Leaving"}
-                value={f.hour}
+                value={fixedTimeChipValue(f.dayKey, f.hour)}
                 testId={`r3-chip-${f.fixedKind}`}
                 onEdit={isOwner ? () => setFlightsOpen(true) : undefined}
                 ariaLabel={isOwner ? factChangeLabel(f.fixedKind === "arrival" ? "Arriving" : "Leaving") : undefined}
@@ -1126,15 +1136,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         {/* A guest never sees the "Next:" row (board-planning-facts D): the questions are the editor's. */}
         {!canEditBoard ? null : noDates ? (
           skipped.includes("dates") ? null : (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid="r3-question" data-question="dates">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4" data-testid="r3-question" data-question="dates">
               <p className="text-[13px] text-foreground">
                 <span className="font-semibold">Next:</span> {R3_NO_DATES_SENTENCE}
               </p>
-              <div className="ml-auto flex items-center gap-2">
+              <div className="flex items-center gap-2 sm:ml-auto">
                 <button
                   type="button"
-                  className="h-9 rounded-lg border px-3 text-[12px] font-semibold"
-                  style={boardOutline}
+                  className="h-11 rounded-lg border bg-card px-4 text-[13px] font-semibold"
+                  style={{ borderColor: BOARD.text, color: BOARD.text }}
                   data-testid="r3-question-action"
                   onClick={() => setDatesOpen(true)}
                 >
@@ -1142,7 +1152,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 </button>
                 <button
                   type="button"
-                  className="h-9 px-2 text-[12px] font-medium text-muted-foreground"
+                  className="h-11 px-2 text-[13px] font-medium text-muted-foreground"
                   data-testid="r3-question-skip"
                   onClick={() => setSkipped((s) => [...s, "dates"])}
                 >
@@ -1152,23 +1162,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             </div>
           )
         ) : copy ? (
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2" data-testid="r3-question" data-question={question ?? undefined}>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4" data-testid="r3-question" data-question={question ?? undefined}>
             <p className="text-[13px] text-foreground">
               <span className="font-semibold">Next:</span> {boardNextLine(copy.sentence.replace(/^Next:\s*/, ""))}
             </p>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="flex items-center gap-2 sm:ml-auto">
               {question && nextActionFor(question) ? (
                 <button
                   type="button"
-                  className="h-9 rounded-lg border px-3 text-[12px] font-semibold"
-                  style={boardOutline}
+                  className="h-11 rounded-lg border bg-card px-4 text-[13px] font-semibold"
+                  style={{ borderColor: BOARD.text, color: BOARD.text }}
                   data-testid="r3-question-action"
                   onClick={nextActionFor(question)!}
                 >
                   {copy.action}
                 </button>
               ) : null}
-              <button type="button" className="h-9 px-2 text-[12px] font-medium text-muted-foreground" data-testid="r3-question-skip" onClick={() => setSkipped((s) => [...s, question!])}>
+              <button type="button" className="h-11 px-2 text-[13px] font-medium text-muted-foreground" data-testid="r3-question-skip" onClick={() => setSkipped((s) => [...s, question!])}>
                 {NEXT_QUESTION_SKIP}
               </button>
             </div>
@@ -1362,7 +1372,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ))}
             </div>
             {/* the chart itself: beige panel, pins and the stay ring, with the caption bottom-left and the ONE count line bottom-right */}
-            <div className="relative overflow-hidden rounded-xl" style={{ backgroundColor: BOARD.column }} data-testid="r3-map-canvas-wrap" data-r3-map>
+            <div className="relative overflow-hidden rounded-xl border border-border bg-card" data-testid="r3-map-canvas-wrap" data-r3-map>
               <DaysMapPanel tripId={tripId} days={mapDays as any} anchor={mapAnchor as any} emptyNote={null} chrome="bare" r3 dayKey={mapDay === "all" ? ("all" as any) : (mapDay as any)} />
               <p className="pointer-events-none absolute bottom-8 left-3 z-[600] rounded bg-white/85 px-2 py-0.5 text-[11px] text-muted-foreground" data-testid="r3-map-caption">
                 {/* board-landing-v2 (V4): before any stop has coordinates the map says what it will draw, not what
@@ -1640,8 +1650,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           current={{
             adults: (trip as any)?.adults ?? null,
             kids: (trip as any)?.kids ?? null,
-            petKind: (trip as any)?.petKind ?? null,
-            petCount: (trip as any)?.petCount ?? null,
           }}
           onClose={() => setFactSheet(null)}
         />

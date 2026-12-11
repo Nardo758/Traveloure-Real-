@@ -91,3 +91,16 @@ Approved by Leon, Dec 10 (the v2 pack's strings V1-V4):
 - V4 `Pins appear as you add stops.` - Approved, Dec 10.
 
 Retired by v2: L2 `Look around first`. Removed wherever it was drawn.
+
+## Planning facts, sections A and B (feat/planning-board, Dec 11)
+
+Approved and used as drawn: F2/F3 `2 adults, 1 child` (the Who chip), F4 `Who's coming?`, F5 `Adults`, F6 `Children`,
+F16-F22 on the flights sheet. Reused, existing: `What you've told us` (now drawn as the card's label), `Next:`,
+`Skip`, `Save`, `Cancel`, `Time`.
+
+UNAPPROVED:
+- `Date` - the label over both date fields on the flights sheet. The board draws it with no new-string mark, but it
+  is not in F1-F30 and the reservation sheet's own label is `Day`.
+
+Not drawn, by ruling: F7 `Age of child {n}` and F8 `Ages help us show what suits them.` (child ages are not approved).
+

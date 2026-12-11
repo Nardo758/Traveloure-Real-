@@ -9,10 +9,9 @@
  * "Skip for now" stores nothing - it only closes this sheet, so the plan asks again on every visit (approved V34).
  * Every string here is board text and stays DRAFT until Leon stamps it.
  */
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import { BOARD_CELL, BOARD_CTA, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
-import { useMinWidth } from "@/hooks/use-min-width";
+import { useState } from "react";
+import { BOARD_INK, BOARD_TEXT } from "@/components/r3/tokens";
+import { SheetFrame } from "@/components/r3/FactSheets";
 import { InlineDatesPanel } from "@/components/plan/SlipAnchorPanels";
 import { r3AddDatesIntro } from "@/lib/r3-no-dates";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -46,16 +45,7 @@ export function AddDatesSheet({
   /** What the save moved to Ideas, so the board can raise its change line and its 10 second undo. */
   onMoved?: (moved: Array<{ id: string; title: string; dayNumber: number | null }>) => void;
 }) {
-  const wide = useMinWidth(1024);
   const [pending, setPending] = useState<{ startDate: string; endDate: string } | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   // The consequence the sheet promises, from the ONE implementation the writer also uses.
   const consequence =
@@ -69,30 +59,7 @@ export function AddDatesSheet({
   const blocked = consequence?.blocked[0] ?? null;
 
   return (
-    <div className="fixed inset-0 z-50" data-testid="r3-add-dates-overlay">
-      <button type="button" aria-label="Close" className="absolute inset-0 bg-black/30" data-testid="r3-add-dates-backdrop" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="r3-add-dates-title"
-        className={
-          wide
-            ? "absolute left-1/2 top-1/2 max-h-[90vh] w-[440px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border p-5 shadow-2xl"
-            : "absolute inset-x-0 bottom-0 max-h-[92vh] overflow-y-auto rounded-t-2xl border-t p-4 shadow-2xl"
-        }
-        style={{ backgroundColor: BOARD_CELL, borderColor: BOARD_LINE }}
-        data-testid="r3-add-dates"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <h2 id="r3-add-dates-title" className="text-[18px] font-semibold" style={{ color: BOARD_TEXT }} data-testid="r3-add-dates-title">
-            {R3_ADD_DATES_TITLE}
-          </h2>
-          {wide ? (
-            <button type="button" aria-label="Close" className="rounded p-1 text-muted-foreground" onClick={onClose} data-testid="r3-add-dates-close">
-              <X className="h-4 w-4" />
-            </button>
-          ) : null}
-        </div>
+    <SheetFrame title={R3_ADD_DATES_TITLE} onClose={onClose} testId="r3-add-dates" width={440}>
         <InlineDatesPanel
           tripId={tripId}
           startDate={startDate}
@@ -103,7 +70,7 @@ export function AddDatesSheet({
           // or change line would be reachable.
           fixedDays={startDate && endDate ? null : dayCount}
           skipFirst
-          saveStyle={{ backgroundColor: BOARD_CTA, color: "white" }}
+          saveStyle={{ backgroundColor: BOARD_INK, color: "white" }}
           title={null}
           intro={r3AddDatesIntro(dayCount)}
           testId="r3-add-dates-panel"
@@ -147,7 +114,6 @@ export function AddDatesSheet({
             ) : null}
           </div>
         ) : null}
-      </div>
-    </div>
+    </SheetFrame>
   );
 }

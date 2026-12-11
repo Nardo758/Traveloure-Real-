@@ -10,7 +10,7 @@
 import { useEffect, useRef, useState } from "react";
 import { GripVertical, Lock, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
-import { BOARD_COLUMN, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
+import { BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { FixedDayControl } from "@/components/plan/FixedPlanControls";
 import { DayBusyBusLine } from "@/components/plan/DayBlock";
 import { busyBusDayLine } from "@shared/busy-bus";
@@ -120,8 +120,8 @@ export function DaysBoard({
       {/* Ideas first (board V1): heading, "{n} · no day yet", its cards, and a dashed Add. Empty = heading + Add only. */}
       {onlyDay == null || onlyDay === 0 ? (
       <section
-        className="shrink-0 rounded-xl border p-3"
-        style={{ ...(onlyDay != null ? {} : COLUMN), borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN }}
+        className="shrink-0 rounded-xl border border-border bg-card p-3"
+        style={onlyDay != null ? undefined : COLUMN}
         data-testid="r3-ideas-column"
       >
         <header className="flex items-baseline justify-between gap-1">
@@ -168,8 +168,8 @@ export function DaysBoard({
         return (
         <section
           key={col.day}
-          className="shrink-0 rounded-xl border p-3"
-          style={{ ...(onlyDay != null ? {} : COLUMN), borderColor: BOARD_LINE, backgroundColor: BOARD_COLUMN }}
+          className="shrink-0 rounded-xl border border-border bg-card p-3"
+          style={onlyDay != null ? undefined : COLUMN}
           data-testid="r3-day-column"
           data-day={col.day}
         >

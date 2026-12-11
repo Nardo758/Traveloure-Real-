@@ -9,10 +9,9 @@
  * Strings: F16 Arriving, F17 Leaving, F18 When do you arrive?, F19 When do you leave?, F20 Where do you arrive?,
  * F21 Airport or station, F22 Times only. Nothing is booked. (approved Dec 10).
  */
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
-import { BOARD_CELL, BOARD_CTA, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
-import { useMinWidth } from "@/hooks/use-min-width";
+import { useState } from "react";
+import { BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
+import { SheetActions, SheetFrame } from "@/components/r3/FactSheets";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export const FLIGHTS_COPY = {
@@ -20,6 +19,9 @@ export const FLIGHTS_COPY = {
   leaving: "Leaving",
   arriveTitle: "When do you arrive?",
   leaveTitle: "When do you leave?",
+  arriveWhere: "Where do you arrive?",
+  date: "Date",
+  time: "Time",
   station: "Airport or station",
   timesOnly: "Times only. Nothing is booked.",
   save: "Save",
@@ -43,47 +45,30 @@ export function flightAnchorBody(kind: "arrival" | "departure", answer: FlightAn
   };
 }
 
-function Row({
-  label,
-  answer,
-  onChange,
-  testId,
-}: {
-  label: string;
-  answer: FlightAnswer;
-  onChange: (next: FlightAnswer) => void;
-  testId: string;
-}) {
+/** One stacked field: its label above a full-width control, so nothing sits side by side at 390. */
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="mt-3 space-y-1" data-testid={testId}>
-      <p className="text-[13px] font-semibold" style={{ color: BOARD_TEXT }}>{label}</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="date"
-          className="h-10 rounded-lg border px-2 text-[13px]"
-          style={{ borderColor: BOARD_LINE, color: BOARD_TEXT }}
-          value={answer.date}
-          onChange={(e) => onChange({ ...answer, date: e.target.value })}
-          data-testid={`${testId}-date`}
-        />
-        <input
-          type="time"
-          className="h-10 rounded-lg border px-2 text-[13px]"
-          style={{ borderColor: BOARD_LINE, color: BOARD_TEXT }}
-          value={answer.time}
-          onChange={(e) => onChange({ ...answer, time: e.target.value })}
-          data-testid={`${testId}-time`}
-        />
-        <input
-          className="h-10 min-w-0 flex-1 rounded-lg border px-2 text-[13px]"
-          style={{ borderColor: BOARD_LINE, color: BOARD_TEXT }}
-          placeholder={FLIGHTS_COPY.station}
-          value={answer.place ?? ""}
-          onChange={(e) => onChange({ ...answer, place: e.target.value })}
-          data-testid={`${testId}-place`}
-        />
-      </div>
-    </div>
+    <label className="mt-3 block">
+      <span className="block text-[13px]" style={{ color: BOARD_INK }}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+const CONTROL = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border px-3 text-[14px]";
+const controlStyle = { borderColor: BOARD_LINE, color: BOARD_INK } as const;
+
+/** The date and the time of one answer, stacked. The arrival block adds its place under them (F20, F21). */
+function DateTime({ answer, onChange, testId }: { answer: FlightAnswer; onChange: (next: FlightAnswer) => void; testId: string }) {
+  return (
+    <>
+      <Field label={FLIGHTS_COPY.date}>
+        <input type="date" className={CONTROL} style={controlStyle} value={answer.date} onChange={(e) => onChange({ ...answer, date: e.target.value })} data-testid={`${testId}-date`} />
+      </Field>
+      <Field label={FLIGHTS_COPY.time}>
+        <input type="time" className={CONTROL} style={controlStyle} value={answer.time} onChange={(e) => onChange({ ...answer, time: e.target.value })} data-testid={`${testId}-time`} />
+      </Field>
+    </>
   );
 }
 
@@ -100,20 +85,11 @@ export function FlightsSheet({
   onClose: () => void;
   onSaved?: () => void;
 }) {
-  const wide = useMinWidth(1024);
   const empty: FlightAnswer = { date: "", time: "", place: "" };
   const [arrival, setArrival] = useState<FlightAnswer>(arriving ?? empty);
   const [departure, setDeparture] = useState<FlightAnswer>(leaving ?? empty);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const save = async () => {
     if (saving) return;
@@ -141,52 +117,40 @@ export function FlightsSheet({
   };
 
   return (
-    <div className="fixed inset-0 z-50" data-testid="r3-flights-overlay">
-      <button type="button" aria-label="Close" className="absolute inset-0 bg-black/30" data-testid="r3-flights-backdrop" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={FLIGHTS_COPY.arriveTitle}
-        className={
-          wide
-            ? "absolute left-1/2 top-1/2 max-h-[90vh] w-[460px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border p-5 shadow-2xl"
-            : "absolute inset-x-0 bottom-0 top-0 overflow-y-auto border-t p-4 shadow-2xl"
-        }
-        style={{ backgroundColor: BOARD_CELL, borderColor: BOARD_LINE }}
-        data-testid="r3-flights-sheet"
-      >
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="text-[18px] font-semibold" style={{ color: BOARD_TEXT }} data-testid="r3-flights-title">
-            {FLIGHTS_COPY.arriveTitle}
-          </h2>
-          <button type="button" aria-label="Close" className="rounded p-1 text-muted-foreground" onClick={onClose} data-testid="r3-flights-close">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <p className="mt-1 text-[12px] text-muted-foreground" data-testid="r3-flights-times-only">
-          {FLIGHTS_COPY.timesOnly}
-        </p>
-        <Row label={FLIGHTS_COPY.arriveTitle} answer={arrival} onChange={setArrival} testId="r3-flights-arrival" />
-        <Row label={FLIGHTS_COPY.leaveTitle} answer={departure} onChange={setDeparture} testId="r3-flights-departure" />
-        {error ? (
-          <p className="mt-2 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-flights-error">{error}</p>
-        ) : null}
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button type="button" className="h-11 px-3 text-[13px] font-medium text-muted-foreground" onClick={onClose} data-testid="r3-flights-cancel">
-            {FLIGHTS_COPY.cancel}
-          </button>
-          <button
-            type="button"
-            className="h-11 rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
-            style={{ backgroundColor: BOARD_CTA }}
-            onClick={save}
-            disabled={saving}
-            data-testid="r3-flights-save"
-          >
-            {FLIGHTS_COPY.save}
-          </button>
-        </div>
+    <SheetFrame
+      title={FLIGHTS_COPY.arriveTitle}
+      onClose={onClose}
+      testId="r3-flights-sheet"
+      prefix="r3-flights"
+      width={460}
+      footer={<SheetActions prefix="r3-flights" onCancel={onClose} onSave={save} disabled={saving} />}
+    >
+      <p className="mt-4 text-[13px] text-muted-foreground" data-testid="r3-flights-times-only">
+        {FLIGHTS_COPY.timesOnly}
+      </p>
+      {/* The arrival block sits under the sheet's one title, so its question is not written a second time. */}
+      <div data-testid="r3-flights-arrival">
+        <DateTime answer={arrival} onChange={setArrival} testId="r3-flights-arrival" />
+        <Field label={FLIGHTS_COPY.arriveWhere}>
+          <input
+            className={CONTROL}
+            style={controlStyle}
+            placeholder={FLIGHTS_COPY.station}
+            value={arrival.place ?? ""}
+            onChange={(e) => setArrival({ ...arrival, place: e.target.value })}
+            data-testid="r3-flights-arrival-place"
+          />
+        </Field>
       </div>
-    </div>
+      <div className="mt-5" data-testid="r3-flights-departure">
+        <p className="text-[15px] font-semibold" style={{ color: BOARD_INK }} data-testid="r3-flights-leave-title">
+          {FLIGHTS_COPY.leaveTitle}
+        </p>
+        <DateTime answer={departure} onChange={setDeparture} testId="r3-flights-departure" />
+      </div>
+      {error ? (
+        <p className="mt-2 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-flights-error">{error}</p>
+      ) : null}
+    </SheetFrame>
   );
 }
