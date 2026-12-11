@@ -2405,4 +2405,8 @@ export const MIGRATION_FILES = [
   // Additive, nullable, no default, no CHECK, no backfill. Value sets are enforced in shared/schema.ts.
   // Owner-approved Dec 10 2026 for local use.
   "482_transport_fields.sql",
+  // 483 - a ready-made's live copy, pending edits, reviewer notes, monthly check and pause columns, the buyer concern
+  // outcome on the purchase row, and pets welcome. Eleven additive, nullable columns: no default, no CHECK, no index,
+  // no backfill. Value sets are enforced in shared/schema.ts. Owner-approved Dec 11 2026 for local use.
+  "483_ready_made_live_copy.sql",
 ] as const;

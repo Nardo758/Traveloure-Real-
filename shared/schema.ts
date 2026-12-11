@@ -1136,6 +1136,11 @@ export const transportFieldChecks = {
   transportNote: z.string().trim().max(280).nullable().optional(),
   transportPickupPlace: z.string().trim().max(200).nullable().optional(),
 };
+/** Migration 483 value sets (no DB CHECK exists; app code is the enforcement). */
+export const readyMadeEditReviewStatusEnum = ["pending", "rejected"] as const;
+export const readyMadePausedReasonEnum = ["recheck_unfixed", "reviewer"] as const;
+export const readyMadeDisputeOutcomeEnum = ["upheld", "dismissed"] as const;
+export const readyMadeDisputeOutcomeSchema = z.enum(readyMadeDisputeOutcomeEnum).nullable();
 /** A ready-made's Good to know list: an array of short strings. NULL = none stated. */
 export const readyMadeGoodToKnowSchema = z.array(z.string().trim().min(1).max(200)).max(12).nullable().optional();
 
@@ -11886,6 +11891,20 @@ export const readyMadeTrips = pgTable("ready_made_trips", {
   transportNote: text("transport_note"),
   transportPickupPlace: text("transport_pickup_place"),
   goodToKnow: jsonb("good_to_know"), // array of short strings
+  // Migration 483 (owner-approved Dec 11 2026, local use). Nullable, no DEFAULT, no CHECK, no index, no FK, no backfill.
+  // Nothing writes these yet. Value sets: readyMadeEditReviewStatusEnum, readyMadePausedReasonEnum (below).
+  // The frozen copy buyers get while an edit is in review: an authoring trips row made at approval. NULL = approved
+  // before this column, and buyers get the author's own build.
+  liveTripId: varchar("live_trip_id"),
+  pendingChanges: jsonb("pending_changes"), // listing fields edited while live, held until approved
+  editReviewStatus: varchar("edit_review_status", { length: 20 }), // pending | rejected; NULL = no edit in review
+  editSubmittedAt: timestamp("edit_submitted_at"),
+  reviewNotes: text("review_notes"), // internal reviewer notes, never sent to the expert
+  recheckWarnedAt: timestamp("recheck_warned_at"), // the monthly check found a problem
+  pausedAt: timestamp("paused_at"), // NULL = not paused
+  pausedReason: varchar("paused_reason", { length: 40 }), // recheck_unfixed | reviewer
+  recheckFailedAt: timestamp("recheck_failed_at"), // kept after un-pause
+  petsWelcome: boolean("pets_welcome"), // NULL = not stated, never "no"
   durationDays: integer("duration_days").notNull(),
   // "Type of Plan" — the headline of the store's quality structure (migration 134). NULL only in
   // draft; the submit gate requires it. Vocabulary: shared/ready-made-plan-types.ts (code-validated,
@@ -11960,6 +11979,9 @@ export const readyMadePurchases = pgTable("ready_made_purchases", {
   disputedAt: timestamp("disputed_at"),
   disputeResolvedAt: timestamp("dispute_resolved_at"),
   disputeResolvedBy: varchar("dispute_resolved_by").references(() => users.id, { onDelete: "set null" }),
+  // Migration 483: how an admin resolved the concern. upheld | dismissed (readyMadeDisputeOutcomeEnum). NULL = no
+  // concern, or one not yet resolved; rows resolved before this column stay NULL. Nullable, no DEFAULT, no CHECK.
+  disputeOutcome: varchar("dispute_outcome", { length: 20 }),
   // ── THE BUYER WAS TOLD (migration 297, ruling 2026-09-15 punchlist D-18 = option A; ledger
   // `2026-09-15-d18-announced-marker`). Additive nullable, NO DEFAULT, NO CHECK (publish-trap
   // posture). Declared HERE, not only in the migration, per the deploy-push durability rule.
@@ -12018,6 +12040,9 @@ export const insertReadyMadeTripSchema = createInsertSchema(readyMadeTrips).omit
   // Migration 482: no DB CHECK exists, so this is the enforcement.
   ...transportFieldChecks,
   goodToKnow: readyMadeGoodToKnowSchema,
+  // Migration 483: no DB CHECK exists, so this is the enforcement.
+  editReviewStatus: z.enum(readyMadeEditReviewStatusEnum).nullable().optional(),
+  pausedReason: z.enum(readyMadePausedReasonEnum).nullable().optional(),
 });
 export type ReadyMadeTrip = typeof readyMadeTrips.$inferSelect;
 export type InsertReadyMadeTrip = z.infer<typeof insertReadyMadeTripSchema>;
@@ -12035,6 +12060,7 @@ export const insertReadyMadePurchaseSchema = createInsertSchema(readyMadePurchas
   disputedAt: true,
   disputeResolvedAt: true,
   disputeResolvedBy: true,
+  disputeOutcome: true,
   // Migration 297 / D-18: the announcement marker is stamped by the ONE shared notifier after a
   // send, and by nothing else — same §19 posture as the two families above.
   notifiedAt: true,
