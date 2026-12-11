@@ -13,6 +13,7 @@
 import { departure, wallClockMinutes, type DepartureBasis } from "./leg-reachability";
 import { parseDayHours } from "./optimizer-lead";
 import type { StopSourceDetails, StopSourcePhoto, StopSourceTransport } from "./stop-source-details";
+import { straightLineMinutes, normalizeLegMode, type LegMode } from "./travel-speeds";
 
 export interface LogisticsPoint {
   lat: number;
@@ -71,6 +72,8 @@ export interface StopFacts {
   /** null: nothing says either way. */
   petsAllowed: boolean | null;
   photo: StopSourcePhoto | null;
+  /** The stop is something a provider sells (a listing or a partner product). Only such a stop has a provider to ask. */
+  bookable: boolean;
 }
 
 export interface StopFactsInput {
@@ -107,6 +110,7 @@ export interface StopFactsInput {
   pickupPoint?: LogisticsPoint | null;
   dropOffPoint?: LogisticsPoint | null;
   petsAllowed?: boolean | null;
+  bookable?: boolean;
 }
 
 const GOOGLE_COORD = new Set(["places", "geocode_google", "google"]);
@@ -171,16 +175,171 @@ export function resolveStopFacts(input: StopFactsInput): StopFacts {
     maxParty: positiveInt(it.maxParticipants),
     petsAllowed: input.petsAllowed ?? null,
     photo: input.source?.photo ?? null,
+    bookable: input.bookable ?? (input.source?.kind === "listing" || input.source?.kind === "affiliate_product"),
   };
 }
 
 // ---- Legs ----
 
 export const PICKUP_INCLUDED_LABEL = "Pickup included";
+export const OWN_WAY_LABEL = "Make your own way";
+export const ASK_PROVIDER_LABEL = "Ask the provider";
+export const TRAVEL_TIME_NOT_CHECKED_LABEL = "Travel time not checked yet";
 
-/** A hotel pickup collects the party where they are staying, so there is no leg to travel to the stop. */
+/** A walk is offered up to this many minutes; past it the estimate is a ride (travel-time board, decision b). */
+export const WALK_MAX_MINUTES = 20;
+/** Past this a chip reads "Over 1 hr" (decision b). A leg on the plan keeps its minutes, since the day has to add up. */
+export const FAR_MINUTES = 60;
+
+export type GettingThereKind = "pickup_included" | "to_pickup" | "to_venue";
+/** Who moves the party over this stretch. */
+export type GettingThereWho = "included" | "own_way" | "ask_provider";
+export type LegEndKind = "stop" | "drop_off" | "pickup_point";
+export type GettingThereNotChecked = "no_point" | "no_time";
+
+/** One answer from a travel-time source: a stored leg, a timetable row, or our own straight-line estimate. */
+export interface TravelAnswer {
+  minutes: number;
+  mode: LegMode | null;
+  /** A straight-line figure. Shown as "est.", never as a checked time. */
+  estimated: boolean;
+  routed?: boolean;
+}
+/** Either end may be null: a source keyed by the stops themselves (a stored plan leg) can still answer. */
+export type TravelLookup = (from: LogisticsPoint | null, to: LogisticsPoint | null) => TravelAnswer | null;
+
+export interface GettingThereItem {
+  transport: StopSourceTransport | null | undefined;
+  /** The venue or meeting point. */
+  point: LogisticsPoint | null;
+  /** Where the item's own transport collects the party, when that has coordinates. */
+  pickupPoint: LogisticsPoint | null;
+  bookable: boolean;
+}
+
+export interface GettingThere {
+  kind: GettingThereKind;
+  who: GettingThereWho;
+  /** null for an included pickup, and for a stretch nobody could time. */
+  minutes: number | null;
+  mode: LegMode | null;
+  estimated: boolean;
+  routed: boolean;
+  destinationKind: LegEndKind;
+  destination: LogisticsPoint | null;
+  /** The provider carries on from the destination (a station, meeting-point or shuttle pickup). */
+  providerCarriesOn: boolean;
+  pickupType: StopSourceTransport["pickupType"] | null;
+  pickupPlace: string | null;
+  notChecked: GettingThereNotChecked | null;
+}
+
+/**
+ * THE ONE "getting there" rule (travel-time board, section 5). The feed chip, the Details rows, the plan leg, the
+ * too-tight note and the AI planner all read this answer and only format it; none reads the transport field or a
+ * timetable itself. Only the starting point differs: the stay for the feed, the previous stop for the plan.
+ *
+ *   - Included with hotel pickup: "pickup included", no time, whatever the start is and however far (rulings k, l).
+ *   - Included with a station, meeting-point or shuttle pickup: the time runs to the pickup place and the provider
+ *     carries on from there. With no coordinates for that place it falls back to "pickup included" with no time.
+ *   - Included with no pickup type stated: "pickup included", no time.
+ *   - Not included: the time to the venue, the traveler's own way.
+ *   - Not stated: the time still shows; a bookable item says to ask the provider, anything else is the traveler's own way.
+ * A stretch with no start, no destination or no answer from the lookup is not checked. It is never a pass.
+ */
+export function gettingThere(item: GettingThereItem, start: LogisticsPoint | null, lookup: TravelLookup | null | undefined): GettingThere {
+  const t = item.transport ?? null;
+  const pickupType = t?.pickupType ?? null;
+  const pickupPlace = t?.pickupPlace?.trim() || null;
+  const base = { mode: null, estimated: false, routed: false, pickupType, pickupPlace } as const;
+  const included = t?.state === "included";
+  const offered = !!t && t.state !== "not_included";
+  if ((offered && pickupType === "hotel") || (included && (!pickupType || !item.pickupPoint))) {
+    return { ...base, kind: "pickup_included", who: "included", minutes: null, destinationKind: "stop", destination: item.point, providerCarriesOn: true, notChecked: null };
+  }
+  const toPickup = offered && !!pickupType && !!item.pickupPoint;
+  const destination = toPickup ? item.pickupPoint : item.point;
+  const who: GettingThereWho = toPickup || t?.state === "not_included" || !item.bookable ? "own_way" : "ask_provider";
+  const shape = {
+    kind: (toPickup ? "to_pickup" : "to_venue") as GettingThereKind,
+    who,
+    destinationKind: (toPickup ? "pickup_point" : "stop") as LegEndKind,
+    destination,
+    providerCarriesOn: toPickup,
+  };
+  const answer = lookup ? lookup(start, destination) : null;
+  const m = Number(answer?.minutes);
+  if (!answer || !Number.isFinite(m) || m <= 0) return { ...base, ...shape, minutes: null, notChecked: !start || !destination ? "no_point" : "no_time" };
+  return { ...base, ...shape, minutes: Math.round(m), mode: answer.mode ?? null, estimated: answer.estimated === true, routed: answer.routed === true, notChecked: null };
+}
+
+/** The item's transport means there is no leg for the traveler to make into it. Read through the one rule. */
 export function pickupReplacesInboundLeg(t: StopSourceTransport | null | undefined): boolean {
-  return !!t && t.pickupType === "hotel" && t.state !== "not_included";
+  return gettingThere({ transport: t, point: null, pickupPoint: null, bookable: false }, null, null).kind === "pickup_included";
+}
+
+/** Our own estimate from coordinates: a walk up to 20 minutes, else a ride. Straight line, so always "est.". */
+export function estimateTravel(from: LogisticsPoint, to: LogisticsPoint): TravelAnswer {
+  const metres = metresBetween(from, to);
+  const walk = straightLineMinutes(metres, "walk");
+  return walk <= WALK_MAX_MINUTES ? { minutes: walk, mode: "walk", estimated: true } : { minutes: straightLineMinutes(metres, "transit"), mode: "transit", estimated: true };
+}
+
+// ---- What each reader says (the approved strings, in one place) ----
+
+/** "{n} min walk" (T12), "{n} min by train" (T13) for a ride on transit, else "{n} min". */
+export function travelTimeText(minutes: number, mode: LegMode | null): string {
+  const n = Math.max(1, Math.round(minutes));
+  if (mode === "walk") return `${n} min walk`;
+  if (mode === "transit") return `${n} min by train`;
+  return `${n} min`;
+}
+
+/** The feed chip. null: no chip (no coordinates, no stay, or no time). "Pickup included" needs no stay pick. */
+export function gettingThereChip(g: GettingThere): string | null {
+  if (g.kind === "pickup_included") return PICKUP_INCLUDED_LABEL;
+  if (g.minutes == null) return null;
+  const time = g.minutes > FAR_MINUTES ? "Over 1 hr" : travelTimeText(g.minutes, g.mode);
+  return g.kind === "to_pickup" ? `${time} to pickup` : time;
+}
+
+/** The Details rows: the "From your stay" / "From your last stop" value, and the Transport row's words. */
+export function gettingThereDetails(g: GettingThere, names: { from?: string | null; area?: string | null } = {}): { value: string | null; transport: string | null } {
+  if (g.kind === "pickup_included") {
+    return { value: PICKUP_INCLUDED_LABEL, transport: g.pickupPlace && g.pickupType !== "hotel" ? `Included. Pickup at ${g.pickupPlace}.` : PICKUP_INCLUDED_LABEL };
+  }
+  const time = g.minutes == null ? null : g.minutes > FAR_MINUTES ? "Over 1 hr" : travelTimeText(g.minutes, g.mode);
+  if (g.kind === "to_pickup") {
+    const meeting = g.pickupType === "meeting_point";
+    const value = !time ? null : meeting ? (names.area ? `${time} to the meeting point in ${names.area}` : `${time} to pickup`) : g.pickupPlace ? `${time} to pickup at ${g.pickupPlace}` : `${time} to pickup`;
+    return { value, transport: "Transport is included from there." };
+  }
+  const value = !time ? null : names.from ? `${time} from ${names.from}` : time;
+  return { value, transport: g.who === "ask_provider" ? "Not stated. Ask the provider." : null };
+}
+
+export interface LegLineText {
+  /** "Pickup included", "Make your own way" or "Ask the provider". */
+  label: string;
+  /** "8 min walk", "35 min by train to pickup". null for a pickup and for a leg nobody timed. */
+  time: string | null;
+  estimated: boolean;
+  /** "Travel time not checked yet" when the leg could not be timed; null otherwise. */
+  notChecked: string | null;
+}
+
+/** The plan's leg line between two stops. Minutes are never rounded to "Over 1 hr" here: the day has to add up. */
+export function gettingThereLegLine(g: GettingThere): LegLineText {
+  if (g.kind === "pickup_included") return { label: PICKUP_INCLUDED_LABEL, time: null, estimated: false, notChecked: null };
+  const label = g.who === "ask_provider" ? ASK_PROVIDER_LABEL : OWN_WAY_LABEL;
+  if (g.minutes == null) return { label, time: null, estimated: false, notChecked: TRAVEL_TIME_NOT_CHECKED_LABEL };
+  const time = travelTimeText(g.minutes, g.mode);
+  return { label, time: g.kind === "to_pickup" ? `${time} to pickup` : time, estimated: g.estimated, notChecked: null };
+}
+
+/** N52. */
+export function tooTightNote(fromTitle: string, minutes: number): string {
+  return `Too tight. Travel from ${fromTitle} takes ${Math.max(1, Math.round(minutes))} min.`;
 }
 
 export interface StoredLeg {
@@ -188,10 +347,11 @@ export interface StoredLeg {
   toId: string;
   minutes: number | null;
   routed?: boolean;
+  /** The stored mode, in any of the spellings `transport_legs` holds. */
+  mode?: string | null;
 }
 
 export type ChainedLegKind = "pickup_included" | "travel" | "not_checked";
-export type LegEndKind = "stop" | "drop_off" | "pickup_point";
 export type LegNotCheckedReason = "no_leg" | "no_point" | "moved_end";
 
 export interface ChainedLeg {
@@ -208,6 +368,8 @@ export interface ChainedLeg {
   destination: LogisticsPoint | null;
   label: string | null;
   notChecked: LegNotCheckedReason | null;
+  /** The one rule's whole answer for this leg; every reader formats this and nothing else. */
+  gettingThere: GettingThere;
 }
 
 const SAME_PLACE_METRES = 75;
@@ -237,19 +399,22 @@ export function dayOrder(stops: readonly StopFacts[], dayNumber: number): StopFa
     .map((x) => x.s);
 }
 
+/** What `estimate` may answer: bare minutes (our own routing) or a whole answer with its mode. */
+export type LegEstimate = (from: LogisticsPoint, to: LogisticsPoint) => number | TravelAnswer | null;
+
 /**
- * The legs between a day's adjacent stops.
- *   - Into a stop with hotel pickup: no travel leg. It reads "Pickup included" and counts no minutes.
+ * The legs between a day's adjacent stops, each one the shared `gettingThere` answer with the previous stop as the
+ * starting point.
  *   - Out of a stop that ends somewhere else: the leg starts from the drop-off point.
- *   - Into a stop that collects at a station or meeting point: the leg ends at that point.
- * A stored leg's minutes are used only when both ends are the stops' own points, since that is what it timed. When
- * an end moved, `estimate` is asked (our own routing); with no answer the leg is not checked. Never Google.
+ *   - A stored leg's minutes are used only when both ends are the stops' own points, since that is what it timed.
+ *   - With no stored leg, or when an end moved, `estimate` is asked (our own routing or straight line). An end
+ *     whose point came from Google is never estimated from. With no answer the leg is not checked. Never Google.
  */
 export function chainDayLegs(
   stops: readonly StopFacts[],
   legs: readonly StoredLeg[],
   dayNumber: number,
-  estimate?: (from: LogisticsPoint, to: LogisticsPoint) => number | null,
+  estimate?: LegEstimate,
 ): ChainedLeg[] {
   const ordered = dayOrder(stops, dayNumber);
   const stored = new Map(legs.map((l) => [`${l.fromId}>${l.toId}`, l] as const));
@@ -260,32 +425,44 @@ export function chainDayLegs(
     const fromDropOff = moved(a.point, a.dropOffPoint);
     const origin = fromDropOff ? a.dropOffPoint : a.point;
     const originKind: LegEndKind = fromDropOff ? "drop_off" : "stop";
-    const base = { dayNumber, fromId: a.id, toId: b.id, originKind, origin };
-    if (pickupReplacesInboundLeg(b.transport)) {
-      out.push({ ...base, kind: "pickup_included", minutes: null, routed: false, destinationKind: "stop", destination: b.point, label: PICKUP_INCLUDED_LABEL, notChecked: null });
-      continue;
-    }
-    const toPickup = b.transport?.state !== "not_included" && !!b.transport?.pickupType && moved(b.point, b.pickupPoint);
-    const destination = toPickup ? b.pickupPoint : b.point;
-    const destinationKind: LegEndKind = toPickup ? "pickup_point" : "stop";
-    const ends = { destinationKind, destination, label: null };
+    const pickupPoint = moved(b.point, b.pickupPoint) ? b.pickupPoint : null;
     const leg = stored.get(`${a.id}>${b.id}`);
-    let minutes: number | null = null;
-    let routed = false;
-    let notChecked: LegNotCheckedReason | null = null;
-    if (!fromDropOff && !toPickup) {
+    let usedStored = false;
+    let estimateAsked = false;
+    const lookup: TravelLookup = (from, to) => {
+      const ownEnds = !fromDropOff && to === b.point;
       const m = Number(leg?.minutes);
-      if (leg && leg.minutes != null && Number.isFinite(m) && m > 0) {
-        minutes = m;
-        routed = leg.routed === true;
-      } else notChecked = !a.point || !b.point ? "no_point" : "no_leg";
-    } else if (!origin || !destination) notChecked = "no_point";
-    else {
-      const m = estimate ? estimate(origin, destination) : null;
-      if (m != null && Number.isFinite(m) && m > 0) minutes = Math.round(m);
-      else notChecked = "moved_end";
-    }
-    out.push({ ...base, ...ends, kind: minutes != null ? "travel" : "not_checked", minutes, routed, notChecked });
+      if (ownEnds && leg && leg.minutes != null && Number.isFinite(m) && m > 0) {
+        usedStored = true;
+        return { minutes: m, mode: normalizeLegMode(leg.mode), estimated: leg.routed !== true, routed: leg.routed === true };
+      }
+      const googleEnd = (!fromDropOff && a.pointFromGoogle) || (to === b.point && b.pointFromGoogle);
+      if (!estimate || googleEnd || !from || !to) return null;
+      estimateAsked = true;
+      const e = estimate(from, to);
+      if (e == null) return null;
+      return typeof e === "number" ? { minutes: e, mode: null, estimated: false } : e;
+    };
+    const g = gettingThere({ transport: b.transport, point: b.point, pickupPoint, bookable: b.bookable }, origin, lookup);
+    const kind: ChainedLegKind = g.kind === "pickup_included" ? "pickup_included" : g.minutes != null ? "travel" : "not_checked";
+    const notChecked: LegNotCheckedReason | null =
+      kind !== "not_checked" ? null : g.notChecked === "no_point" ? "no_point" : fromDropOff || g.kind === "to_pickup" ? (estimateAsked || !estimate ? "moved_end" : "no_point") : "no_leg";
+    void usedStored;
+    out.push({
+      dayNumber,
+      fromId: a.id,
+      toId: b.id,
+      kind,
+      minutes: kind === "travel" ? g.minutes : null,
+      routed: g.routed,
+      originKind,
+      origin,
+      destinationKind: g.destinationKind,
+      destination: g.destination,
+      label: kind === "pickup_included" ? PICKUP_INCLUDED_LABEL : null,
+      notChecked,
+      gettingThere: g,
+    });
   }
   return out;
 }
@@ -306,12 +483,22 @@ export interface TightPair {
 
 /**
  * The end of A plus the leg, against the start of B. The end of A is its end time, else its start plus its
- * duration, else its start alone (the weaker check, and still true). A pair with no leg minutes or no times is
+ * duration, else its start alone (the weaker check, and still true). The check runs whatever the next item says about
+ * its transport, "not stated" included (ruling m). A pair with no leg minutes or no times is listed as unverified and
  * counted as not checked, never as fine.
  */
-export function tooTightPairs(stops: readonly StopFacts[], chained: readonly ChainedLeg[]): { tight: TightPair[]; checked: number; notChecked: number; pickups: number } {
+export interface UnverifiedPair {
+  dayNumber: number;
+  fromId: string;
+  toId: string;
+  /** Why the gap could not be checked: the leg has no time, or one of the two stops has none. */
+  reason: "no_leg_time" | "no_stop_time";
+}
+
+export function tooTightPairs(stops: readonly StopFacts[], chained: readonly ChainedLeg[]): { tight: TightPair[]; unverified: UnverifiedPair[]; checked: number; notChecked: number; pickups: number } {
   const byId = new Map(stops.map((s) => [s.id, s] as const));
   const tight: TightPair[] = [];
+  const unverified: UnverifiedPair[] = [];
   let checked = 0;
   let notChecked = 0;
   let pickups = 0;
@@ -323,6 +510,7 @@ export function tooTightPairs(stops: readonly StopFacts[], chained: readonly Cha
     const arrive = b ? wallClockMinutes(b.startTime) : null;
     if (leg.kind === "not_checked" || !leave || arrive == null) {
       notChecked += 1;
+      unverified.push({ dayNumber: leg.dayNumber, fromId: leg.fromId, toId: leg.toId, reason: leg.kind === "not_checked" ? "no_leg_time" : "no_stop_time" });
       continue;
     }
     checked += 1;
@@ -332,7 +520,7 @@ export function tooTightPairs(stops: readonly StopFacts[], chained: readonly Cha
       tight.push({ dayNumber: leg.dayNumber, fromId: leg.fromId, toId: leg.toId, legMinutes, gapMinutes: gap, shortByMinutes: legMinutes - gap, basis: leave.basis, routed: leg.routed });
     }
   }
-  return { tight, checked, notChecked, pickups };
+  return { tight, unverified, checked, notChecked, pickups };
 }
 
 // ---- Hours ----
@@ -458,6 +646,8 @@ export function paidResultVerdict(c: { sourceKind: StopSourceKindValue; point: L
 export interface PlanLogistics {
   legs: ChainedLeg[];
   tight: TightPair[];
+  /** Pairs whose gap could not be checked. Shown as not checked; never read as fine. */
+  unverified: UnverifiedPair[];
   legsChecked: number;
   legsNotChecked: number;
   pickupsIncluded: number;
@@ -472,7 +662,7 @@ export function planLogistics(input: {
   stops: readonly StopFacts[];
   legs: readonly StoredLeg[];
   party: PlanParty;
-  estimate?: (from: LogisticsPoint, to: LogisticsPoint) => number | null;
+  estimate?: LegEstimate;
 }): PlanLogistics {
   const inDays = input.stops.filter((s) => s.dayNumber != null);
   const days = Array.from(new Set(inDays.map((s) => s.dayNumber as number))).sort((a, b) => a - b);
@@ -495,6 +685,7 @@ export function planLogistics(input: {
   return {
     legs,
     tight: t.tight,
+    unverified: t.unverified,
     legsChecked: t.checked,
     legsNotChecked: t.notChecked,
     pickupsIncluded: t.pickups,

@@ -239,3 +239,17 @@ UNAPPROVED, now in the build (the first three were logged Dec 10 as minted and a
 - `If you answer Going, other guests see your first name. The rest of your reply is shown to the plan owner only.` - on the
   guest reply form while the switch is on. It replaces `Your reply is shown to the plan owner only.`, which stays as
   written while the switch is off.
+
+## Plan legs and the getting-there rule (feat/planning-board, Dec 11 2026)
+
+Approved strings used as written: N49 `Pickup included`, N50 `Make your own way`, N51 `Ask the provider`,
+N52 `Too tight. Travel from {stop} takes {n} min.`, T12 `{n} min walk`, T13 `{n} min by train`, T16 `Over 1 hr`,
+T19 `{time} from {place}`, T23 `{time} to pickup`, T24 `{time} to pickup at {place}`,
+T25 `{time} to the meeting point in {area}`, T26 `Pickup at {place}.` (after `Included.`), T27 `Transport is included from there.`,
+N40 `Not stated. Ask the provider.`
+
+Reused, existing: `{n} min` (a leg with no walk or train mode), `est.` (a straight-line figure), and
+`Travel time not checked yet` (Locked Decision 63, on a leg that cannot be timed).
+
+UNAPPROVED: none minted. One placement to confirm: `Travel time not checked yet` now sits on the leg line after
+`Make your own way` or `Ask the provider`, in the note color.

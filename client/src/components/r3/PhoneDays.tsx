@@ -8,7 +8,9 @@
  * Phone only (<1024). Tokens only - no hex in this file. Every string is listed as DRAFT in the PR body.
  */
 import { stopCoverPhoto } from "@/lib/r3-stop-source";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { LegLine, TightNote } from "@/components/r3/LegLine";
+import { r3LegRows } from "@/lib/r3-logistics";
 import { ArrowLeft, GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
 import { BOARD_CELL, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
@@ -165,13 +167,18 @@ export function PhoneDayBody({
   const stops = (openDay === 0 ? ideas : columns.find((c) => c.day === openDay)?.stops ?? []).filter((s: any) => !hiddenIds?.has(String(s?.id ?? "")));
   const [sheetFor, setSheetFor] = useState<any | null>(null);
   const days = columns.map((c) => ({ dayNumber: c.day, label: c.label, count: c.stops.length }));
+  // The phone shows one day at a time, so it is always the day view: a leg line sits between two stops.
+  const legRows = useMemo(() => r3LegRows(data, columns), [data]);
 
   return (
     <div className="mt-2 space-y-2" data-testid="r3-phone-day-body" data-day={openDay}>
       {stops.map((stop: any, i: number) => {
         const id = String(stop?.id ?? `${openDay}-${i}`);
+        const legRow = openDay >= 1 ? legRows.get(String(stop?.id ?? "")) : undefined;
         return (
-          <article key={id} className="relative rounded-xl border bg-card p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-stop-card" data-stop-id={String(stop?.id ?? "")}>
+          <Fragment key={id}>
+          {legRow ? <LegLine row={legRow} /> : null}
+          <article className="relative rounded-xl border bg-card p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-stop-card" data-stop-id={String(stop?.id ?? "")}>
             <div className="flex items-start gap-2">
               <GripVertical className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               {(() => {
@@ -197,6 +204,7 @@ export function PhoneDayBody({
                 {stopSourceBadge(stop) ? (
                   <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="r3-stop-source-badge" data-source-kind={String(stop?.sourceKind ?? "")}>{stopSourceBadge(stop)}</p>
                 ) : null}
+                <TightNote row={legRow} />
               </div>
                 <StopMenu
                   role={role}
@@ -235,6 +243,7 @@ export function PhoneDayBody({
                 </div>
               ) : null}
             </article>
+          </Fragment>
         );
       })}
       {sheetFor ? (

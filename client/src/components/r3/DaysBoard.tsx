@@ -8,7 +8,9 @@
  * tag, and a removed stop is filtered out while its 10 seconds run. Board text only, all DRAFT.
  */
 import { stopCoverPhoto } from "@/lib/r3-stop-source";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { LegLine, TightNote } from "@/components/r3/LegLine";
+import { r3LegRows } from "@/lib/r3-logistics";
 import { GripVertical, Lock, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
 import { BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
@@ -37,6 +39,8 @@ function stopTime(stop: any): string {
   return raw.slice(0, 5);
 }
 
+/** A one-day plan is the day view: one wide card, so a leg line fits on one line between two stops. */
+const DAY_VIEW_COLUMN = { width: 360, minWidth: 360 } as const;
 const COLUMN = { width: 180 } as const;
 
 /** V5 names the day by its weekday ("Pinned to Tue"), so both boards pass the same word. */
@@ -104,6 +108,8 @@ export function DaysBoard({
   partySize?: number | null;
 }) {
   const columns = r3Columns(data);
+  // The legs between stops and the too-tight notes, from the shared getting-there rule.
+  const legRows = useMemo(() => r3LegRows(data, columns), [data]);
   const ideas = r3Ideas(data);
   const [moveStop, setMoveStop] = useState<any | null>(null);
   // REVIEW FIX (Days and map at 1280): the columns scroll sideways, and a fade on the right edge is the sign that a
@@ -162,6 +168,8 @@ export function DaysBoard({
       ) : null}
 
       {orderDayColumns(columns, todayDay).filter((c) => onlyDay == null || c.day === onlyDay).map((col) => {
+        // Ruling 7 (Dec 9): leg lines belong to the day view. Side-by-side day columns carry only the too-tight note.
+        const dayView = onlyDay != null || columns.length === 1;
         const isToday = todayDay != null && col.day === todayDay;
         const stops = col.stops.filter((s: any) => !hiddenIds?.has(String(s?.id ?? "")));
         const fixed = fixedTimes.filter((f) => f.dayKey === col.dateKey);
@@ -179,7 +187,7 @@ export function DaysBoard({
         <section
           key={col.day}
           className="shrink-0 rounded-xl border border-border bg-card p-3"
-          style={{ ...(onlyDay != null ? {} : COLUMN), ...(isToday ? { borderColor: BOARD_INK, boxShadow: `inset 0 0 0 1px ${BOARD_INK}` } : {}) }}
+          style={{ ...(onlyDay != null ? {} : columns.length === 1 ? DAY_VIEW_COLUMN : COLUMN), ...(isToday ? { borderColor: BOARD_INK, boxShadow: `inset 0 0 0 1px ${BOARD_INK}` } : {}) }}
           data-testid="r3-day-column"
           data-day={col.day}
           data-today={isToday ? "true" : undefined}
@@ -224,8 +232,11 @@ export function DaysBoard({
               const i = row.i;
               const state: StopState | null = stopStateFor(stop, quotes);
               const clash = r3FixedStopNote(stop, fixedTimes, col.dateKey);
+              const legRow = legRows.get(String(stop?.id ?? ""));
               return (
-                <article key={stop?.id ?? `${col.day}-${i}`} className="rounded-lg border bg-card p-2" style={{ borderColor: BOARD_LINE }} data-testid="r3-stop-card" data-stop-id={String(stop?.id ?? "")}>
+                <Fragment key={stop?.id ?? `${col.day}-${i}`}>
+                {dayView && legRow ? <LegLine row={legRow} /> : null}
+                <article className="rounded-lg border bg-card p-2" style={{ borderColor: BOARD_LINE }} data-testid="r3-stop-card" data-stop-id={String(stop?.id ?? "")}>
                   {(() => {
                     const cover = stopCoverPhoto(stop);
                     const timeRow = (
@@ -250,7 +261,7 @@ export function DaysBoard({
                         <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="r3-stop-source-badge" data-source-kind={String(stop?.sourceKind ?? "")}>{stopSourceBadge(stop)}</p>
                       ) : null}
                       {/* The overlap note reads before the booking line: it explains why the time needs a look. */}
-                      {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : null}
+                      {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : <TightNote row={legRow} />}
                       <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={!noDates} onBookStop={onBookStop} testId="r3-stop" />
                       {whoBadges ? (
                         <p className="mt-1 w-fit rounded-full px-1.5 py-0.5 text-[10px] leading-tight" style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }} data-testid="r3-who-badge">
@@ -316,6 +327,7 @@ export function DaysBoard({
                     );
                   })()}
                 </article>
+                </Fragment>
               );
             })}
             {col.stops.length === 0 && fixed.length === 0 ? <p className="text-[12px] text-muted-foreground" data-testid="r3-day-empty">Nothing here yet</p> : null}
