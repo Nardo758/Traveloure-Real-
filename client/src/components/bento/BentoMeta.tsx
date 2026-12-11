@@ -2,13 +2,13 @@ import type { BentoMetaPart } from "@/lib/bento-front";
 import { MONO } from "@/components/events/MonthGrid";
 
 /** G6: the tile's ONE meta line — the same content and honest-omit rule, in the monospace. */
-export function BentoMeta({ parts }: { parts: BentoMetaPart[] }) {
+export function BentoMeta({ parts, testId = "bento-meta" }: { parts: BentoMetaPart[]; testId?: string }) {
   if (parts.length === 0) return null;
   return (
     <div
       className="truncate shrink-0 text-[10.5px] font-medium tracking-[0.06em] text-[color:var(--earn-muted)]"
       style={{ fontFamily: MONO }}
-      data-testid="bento-meta"
+      data-testid={testId}
     >
       {parts.map((part, i) => (
         <span key={`${part.text}-${i}`}>

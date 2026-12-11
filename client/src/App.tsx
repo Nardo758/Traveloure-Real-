@@ -148,6 +148,7 @@ const AdminNeighborhoodBackfill = lazy(() => import("@/pages/admin/neighborhood-
 const AdminGemPhotoBackfill = lazy(() => import("@/pages/admin/gem-photo-backfill"));
 const AdminGemCandidates = lazy(() => import("@/pages/admin/gem-candidates"));
 const AdminBlog = lazy(() => import("@/pages/admin/blog"));
+const AdminLocalEvents = lazy(() => import("@/pages/admin/local-events"));
 const AdminNeighborhoodClaimsManualEntry = lazy(() => import("@/pages/admin/neighborhood-claims-manual-entry"));
 const AdminNeighborhoodClaims = lazy(() => import("@/pages/admin/neighborhood-claims"));
 const AdminReviewModeration = lazy(() => import("@/pages/admin/review-moderation"));
@@ -201,6 +202,7 @@ const AdminSupport = lazy(() => import("@/pages/admin/support"));
 const ExpertContentStudio = lazy(() => import("@/pages/expert/content-studio"));
 const ExpertNeighborhoods = lazy(() => import("@/pages/expert/neighborhoods"));
 const ExpertBlogReview = lazy(() => import("@/pages/expert/blog-review"));
+const ExpertLocalEvents = lazy(() => import("@/pages/expert/local-events"));
 const ReadyMadeDetailPage = lazy(() => import("@/pages/ready-made-detail"));
 const ReadyMadePreviewPage = lazy(() => import("@/pages/ready-made-preview"));
 const StorefrontPage = lazy(() => import("@/pages/storefront"));
@@ -1183,6 +1185,10 @@ function Router() {
       <Route path="/expert/blog-review">
         {() => <ProtectedRoute component={ExpertBlogReview} requiredRole="expert" />}
       </Route>
+      {/* Local events posted by local experts (migration 485): post, follow, edit, withdraw. */}
+      <Route path="/expert/local-events">
+        {() => <ProtectedRoute component={ExpertLocalEvents} requiredRole="expert" />}
+      </Route>
       <Route path="/expert/clients/:id">
         {() => <ProtectedRoute component={ExpertClientDetail} requiredRole="expert" />}
       </Route>
@@ -1571,6 +1577,10 @@ function Router() {
       </Route>
       <Route path="/admin/blog">
         {() => <ProtectedRoute component={AdminBlog} requiredRole="admin" />}
+      </Route>
+      {/* Local events our team verifies before they reach the feed. */}
+      <Route path="/admin/local-events">
+        {() => <ProtectedRoute component={AdminLocalEvents} requiredRole="admin" />}
       </Route>
       <Route path="/admin/neighborhood-claims/manual-entry">
         {() => <ProtectedRoute component={AdminNeighborhoodClaimsManualEntry} requiredRole="admin" />}

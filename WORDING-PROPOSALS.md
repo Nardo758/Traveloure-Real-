@@ -383,3 +383,16 @@ New strings, UNAPPROVED:
 | Admin check, note only | Link. None sent; the expert left a note. |
 | Server refusals | Event not found / This event changed. Reload and try again. / This event is already withdrawn / This event is not awaiting review / This event is not on the feed / Check the form and try again. / Notes are text, up to 4,000 characters. |
 | Credit fallback in the admin queue | A local expert |
+
+## EXPERT-LOCAL-EVENTS-2 (client screens, UNAPPROVED)
+
+| Where | String |
+|---|---|
+| Expert and admin side menu | Local events |
+| Form, photo hint (E30 without Pexels, as ruled) | From Wikimedia Commons or Unsplash, or a photo you took. |
+| List, status line with no date stored | Our team is checking it. / Travelers can see it. |
+| List, read failed | Failed to load your events |
+| Admin panel, price row label (same word as E18) | Price |
+| Admin panel, notes button and results | Save notes / Notes saved / Notes not saved |
+| Admin panel, read failed | Failed to load the event |
+| Details, address row label (same word as E9) | Address |

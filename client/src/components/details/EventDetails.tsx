@@ -28,6 +28,7 @@ import { buildSaveItem } from "@/lib/saved-items";
 import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type CityEventCard } from "@shared/city-events";
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
+import { sharedByLine } from "@shared/expert-local-events";
 import { eventDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { detailsMapPoint } from "@/lib/details-map";
 import type { DetailsFact } from "@/lib/details";
@@ -149,12 +150,19 @@ export function EventDetails({
       })
     : null;
 
+  // E125: the local expert who shared this event, by name and storefront handle. Never a user id.
+  const sharedByRaw = (event as CityEventCard).sharedBy ?? page?.event?.sharedBy ?? null;
+  const sharedBy = sharedByRaw && typeof sharedByRaw.name === "string" && sharedByRaw.name.trim() ? { name: sharedByRaw.name.trim(), handle: sharedByRaw.handle ?? null } : null;
+
   const content = eventDetailsContent({
     // Dec 10, fix 11: the date chip carries the weekday and the start time ("Thu, Dec 31 · from 10:40 pm").
     when: eventDateChip(event.firstDate, detail.startTime ?? null) ?? eventWhenUs(event.firstDate, event.lastDate, event.city),
     venue: event.venue ?? null,
     area,
-    priceNote: detail.priceNote ?? null,
+    // A local expert's event carries its own price line ("Free", "From JPY 1,500") or none at all.
+    priceNote: detail.priceNote ?? (event as CityEventCard).priceLine ?? null,
+    address: (event as CityEventCard).venueAddress ?? null,
+    sharedBy: sharedBy ? { line: sharedByLine(sharedBy), href: sharedBy.handle ? `/s/${encodeURIComponent(sharedBy.handle)}` : null } : null,
     overview: event.blurb ?? null,
     transport: detail.transport ?? null,
     bullets: detail.goodToKnow ?? null,

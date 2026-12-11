@@ -45,9 +45,37 @@ import { evaluateBuildStandard, scoreShortfallLine } from "@shared/ready-made-bu
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
 import { TripQueueProvider } from "@/contexts/TripQueueContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LocalEventForm } from "@/components/expert/local-event-form";
+import { LocalEventsBoard } from "@/pages/expert/local-events";
+import { LocalEventQueue } from "@/pages/admin/local-events";
+import { BentoTile } from "@/components/bento/BentoTile";
+import { BentoMeta } from "@/components/bento/BentoMeta";
+import { bentoFront } from "@/lib/bento-front";
 import { gemDetailsFacts, serviceDetailsFacts } from "@/lib/bento-front";
 
 // ─── Fixtures: the board's own Kyoto example content, as records ────────────────────────────────────
+
+const MY_EVENT_BASE = {
+  status: "in_review", editReviewStatus: null, city: "Kyoto", neighbourhoodId: "nb-gion", venue: "Yasaka Shrine", venueAddress: "625 Gionmachi Kitagawa, Higashiyama Ward",
+  venueLat: 35.0037, venueLng: 135.7785, startsAt: "2026-12-19T09:00:00.000Z", endsAt: "2026-12-19T13:00:00.000Z", startTimeKnown: true,
+  priceKind: null, priceCents: null, priceCurrency: null, priceLine: null, description: "Paper lanterns, street food and craft stalls along the shrine approach.",
+  imagePath: null, imageAuthor: null, imageLicense: null, imageSource: null, verifyKind: "link", verifyUrl: "https://yasaka-shrine.example/lantern-market", verifyNote: null,
+  teamMessage: null, editWaiting: false, canEdit: true, canWithdraw: true, submittedAt: "2026-12-10T02:00:00.000Z", reviewedAt: null,
+};
+const REVIEW_EVENT_BASE = {
+  authorId: "harness-author", title: "Gion lantern night market", city: "Kyoto", neighbourhoodId: "nb-gion", venue: "Yasaka Shrine", venueAddress: "625 Gionmachi Kitagawa, Higashiyama Ward",
+  venueLat: 35.0037, venueLng: 135.7785, startsAt: "2026-12-19T09:00:00.000Z", endsAt: "2026-12-19T13:00:00.000Z", startTimeKnown: true,
+  priceKind: "free", priceCents: null, priceCurrency: null, description: "Paper lanterns, street food and craft stalls along the shrine approach.",
+  imagePath: "https://example.org/lanterns.jpg", imageAuthor: "Aiko Tanaka", imageLicense: null, imageSource: null,
+  verifyKind: "link", verifyUrl: "https://yasaka-shrine.example/lantern-market", verifyNote: "I live two streets away. The shrine posts the dates on its notice board each December.",
+  editReviewStatus: null, submittedAt: "2026-12-11T02:00:00.000Z", updatedAt: "2026-12-11T02:00:00.000Z",
+};
+/** Three feed rows as the location feed sends them: Free with a credit, no price with a credit, and Paid. */
+const SHARED_FEED_EVENTS = [
+  { id: "fe-1", sourceId: "ev-lantern", planKind: "city_event", title: "Gion lantern night market", city: "Kyoto", date: "2026-12-19", firstDate: "2026-12-19", lastDate: "2026-12-19", startTime: "18:00", venueName: "Yasaka Shrine", venueAddress: "625 Gionmachi Kitagawa, Higashiyama Ward", areaName: "Gion", venueLat: 35.0037, venueLng: 135.7785, isFree: true, priceLine: "Free", description: "Paper lanterns, street food and craft stalls along the shrine approach.", officialUrl: "https://yasaka-shrine.example/lantern-market", ticketUrl: null, imageUrl: "/images/landing/hero-fushimi-inari.jpg", sharedBy: { name: "Aiko Tanaka", handle: "aiko" } },
+  { id: "fe-2", sourceId: "ev-bamboo", planKind: "city_event", title: "Arashiyama bamboo light-up", city: "Kyoto", date: "2026-12-12", firstDate: "2026-12-12", lastDate: "2026-12-21", venueName: "Arashiyama bamboo grove", areaName: "Arashiyama", isFree: false, priceLine: null, description: "The grove path is lit after dark for ten nights.", ticketUrl: null, imageUrl: null, sharedBy: { name: "Kenji Mori", handle: null } },
+  { id: "fe-3", sourceId: "ev-jazz", planKind: "city_event", title: "Kyoto jazz festival", city: "Kyoto", date: "2026-12-19", firstDate: "2026-12-19", lastDate: "2026-12-19", startTime: "19:00", venueName: "ROHM Theatre Kyoto", areaName: "Okazaki", isFree: false, priceLine: "From JPY 4,500", description: "One night, four bands.", ticketUrl: null, imageUrl: null, sharedBy: { name: "Kenji Mori", handle: null } },
+];
 
 const EVENT = {
   id: "ev-chionin",
@@ -400,6 +428,41 @@ const API: Record<string, unknown> = {
     ],
   },
   "/api/expert-requests": { ok: true },
+  // Local events posted by local experts (board-expert-local-events): fixtures only.
+  "/api/expert/local-events/cities": { cities: [{ name: "Kyoto", currency: "JPY", timeZone: "Asia/Tokyo" }], weeklyCap: 10, sentThisWeek: 2 },
+  "/api/city-neighborhoods": { data: [{ id: "nb-gion", name: "Gion" }, { id: "nb-arashiyama", name: "Arashiyama" }, { id: "nb-okazaki", name: "Okazaki" }] },
+  "/api/expert/local-events": {
+    events: [
+      { ...MY_EVENT_BASE, id: "ev-review", title: "Gion lantern night market", displayStatus: "in_review", status: "in_review", submittedAt: "2026-12-11T02:00:00.000Z", priceKind: "free", priceLine: "Free" },
+      { ...MY_EVENT_BASE, id: "ev-live", title: "Arashiyama bamboo light-up", venue: "Arashiyama bamboo grove", displayStatus: "live", status: "live", startTimeKnown: false, startsAt: "2026-12-11T15:00:00.000Z", endsAt: "2026-12-21T14:59:00.000Z", reviewedAt: "2026-12-09T03:00:00.000Z" },
+      { ...MY_EVENT_BASE, id: "ev-live-edit", title: "Kyoto jazz festival", venue: "ROHM Theatre Kyoto", displayStatus: "live", status: "live", editReviewStatus: "pending", editWaiting: true, startsAt: "2026-12-19T10:00:00.000Z", endsAt: null, reviewedAt: "2026-12-08T03:00:00.000Z", priceKind: "paid", priceCents: 450000, priceCurrency: "JPY", priceLine: "From JPY 4,500" },
+      { ...MY_EVENT_BASE, id: "ev-back", title: "Nishiki market winter tasting", venue: "Nishiki Market", displayStatus: "sent_back", status: "sent_back", teamMessage: "The link is a ticket reseller. Please send the organizer's own page, or tell us how you know about it." },
+      { ...MY_EVENT_BASE, id: "ev-ended", title: "Toji temple flea market", venue: "Toji", displayStatus: "ended", status: "live", canEdit: false, canWithdraw: false, startsAt: "2026-11-21T00:00:00.000Z", endsAt: "2026-11-21T07:00:00.000Z" },
+    ],
+  },
+  "/api/admin/local-events/queue": { events: [{ id: "harness-event-new" }, { id: "harness-event-edit" }] },
+  "/api/admin/local-events/harness-event-new": {
+    submission: { ...REVIEW_EVENT_BASE, id: "harness-event-new", status: "in_review", reviewNotes: "Called the shrine office, confirmed dates." },
+    authorName: "Aiko Tanaka", awaitsReview: true, isLiveEdit: false, changed: [], timeZone: "Asia/Tokyo",
+    checks: [
+      { key: "date", state: "met", message: "Date. Starts in the future and ends after it starts." },
+      { key: "place", state: "met", message: "Place. The pin is on the map and inside Kyoto." },
+      { key: "cover", state: "check", message: "Cover. A credit is missing, so the event goes live without its photo." },
+      { key: "link", state: "met", message: "Link. Not a partner or ticket reseller site." },
+      { key: "duplicate", state: "check", message: "Possible duplicate: Gion night market, Dec 19, 2026, 80 m away." },
+    ],
+  },
+  "/api/admin/local-events/harness-event-edit": {
+    submission: { ...REVIEW_EVENT_BASE, id: "harness-event-edit", title: "Kyoto jazz festival", venue: "ROHM Theatre Kyoto", venueAddress: "13 Okazaki Saishojicho, Sakyo Ward", status: "live", editReviewStatus: "pending", startsAt: "2026-12-19T10:00:00.000Z", endsAt: null, priceKind: "paid", priceCents: 450000, priceCurrency: "JPY", verifyKind: "link", verifyUrl: "https://tickets.example/kyoto-jazz", verifyNote: null, reviewNotes: "" },
+    authorName: "Kenji Mori", awaitsReview: true, isLiveEdit: true, changed: ["startsAt", "priceCents", "officialUrl"], timeZone: "Asia/Tokyo",
+    checks: [
+      { key: "date", state: "met", message: "Date. Starts in the future and ends after it starts." },
+      { key: "place", state: "met", message: "Place. The pin is on the map and inside Kyoto." },
+      { key: "cover", state: "met", message: "Cover. No photo was added." },
+      { key: "link", state: "missing", message: "Link. This is a partner or ticket reseller site." },
+      { key: "duplicate", state: "met", message: "Duplicate. No similar event that day." },
+    ],
+  },
 };
 
 function installFixtureFetch() {
@@ -421,7 +484,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner", "recheck-warning-banner", "paused-listing-view"] as const;
+const VIEWS = ["expert-event-form", "expert-event-list", "admin-event-verify", "expert-event-feed-details", "event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner", "recheck-warning-banner", "paused-listing-view"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -616,6 +679,75 @@ function Gallery() {
   const view = viewFromQuery();
   const noop = () => {};
   switch (view) {
+    case "expert-event-form": {
+      // The form: a filled event with the pin placed, or (?state=issues) an empty one after a send was tried.
+      const withIssues = new URLSearchParams(window.location.search).get("state") === "issues";
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="expert-event-form-harness">
+          <div className="mx-auto w-full max-w-[860px]">
+            <LocalEventForm
+              cities={[{ name: "Kyoto", currency: "JPY", timeZone: "Asia/Tokyo" }]}
+              sentThisWeek={2}
+              now={new Date("2026-12-11T03:00:00.000Z")}
+              tiles={false}
+              showIssues={withIssues}
+              initial={withIssues ? { price: "paid", imagePath: "https://example.org/lanterns.jpg", imageAuthor: "Aiko Tanaka" } : {
+                title: "Gion lantern night market", neighbourhoodId: "nb-gion", venue: "Yasaka Shrine", venueAddress: "625 Gionmachi Kitagawa, Higashiyama Ward",
+                pin: { lat: 35.0037, lng: 135.7785 }, startsOn: "2026-12-19", startTime: "18:00", endsOn: "2026-12-19", endTime: "22:00", price: "paid", priceAmount: "1500",
+                description: "Paper lanterns, street food and craft stalls along the shrine approach.",
+                imagePath: "https://upload.wikimedia.org/wikipedia/commons/a/a1/Lanterns.jpg", imageAuthor: "Aiko Tanaka", imageLicense: "CC BY-SA 4.0", imageSource: "Wikimedia Commons",
+                verifyKind: "link", verifyUrl: "https://yasaka-shrine.example/lantern-market",
+              }}
+              onDone={noop}
+              onCancel={noop}
+            />
+          </div>
+        </div>
+      );
+    }
+    case "expert-event-list":
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="expert-event-list-harness">
+          <div className="mx-auto w-full max-w-[860px]"><LocalEventsBoard tiles={false} /></div>
+        </div>
+      );
+    case "admin-event-verify":
+      return (
+        <div className="min-h-screen bg-white p-4" data-testid="admin-event-verify-harness">
+          <div className="mx-auto w-full max-w-[820px]"><LocalEventQueue /></div>
+        </div>
+      );
+    case "expert-event-feed-details": {
+      // The feed tiles for three shared events, and (?open=1) the Details view of the first.
+      const open = new URLSearchParams(window.location.search).get("open") === "1";
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="expert-event-feed-harness">
+          <div className="mx-auto grid w-full max-w-[1000px] gap-4 md:grid-cols-3">
+            {SHARED_FEED_EVENTS.map((data) => {
+              const item = { kind: "event", id: data.id, data } as any;
+              const front = bentoFront(item, { shownPhotoUrl: data.imageUrl, city: "Kyoto", timeZone: "Asia/Tokyo" });
+              return (
+                <div key={data.id} className="min-w-0">
+                  <BentoTile
+                    view={{
+                      kind: "event", title: data.title, imageUrl: data.imageUrl, chip: front.badge, price: front.price, hook: front.hook,
+                      meta: (
+                        <>
+                          <BentoMeta parts={front.meta} />
+                          {front.sharedBy ? <BentoMeta parts={[front.sharedBy]} testId="bento-shared-by" /> : null}
+                        </>
+                      ),
+                    }}
+                    onOpen={noop}
+                  />
+                </div>
+              );
+            })}
+          </div>
+          {open ? <EventDetails event={{ ...SHARED_FEED_EVENTS[0], venue: SHARED_FEED_EVENTS[0].venueName, neighbourhood: "Gion", blurb: SHARED_FEED_EVENTS[0].description, imagePath: null } as any} onClose={noop} /> : null}
+        </div>
+      );
+    }
     case "event":
       return <EventDetails event={EVENT as any} onClose={noop} />;
     case "activity":

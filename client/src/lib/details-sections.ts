@@ -68,6 +68,8 @@ export const DETAILS_SECTION_TITLES = {
 /** N13-N20 + N36, N44, N46, N48: the approved row labels, once. */
 export const DETAILS_ROW_LABELS = {
   venue: "Venue",
+  /** E9: the venue's own address, where the event row stores one. */
+  address: "Address",
   area: "Area",
   hours: "Hours",
   admission: "Admission",
@@ -341,8 +343,13 @@ export function eventDetailsContent(input: {
   organizerName?: string | null;
   officialUrl?: string | null;
   ticketUrl?: string | null;
+  /** The venue address a local expert gave for an event they shared. */
+  address?: string | null;
+  /** E125: the local expert who shared the event. `href` is their storefront, or null when they have none. */
+  sharedBy?: { line: string; href: string | null } | null;
 }): DetailsContent {
   const overview = (input.overview ?? "").trim();
+  const sharedBy = input.sharedBy && input.sharedBy.line.trim() ? input.sharedBy : null;
   const officialUrl = (input.officialUrl ?? "").trim() || null;
   const ticketUrl = (input.ticketUrl ?? "").trim() || null;
   const sections = compactSections([
@@ -358,6 +365,7 @@ export function eventDetailsContent(input: {
       testId: "section-location",
       rows: rows([
         textRow(DETAILS_ROW_LABELS.venue, input.venue, "details-row-venue"),
+        textRow(DETAILS_ROW_LABELS.address, input.address, "details-row-address"),
         textRow(DETAILS_ROW_LABELS.area, input.area, "details-row-area"),
         nearestStationRow(input.station ?? null),
         fromLastStopRow(input.lastStop ?? null),
@@ -366,8 +374,13 @@ export function eventDetailsContent(input: {
     {
       title: DETAILS_SECTION_TITLES.organizer,
       testId: "section-organizer",
-      paragraphs: [(input.organizerName ?? "").trim()].filter(Boolean),
-      links: officialUrl ? [{ label: "Official site", href: officialUrl, testId: "details-link-official-site" }] : [],
+      // An event a local expert shared names them here (E125), linked to their storefront when they have one, and
+      // its checked link reads "Organizer's page" (E128). No review date is shown.
+      paragraphs: [(input.organizerName ?? "").trim(), sharedBy && !sharedBy.href ? sharedBy.line : ""].filter(Boolean),
+      links: [
+        ...(sharedBy && sharedBy.href ? [{ label: sharedBy.line, href: sharedBy.href, testId: "details-link-shared-by" }] : []),
+        ...(officialUrl ? [{ label: sharedBy ? "Organizer's page" : "Official site", href: officialUrl, testId: "details-link-official-site" }] : []),
+      ],
     },
     {
       title: DETAILS_SECTION_TITLES.tickets,

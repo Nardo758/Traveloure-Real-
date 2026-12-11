@@ -33,6 +33,8 @@ export interface BentoFront {
   featured: boolean;
   /** The partner-commission note, under the action block of an event. */
   commissionNote: string | null;
+  /** E125: the local expert who shared an event, linked to their storefront when they have one. */
+  sharedBy?: BentoMetaPart | null;
 }
 
 function record(value: unknown): Record<string, any> {
@@ -57,6 +59,9 @@ export function bentoFirstSentence(value: unknown): string | null {
 
 function eventPriceFragment(data: Record<string, any>): string | null {
   if (data.isFree === true) return "Free";
+  // A local expert's event: the server's own price line ("From JPY 1,500").
+  const line = text(data.priceLine);
+  if (line) return line;
   const range = text(data.priceRange);
   if (range) return range;
   const min = Number(data.minPrice);
@@ -130,6 +135,16 @@ export function bentoHook(item: FeedItem): string | null {
   return isRawFactLine(fallback) ? null : fallback;
 }
 
+/** E125: "Shared by {name}, local expert" for an event a local expert posted. Name and handle only. */
+export function bentoSharedBy(item: FeedItem): BentoMetaPart | null {
+  if (item.kind !== "event") return null;
+  const credit = record(record(item.data).sharedBy);
+  const name = text(credit.name);
+  if (!name) return null;
+  const handle = text(credit.handle);
+  return { text: `Shared by ${name}, local expert`, href: handle ? `/s/${encodeURIComponent(handle)}` : null };
+}
+
 /** A3: exactly one meta line, or none. */
 export function bentoMeta(item: FeedItem, city?: string | null, timeZone?: string | null): BentoMetaPart[] {
   const data = record(item.data);
@@ -185,6 +200,8 @@ export function bentoMeta(item: FeedItem, city?: string | null, timeZone?: strin
 /** A4: the price pill. D2: any real price on the item, in the existing chip format. */
 export function bentoPrice(item: FeedItem): string | null {
   const data = record(item.data);
+  // A local expert's event carries a ready price line in the city's currency; it is shown as written.
+  if (item.kind === "event" && text(data.priceLine)) return text(data.priceLine);
   if (item.kind === "vendor-service" || item.kind === "package") {
     const servicePrice = servicePriceDisplay(data.price);
     if (servicePrice) return servicePrice;
@@ -211,6 +228,7 @@ export function bentoFront(item: FeedItem, opts: { shownPhotoUrl?: string | null
     hook: bentoHook(item),
     meta: bentoMeta(item, opts.city, opts.timeZone),
     price: bentoPrice(item),
+    sharedBy: bentoSharedBy(item),
     referencePhoto: Boolean(shownPhotoUrl && isReferencePhoto({ url: shownPhotoUrl })),
     featured: item.kind === "vendor-service" && data.isFeatured === true,
     commissionNote:

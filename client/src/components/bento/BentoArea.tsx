@@ -143,7 +143,13 @@ export function BentoArea({
           : undefined;
         const actions = actionsFor(p.item, kind);
         const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city, timeZone: cityTimeZone });
-        const meta = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
+        // An event a local expert shared carries their credit on its own line under the meta line (E125).
+        const meta = front.meta.length > 0 || front.sharedBy ? (
+          <>
+            <BentoMeta parts={front.meta} />
+            {front.sharedBy ? <BentoMeta parts={[front.sharedBy]} testId="bento-shared-by" /> : null}
+          </>
+        ) : undefined;
         const style = {
           "--bento-col": String(p.col),
           "--bento-row": String(p.row),
