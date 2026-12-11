@@ -9,7 +9,7 @@ import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
 import { SEOHead } from "@/components/seo-head";
 import { SEASONAL_WRITER_LIVE } from "@/lib/season-line";
 import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import { useDefaultCityPath, useMarketStatusSettings } from "@/lib/signup-mode";
@@ -107,7 +107,7 @@ import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { BentoArea } from "@/components/bento/BentoArea";
 import { BentoCardActions } from "@/components/bento/BentoCardActions";
 import { layoutBento } from "@/lib/bento-spans";
-import { prepareBentoGroup, type BentoGroupModel } from "@/lib/bento-group-prep";
+import { prepareBentoGroup, stableExpertOrder, type BentoGroupModel } from "@/lib/bento-group-prep";
 import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -1325,7 +1325,9 @@ export default function DiscoverLocationPage() {
   // ── Derived feed data ───────────────────────────────────────────────────
   const neighborhoods = data?.neighborhoods?.data ?? [];
   const allGems = data?.gems?.data ?? [];
-  const experts = expertsData ?? [];
+  // One stated order, so the lead and the filler expert are the same people on every load
+  // whatever order the list arrives in.
+  const experts = useMemo(() => stableExpertOrder(expertsData ?? []), [expertsData]);
   const events = data?.events?.data?.events ?? [];
   const supplyHotels = data?.recommendations?.data?.hotels ?? [];
   const supplyActivities = data?.recommendations?.data?.activities ?? [];

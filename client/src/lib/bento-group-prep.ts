@@ -31,6 +31,10 @@ export interface BentoGroupModel extends BentoGroupPrep {
   placements: BentoPlacement<FeedItem>[];
 }
 
+function isExpertTile(tile: BentoTileInput): boolean {
+  return tile.item.kind === "expert" || tile.item.kind === "lead-expert";
+}
+
 /**
  * A neighbourhood with nothing of its own is not a section at all; a section whose area name is the
  * city is the city-feed intro and is not rendered as an area. Both return null.
@@ -79,8 +83,27 @@ export function prepareBentoGroup(
     };
   }
   // The lead expert heads the grid when the section has one; every other tile keeps its run order.
-  const expertItem = tiles.find((tile) => tile.item.kind === "expert" || tile.item.kind === "lead-expert");
-  const layoutItems = expertItem ? [expertItem, ...tiles.filter((tile) => tile !== expertItem)] : tiles;
+  const expertItem = tiles.find(isExpertTile);
+  if (!expertItem) return { areaName, areaTitle, areaSlug, layoutItems: tiles };
+  const rest = tiles.filter((tile) => tile !== expertItem);
+  // The slots beside the lead take the non-expert items first. Any other expert always shows, and
+  // comes last, as the compact expert card.
+  const layoutItems = [expertItem, ...rest.filter((tile) => !isExpertTile(tile)), ...rest.filter(isExpertTile)];
 
   return { areaName, areaTitle, areaSlug, layoutItems };
+}
+
+/**
+ * The feed leads with the first expert in its list, so the list needs one order that does not
+ * depend on how it arrived: by id, with id-less rows last in their given order.
+ */
+export function stableExpertOrder<T extends { id?: unknown }>(experts: readonly T[]): T[] {
+  const key = (e: T) => (e?.id == null ? null : String(e.id));
+  return experts
+    .map((expert, index) => ({ expert, index, id: key(expert) }))
+    .sort((a, b) => {
+      if (a.id === null || b.id === null) return a.id === b.id ? a.index - b.index : a.id === null ? 1 : -1;
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : a.index - b.index;
+    })
+    .map((entry) => entry.expert);
 }

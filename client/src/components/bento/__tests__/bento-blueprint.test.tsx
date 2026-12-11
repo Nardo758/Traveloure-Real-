@@ -17,6 +17,7 @@ import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { BentoTile } from "../BentoTile";
 import { BentoWideTile } from "../BentoWideTile";
 import { BentoAnchor } from "../BentoAnchor";
+import { BentoExpertTile } from "../BentoExpertTile";
 import { BentoCardActions, BENTO_ACTION_DETAILS, BENTO_TILE_ACTION_BOOK, addPayloadForItem } from "../BentoCardActions";
 import { bentoFront, bentoHook, bentoPrice } from "@/lib/bento-front";
 import { bentoPhotoUrl } from "@/lib/bento-photos";
@@ -199,9 +200,31 @@ test("BP services: featured badge; Book never hidden with no booking link", () =
   assert.equal(badgeTexts(featuredHtml).includes("DO"), false, "the generic DO badge is not drawn");
 });
 
-test("BP ready-made and expert tiles: three actions", () => {
+test("BP ready-made tile: three actions", () => {
   assertThreeActions(render(tile(readyMade, { wide: true })));
-  assertThreeActions(render(tile(expert)));
+});
+
+test("BP an expert outside the anchor is the compact card: portrait or disc, name, tagline, one Hire", () => {
+  const data = { id: "test-expert", firstName: "Aiko", lastName: "Tanaka" };
+  const html = render(<BentoExpertTile expert={data} tagline="A local who walks the back lanes." />);
+  assert.equal((html.match(/<a\b/g) ?? []).length, 2, "the stretched link and Hire, nothing else");
+  assert.equal(html.includes("<button"), false, "no button in the card");
+  const stretched = html.match(/<a\b[^>]*data-testid="bento-expert-link"[^>]*><\/a>/)?.[0] ?? "";
+  assert.match(stretched, /href="\/experts\/test-expert"/, "the stretched link is empty and opens the expert page");
+  const hire = html.match(/<a\b[^>]*data-testid="bento-expert-hire"[^>]*>Hire Aiko<\/a>/)?.[0] ?? "";
+  assert.match(hire, /href="\/experts\/test-expert#offerings"/);
+  assert.match(html, /Aiko Tanaka/);
+  assert.match(html, /A local who walks the back lanes\./);
+  assert.match(html, /data-testid="bento-expert-disc"/, "no portrait is the plain beige disc");
+  assert.match(render(<BentoExpertTile expert={{ ...data, profileImageUrl: IMAGE }} />), /data-testid="bento-expert-portrait"/);
+  for (const gone of ["Add to plan", "Book", "Details", "Plan with", "View profile"]) assert.equal(html.includes(gone), false, gone);
+  // The shared action row draws nothing for an expert, and the area mounts the compact card for one.
+  assert.equal(actionIds(render(<BentoCardActions item={expert} kind="expert" city="Kyoto" areaName="Test" />)).length, 0);
+  assert.match(read("client/src/components/bento/BentoArea.tsx"), /kind === "expert" \|\| kind === "lead-expert"\) \{\s+if \(p\.container === "P"\) return null;[\s\S]{0,700}<BentoExpertTile/);
+  for (const file of ["BentoAnchor.tsx", "BentoExpertTile.tsx", "BentoArea.tsx", "BentoCardActions.tsx"]) {
+    const src = read(`client/src/components/bento/${file}`);
+    assert.equal(/>\s*(Plan with|View profile)/.test(src) || /`Plan with/.test(src), false, file);
+  }
 });
 
 test("BP anchors: no action row, no hook, no badge", () => {

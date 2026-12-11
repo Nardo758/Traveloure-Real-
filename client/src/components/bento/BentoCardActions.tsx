@@ -11,7 +11,6 @@ import { EventGetTicketsButton, eventTicketUrl, type EventTicketFacts } from "@/
 import { cardContentItem } from "@/lib/card-actions";
 import { bentoDisplayTitle } from "@/lib/bento-photos";
 import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
-import { earnerProfilePath } from "@/lib/earner-address";
 
 /** G1: the ONE action row every S, W and F tile draws - Add, Book/Get tickets, Details in one line. */
 export const BENTO_ACTION_BLOCK_CLASSNAME = "mt-auto flex shrink-0 gap-1 pt-1.5";
@@ -67,6 +66,8 @@ export function BentoCardActions({
   onAdd?: (data: any) => void;
   onDetails?: (item: any) => void;
 }) {
+  // An expert is a person, not a place: no Add to plan, Book or Details (BentoExpertTile draws Hire).
+  if (kind === "expert" || kind === "lead-expert") return null;
   const data: any = item?.data ?? {};
   const title = bentoDisplayTitle(item);
   const id = String(item?.id ?? title);
@@ -106,10 +107,9 @@ export function BentoCardActions({
     />
   );
 
-  // B1: a package and an expert take a real page, so their Details is a LINK; the other kinds
-  // open the surface's own Details view through onDetails.
-  const detailHref =
-    kind === "package" ? `/ready-made/${id}` : kind === "expert" || kind === "lead-expert" ? earnerProfilePath(data) ?? "/experts" : null;
+  // B1: a package takes a real page, so its Details is a LINK; the other kinds open the surface's
+  // own Details view through onDetails.
+  const detailHref = kind === "package" ? `/ready-made/${id}` : null;
 
   return (
     <CardActions

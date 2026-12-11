@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FALLBACK_AREA, feedItemAreaKey, groupFeedItemsByArea, normalizeAreaKey } from "../feed-area";
-import { prepareBentoGroup } from "../bento-group-prep";
+import { prepareBentoGroup, stableExpertOrder } from "../bento-group-prep";
 
 const gem = (id: string, neighborhood: string | null) => ({
   kind: "loose-gem",
@@ -95,4 +95,31 @@ test("groupFeedItemsByArea accepts a non-Kyoto fallback slug", () => {
   const groups = groupFeedItemsByArea([gem("x", null)], undefined, "more-in-testville");
   assert.equal(groups.get("more-in-testville")?.length, 1);
   assert.equal(groups.get(FALLBACK_AREA.slug), undefined);
+});
+
+const expertItem = (id: string) => ({ kind: "expert", id: `expert-${id}`, data: { id, firstName: id, role: "local_expert", expertForm: { city: "Kyoto" } } });
+const kindsOf = (prep: ReturnType<typeof prepareBentoGroup>) => (prep?.layoutItems ?? []).map((t) => t.item.kind);
+const gion = { name: "Gion", slug: "gion", gemCount: 4 };
+const run = (items: any[]) => items.map((item, order) => ({ item, order }));
+
+test("a second expert always shows, last, after every non-expert item", () => {
+  assert.deepEqual(kindsOf(prepareBentoGroup(run([expertItem("a"), expertItem("b")]) as any, gion, "Kyoto")), ["expert", "expert"]);
+  const two = prepareBentoGroup(run([expertItem("a"), expertItem("b"), gem("g1", "gion"), gem("g2", "gion")]) as any, gion, "Kyoto");
+  assert.deepEqual(kindsOf(two), ["expert", "loose-gem", "loose-gem", "expert"]);
+  const four = prepareBentoGroup(
+    run([expertItem("a"), gem("g1", "gion"), expertItem("b"), gem("g2", "gion"), gem("g3", "gion"), gem("g4", "gion")]) as any,
+    gion,
+    "Kyoto",
+  );
+  assert.deepEqual(kindsOf(four), ["expert", "loose-gem", "loose-gem", "loose-gem", "loose-gem", "expert"]);
+  const three = prepareBentoGroup(run([expertItem("a"), expertItem("b"), expertItem("c"), gem("g1", "gion")]) as any, gion, "Kyoto");
+  assert.deepEqual(kindsOf(three), ["expert", "loose-gem", "expert", "expert"]);
+});
+
+test("the expert list has one order however it arrives", () => {
+  const a = { id: "exp-a" };
+  const b = { id: "exp-b" };
+  const none = { name: "no id" };
+  assert.deepEqual(stableExpertOrder([b, none, a]), [a, b, none]);
+  assert.deepEqual(stableExpertOrder([a, b, none]), stableExpertOrder([none, b, a]));
 });

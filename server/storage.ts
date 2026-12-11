@@ -5731,7 +5731,9 @@ export class DatabaseStorage implements IStorage {
   async getExpertsWithProfiles(experienceTypeId?: string): Promise<any[]> {
     // Get all users with any expert-like role
     const expertRoles = ["expert", "travel_expert", "local_expert", "event_planner", "executive_assistant"];
-    const experts = await db.select().from(users).where(inArray(users.role, expertRoles));
+    // A stated order: without one Postgres returns heap order, which moves whenever a user row is
+    // updated, and the feed (which leads with the first expert) swapped its experts between reloads.
+    const experts = await db.select().from(users).where(inArray(users.role, expertRoles)).orderBy(asc(users.id));
     // One query for every expert's rating (board task #1665), rather than one per expert.
     const earnerRatings = await loadEarnerRatings(experts.map((expert) => expert.id));
 

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BentoSection } from "./BentoSection";
 import { BentoAnchor } from "./BentoAnchor";
+import { BentoExpertTile } from "./BentoExpertTile";
 import { BentoTile, type TileView } from "./BentoTile";
 import { BentoWideTile } from "./BentoWideTile";
 import { BentoMeta } from "./BentoMeta";
@@ -112,6 +113,23 @@ export function BentoArea({
         // Never drop a placement: a missing title falls back to the item's own label, so the grid
         // has no hole where a tile should be.
         const titleText = bentoDisplayTitle(p.item);
+        // An expert outside the anchor is the compact expert card in every slot: one Hire, no
+        // Add to plan, Book or Details, and no place tile.
+        if (kind === "expert" || kind === "lead-expert") {
+          if (p.container === "P") return null;
+          const expertStyle = {
+            "--bento-col": String(p.col),
+            "--bento-row": String(p.row),
+            "--bento-col-span": String(p.colSpan),
+            "--bento-row-span": String(p.rowSpan),
+          } as CSSProperties;
+          const expertFront = bentoFront(p.item, { shownPhotoUrl: null, purchasesAllowed, city, timeZone: cityTimeZone });
+          return (
+            <div key={`${kind}-${p.item?.id ?? index}-${p.container}-${index}`} className="bento-cell" style={expertStyle} data-bento-container={p.container}>
+              <BentoExpertTile expert={d} tagline={expertFront.hook} meta={expertFront.meta.length > 0 ? <BentoMeta parts={expertFront.meta} /> : undefined} />
+            </div>
+          );
+        }
         // A tile that LENT its photo to the cover keeps no photo of its own.
         const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
         const rawCredit = typeof d.imageCredit === "string" ? d.imageCredit : null;
