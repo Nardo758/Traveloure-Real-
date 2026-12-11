@@ -116,7 +116,6 @@ export function GemDetails({
     image: (gem.imageUrl as string | null) ?? null,
     city,
   });
-  const bookingUrl = bentoBookingUrl({ kind: "loose-gem", data: gem });
 
   const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-gem-${gem.id}`,
@@ -141,10 +140,7 @@ export function GemDetails({
         }
       : null,
     ask: expertAvailable ? { city, subject: gem.placeName } : null,
-    // Owner ruling, Dec 10 2026: a gem with NO booking path draws no Book at all. Its own Booking section says "No
-    // booking is needed to visit.", so an outlined Book would offer a rail the gem does not have. A gem with a real
-    // booking link still gets one.
-    ...(bookingUrl ? { book: { kind: "link" as const, href: bookingUrl, label: "Book" } } : {}),
+    // A gem never draws Book (Details part 2): it is a place to visit, not a listing to buy.
     save: saveItem,
     share: {
       title: gem.placeName,

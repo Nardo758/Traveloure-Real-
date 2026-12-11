@@ -20,7 +20,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToString } from "react-dom/server";
+import fs from "node:fs";
 import { DetailsView } from "../DetailsView";
+import { DetailsGallery } from "../DetailsGallery";
+import { placePhotoToDetails } from "@/lib/details";
 import { detailsActions } from "../DetailsActions";
 import {
   DETAILS_ACTION_ORDER,
@@ -398,4 +401,54 @@ test("V8 the recommendation popup is the same modal, not a narrower dialog", () 
   const markup = render("recommendation", { layout: "modal" });
   assert.match(markup, /data-layout="modal"/);
   assert.equal(markup.includes('data-layout="dialog"'), false);
+});
+
+// ─── Details part 2 (Dec 10): one modal chrome for every item view ──────────────────────────────────
+
+const source = (file: string) => fs.readFileSync(`client/src/components/details/${file}`, "utf8");
+
+test("P2 at 1280 the arrows and the counter sit on the large photo from two photos up, and never on one", () => {
+  const photo = (n: number) => ({ ...FIXTURE_PHOTO, url: `https://upload.wikimedia.org/p${n}.jpg` });
+  const wideGallery = (count: number) =>
+    html(
+      <DetailsGallery
+        photos={Array.from({ length: count }, (_, i) => photo(i))}
+        index={0}
+        onIndex={() => {}}
+        title="Example"
+        failed={false}
+        onFail={() => {}}
+        wide
+      />,
+    );
+  for (const count of [2, 3, 5]) {
+    const markup = wideGallery(count);
+    assert.match(markup, /data-testid="details-photo-prev"/, `${count} photos: previous`);
+    assert.match(markup, /data-testid="details-photo-next"/, `${count} photos: next`);
+    assert.match(text(markup), new RegExp(`1 of ${count}`), `${count} photos: counter`);
+  }
+  const one = wideGallery(1);
+  assert.doesNotMatch(one, /details-photo-prev|details-photo-next|details-photo-count/);
+});
+
+test("P2 a gem never draws Book, and a ready-made opens in the modal chrome with the header icons", () => {
+  assert.doesNotMatch(source("GemDetails.tsx"), /book:\s*\{/);
+  const readyMade = source("ReadyMadeDetails.tsx");
+  assert.match(readyMade, /layout="modal"/);
+  assert.match(readyMade, /topIcons=\{icons\}/);
+  // The chrome itself: kind and close on top, the three primaries in the fixed bar, no action row in the body.
+  const markup = render("ready-made", { topIcons: { save: <button type="button">s</button>, share: <button type="button">h</button> } });
+  for (const id of ["details-topbar", "details-top-save", "details-top-share", "details-close", "details-actions-pinned"]) {
+    assert.match(markup, new RegExp(`data-testid="${id}"`), id);
+  }
+  assert.doesNotMatch(markup, /data-testid="details-actions-desktop"/);
+});
+
+test("P2 a photo row that carries its own display line keeps it, so a fixture reads one clean line", () => {
+  const row = { url: "/a.jpg", author: "Traveloure test fixture", source: "Traveloure test fixture", licence: "Test fixture" };
+  assert.equal(placePhotoToDetails(row).display, undefined);
+  assert.equal(
+    placePhotoToDetails({ ...row, display: " Photo: Traveloure test fixture, not a licensed photo " }).display,
+    "Photo: Traveloure test fixture, not a licensed photo",
+  );
 });

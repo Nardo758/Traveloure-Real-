@@ -34,6 +34,8 @@ export type PlacePhotoRow = {
   source?: string | null;
   licence?: string | null;
   sourceUrl?: string | null;
+  /** An exact stored display line, when a row carries one; it wins, as on every other photo. */
+  display?: string | null;
   checkedAt?: string | Date | null;
   creditRequired?: boolean;
 };
@@ -51,6 +53,7 @@ export function placePhotoToDetails(photo: PlacePhotoRow): DetailsPhoto {
     sourceUrl: photo.sourceUrl ?? null,
     licenceUrl: licenceUrlFor(photo.licence),
     checkedAt: photo.checkedAt ?? null,
+    ...(typeof photo.display === "string" && photo.display.trim() ? { display: photo.display.trim() } : {}),
     ...(photo.creditRequired === undefined ? {} : { creditRequired: photo.creditRequired }),
   };
 }

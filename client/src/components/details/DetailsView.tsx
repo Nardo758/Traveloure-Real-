@@ -41,7 +41,7 @@ import type { DetailsSection } from "@/lib/details-sections";
 function DetailsSectionBlock({ section }: { section: DetailsSection }) {
   return (
     <section
-      className="mt-4 border-t border-[var(--earn-border,#ECE8DF)] pt-3.5"
+      className="!mt-4 border-t border-[var(--earn-border,#ECE8DF)] pt-3.5"
       data-testid={section.testId ?? "details-section"}
     >
       <h2 className="mb-2 text-[15px] font-bold text-[color:var(--earn-ink,#1F2733)]">{section.title}</h2>
@@ -51,7 +51,7 @@ function DetailsSectionBlock({ section }: { section: DetailsSection }) {
         </p>
       ))}
       {(section.rows ?? []).length > 0 ? (
-        <div className="flex flex-col gap-1.5">
+        <div className="mb-1.5 flex flex-col gap-1.5">
           {(section.rows ?? []).map((row) => (
             <DetailsRowLine key={`${row.label}:${row.value}`} row={row} />
           ))}
@@ -269,7 +269,7 @@ export function DetailsView({
 
   /** The icon controls the 390 top bar draws. Same components, icon shape, real labels for a screen reader. */
   const iconButtonClass =
-    "inline-flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--earn-navy,#1E3A5F)] [&_button]:h-11 [&_button]:w-11 [&_button]:justify-center [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:p-0 [&_svg]:h-5 [&_svg]:w-5";
+    "inline-flex h-11 w-11 items-center justify-center rounded-full text-[color:var(--earn-navy,#1E3A5F)] [&_button]:inline-flex [&_button]:h-11 [&_button]:w-11 [&_button]:items-center [&_button]:justify-center [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-transparent [&_button]:p-0 [&_svg]:h-5 [&_svg]:w-5";
 
   const closedBar = (
     <>
@@ -505,10 +505,10 @@ export function DetailsView({
               >
                 {kind ?? ""}
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center">
                 {/* Save, Share and the event-only menu are header icons at EVERY width (owner ruled Dec 10, board note
                     (c)): the modal's actions live in the fixed footer, never in the body. */}
-                <span className="flex items-center gap-2" data-testid="details-top-icons">
+                <span className="flex items-center" data-testid="details-top-icons">
                   {topIcons?.save ? (
                     <span className={iconButtonClass} data-testid="details-top-save">
                       {topIcons.save}
@@ -573,7 +573,8 @@ export function DetailsView({
                 wide={wide}
               />
 
-              <div className="space-y-3 px-6 pb-6 pt-1">
+              {/* The board's gaps: 14 from the credit to the title, 10 from the title to the chips, 16 to a section. */}
+              <div className="space-y-3 px-6 pb-6 pt-3.5">
                 {/* No eyebrow above the title at ANY width (owner ruling, Dec 10 2026): the header names the kind, so the
                     label is drawn once. A PAGE (ready-made, expert) has no header and keeps its own kind line below. */}
                 {place ? (
@@ -594,7 +595,7 @@ export function DetailsView({
                   </p>
                 ) : null}
                 {chipList.length > 0 ? (
-                  <div className="flex flex-wrap gap-1.5" data-testid="details-chips">
+                  <div className="!mt-2.5 flex flex-wrap gap-1.5" data-testid="details-chips">
                     {chipList.map((chip) => (
                       <span
                         key={chip}

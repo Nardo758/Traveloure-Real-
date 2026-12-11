@@ -105,7 +105,10 @@ const GEM = {
   whyLocalsLoveIt:
     "It is dedicated to the god of water. In summer the river below is lined with dining platforms built over the stream.",
   imageUrl: "/images/landing/hero-fushimi-inari.jpg",
-  imageCredit: "Traveloure test fixture / Test fixture, not a licensed photo",
+  imageCredit:
+    "Traveloure test fixture. Source: https://commons.wikimedia.org/wiki/File:Capture-Kibune.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
+  // One display line, as the event fixture carries: a fixture never names a real author or licence.
+  imageCreditDisplay: "Photo: Traveloure test fixture, not a licensed photo",
   sourceUrl: "https://kibune.example",
   // The gem's stored point, appended by the city gem read as of Dec 10 2026 (travel_pulse_hidden_gems.latitude/longitude).
   lat: 35.1155,
@@ -229,6 +232,7 @@ const READY_MADE = {
   goodToKnow: ["Best from April to November.", "Day 3 includes a hill walk of about an hour."],
   authorName: "Aiko Tanaka",
   imageUrl: "/dev/capture/clay.svg",
+  imageCreditDisplay: "Photo: Traveloure test fixture, not a licensed photo",
   imageCredit:
     "Aiko Tanaka / Wikimedia Commons, not a licensed photo. Source: https://commons.wikimedia.org/wiki/File:Capture-Kyoto.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
 };

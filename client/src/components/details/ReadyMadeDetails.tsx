@@ -1,5 +1,6 @@
 /**
- * Board 5 F (2026-12-09) — the READY-MADE plan's Details view, drawn as a PAGE (`layout="page"`).
+ * Board 5 F (2026-12-09) — the READY-MADE plan's Details view. Details part 2: it opens in the SAME modal chrome as
+ * every other Details view (kind and icons on top, the actions in the fixed bottom bar), so it always has a close.
  *
  * The board's shape: gallery and credit, kind, title, chips, the action row, Overview, Day outline, Good to know
  * (Transport, then "Day 1 starts near {station}"), Provider ("Built by {name}, local expert") and Booking (Price).
@@ -76,7 +77,7 @@ export function ReadyMadeDetails({
             licence: credit.licence,
             sourceUrl: credit.sourceUrl,
             licenceUrl: credit.licenceUrl,
-            display: credit.display,
+            display: typeof detail.imageCreditDisplay === "string" && detail.imageCreditDisplay.trim() ? detail.imageCreditDisplay : credit.display,
             creditRequired: true,
           },
         ]
@@ -92,7 +93,7 @@ export function ReadyMadeDetails({
     city,
   });
 
-  const { actions } = detailsActionSet({
+  const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-rm-${detail.id}`,
     add: onAdd
       ? {
@@ -110,13 +111,14 @@ export function ReadyMadeDetails({
     <DetailsView
       open={open}
       onClose={onClose}
-      layout="page"
+      layout="modal"
       title={title}
       kind={content.kind}
       chips={content.chips}
       sections={content.sections}
       photos={photos}
       actions={actions}
+      topIcons={icons}
     />
   );
 }

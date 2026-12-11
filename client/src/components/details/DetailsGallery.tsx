@@ -2,7 +2,8 @@
  * THE Details gallery (board 5, the Dec 10 modals board, and Claude's details-check fixes 12/17/18/19):
  *
  *   1280  three slots ALWAYS holding three DIFFERENT photos: the large one and the two others, in order. A fourth photo
- *         or more puts "+n" on the last slot. The right column is exactly as tall as the large photo.
+ *         or more puts "+n" on the last slot. The right column is exactly as tall as the large photo. The arrows and
+ *         the "1 of n" counter sit on the large photo whenever there are two photos or more.
  *   390   the large photo, then a row of two thumbnails directly under it, "+n" on the last one when there are more.
  *         Swipe, the 44px white arrows and the "1 of n" counter stay ON the large photo. Tapping a thumbnail puts it
  *         in the large slot.
@@ -129,9 +130,9 @@ export function DetailsGallery({
                   data-testid="details-photo"
                   onError={onFail}
                 />
-                {more > 0 ? (
-                  // More than three photos: the SAME chrome as 390, anchored to the LARGE photo's own box (never the seam
-                  // between it and the right column), so the rest are reachable here too.
+                {arrows ? (
+                  // Two photos or more: the SAME chrome as 390, anchored to the LARGE photo's own box (never the seam
+                  // between it and the right column), in every view.
                   <>
                     <button
                       type="button"
@@ -172,8 +173,8 @@ export function DetailsGallery({
           </div>
           )}
           {/* A gallery with no credit keeps the same gap the credit line would take (fix 5). */}
-          <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
-          {photoCreditLine(current) || !creditSpace ? null : <div className="h-[26px]" data-testid="details-photo-credit-gap" />}
+          <PhotoCreditLine photo={current} className="pt-1.5 text-[12px] leading-[18px] text-[var(--earn-muted,#6A7480)]" />
+          {photoCreditLine(current) || !creditSpace ? null : <div className="h-6" data-testid="details-photo-credit-gap" />}
         </div>
       ) : (
         <div className={padded ? "px-6 pt-5" : ""}>
@@ -232,7 +233,7 @@ export function DetailsGallery({
               {gallery.length > 2 ? thumb(gallery[2], 2, more, "h-16 w-16 rounded-[6px]", more > 0 ? 3 : 2) : null}
             </div>
           ) : null}
-          <PhotoCreditLine photo={current} className="pb-1 pt-2 text-[12px] text-[var(--earn-muted,#6A7480)]" />
+          <PhotoCreditLine photo={current} className="pt-1.5 text-[12px] leading-[18px] text-[var(--earn-muted,#6A7480)]" />
         </div>
       )}
     </div>
