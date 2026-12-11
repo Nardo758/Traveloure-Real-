@@ -108,6 +108,7 @@ import { Pencil } from "lucide-react";
 import { factChangeLabel, factEditable, boardNextLine, partyLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
 import { AiPlannerCard, useAiPlannerPreview } from "@/components/r3/AiPlannerCard";
+import { legacyOptimizeShown, slotAddTarget, type AddSlot } from "@/lib/ai-planner";
 import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -253,7 +254,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const readyMade = !!data.readyMadeSource;
   // V34 draws the ready-made plan's Optimize card away until dates are saved. Scoped to that clone deliberately: an
   // ordinary undated plan keeps the card's own dates gate (U8b's money-path flow), which asks before it charges.
-  const hideOptimize = noDates && readyMade;
+  // A bought ready-made plan shows no AI planner and no Optimize action at all (Leon, Dec 11 2026).
+  const hideOptimize = readyMade;
   const [optimizeHandoff, setOptimizeHandoff] = useState(false);
 
   const facts: NextQuestionFacts = {
@@ -505,9 +507,10 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const [openToolAnchorId, setOpenToolAnchorId] = useState<string | null>(null);
   const [addTarget, setAddTarget] = useState<AddItemTarget | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const openAddFor = (dayNumber: number | null, label: string) => {
+  const openAddFor = (dayNumber: number | null, label: string, slot?: AddSlot) => {
     if (!canEditBoard) return;
-    setAddTarget({ dayNumber, label });
+    // A slot press carries the day, the slot's hour and, for lunch or dinner, that the stop is a meal.
+    setAddTarget(slot && dayNumber != null ? slotAddTarget(dayNumber, label, slot) : { dayNumber, label });
     setAddOpen(true);
   };
   const openFixedTime = (line: { anchorId?: string }) => {
@@ -963,7 +966,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
               <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
               {desktop && canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-occasion")} align="end" showDietary={shareShowsDietary} /> : null}
-              <button
+              {hideOptimize ? null : <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
                 style={{ backgroundColor: BOARD.cta }}
@@ -973,7 +976,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 title={headerOptimizeDisabled ?? undefined}
               >
                 {headerOptimize}
-              </button>
+              </button>}
               {/* The expert handoff is the owner's action: a guest sees no owner controls on an occasion layout. */}
               {isOwner ? (
                 <Link
@@ -1235,10 +1238,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           onMoveRequested={handleMove}
           isOwner={isOwner}
           onBookStop={bookStop}
-          onAdd={canEditBoard ? (day) => {
+          onAdd={canEditBoard ? (day, slot) => {
             const col = columns.find((c) => c.day === day);
-            openAddFor(day === 0 ? null : day, day === 0 ? "Ideas" : (col?.label ?? `Day ${day}`).replace(" \u00b7 ", " "));
+            openAddFor(day === 0 ? null : day, day === 0 ? "Ideas" : (col?.label ?? `Day ${day}`).replace(" \u00b7 ", " "), day === 0 ? undefined : slot);
           } : undefined}
+          daySlots={canEditBoard && aiPlanner.shown ? aiPlanner.preview?.slots ?? null : null}
           hasDates={datesConfirmed}
           role={role}
           quotes={quotes}
@@ -1332,10 +1336,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               fixedTimes={fixedTimes}
               fixedPlan={fixedPlan}
               onFixedTime={canEditBoard ? openFixedTime : undefined}
-              onAddDay={canEditBoard ? (day) => {
+              onAddDay={canEditBoard ? (day, slot) => {
                 const col = columns.find((c) => c.day === day);
-                openAddFor(day, (col?.label ?? `Day ${day}`).replace(" \u00b7 ", " "));
+                openAddFor(day, (col?.label ?? `Day ${day}`).replace(" \u00b7 ", " "), slot);
               } : undefined}
+              daySlots={canEditBoard && aiPlanner.shown ? aiPlanner.preview?.slots ?? null : null}
               onAddIdea={canEditBoard ? () => openAddFor(null, "Ideas") : undefined}
             />
           </div>
@@ -1437,13 +1442,15 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           Optimize from the preview (the existing payment gate), and when there is no preview to show. */}
       {!occasionMode && aiPlanner.shown && aiPlanner.preview && !optimizeHandoff && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <AiPlannerCard
+          tripId={tripId}
+          planName={trip?.title || trip?.destination || null}
           preview={aiPlanner.preview}
           city={trip?.destination ?? null}
           expertHref={expertHref}
-          onPay={aiPlanner.preview.level === "optimize" ? () => setOptimizeHandoff(true) : undefined}
+          onOptimize={() => setOptimizeHandoff(true)}
         />
       ) : null}
-      {!occasionMode && !hideOptimize && !aiPlanner.loading && (!aiPlanner.shown || optimizeHandoff) && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
+      {!occasionMode && legacyOptimizeShown({ readyMade: hideOptimize, plannerLoading: aiPlanner.loading, plannerShown: aiPlanner.shown, optimizeHandoff }) && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <OptimizeCard
                 trip={{
                   id: tripId,

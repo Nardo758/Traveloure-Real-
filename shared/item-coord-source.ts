@@ -44,20 +44,32 @@ export function admitItemCoordSource(body: unknown): GoogleCoordSource | undefin
 }
 
 /**
- * The one exception to the block above (Leon, Dec 11 2026, Q8): a stop the AI planner ADDED from Google
- * (`itinerary_items.source_kind = 'google'`, server-stamped) is pinned on our own OSM map and carries the
- * "Found on Google" label. Nothing else changes: no Google tiles, no Google photos, and every other Google
- * coordinate stays off a non-Google rendering.
+ * The exceptions to the block above (Leon, Dec 11 2026): stops the plan can account for are pinned on our own OSM
+ * map. A stop the AI planner added (`itinerary_items.source_kind`, server-stamped: catalog, indexed or google) is
+ * pinned, and so is a stop that points at a row in our own catalog. A stop the planner added from Google carries
+ * the "Found on Google" label. Nothing else changes: no Google tiles, no Google photos, and a Google coordinate the
+ * traveler picked by hand stays off a non-Google rendering.
  */
 export const AI_GOOGLE_SOURCE_KIND = "google";
+export const OSM_PINNABLE_SOURCE_KINDS = ["catalog", "indexed", "google"] as const;
 
 export function isAiAddedGoogleStop(sourceKind: string | null | undefined): boolean {
   return sourceKind === AI_GOOGLE_SOURCE_KIND;
 }
 
-/** May this point be drawn on our OSM map? A non-Google source, or a stop the AI planner added from Google. */
-export function osmPinAllowed(point: { coordSource: string | null | undefined; sourceKind?: string | null }): boolean {
-  return isNonGoogleCoordSource(point.coordSource) || isAiAddedGoogleStop(point.sourceKind);
+export interface OsmPinPoint {
+  coordSource: string | null | undefined;
+  /** `itinerary_items.source_kind`, when the planner added the stop. */
+  sourceKind?: string | null;
+  /** The stop points at a row in our own catalog (the plan payload's `sourceDetails`). */
+  catalogRef?: boolean;
+}
+
+/** May this point be drawn on our OSM map? */
+export function osmPinAllowed(point: OsmPinPoint): boolean {
+  if (isNonGoogleCoordSource(point.coordSource)) return true;
+  if (point.catalogRef === true) return true;
+  return typeof point.sourceKind === "string" && (OSM_PINNABLE_SOURCE_KINDS as readonly string[]).includes(point.sourceKind);
 }
 
 /** The label an OSM pin carries, when it must say where the stop came from. */
@@ -65,8 +77,8 @@ export function osmPinLabel(point: { sourceKind?: string | null; sourceLabel?: s
   return isAiAddedGoogleStop(point.sourceKind) ? (point.sourceLabel && point.sourceLabel.trim()) || "Found on Google" : null;
 }
 
-/** `everyLocatedPointNonGoogle`, with the AI-added Google stop allowed. The planning map reads this one. */
-export function everyLocatedPointOsmPinnable(points: ReadonlyArray<{ located: boolean; coordSource: string | null | undefined; sourceKind?: string | null }>): boolean {
+/** `everyLocatedPointNonGoogle`, with the stops above allowed. The planning map reads this one. */
+export function everyLocatedPointOsmPinnable(points: ReadonlyArray<OsmPinPoint & { located: boolean }>): boolean {
   const located = points.filter((p) => p.located);
   return located.length > 0 && located.every((p) => osmPinAllowed(p));
 }

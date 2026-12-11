@@ -79,7 +79,7 @@ export function DaysMapPanel({ tripId, days, anchor, fallbackCenter = null, empt
   // A stop the AI planner added from Google (server-stamped `sourceKind`) may be pinned on our OSM map (Dec 11 2026).
   const leafletMapAllowed = everyLocatedPointOsmPinnable(
     leafletMountPoints(
-      activities.map((a) => ({ located: locatedIds.has(a.id), coordSource: a.coordSource, sourceKind: (a as any).sourceKind ?? null })),
+      activities.map((a) => ({ located: locatedIds.has(a.id), coordSource: a.coordSource, sourceKind: (a as any).sourceKind ?? null, catalogRef: !!(a as any).sourceDetails })),
       scene.anchor,
     ),
   );

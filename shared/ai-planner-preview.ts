@@ -14,7 +14,7 @@ import {
   type StopFacts,
   type StoredLeg,
 } from "./stop-logistics";
-import { aiPlannerPrice, classifyPlanState, type AiPlannerPrice, type PlanStateResult } from "./plan-state";
+import { aiPlannerPrice, classifyPlanState, type AiPlannerPrice, type DaySlots, type PlanStateResult } from "./plan-state";
 import type { StopSourceDetails } from "./stop-source-details";
 
 export interface PreviewTrip {
@@ -64,6 +64,12 @@ export interface AiPlannerPreview {
     uncheckedHoursLabelled: true;
   };
   price: AiPlannerPrice | null;
+  /** Each day's open slots and meals, for the day board's slot-aware add. */
+  slots?: DaySlots[];
+  /** The neighborhood the plan is built around, when one is set. */
+  areaAnchor?: { id: string; label: string } | null;
+  /** Set inside the 24 hours after a paid run on this plan: another run costs nothing until then. */
+  freeRerunUntil?: string | null;
 }
 
 function isoDay(v: string | Date | null): string | null {

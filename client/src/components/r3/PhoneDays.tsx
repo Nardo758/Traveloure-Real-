@@ -23,6 +23,7 @@ import { stopStateFor, stopStateTagLabel } from "@/lib/r3-stop-state";
 import { READINESS_COPY } from "@/lib/r3-readiness";
 import { ToBookCta } from "@/components/r3/ToBookCta";
 
+import { AI_PLANNER_COPY, daySlotChips, stopSourceBadge, type AddSlot, type AiPlannerPreview } from "@/lib/ai-planner";
 export const PHONE_HINT = "Tap a day to see it. Hold a stop to drag it onto a day above.";
 export const PHONE_ADD = "+ Add to this day";
 
@@ -138,13 +139,16 @@ export function PhoneDayBody({
   isOwner = false,
   onBookStop,
   onAdd,
+  daySlots = null,
 }: {
   /** Only the owner has quotes to read, so only the owner is told a stop is still to book. */
   isOwner?: boolean;
   /** Opens the booking step for one stop. Absent when the viewer cannot book from here. */
   onBookStop?: (stop: any) => void;
   /** Opens the add picker for the open day (0 is Ideas). Absent when the viewer cannot edit: no Add is drawn. */
-  onAdd?: (day: number) => void;
+  onAdd?: (day: number, slot?: AddSlot) => void;
+  /** Each day's open slots, from the AI planner preview. Absent: no slot chips are drawn. */
+  daySlots?: AiPlannerPreview["slots"] | null;
   data: SlipData;
   openDay: number;
   onMoveRequested: (stop: any) => void;
@@ -189,6 +193,9 @@ export function PhoneDayBody({
                     </span>
                   ) : null}
                 </div>
+                {stopSourceBadge(stop) ? (
+                  <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="r3-stop-source-badge" data-source-kind={String(stop?.sourceKind ?? "")}>{stopSourceBadge(stop)}</p>
+                ) : null}
               </div>
                 <StopMenu
                   role={role}
@@ -245,6 +252,25 @@ export function PhoneDayBody({
           }}
           onClose={() => setSheetFor(null)}
         />
+      ) : null}
+      {onAdd && openDay >= 1 && daySlotChips(daySlots, openDay).length > 0 ? (
+        <div data-testid="r3-day-slots">
+          <p className="text-[12px] text-muted-foreground">{AI_PLANNER_COPY.openSlot}</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {daySlotChips(daySlots, openDay).map((chip) => (
+              <button
+                key={chip.slot}
+                type="button"
+                className="min-h-11 rounded-lg border border-dashed px-3 text-[13px] text-muted-foreground"
+                style={{ borderColor: BOARD_LINE }}
+                onClick={() => onAdd(openDay, chip.slot)}
+                data-testid={`r3-day-slot-${chip.slot}`}
+              >
+                {chip.meal ? chip.label : `+ ${chip.label}`}
+              </button>
+            ))}
+          </div>
+        </div>
       ) : null}
       {onAdd ? (
       <button

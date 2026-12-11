@@ -23,6 +23,10 @@ interface AddPickerResult {
 export interface AddItemTarget {
   dayNumber: number | null;
   label: string;
+  /** A slot press: the hour the picker opens on. */
+  startTime?: string;
+  /** A lunch or dinner slot: what is added is a meal. */
+  itemType?: "meal";
 }
 
 export function addTargetLine(target: AddItemTarget | null): string {
@@ -77,9 +81,11 @@ export function AddItemPicker({
   useEffect(() => {
     if (open) {
       setSource("platform");
-      setHour("");
+      setHour(target?.dayNumber && target.startTime ? target.startTime : "");
       setAddError(false);
     }
+    // The target is read when the picker opens; it does not change while it is open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   const params = new URLSearchParams();
@@ -109,7 +115,7 @@ export function AddItemPicker({
     mutationFn: async (result: AddPickerResult) => {
       const body: Record<string, unknown> = {
         title: result.name || "Untitled",
-        itemType: itemTypeFor(result.category),
+        itemType: target?.itemType ?? itemTypeFor(result.category),
         dayNumber: target?.dayNumber ?? null,
         locationName: result.address || result.city || undefined,
         ...(target?.dayNumber && hour ? { startTime: hour } : {}),

@@ -39,6 +39,7 @@ function stopTime(stop: any): string {
 const COLUMN = { width: 180 } as const;
 
 /** V5 names the day by its weekday ("Pinned to Tue"), so both boards pass the same word. */
+import { AI_PLANNER_COPY, daySlotChips, stopSourceBadge, type AddSlot, type AiPlannerPreview } from "@/lib/ai-planner";
 export function weekdayOf(column: { shortLabel?: string; label?: string }): string {
   const short = String(column?.shortLabel ?? "").trim();
   if (short) return short.split(/\s+/)[0];
@@ -61,6 +62,7 @@ export function DaysBoard({
   fixedPlan = null,
   onFixedTime,
   onAddDay,
+  daySlots = null,
   onAddIdea,
   isOwner = false,
   onBookStop,
@@ -77,7 +79,9 @@ export function DaysBoard({
   /** A phone shows one section at a time: a day number, 0 for Ideas, null for every column. */
   onlyDay?: number | null;
   tripId?: string;
-  onAddDay?: (day: number) => void;
+  onAddDay?: (day: number, slot?: AddSlot) => void;
+  /** Each day's open slots, from the AI planner preview. Absent: no slot chips are drawn. */
+  daySlots?: AiPlannerPreview["slots"] | null;
   onAddIdea?: () => void;
   fixedTimes?: readonly R3FixedTime[];
   fixedPlan?: FixedPlanView | null;
@@ -242,6 +246,9 @@ export function DaysBoard({
                           </span>
                         ) : null}
                       </div>
+                      {stopSourceBadge(stop) ? (
+                        <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="r3-stop-source-badge" data-source-kind={String(stop?.sourceKind ?? "")}>{stopSourceBadge(stop)}</p>
+                      ) : null}
                       {/* The overlap note reads before the booking line: it explains why the time needs a look. */}
                       {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : null}
                       <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={!noDates} onBookStop={onBookStop} testId="r3-stop" />
@@ -283,6 +290,25 @@ export function DaysBoard({
               );
             })}
             {col.stops.length === 0 && fixed.length === 0 ? <p className="text-[12px] text-muted-foreground" data-testid="r3-day-empty">Nothing here yet</p> : null}
+            {onAddDay && daySlotChips(daySlots, col.day).length > 0 ? (
+              <div data-testid="r3-day-slots">
+                <p className="text-[11px] text-muted-foreground">{AI_PLANNER_COPY.openSlot}</p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {daySlotChips(daySlots, col.day).map((chip) => (
+                    <button
+                      key={chip.slot}
+                      type="button"
+                      className="min-h-11 rounded-lg border border-dashed px-2.5 text-[12px] text-muted-foreground"
+                      style={{ borderColor: BOARD_LINE }}
+                      onClick={() => onAddDay(col.day, chip.slot)}
+                      data-testid={`r3-day-slot-${chip.slot}`}
+                    >
+                      {chip.meal ? chip.label : `+ ${chip.label}`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {onAddDay ? (
               <button type="button" className="flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-dashed text-[12px] text-muted-foreground" style={{ borderColor: BOARD_LINE }} onClick={() => onAddDay(col.day)} data-testid="r3-day-add">
                 <Plus className="h-3 w-3" /> Add

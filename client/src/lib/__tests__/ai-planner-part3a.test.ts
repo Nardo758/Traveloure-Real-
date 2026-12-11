@@ -104,7 +104,7 @@ test("why a run may go ahead: Trip Pass, then the 24 hour free re-run, then a pa
   assert.equal(AI_PLANNER_FREE_RERUN_MS, 24 * 60 * 60 * 1000);
 
   // The window is anchored to a PAID run, and an undone run still counts: undo returns no money.
-  const last = slice(read("server/services/ai-planner-run.service.ts"), "export async function lastPaidRunAt", "\n}\n");
+  const last = slice(read("server/services/ai-planner-preview.service.ts"), "export async function lastPaidRunAt", "\n}\n");
   assert.match(last, /AI_PLANNER_RUN_APPLIED, AI_PLANNER_RUN_UNDONE/);
   assert.match(last, /eq\(planProposals\.chargeBasis, "paid"\)/);
 });
@@ -344,7 +344,7 @@ test("OSM pin rule: a stop the planner added from Google is pinned and labelled;
   assert.equal(osmPinAllowed({ coordSource: null, sourceKind: "google" }), true);
   assert.equal(osmPinAllowed({ coordSource: "places", sourceKind: null }), false, "a Google point the traveler picked stays blocked");
   assert.equal(osmPinAllowed({ coordSource: null }), false, "an unknown source still reads as Google");
-  assert.equal(osmPinAllowed({ coordSource: "geocode_google", sourceKind: "catalog" }), false);
+  assert.equal(osmPinAllowed({ coordSource: "geocode_google", sourceKind: "catalog" }), true, "part 3B: a stop the planner added from our catalog is pinned too");
   assert.equal(osmPinAllowed({ coordSource: "osm", sourceKind: null }), true);
 
   assert.equal(osmPinLabel({ sourceKind: "google", sourceLabel: "Found on Google" }), "Found on Google");

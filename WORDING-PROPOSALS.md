@@ -180,3 +180,32 @@ UNAPPROVED, not on the board list (server messages added by the build):
 - `Only the plan's owner can run the AI planner.` - run, undo or area anchor by someone who is not the owner (403).
 - `Pick a neighborhood in this plan's city.` - an area anchor that is unknown or in another city (400).
 - `From a site we index` - the stored source label when an indexed site has no name on record.
+
+## Adaptive AI planner, part 3B (client: run, payment, what changed, Undo, anchor, slots, badges) - Dec 11 2026
+
+Board strings used as written:
+- A29 `An area` / A34 `Event` / A35 `Area` (plan-around row on the preview card)
+- A39 `Morning` / A40 `Afternoon` / A41 `Evening` / A42 `Open slot` / A43 `Add lunch` / A44 `Add dinner` (slot chips on a day)
+- A48 `Your plan is built. {n} stops added, {m} moved.` / A49 `{n} gaps filled. Your stops did not move.`
+- A51 `What changed` / A52 `Moved` / A53 `{from} to {to}` / A54 `Booked and pinned stops did not move.`
+- A56 `Not on the map` / A57 `New`
+- A21 `Traveloure catalog` / A22 `From {site}` / A23 `Found on Google` (source badge under a stop's name; the text is the stop's stored label)
+
+UNAPPROVED, not on the board list (added by the build):
+- `Included with Trip Pass` - in place of a price when a Trip Pass covers the run (button and preview).
+- `Included with your Trip Pass. You see every change and can undo it.` - the payment line under a Trip Pass.
+- `Free re-run` - in place of a price inside the 24 hours after a paid run.
+- `Free re-run until {time}. You see every change and can undo it.` - the payment line inside those 24 hours.
+- `Build now` / `Fill now` / `Optimize now` - the preview's action when nothing is paid.
+- `No area` - the picker's choice that clears a picked area.
+- `Undo · {n}s` - the Undo button with its countdown.
+- `Run undone. Your plan is back as it was.` - after Undo.
+- `Working on your plan` - the action while a run is in flight.
+- `The run did not finish. You have not been charged.` - a run or undo that failed with no message from the server.
+- `Done` - closes the what changed panel.
+- `+ Morning` / `+ Afternoon` / `+ Evening` - the slot chips draw A39 to A41 with a plus sign in front.
+- `Adding to: {day} {slot}` - the add picker's existing target line now carries the slot, for example `Adding to: Thu 1 Apr lunch`.
+
+Reused, existing (the board's own reuse list): `Plan around`, `Staying`, `Undo`, `Added`, `Kept`.
+
+Not built from the board: A28, A30 to A33, A36 to A38, A45 to A47, A50, A55.

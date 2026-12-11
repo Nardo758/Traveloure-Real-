@@ -31,7 +31,7 @@ import {
   CONCIERGE_BOOKING_EXPERT_SHARE_BAND,
   declaredFallbackValue,
 } from "../services/fee-band-requirements";
-import { getFee } from "../services/optimization-fee.service";
+import { getOptimizeRunFee } from "../services/optimization-fee.service";
 import { isPlusSalesEnabled } from "../config/plus-sales";
 
 const router = Router();
@@ -69,7 +69,7 @@ export const getPricingHandler = async (_req: any, res: any) => {
       requireBand(PRO_RATE_STEPPED_BAND),
       requireBand(PROVIDER_RAILS_BAND),
       requireCountBand(PROVIDER_PRO_BAND_STEP),
-      getFee(null, "simple"),
+      getOptimizeRunFee(null, "simple"),
       // Locked Decision 51: fail-loud like every other required band above — the cap is now
       // REQUIRED (`requiresMaxAmount`), so a missing/uncapped row here means the same
       // misconfiguration the checkout charge loop would also refuse.

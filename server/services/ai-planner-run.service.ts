@@ -35,7 +35,9 @@ import {
 import { anchorCentre, type LogisticsPoint } from "@shared/stop-logistics";
 import type { AiPlannerLevel } from "@shared/plan-state";
 import { logger } from "../infrastructure/logger";
-import { loadAiPlannerContext } from "./ai-planner-preview.service";
+import { lastPaidRunAt, loadAiPlannerContext } from "./ai-planner-preview.service";
+
+export { lastPaidRunAt };
 
 const MEAL_WORDS = /\b(restaurant|dinner|lunch|brunch|breakfast|dining|food|cafe|caf\u00e9|bar|izakaya|ramen|sushi|bistro|eatery|tasting)\b/i;
 
@@ -158,17 +160,6 @@ function outcomeFromRow(row: typeof planProposals.$inferSelect, replay: boolean)
     diff: rec.diff,
     undo: { runId: row.id, expiresAt: new Date(appliedAt.getTime() + AI_PLANNER_UNDO_SECONDS * 1000).toISOString(), seconds: AI_PLANNER_UNDO_SECONDS },
   };
-}
-
-/** When this plan last had a PAID run applied. An undone run still counts: undo returns no money. */
-export async function lastPaidRunAt(tripId: string): Promise<Date | null> {
-  const [row] = await db
-    .select({ at: planProposals.appliedAt })
-    .from(planProposals)
-    .where(and(eq(planProposals.tripId, tripId), inArray(planProposals.status, [AI_PLANNER_RUN_APPLIED, AI_PLANNER_RUN_UNDONE]), eq(planProposals.chargeBasis, "paid"), isNotNull(planProposals.appliedAt)))
-    .orderBy(desc(planProposals.appliedAt))
-    .limit(1);
-  return row?.at ?? null;
 }
 
 async function pendingRun(tripId: string, runId?: string | null) {

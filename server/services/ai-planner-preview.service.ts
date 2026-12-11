@@ -8,9 +8,10 @@
  * The price has ONE home: the `concierge:ai_task` flat band on the admin fees screen, read through the existing
  * fail-loud resolver. It is the same at every level and 0 under a Trip Pass. No amount is written in this file.
  */
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "../db";
-import { cityNeighborhoods, itineraryItems, transportLegs, trips } from "@shared/schema";
+import { cityNeighborhoods, itineraryItems, planProposals, transportLegs, trips } from "@shared/schema";
+import { AI_PLANNER_FREE_RERUN_MS, AI_PLANNER_RUN_APPLIED, AI_PLANNER_RUN_UNDONE } from "@shared/ai-planner-run";
 import { buildAiPlannerPreview, resolveAiPlannerPrice, type AiPlannerPreview } from "@shared/ai-planner-preview";
 import type { StoredLeg } from "@shared/getting-there";
 import { logger } from "../infrastructure/logger";
@@ -40,7 +41,32 @@ async function loadAreaAnchor(neighborhoodId: string | null | undefined) {
 
 export async function loadAiPlannerPreview(tripId: string): Promise<AiPlannerPreviewResult> {
   const ctx = await loadAiPlannerContext(tripId);
-  return ctx.ok ? { ok: true, preview: ctx.preview } : ctx;
+  if (!ctx.ok) return ctx;
+  const areaId = (ctx.trip as any).anchorNeighborhoodId as string | null | undefined;
+  const area = ctx.anchors.find((a) => a.kind === "area");
+  // The free re-run is said only when it is what the run would use: not under a Trip Pass.
+  const paidAt = ctx.preview.price && !ctx.preview.price.coveredByTripPass ? await lastPaidRunAt(tripId).catch(() => null) : null;
+  const until = paidAt ? new Date(paidAt.getTime() + AI_PLANNER_FREE_RERUN_MS) : null;
+  return {
+    ok: true,
+    preview: {
+      ...ctx.preview,
+      slots: ctx.state.days,
+      areaAnchor: areaId && area ? { id: areaId, label: area.label } : null,
+      freeRerunUntil: until && until.getTime() > Date.now() ? until.toISOString() : null,
+    },
+  };
+}
+
+/** When this plan last had a PAID run applied. An undone run still counts: undo returns no money. */
+export async function lastPaidRunAt(tripId: string): Promise<Date | null> {
+  const [row] = await db
+    .select({ at: planProposals.appliedAt })
+    .from(planProposals)
+    .where(and(eq(planProposals.tripId, tripId), inArray(planProposals.status, [AI_PLANNER_RUN_APPLIED, AI_PLANNER_RUN_UNDONE]), eq(planProposals.chargeBasis, "paid"), isNotNull(planProposals.appliedAt)))
+    .orderBy(desc(planProposals.appliedAt))
+    .limit(1);
+  return row?.at ?? null;
 }
 
 /** Everything the preview and the paid run read about a plan, read once and the same way for both. */

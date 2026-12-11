@@ -58,8 +58,9 @@ test("the one adaptive button: four states, one flat price, zero under a Trip Pa
   assert.equal(aiPlannerButtonLabel(FULL), "Optimize \u00B7 $7.00");
   assert.deepEqual([EMPTY, ANCHORED, PARTIAL, FULL].map((p) => p.state), ["empty", "anchored", "partial", "full"]);
 
-  for (const items of [[], DAY(1), [...DAY(1), ...DAY(2)]]) assert.match(aiPlannerButtonLabel(preview(items, { covered: true }))!, / \u00B7 \$0\.00$/);
-  assert.equal(aiPlannerPayLabel(preview([], { covered: true })), "Pay $0.00 and build");
+  // Part 3B: a Trip Pass run is never written as a zero amount.
+  for (const items of [[], DAY(1), [...DAY(1), ...DAY(2)]]) assert.match(aiPlannerButtonLabel(preview(items, { covered: true }))!, / \u00B7 Included with Trip Pass$/);
+  assert.equal(aiPlannerPayLabel(preview([], { covered: true })), "Build now");
 
   // No price from the server: the button still names the action and prints no number.
   assert.equal(aiPlannerButtonLabel(preview([], { price: null })), "Build my plan");
@@ -147,7 +148,9 @@ test("the preview card renders, and opening it charges nothing", () => {
 
   for (const p of [EMPTY, ANCHORED, FULL]) assert.match(view(p), /r3-ai-planner-preview/);
   const card = read("client/src/components/r3/AiPlannerCard.tsx");
-  assert.doesNotMatch(card, /apiRequest|method:\s*"POST"|stripe|paymentIntent/i, "the card reads; it never posts or pays");
+  // Part 3B: the card now starts the paid run. It sends a run id and nothing else, and names no amount.
+  assert.doesNotMatch(card, /amountCents:\s*\d|priceCents|chargeCents:/, "no amount is decided in the card");
+  assert.match(card, /postJson\(`\$\{base\}\/run`, "POST", runId \? \{ runId \} : \{\}\)/);
 });
 
 test("the free AI draft and its cap are retired on the planning surface", () => {
@@ -161,8 +164,8 @@ test("the free AI draft and its cap are retired on the planning surface", () => 
   const card = read("client/src/components/r3/AiPlannerCard.tsx");
   assert.match(card, /asksToOpenAiPlanner\(window\.location\.search\)\) return;\s*setOpen\(true\);/);
   // Optimize keeps its own card and payment gate until part 3: shown on the hand-off, or when there is no preview.
-  assert.match(surface, /onPay=\{aiPlanner\.preview\.level === "optimize" \? \(\) => setOptimizeHandoff\(true\) : undefined\}/);
-  assert.match(surface, /!aiPlanner\.loading && \(!aiPlanner\.shown \|\| optimizeHandoff\)/);
+  assert.match(surface, /onOptimize=\{\(\) => setOptimizeHandoff\(true\)\}/);
+  assert.match(surface, /legacyOptimizeShown\(\{ readyMade: hideOptimize, plannerLoading: aiPlanner\.loading, plannerShown: aiPlanner\.shown, optimizeHandoff \}\)/);
 });
 
 test("the board reads the shared contract: hotel pickup on the leg line, too tight and leg status", () => {
