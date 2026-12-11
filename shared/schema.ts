@@ -1122,6 +1122,23 @@ export const CANCELLATION_POLICY_TYPE_LABELS: Record<typeof cancellationPolicyTy
 // NOT merged: widening 119's CHECK to a 4-value set is exactly the publish-time CHECK failure
 // CLAUDE.md warns about, and the old column's answer ("do you drive them once you've met?") is a
 // different question from this one ("how does the traveler get to the start?").
+// Migration 482 (owner-approved Dec 10 2026): the transport line a bookable item and a ready-made state. No DB CHECK
+// (publish-trap posture), so these two lists ARE the enforcement, read by both insert schemas below.
+// transport_state NULL = not stated.
+export const transportStateEnum = ["included", "not_included", "not_stated"] as const;
+export type TransportStateValue = (typeof transportStateEnum)[number];
+export const transportPickupTypeEnum = ["hotel", "station", "meeting_point", "shuttle"] as const;
+export type TransportPickupTypeValue = (typeof transportPickupTypeEnum)[number];
+/** The field-level checks for the 482 columns, stated once and spread into each table's insert schema. */
+export const transportFieldChecks = {
+  transportState: z.enum(transportStateEnum).nullable().optional(),
+  transportPickupType: z.enum(transportPickupTypeEnum).nullable().optional(),
+  transportNote: z.string().trim().max(280).nullable().optional(),
+  transportPickupPlace: z.string().trim().max(200).nullable().optional(),
+};
+/** A ready-made's Good to know list: an array of short strings. NULL = none stated. */
+export const readyMadeGoodToKnowSchema = z.array(z.string().trim().min(1).max(200)).max(12).nullable().optional();
+
 export const transportProvisionEnum = [
   "pickup_included",   // the price includes collecting the traveler
   "pickup_available",  // pickup can be arranged (possibly for extra), but is not the default
@@ -1371,6 +1388,12 @@ export const providerServices = pgTable("provider_services", {
   //   cancellation refund tiers → `cancellationPolicyType` (a REFUND policy; distinct from the
   //                              reschedule window captured by `changeCutoffHours` below)
   transportProvision: varchar("transport_provision", { length: 30 }), // transportProvisionEnum
+  // Migration 482: the traveler-facing transport line. Nullable, no DEFAULT, no CHECK, no backfill; values are
+  // transportStateEnum / transportPickupTypeEnum, enforced in insertProviderServiceSchema. NULL = not stated.
+  transportState: varchar("transport_state", { length: 20 }),
+  transportPickupType: varchar("transport_pickup_type", { length: 20 }),
+  transportNote: text("transport_note"),
+  transportPickupPlace: text("transport_pickup_place"),
   pickupCoverageMode: varchar("pickup_coverage_mode", { length: 20 }), // pickupCoverageModeEnum
   // Temporal shape. `deliveryTimeframe` is free-text turnaround copy ("24-48 hours") and can't be
   // arithmetic'd, so a structured duration genuinely had no home on this table (the
@@ -3418,6 +3441,8 @@ export const insertProviderServiceSchema = createInsertSchema(providerServices).
   // Field-level so every refinement survives `.partial()` on the PATCH path — the update path is
   // checked as hard as the insert (§18 rule 2, applied by analogy to a non-privileged field).
   transportProvision: z.enum(transportProvisionEnum).nullable().optional(),
+  // Migration 482: field-level, so the checks survive `.partial()` on the PATCH path.
+  ...transportFieldChecks,
   pickupCoverageMode: z.enum(pickupCoverageModeEnum).nullable().optional(),
   durationMinutes: z.coerce.number().int().min(0).max(10080).nullable().optional(),
   bufferMinutes: z.coerce.number().int().min(0).max(1440).nullable().optional(),
@@ -11854,6 +11879,13 @@ export const readyMadeTrips = pgTable("ready_made_trips", {
   heroImageLicenceUrl: text("hero_image_licence_url"),
   heroImageSource: text("hero_image_source"),
   heroImageSourceUrl: text("hero_image_source_url"),
+  // Migration 482 (Dec 10 2026: a ready-made comes complete). Nullable, no DEFAULT, no CHECK, no backfill; values are
+  // transportStateEnum / transportPickupTypeEnum and readyMadeGoodToKnowSchema, enforced in insertReadyMadeTripSchema.
+  transportState: varchar("transport_state", { length: 20 }),
+  transportPickupType: varchar("transport_pickup_type", { length: 20 }),
+  transportNote: text("transport_note"),
+  transportPickupPlace: text("transport_pickup_place"),
+  goodToKnow: jsonb("good_to_know"), // array of short strings
   durationDays: integer("duration_days").notNull(),
   // "Type of Plan" — the headline of the store's quality structure (migration 134). NULL only in
   // draft; the submit gate requires it. Vocabulary: shared/ready-made-plan-types.ts (code-validated,
@@ -11982,7 +12014,11 @@ export const boardItems = pgTable("board_items", {
   boardTripUnique: unique("board_items_board_trip_unique").on(table.boardId, table.readyMadeTripId),
 }));
 
-export const insertReadyMadeTripSchema = createInsertSchema(readyMadeTrips).omit({ id: true, createdAt: true, updatedAt: true, sourceClass: true, reuseClass: true });
+export const insertReadyMadeTripSchema = createInsertSchema(readyMadeTrips).omit({ id: true, createdAt: true, updatedAt: true, sourceClass: true, reuseClass: true }).extend({
+  // Migration 482: no DB CHECK exists, so this is the enforcement.
+  ...transportFieldChecks,
+  goodToKnow: readyMadeGoodToKnowSchema,
+});
 export type ReadyMadeTrip = typeof readyMadeTrips.$inferSelect;
 export type InsertReadyMadeTrip = z.infer<typeof insertReadyMadeTripSchema>;
 export const insertReadyMadePurchaseSchema = createInsertSchema(readyMadePurchases).omit({

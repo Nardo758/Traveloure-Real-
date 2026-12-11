@@ -2401,4 +2401,8 @@ export const MIGRATION_FILES = [
   // verdict, and the credit links/approval columns the shared credit line needs. Additive, born empty, no backfill.
   // Owner-approved Dec 10 2026 for local use; shared/schema.ts declares every object (deploy-push durability).
   "481_card_photos_gallery_storage.sql",
+  // 482 - transport fields on provider services and ready-made trips, and a ready-made's Good to know list.
+  // Additive, nullable, no default, no CHECK, no backfill. Value sets are enforced in shared/schema.ts.
+  // Owner-approved Dec 10 2026 for local use.
+  "482_transport_fields.sql",
 ] as const;
