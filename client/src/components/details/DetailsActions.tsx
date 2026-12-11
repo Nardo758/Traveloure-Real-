@@ -37,7 +37,7 @@ const ADD_FILL = "bg-[var(--earn-navy,#1E3A5F)] text-white border-[color:var(--e
  */
 export type DetailsBookAction =
   | { kind: "link"; href: string; label: string }
-  | { kind: "press"; label: string; onPress: () => void };
+  | { kind: "press"; label: string; onPress: () => void; /** A Book that buys here (the ready-made page) takes the filled Book style. */ live?: boolean; disabled?: boolean };
 
 export type DetailsActionInput = {
   /** "gem", "svc", "event"… — every control's test id starts here so a test can name the view it pressed. */
@@ -141,8 +141,9 @@ export function DetailsBookControl({ book, testId }: { book: DetailsBookAction; 
     <button
       type="button"
       data-testid={testId}
-      className={`${DETAILS_BOOK_CLASS} ${tall} justify-center`}
+      className={`${book.live ? DETAILS_BOOK_LIVE_CLASS : DETAILS_BOOK_CLASS} ${tall} justify-center disabled:cursor-not-allowed disabled:opacity-50`}
       onClick={book.onPress}
+      disabled={book.disabled}
     >
       {book.label}
     </button>

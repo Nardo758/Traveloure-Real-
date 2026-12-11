@@ -649,8 +649,9 @@ function Router() {
       {/* Marketplace Phase B2: public package detail + purchase (content-gated server-side) */}
       {/* Ready Made Trips store detail (Phase 4): public teaser + purchase→clone; the author of
           an unapproved listing sees the same page flagged Preview. */}
+      {/* Dec 10 2026: the ready-made card, mounted live inside the shared public layout. */}
       <Route path="/ready-made/:id">
-        {() => <ReadyMadeDetailPage />}
+        {() => <Layout><ReadyMadeDetailPage /></Layout>}
       </Route>
       {/* Slice B1: the Ready Made Trip's public preview — the link a Story sticker or bio carries. */}
       <Route path="/t/:slug">

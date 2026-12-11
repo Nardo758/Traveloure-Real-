@@ -8,6 +8,7 @@
  */
 import { useQuery } from "@tanstack/react-query";
 import { PhotoCreditLine } from "@/components/details/PhotoCredit";
+import { isPhotoUsable } from "@/lib/details";
 import { builtByLine, DETAILS_SECTION_TITLES, transportRow } from "@/lib/details-sections";
 import { heroCreditLine, stopLengthLabel, type ReadyMadeHeroCredit, type ReadyMadeTransport } from "@shared/ready-made-extras";
 
@@ -67,7 +68,8 @@ export function ReadyMadePlanCardView({ listing }: { listing: BoughtReadyMade | 
   );
   const bullets = listing.goodToKnow ?? [];
   const creditLine = heroCreditLine(listing.heroImageCredit);
-  const photo = listing.heroImageUrl && listing.heroImageCredit && creditLine
+  // The one photo rule (`isPhotoUsable`): a credit is an author AND a licence, or the photo is not drawn.
+  const candidate = listing.heroImageUrl && listing.heroImageCredit && creditLine
     ? {
         url: listing.heroImageUrl,
         author: listing.heroImageCredit.author,
@@ -79,6 +81,7 @@ export function ReadyMadePlanCardView({ listing }: { listing: BoughtReadyMade | 
         creditRequired: true,
       }
     : null;
+  const photo = candidate && isPhotoUsable(candidate) ? candidate : null;
   if (!photo && !builtBy && !transport && bullets.length === 0) return null;
 
   return (

@@ -10,7 +10,7 @@
  * line (N42/N43).
  */
 import { DetailsView } from "./DetailsView";
-import { detailsActionSet, shareUrl } from "./DetailsActions";
+import { detailsActionSet, shareUrl, type DetailsBookAction } from "./DetailsActions";
 import { readyMadeDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { parseStoredCredit } from "@/lib/details";
 import { heroCreditLine } from "@shared/ready-made-extras";
@@ -22,11 +22,17 @@ export function ReadyMadeDetails({
   city,
   open = true,
   onClose,
+  book,
+  bookTestId,
 }: {
   listing: any;
   city: string;
   open?: boolean;
   onClose: () => void;
+  /** The live page's own Book (the purchase flow, or the waitlist link); absent keeps the link to the page. */
+  book?: DetailsBookAction | null;
+  /** The shipped test id the page's buy control keeps. */
+  bookTestId?: string;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   if (!listing) return null;
@@ -106,7 +112,8 @@ export function ReadyMadeDetails({
   const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-rm-${detail.id}`,
     ask: expertAvailable ? { city, subject: title } : null,
-    book: { kind: "link", href: `/ready-made/${detail.id}`, label: "Book" },
+    ...(bookTestId ? { testIds: { book: bookTestId } } : {}),
+    book: book !== undefined ? book : { kind: "link", href: `/ready-made/${detail.id}`, label: "Book" },
     save: saveItem,
     share: { title, url: shareUrl(`/ready-made/${detail.id}`) },
   });

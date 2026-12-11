@@ -16,7 +16,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@/index.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Router } from "wouter";
+import { Route, Router } from "wouter";
+import { memoryLocation } from "wouter/memory-location";
+import ReadyMadeDetailPage from "@/pages/ready-made-detail";
 import { GuestTripProvider } from "@/contexts/GuestTripContext";
 import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { EventDetails } from "@/components/details/EventDetails";
@@ -27,6 +29,7 @@ import { RecommendationDetails } from "@/components/details/RecommendationDetail
 import { ReadyMadeDetails } from "@/components/details/ReadyMadeDetails";
 import { ExpertProfileDetails } from "@/components/details/ExpertProfileDetails";
 import { Layout } from "@/components/layout";
+import { Toaster } from "@/components/ui/toaster";
 import { ReadyMadePlanCardView, stopDetailRows, type BoughtReadyMade } from "@/components/plan/ReadyMadePlanCard";
 import { DayBlock } from "@/components/plan/DayBlock";
 import { ItemRow } from "@/components/plan/ItemRow";
@@ -275,6 +278,32 @@ const EXPERT = {
 const API: Record<string, unknown> = {
   "/api/auth/user": { id: "u-capture", email: "capture@traveloure.test", role: "traveler" },
   "/api/trips": [],
+  // The live ready-made page's listing, in the server's own shape (GET /api/ready-made/:id).
+  "/api/ready-made/rm-live": {
+    preview: false,
+    listing: {
+      id: "rm-live",
+      title: "Three days in Kyoto: temples and tea",
+      planType: "cultural",
+      planTypeCustom: null,
+      market: "Kyoto",
+      durationDays: 3,
+      bestSeason: null,
+      pricingMode: "fixed",
+      priceCents: 90000,
+      heroImageUrl: "/dev/capture/clay.svg",
+      heroImageMeta: null,
+      heroImageCredit: { author: "Traveloure test fixture", authorUrl: null, licence: "not a licensed photo", licenceUrl: null, source: null, sourceUrl: null },
+      transport: { state: "included", pickupType: null, note: null, pickupPlace: null },
+      goodToKnow: ["Best from April to November.", "Day 3 includes a hill walk of about an hour."],
+      dayOutline: [{ dayNumber: 1, title: "Sannenzaka and Ninenzaka & more" }],
+      badge: null,
+      insideCounts: { days: 3, items: 11, byKind: { bookable_separately: 4, recommended: 7 } },
+      authorName: "Aiko",
+      authorHandle: null,
+      section: "trips_by_locals",
+    },
+  },
   "/api/saved-items": [],
   // The public top bar the ready-made page sits under reads these two.
   "/api/notifications": [],
@@ -325,6 +354,10 @@ function installFixtureFetch() {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
     const path = url.replace(/^https?:\/\/[^/]+/i, "").split("?")[0];
     if (path.startsWith("/api/")) {
+      // The live ready-made page's two fixture states: a signed-out visitor, and an id the server does not know.
+      const params = new URLSearchParams(window.location.search);
+      if (path === "/api/auth/user" && params.get("auth") === "out") return new Response("{}", { status: 401, headers: { "content-type": "application/json" } });
+      if (path === "/api/ready-made/missing") return new Response(JSON.stringify({ message: "Trip not found" }), { status: 404, headers: { "content-type": "application/json" } });
       const body = API[path] ?? {};
       return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
     }
@@ -334,7 +367,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -347,7 +380,7 @@ const BOUGHT_READY_MADE: BoughtReadyMade = {
   title: "Three days in Kyoto: temples and tea",
   builtBy: "Aiko",
   heroImageUrl: "/dev/capture/clay.svg",
-  heroImageCredit: { author: "Traveloure test fixture, not a licensed photo", authorUrl: null, licence: null, licenceUrl: null, source: null, sourceUrl: null },
+  heroImageCredit: { author: "Traveloure test fixture", authorUrl: null, licence: "not a licensed photo", licenceUrl: null, source: null, sourceUrl: null },
   transport: { state: "included", pickupType: null, note: null, pickupPlace: null },
   goodToKnow: ["Best from April to November.", "Day 3 includes a hill walk of about an hour."],
 };
@@ -405,6 +438,22 @@ function Gallery() {
           onAdd={noop}
         />
       );
+    case "ready-made-live": {
+      // The REAL /ready-made/:id page (its own layout, card, notes and buy flow) on a fixture listing. ?id=missing is
+      // the not-found state; ?auth=out is a signed-out visitor.
+      const liveId = new URLSearchParams(window.location.search).get("id") === "missing" ? "missing" : "rm-live";
+      return (
+        <Router hook={memoryLocation({ path: `/ready-made/${liveId}` }).hook}>
+          {/* The route in App.tsx wraps the page in the shared public layout; the app mounts the toaster once. */}
+          <Route path="/ready-made/:id">
+            <Layout>
+              <ReadyMadeDetailPage />
+            </Layout>
+          </Route>
+          <Toaster />
+        </Router>
+      );
+    }
     case "bought-plan": {
       // A plan bought as a ready-made, fixtures only: the plan-level card, one day of the board's own rows, and
       // (with ?sheet=1) one stop's item sheet with its stored description, length and pickup points.

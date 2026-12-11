@@ -45,6 +45,10 @@ describe("the bought plan's ready-made card", () => {
     const html = renderToString(<ReadyMadePlanCardView listing={{ ...full, heroImageCredit: null }} />);
     assert.doesNotMatch(html, /ready-made-plan-hero/);
   });
+  it("C3b a photo whose credit names no licence is not drawn (the one photo rule)", () => {
+    const html = renderToString(<ReadyMadePlanCardView listing={{ ...full, heroImageCredit: { ...full.heroImageCredit!, licence: null } }} />);
+    assert.doesNotMatch(html, /ready-made-plan-hero/);
+  });
   it("C4 stop details: only the stored rows, in order", () => {
     assert.deepEqual(
       stopDetailRows({ description: " A lane. ", stopLengthMinutes: 90, pickupPoint: "Lobby", dropOffPoint: "" }).map((r) => [r.label, r.value]),
