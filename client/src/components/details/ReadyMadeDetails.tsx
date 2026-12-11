@@ -14,6 +14,7 @@ import { detailsActionSet, shareUrl } from "./DetailsActions";
 import { readyMadeDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { parseStoredCredit } from "@/lib/details";
 import { heroCreditLine } from "@shared/ready-made-extras";
+import { useExpertAvailability } from "@/lib/expert-availability";
 import { buildSaveItem } from "@/lib/saved-items";
 
 export function ReadyMadeDetails({
@@ -27,6 +28,7 @@ export function ReadyMadeDetails({
   open?: boolean;
   onClose: () => void;
 }) {
+  const expertAvailable = useExpertAvailability({ city });
   if (!listing) return null;
 
   const detail = listing as any;
@@ -91,7 +93,7 @@ export function ReadyMadeDetails({
         ]
       : [];
 
-  // Dec 10 2026: a ready-made comes complete, so its actions are Book (the purchase flow on its page) and Save; it is
+  // Dec 10 2026: a ready-made comes complete, so its actions are Book (the purchase flow on its page), Ask an expert and Save; it is
   // never added to a plan. Save needed "package" on the saved-content allowlist, an app-level list, no migration.
   const saveItem = buildSaveItem({
     contentType: "package",
@@ -103,12 +105,13 @@ export function ReadyMadeDetails({
 
   const { actions, icons } = detailsActionSet({
     testIdPrefix: `btn-details-rm-${detail.id}`,
+    ask: expertAvailable ? { city, subject: title } : null,
     book: { kind: "link", href: `/ready-made/${detail.id}`, label: "Book" },
     save: saveItem,
     share: { title, url: shareUrl(`/ready-made/${detail.id}`) },
   });
 
-  // The page's own row is Book; Save and Share are the icons top right, as on the expert page.
+  // The page's own row is Ask an expert and Book; Save and Share are the icons top right, as on the expert page.
   const { save: _save, share: _share, ...rowActions } = actions;
 
   return (

@@ -59,6 +59,14 @@ describe("the bought plan's ready-made card", () => {
   });
 });
 
+describe("the stop sheet on a bought ready-made", () => {
+  // The sheet draws in a portal, which a server render does not reach, so this pins the source rule.
+  it("C7 the not-checked line is hidden only when the stop has stored details", () => {
+    const src = readFileSync("client/src/components/plan/ItemSheet.tsx", "utf8");
+    assert.match(src, /props\.stopDetails\?\.length \? null : \(/);
+  });
+});
+
 describe("a ready-made is never added to a plan", () => {
   it("C5 the feed tile link uses the listing's own id, never the tile's prefixed id", () => {
     assert.equal(readyMadeHref({ id: "package-city-wide-42", data: { id: "42" } }), "/ready-made/42");
@@ -66,12 +74,12 @@ describe("a ready-made is never added to a plan", () => {
     assert.equal(readyMadeHref({ id: "package-city-wide-42", data: {} }), "/ready-made/42");
     assert.equal(tileAction({ kind: "package", id: "package-city-wide-42", data: {} } as any)?.href, "/ready-made/42");
   });
-  it("C6 the tile's action row has no Add slot for a package, and the card passes no add or ask", () => {
+  it("C6 the tile's action row has no Add slot for a package, and the card passes no add (Ask an expert stays)", () => {
     const actions = readFileSync("client/src/components/bento/BentoCardActions.tsx", "utf8");
     assert.match(actions, /slots=\{isPackage \? \["book", "details"\] : \["add", "book", "details"\]\}/);
     const card = readFileSync("client/src/components/details/ReadyMadeDetails.tsx", "utf8");
     assert.doesNotMatch(card, /\badd:/);
-    assert.doesNotMatch(card, /\bask:/);
+    assert.match(card, /\bask: expertAvailable/);
     assert.doesNotMatch(card, /onAdd/);
   });
 });

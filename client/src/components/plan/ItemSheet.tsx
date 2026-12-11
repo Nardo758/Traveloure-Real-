@@ -70,7 +70,8 @@ export function ItemSheet(props: ItemSheetProps) {
                 </div>
               ))}
             </dl>
-          ) : (
+          ) : props.stopDetails?.length ? null : (
+            // A stop with stored ready-made details is not an unchecked stop; every other stop keeps the line.
             <p className="text-sm text-muted-foreground" data-testid={`item-sheet-no-facts-${a.id}`}>
               We haven't checked this stop's details yet.
             </p>
