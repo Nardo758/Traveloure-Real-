@@ -372,6 +372,8 @@ export interface CityEventCard {
   isFree?: boolean;
   /** A local expert's event: their display name and storefront handle. Never a user id. Absent on other events. */
   sharedBy?: { name: string; handle: string | null };
+  /** Migration 487: the venue's "what's on" page, present only when the event is tied to a live venue. */
+  venuePage?: { name: string; cityKey: string; slug: string; path: string };
 }
 
 export interface CityEventsPayload {

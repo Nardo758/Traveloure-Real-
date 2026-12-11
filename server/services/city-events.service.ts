@@ -16,14 +16,15 @@
  * CITY_EVENTS_WINDOW_DAYS, soonest first, with every display value derived here from the row
  * (countdown, local first/last date) so the page types nothing.
  */
-import { and, asc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "../db";
 import { loadApprovedTileHooks } from "./tile-hooks.service";
 import { getLaunchMarketSlug } from "./platform-flags";
 import { resolveLaunchMarket } from "@shared/ticker";
 import { marketToday } from "@shared/market-today";
 import { marketTimeZoneFor } from "./market-timezone.service";
-import { cityEvents, cityNeighborhoods, type InsertCityEvent, type CityEvent } from "@shared/schema";
+import { cityEvents, cityNeighborhoods, eventVenues, type InsertCityEvent, type CityEvent } from "@shared/schema";
+import { eventVenueLink, type EventVenueLink } from "@shared/event-venues";
 import {
   CITY_EVENTS_WINDOW_DAYS,
   daysUntil,
@@ -478,6 +479,31 @@ export async function sharedByCreditsFor(rows: ReadonlyArray<Pick<CityEvent, "so
  * event already under way is listed — round 2 ruling, Nov 4, 2026), the marquee market's events first, then by start;
  * the limit is applied after that order, so the marquee is never cut by a busier market.
  */
+/**
+ * Migration 487: the venue page of each event tied to a LIVE venue, keyed by public source id. Name, city key, slug
+ * and address only. An event with no venue, or tied to a hidden one, is absent and looks as it did before.
+ * A failed read gives no links.
+ */
+export async function venuePagesFor(rows: ReadonlyArray<Pick<CityEvent, "sourceId" | "venueId">>): Promise<Map<string, EventVenueLink>> {
+  const out = new Map<string, EventVenueLink>();
+  const ids = Array.from(new Set(rows.map((r) => r.venueId).filter((x): x is string => !!x)));
+  if (ids.length === 0) return out;
+  try {
+    const venues = await db
+      .select({ id: eventVenues.id, name: eventVenues.name, cityKey: eventVenues.cityKey, slug: eventVenues.slug, status: eventVenues.status })
+      .from(eventVenues)
+      .where(inArray(eventVenues.id, ids));
+    const byId = new Map(venues.map((v) => [v.id, eventVenueLink(v)]));
+    for (const r of rows) {
+      const link = r.venueId ? byId.get(r.venueId) : null;
+      if (link && r.sourceId) out.set(r.sourceId, link);
+    }
+  } catch (err) {
+    console.error("[city-events] venue pages read failed:", err);
+  }
+  return out;
+}
+
 export async function listUpcomingCityEvents(now: Date = new Date(), limit = 24): Promise<CityEventsPayload> {
   const end = new Date(now.getTime() + CITY_EVENTS_WINDOW_DAYS * 86_400_000);
   // A coarse SQL bound (a day of slack for every time zone); the exact "ends today or later" test is per market below.
@@ -512,10 +538,12 @@ export async function listUpcomingCityEvents(now: Date = new Date(), limit = 24)
   const hookKeys = shown.map((c) => `event:${c.sourceId}`).filter((k) => k !== "event:undefined");
   const hooks = hookKeys.length > 0 ? await loadApprovedTileHooks(Array.from(new Set(hookKeys))) : new Map<string, string>();
   const credits = await sharedByCreditsFor(renderable);
+  const venuePages = await venuePagesFor(renderable);
   const withHooks = shown.map((c) => {
     const hook = c.sourceId ? hooks.get(`event:${c.sourceId}`) : undefined;
     const sharedBy = c.sourceId ? credits.get(c.sourceId) : undefined;
-    return { ...c, ...(hook ? { hook } : {}), ...(sharedBy ? { sharedBy } : {}) };
+    const venuePage = c.sourceId ? venuePages.get(c.sourceId) : undefined;
+    return { ...c, ...(hook ? { hook } : {}), ...(sharedBy ? { sharedBy } : {}), ...(venuePage ? { venuePage } : {}) };
   });
   return { windowDays: CITY_EVENTS_WINDOW_DAYS, total: cards.length, events: withHooks };
 }
@@ -585,6 +613,7 @@ export async function listCityEventsForLocation(
     for (const h of hoods) if (hoodIds.includes(h.id)) hoodNames.set(h.id, h.name);
   }
   const credits = await sharedByCreditsFor(rows);
+  const venuePages = await venuePagesFor(rows);
   return rows
     .filter((r) => isRenderableCityEvent(r))
     .map((r) => ({ c: toCityEventCard(r, r.neighbourhoodId ? hoodNames.get(r.neighbourhoodId) ?? null : null, now, null, zone), located: r.venueLat != null && r.venueLng != null, lat: r.venueLat, lng: r.venueLng }))
@@ -628,5 +657,7 @@ export async function listCityEventsForLocation(
       priceLine: c.priceLine ?? null,
       // A local expert's event: display name and storefront handle only.
       sharedBy: (c.sourceId && credits.get(c.sourceId)) || null,
+      // Migration 487: the venue's page when the event is tied to a live venue; null draws the plain venue name.
+      venuePage: (c.sourceId && venuePages.get(c.sourceId)) || null,
     }));
 }

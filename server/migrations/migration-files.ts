@@ -2413,4 +2413,7 @@ export const MIGRATION_FILES = [
   // four nullable columns on city_events (venue_address, price_kind, price_cents, price_currency). No CHECK, no
   // backfill. 484 is the Planning lane's number. Owner-approved Dec 11 2026 for local use.
   "485_expert_event_submissions.sql",
+  // 487: venue "what's on" pages. The event_venues table (born empty) and the nullable city_events.venue_id.
+  // 486 is Planning's number.
+  "487_venue_whats_on.sql",
 ] as const;

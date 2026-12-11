@@ -10901,6 +10901,10 @@ export const cityEvents = pgTable("city_events", {
   priceKind: varchar("price_kind", { length: 10 }),
   priceCents: integer("price_cents"),
   priceCurrency: varchar("price_currency", { length: 3 }),
+  // Migration 487 (venue pages): the `event_venues` row this event is held at. Nullable, no DEFAULT/CHECK/index/FK:
+  // NULL = no venue page and no link, as before. Written only by the server (the approve auto-link and the admin
+  // link routes); a value naming no live venue draws no link.
+  venueId: varchar("venue_id", { length: 64 }),
   // FD-2 (migration 361; ledger `2026-10-09-fd2-content-tier-tags`): content-tier tags. Nullable, no
   // DEFAULT/CHECK/index; value sets in shared/content-tiers.ts. NULL source_class = UNTAGGED (never reaches a draft).
   // Server-stamped only — omitted from the insert schema (§19).
@@ -10963,6 +10967,37 @@ export const expertEventSubmissions = pgTable("expert_event_submissions", {
   index("expert_event_submissions_status_idx").on(table.status),
 ]);
 export type ExpertEventSubmission = typeof expertEventSubmissions.$inferSelect;
+
+/**
+ * Migration 487 (board-venue-whats-on, approved Dec 11 2026): one row per venue that has a "what's on" page at
+ * /venues/<city_key>/<slug>. Born empty; rows are written only by the admin venue routes. No photo or hours columns:
+ * a cover is read from `place_photos` and hours from `place_facts` under `place_id`, so a place is never copied.
+ * `status` is live | hidden (shared/event-venues.ts, app-enforced, no CHECK). A live venue's slug never changes.
+ */
+export const eventVenues = pgTable("event_venues", {
+  id: varchar("id", { length: 64 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  cityKey: varchar("city_key", { length: 64 }).notNull(),
+  city: varchar("city", { length: 100 }).notNull(),
+  slug: varchar("slug", { length: 160 }).notNull(),
+  name: varchar("name", { length: 300 }).notNull(),
+  nameKey: varchar("name_key", { length: 300 }).notNull(),
+  neighbourhoodId: varchar("neighbourhood_id").references(() => cityNeighborhoods.id, { onDelete: "set null" }),
+  address: text("address"),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  coordSource: varchar("coord_source", { length: 20 }),
+  osmType: varchar("osm_type", { length: 16 }),
+  osmId: bigint("osm_id", { mode: "number" }),
+  placeId: varchar("place_id", { length: 255 }),
+  officialUrl: text("official_url"),
+  status: varchar("status", { length: 20 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("event_venues_city_slug_uniq").on(table.cityKey, table.slug),
+  index("event_venues_city_name_key_idx").on(table.cityKey, table.nameKey),
+]);
+export type EventVenue = typeof eventVenues.$inferSelect;
 
 // H2 (2026-12-05): one authored, approved hook line per tile subject. Keys are stable names/source
 // ids (shared/tile-hook.ts), never row ids; the row is the hook's own table, never a gem/event column.

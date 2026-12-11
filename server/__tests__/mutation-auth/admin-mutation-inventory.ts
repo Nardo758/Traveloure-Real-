@@ -21,6 +21,7 @@ const EFFECTIVE_ROUTE_SOURCES = [
   // Local events posted by local experts (migration 485): its /api/admin/local-events writes. Only /api/admin
   // paths are read from it; the expert routes in the same file are probed by the expert suite.
   "server/routes/expert-local-events.routes.ts",
+  "server/routes/event-venues.routes.ts",
   "server/routes/demand.routes.ts",
   "server/routes/service-requests.routes.ts",
   "server/routes/ea.routes.ts",

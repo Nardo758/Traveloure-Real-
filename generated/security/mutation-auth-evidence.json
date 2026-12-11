@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "a54c3f128a1cf5d5961dcff3c9891bf1982c69b0781ebb17e8f92259861b6755",
-  "timestamp": "2026-12-11T18:26:36.029Z",
+  "manifestSha256": "2eece7d91ebacee2e090f6f933d4f1b006d33493b1722dd35cc645a2bed8cacf",
+  "timestamp": "2026-12-11T20:12:22.056Z",
   "passed": true,
   "suites": [
     {
@@ -15,6 +15,7 @@
       "endpointKeys": [
         "DELETE /api/admin/affiliate/partners/:id",
         "DELETE /api/admin/categories/:id",
+        "DELETE /api/admin/city-events/:id/venue",
         "DELETE /api/admin/content-placement-rules/:id",
         "DELETE /api/admin/event-packages/:id",
         "DELETE /api/admin/expert-offering-types/:key",
@@ -74,6 +75,7 @@
         "PATCH /api/admin/users/:id/test-flag",
         "PATCH /api/admin/users/:id/unsuspend",
         "PATCH /api/admin/users/:id/verification",
+        "PATCH /api/admin/venues/:id",
         "PATCH /api/ea/ai-tasks/:id",
         "PATCH /api/ea/clients/:id",
         "PATCH /api/ea/events/:id",
@@ -170,6 +172,7 @@
         "POST /api/admin/trigger-digest",
         "POST /api/admin/trip-pass/issue",
         "POST /api/admin/users/:id/qa-password-reset",
+        "POST /api/admin/venues",
         "POST /api/admin/webhook-events/:stripeEventId/replay",
         "POST /api/discovery/scan",
         "POST /api/ea/ai-tasks",
@@ -184,6 +187,7 @@
         "POST /api/ea/venues",
         "POST /api/travelpulse/ai/refresh-all",
         "POST /api/travelpulse/ai/refresh/:cityName/:country",
+        "PUT /api/admin/city-events/:id/venue",
         "PUT /api/admin/local-events/:id/review-notes",
         "PUT /api/admin/neighborhoods/:id/lead",
         "PUT /api/admin/qa/checklist-progress",

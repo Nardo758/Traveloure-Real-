@@ -396,3 +396,23 @@ New strings, UNAPPROVED:
 | Admin panel, notes button and results | Save notes / Notes saved / Notes not saved |
 | Admin panel, read failed | Failed to load the event |
 | Details, address row label (same word as E9) | Address |
+
+## VENUE-WHATS-ON-1 (server refusals for the admin venue routes, UNAPPROVED)
+
+V1 to V26 on board-venue-whats-on are approved; V24 is "Venues with upcoming events" by ruling Q7. The strings below
+are new, are shown only to our team by the admin venue routes, and are not approved.
+
+| Where | String |
+|---|---|
+| Create, city we do not run | Venue pages are open only in the cities we run. |
+| Create or rename, vague name | That name is an area or a placeholder, not one venue. |
+| Create, name gives no page address | That name gives no page address. Enter one using letters, digits and hyphens. |
+| Create or edit, page address in use | Another venue in this city already uses that page address. |
+| Edit, live venue | A live venue's page address cannot change. |
+| Create or edit, point outside the city | That point is outside the city. Venue pages are for venues inside it. |
+| Create or edit, half a point | A point needs both a latitude and a longitude. |
+| Create or edit, area in another city | That neighborhood is not in this city. |
+| Link, event not found | We could not find that event. |
+| Link, event in another city | That event is in another city. |
+| Link, event outside the city | That event is held outside the city, so it has no venue page. |
+| Read failures | Failed to load venues / Failed to load the venue / Failed to create the venue / Failed to save the venue / Failed to link the event / Failed to unlink the event |

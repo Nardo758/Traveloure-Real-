@@ -224,6 +224,14 @@ export async function approveSubmission(row: ExpertEventSubmission, reviewerId: 
       .returning({ id: cityEvents.id });
     await tx.update(expertEventSubmissions).set({ cityEventId: feed.id }).where(eq(expertEventSubmissions.id, row.id));
     return { cityEventId: feed.id };
+  }).then(async (result) => {
+    // Migration 487, Q2: tie the approved event to a live venue when the city, the cleaned name and a point within
+    // 300 m all match. After the approval has committed, fills an empty venue only, and never fails the approval.
+    if (result) {
+      const { autoLinkEventVenue } = await import("./event-venues.service");
+      await autoLinkEventVenue(result.cityEventId);
+    }
+    return result;
   });
 }
 
