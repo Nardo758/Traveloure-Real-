@@ -149,6 +149,7 @@ const AdminGemPhotoBackfill = lazy(() => import("@/pages/admin/gem-photo-backfil
 const AdminGemCandidates = lazy(() => import("@/pages/admin/gem-candidates"));
 const AdminBlog = lazy(() => import("@/pages/admin/blog"));
 const AdminLocalEvents = lazy(() => import("@/pages/admin/local-events"));
+const AdminVenues = lazy(() => import("@/pages/admin/venues"));
 const AdminNeighborhoodClaimsManualEntry = lazy(() => import("@/pages/admin/neighborhood-claims-manual-entry"));
 const AdminNeighborhoodClaims = lazy(() => import("@/pages/admin/neighborhood-claims"));
 const AdminReviewModeration = lazy(() => import("@/pages/admin/review-moderation"));
@@ -1600,6 +1601,10 @@ function Router() {
       {/* Local events our team verifies before they reach the feed. */}
       <Route path="/admin/local-events">
         {() => <ProtectedRoute component={AdminLocalEvents} requiredRole="admin" />}
+      </Route>
+      {/* Venues: the write half of the venue "what's on" pages (migration 487). */}
+      <Route path="/admin/venues">
+        {() => <ProtectedRoute component={AdminVenues} requiredRole="admin" />}
       </Route>
       <Route path="/admin/neighborhood-claims/manual-entry">
         {() => <ProtectedRoute component={AdminNeighborhoodClaimsManualEntry} requiredRole="admin" />}
