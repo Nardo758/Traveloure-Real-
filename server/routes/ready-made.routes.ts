@@ -16,6 +16,8 @@
  * comparison). NEVER routed through getTripRole.
  */
 import { dayCountRefusal } from "@shared/ready-made-stop-rules";
+import { authorDraftView, holdsLiveEdits, liveEditState, mergePendingChanges, pendingChangeLabels, readPendingChanges, splitLiveEditPatch } from "@shared/ready-made-live-edit";
+import { buyerBuildTripId, ensureLiveCopy } from "../services/ready-made-live-copy.service";
 import { Router } from "express";
 import { getUserId } from "../utils/auth";
 import { requireVerifiedEmail } from "../services/verified-email-action-gate";
@@ -460,7 +462,7 @@ router.get("/api/expert/workspace-context/:tripId", isAuthenticated, async (req,
         .from(readyMadeTrips)
         .where(eq(readyMadeTrips.sourceTripId, tripId))
         .limit(1);
-      return res.json({ mode: "authoring", trip: authored, listing: listing ?? null });
+      return res.json({ mode: "authoring", trip: authored, listing: listing ? authorListingPayload(listing as Record<string, any>) : null });
     }
 
     return res.status(403).json({ message: "Not assigned to this trip and not its author" });
@@ -484,6 +486,31 @@ async function loadAuthorListing(id: string, userId: string) {
     .where(and(eq(readyMadeTrips.id, id), eq(readyMadeTrips.authorId, userId)))
     .limit(1);
   return row ?? null;
+}
+
+/**
+ * What an author's read returns: the draft view, plus what the live-edit banner needs. `reviewNotes` are our team's
+ * own (migration 483: "internal, never sent to the expert") and are stripped here, on every author read.
+ */
+function authorListingPayload(row: Record<string, any>) {
+  const { reviewNotes: _internal, ...draft } = authorDraftView(row);
+  return {
+    ...draft,
+    liveEdit: {
+      state: liveEditState(row),
+      changes: pendingChangeLabels(row.pendingChanges),
+      message: liveEditState(row) === "rejected" ? (row.rejectionReason ?? null) : null,
+    },
+  };
+}
+
+/**
+ * The author's own view of their listing: on a live listing, the row with the held edits on top
+ * (`authorDraftView`). Every author READ uses this; the save reads the raw row, and buyers never get it.
+ */
+async function loadAuthorDraft(id: string, userId: string) {
+  const row = await loadAuthorListing(id, userId);
+  return row ? authorDraftView(row as Record<string, any>) as typeof row : null;
 }
 
 /** D1 photo rule (Leon, Nov 27 2026): stock is never a hero. The only valid present heroes are
@@ -853,8 +880,13 @@ router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => 
     const userId = sessionUserId(req);
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    const existing = await loadAuthorListing(req.params.id, userId);
-    if (!existing) return res.status(404).json({ message: "Listing not found" });
+    const stored = await loadAuthorListing(req.params.id, userId);
+    if (!stored) return res.status(404).json({ message: "Listing not found" });
+    // A live listing stays on sale as approved (migration 483 part A). What is on sale is frozen before anything is
+    // saved, and the rules below judge the save against the author's own draft: the live row with the held edits on top.
+    const live = stored.status === "approved";
+    if (live) (stored as any).liveTripId = await ensureLiveCopy(stored as any);
+    const existing = (live ? authorDraftView(stored as Record<string, any>) : stored) as typeof stored;
 
     const parsed = patchListingSchema.safeParse(req.body ?? {});
     if (!parsed.success) {
@@ -896,25 +928,35 @@ router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => 
       patch.planTypeCustom = null;
     }
 
-    // A3 re-review: an approved listing whose headline claims change re-enters the queue.
-    const materialChange =
-      existing.status === "approved" &&
-      MATERIAL_FIELDS.some((f) => {
-        const next = (patch as any)[f];
-        return next !== undefined && JSON.stringify(next) !== JSON.stringify((existing as any)[f]);
-      });
+    // LIVE EDIT (migration 483 part A; board round 2, answer 1). On an approved listing nothing a buyer reads is
+    // written to the row: those fields are HELD in `pending_changes` and the edit waits for review, so the approved
+    // version stays on sale. This replaces the old A3 re-review, which took the listing off sale. The held set is
+    // `READY_MADE_HELD_FIELDS`, which covers every MATERIAL_FIELDS entry. The row's status is in the WHERE, so a save
+    // that races an admin decision writes nothing.
+    const { held, direct } = live ? splitLiveEditPatch(patch) : { held: {}, direct: patch as Record<string, any> };
+    const nextPending = live ? mergePendingChanges(stored as Record<string, any>, stored.pendingChanges, held) : null;
+    const heldChanged = live && JSON.stringify(nextPending) !== JSON.stringify(readPendingChanges(stored.pendingChanges));
+    const materialChange = heldChanged && nextPending !== null;
+    const stillWaiting = nextPending !== null || stored.editReviewStatus === "pending";
 
-    const [updated] = await db
+    const [saved] = await db
       .update(readyMadeTrips)
       .set({
-        ...patch,
-        ...(materialChange
-          ? { status: "submitted", reviewedAt: null, reviewedBy: null, rejectionReason: null }
+        ...direct,
+        ...(live
+          ? {
+              pendingChanges: nextPending,
+              ...(heldChanged
+                ? { editReviewStatus: stillWaiting ? "pending" : null, editSubmittedAt: stillWaiting ? new Date() : null }
+                : {}),
+            }
           : {}),
         updatedAt: new Date(),
       } as any)
-      .where(eq(readyMadeTrips.id, existing.id))
+      .where(and(eq(readyMadeTrips.id, stored.id), eq(readyMadeTrips.status, stored.status)))
       .returning();
+    if (!saved) return res.status(409).json({ message: "This listing changed while you were editing. Reload and try again." });
+    const updated = authorListingPayload(saved as Record<string, any>);
 
     // Keep the source trip's title in step with the listing's. They are born identical in the
     // create transaction, and the author edits ONE title in the UI — letting them drift leaves the
@@ -948,7 +990,7 @@ router.get("/api/expert/ready-made/:id/readiness", isAuthenticated, async (req, 
   try {
     const userId = sessionUserId(req);
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
-    const listing = await loadAuthorListing(req.params.id, userId);
+    const listing = await loadAuthorDraft(req.params.id, userId);
     if (!listing) return res.status(404).json({ message: "Listing not found" });
     res.json(await readyMadeReadiness(listing));
   } catch (err: any) {
@@ -967,7 +1009,7 @@ router.get("/api/expert/ready-made/:id/buyer-preview", isAuthenticated, async (r
   try {
     const userId = sessionUserId(req);
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
-    const listing = await loadAuthorListing(req.params.id, userId);
+    const listing = await loadAuthorDraft(req.params.id, userId);
     if (!listing) return res.status(404).json({ message: "Listing not found" });
     const [[author], plan] = await Promise.all([
       db.select({ firstName: users.firstName }).from(users).where(eq(users.id, userId)).limit(1),
@@ -1167,7 +1209,7 @@ router.get("/api/expert/ready-made/mine", isAuthenticated, async (req, res) => {
       .from(readyMadeTrips)
       .where(eq(readyMadeTrips.authorId, userId))
       .orderBy(desc(readyMadeTrips.updatedAt));
-    res.json({ listings: rows });
+    res.json({ listings: rows.map((r) => authorListingPayload(r as Record<string, any>)) });
   } catch (err: any) {
     console.error("[ready-made] mine error:", err);
     res.status(500).json({ message: "Failed to load listings", error: err.message });
@@ -1184,7 +1226,7 @@ router.get("/api/expert/ready-made/:id/earnings-preview", isAuthenticated, async
   try {
     const userId = sessionUserId(req);
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
-    const listing = await loadAuthorListing(req.params.id, userId);
+    const listing = await loadAuthorDraft(req.params.id, userId);
     if (!listing) return res.status(404).json({ message: "Listing not found" });
 
     const band = await getBand(listing.feeBandKey);
@@ -1425,6 +1467,7 @@ router.get("/api/ready-made/:id", async (req, res) => {
         heroImageSource: readyMadeTrips.heroImageSource,
         heroImageSourceUrl: readyMadeTrips.heroImageSourceUrl,
         sourceTripId: readyMadeTrips.sourceTripId,
+        liveTripId: readyMadeTrips.liveTripId,
         transportState: readyMadeTrips.transportState,
         transportPickupType: readyMadeTrips.transportPickupType,
         transportNote: readyMadeTrips.transportNote,
@@ -1457,7 +1500,7 @@ router.get("/api/ready-made/:id", async (req, res) => {
     // Dec 10 2026 (a ready-made comes complete): the day outline is the store lane's own day-and-title read of the
     // source plan (the `teaser` level: one derived headline per day, no stop list, no times, no points). A failed
     // read leaves the outline out; it never fails the page.
-    const dayOutline = await assembleTripPlan(row.sourceTripId, "teaser")
+    const dayOutline = await assembleTripPlan(buyerBuildTripId(row), "teaser")
       .then((plan) => readDayOutline(plan.days as any))
       .catch((err) => {
         console.warn("[ready-made] day outline read failed (non-fatal):", (err as any)?.message);
@@ -1513,6 +1556,7 @@ router.get("/api/ready-made/:id/teaser-map.svg", async (req, res) => {
         status: readyMadeTrips.status,
         active: readyMadeTrips.active,
         sourceTripId: readyMadeTrips.sourceTripId,
+        liveTripId: readyMadeTrips.liveTripId,
         market: readyMadeTrips.market,
       })
       .from(readyMadeTrips)
@@ -1526,7 +1570,7 @@ router.get("/api/ready-made/:id/teaser-map.svg", async (req, res) => {
     const [trip] = await db
       .select({ destination: trips.destination })
       .from(trips)
-      .where(eq(trips.id, listing.sourceTripId))
+      .where(eq(trips.id, buyerBuildTripId(listing)))
       .limit(1);
 
     // Itinerary order = dayNumber, then sortOrder (the same ordering the workspace itinerary
@@ -1540,7 +1584,7 @@ router.get("/api/ready-made/:id/teaser-map.svg", async (req, res) => {
         longitude: itineraryItems.longitude,
       })
       .from(itineraryItems)
-      .where(eq(itineraryItems.tripId, listing.sourceTripId))
+      .where(eq(itineraryItems.tripId, buyerBuildTripId(listing)))
       .orderBy(asc(itineraryItems.dayNumber), asc(itineraryItems.sortOrder));
 
     // GC-1 (ledger `2026-10-17-gc1-google-coords`): no distance legend (a leg's distance may be a Google

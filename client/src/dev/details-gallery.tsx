@@ -38,6 +38,7 @@ import { LegReviewDrawer } from "@/components/plan/LegReviewDrawer";
 import ReadyMadeListingPanel from "@/components/expert/ready-made-listing-panel";
 import { WorkstationCanvas } from "@/pages/expert/workspace";
 import { PlanningProvider } from "@/contexts/PlanningContext";
+import { ReadyMadeMinScoreSetting, ReadyMadeReviewPanel } from "@/components/admin/ready-made-review-panel";
 import { ReadyMadeBuyerPreview } from "@/components/expert/ready-made-buyer-preview";
 import { evaluateBuildStandard, scoreShortfallLine } from "@shared/ready-made-build-standard";
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
@@ -289,6 +290,21 @@ const API: Record<string, unknown> = {
   "/api/expert/ready-made/harness-listing/readiness": { blocking: [], advisory: [] },
   "/api/expert/ready-made/harness-standard/earnings-preview": { available: false, reason: "fixture" },
   get "/api/expert/ready-made/harness-standard/readiness"() { return standardReadinessFixture(); },
+  // Part 4: the admin review of a first submission and of an edit to a live listing, and the author's live listing.
+  "/api/admin/ready-made/min-quality-score": { minimumScore: 70 },
+  get "/api/admin/ready-made/harness-review/review"() {
+    const r = standardReadinessFixture();
+    return { id: "harness-review", isLiveEdit: false, changes: [], missing: r.blocking, standard: r.standard, reviewNotes: "Checked the Gion tea house against its own site on Dec 9." };
+  },
+  get "/api/admin/ready-made/harness-edit/review"() {
+    const standard = evaluateBuildStandard({ listing: LIVE_EDIT_LISTING as any, stops: STANDARD_STOPS.filter((s) => s.dayNumber === 1) as any, legs: [], comparablePerDayCents: [] });
+    return { id: "harness-edit", isLiveEdit: true, changes: LIVE_EDIT_LISTING.liveEdit.changes, missing: [], standard, reviewNotes: "" };
+  },
+  "/api/expert/ready-made/harness-live-edit/earnings-preview": { available: false, reason: "fixture" },
+  get "/api/expert/ready-made/harness-live-edit/readiness"() {
+    const standard = evaluateBuildStandard({ listing: LIVE_EDIT_LISTING as any, stops: STANDARD_STOPS.filter((s) => s.dayNumber === 1) as any, legs: [], comparablePerDayCents: [] });
+    return { blocking: [], advisory: [], standard };
+  },
   get "/api/expert/ready-made/harness-standard/buyer-preview"() {
     return { listing: { ...BOUGHT_READY_MADE, petsWelcome: true }, days: [{ dayNum: 1, activities: BOUGHT_STOPS }] };
   },
@@ -398,7 +414,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -523,6 +539,12 @@ const STANDARD_STOPS = [
   { id: "q9", title: "Katsura Villa", dayNumber: 3, itemType: "activity", latitude: "34.9839", longitude: "135.7096", durationMinutes: 60, description: "A guided walk through the garden." },
   { id: "q10", title: "Arashiyama bamboo grove", dayNumber: 3, itemType: "activity", latitude: "35.0170", longitude: "135.6713", startTime: "10:00", endTime: "13:40", durationMinutes: 220, description: "The grove and the river path." },
 ];
+// A live listing with an edit waiting for review: what the author's read returns (the draft, plus `liveEdit`).
+const LIVE_EDIT_LISTING = {
+  ...LISTING_PANEL_FIXTURE, id: "harness-live-edit", status: "approved", durationDays: 1, bestSeason: "Autumn", petsWelcome: false,
+  heroImageUrl: "/dev/capture/clay.svg", heroImageAuthor: "Traveloure test fixture", heroImageLicence: "not a licensed photo", heroImageSource: "Traveloure",
+  liveEdit: { state: "pending", changes: ["Transport between stops", "Good to know", "Pets", "Stops and legs"], message: null },
+};
 function standardReadinessFixture() {
   const standard = evaluateBuildStandard({
     listing: STANDARD_LISTING as any,
@@ -670,6 +692,26 @@ function Gallery() {
         <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="readiness-quality-harness">
           <div className="mx-auto flex w-full max-w-[420px] flex-col rounded-xl border bg-white">
             <ReadyMadeListingPanel listing={STANDARD_LISTING as any} tripId="harness-build" days={[{ dayNumber: 1, items: [{ id: "q1" }] }, { dayNumber: 2, items: [{ id: "q2-0" }] }, { dayNumber: 3, items: [{ id: "q9" }] }]} />
+          </div>
+        </div>
+      );
+    case "admin-approval-review":
+      // The admin review: the minimum score setting, a first submission that is not ready, and an edit to a live listing.
+      return (
+        <div className="min-h-screen bg-white p-4" data-testid="admin-approval-review-harness">
+          <div className="mx-auto w-full max-w-[720px] space-y-4">
+            <ReadyMadeMinScoreSetting />
+            <div className="rounded-xl border p-4"><ReadyMadeReviewPanel id="harness-review" onDone={noop} /></div>
+            <div className="rounded-xl border p-4"><ReadyMadeReviewPanel id="harness-edit" onDone={noop} /></div>
+          </div>
+        </div>
+      );
+    case "live-edit-pending-banner":
+      // The author's listing panel on a live listing with an edit in review.
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="live-edit-harness">
+          <div className="mx-auto flex w-full max-w-[420px] flex-col rounded-xl border bg-white">
+            <ReadyMadeListingPanel listing={LIVE_EDIT_LISTING as any} tripId="harness-build" days={[{ dayNumber: 1, items: [{ id: "q1" }] }]} />
           </div>
         </div>
       );

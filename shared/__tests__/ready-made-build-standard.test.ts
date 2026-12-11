@@ -348,7 +348,7 @@ describe("preview as buyer", () => {
     const at = routes.indexOf('router.get("/api/expert/ready-made/:id/buyer-preview"');
     assert.ok(at > 0);
     const body = routes.slice(at, routes.indexOf("\n});", at));
-    assert.ok(body.includes("await loadAuthorListing(req.params.id, userId)"));
+    assert.ok(body.includes("await loadAuthorDraft(req.params.id, userId)"));
     assert.ok(body.includes('res.status(404).json({ message: "Listing not found" })'));
     assert.equal(/\.(insert|update|delete)\(/.test(body), false);
     const fn = routes.slice(routes.indexOf("export function buyerPreviewPayload"), routes.indexOf("/** The build's trip-scoped legs"));

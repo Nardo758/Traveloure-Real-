@@ -187,7 +187,7 @@ test("F3 the buyer's stop reads R44, and only for a copied expert fact", () => {
 
 test("F4 the purchase copies the facts and a failed copy never fails it", () => {
   const purchase = read("server/services/ready-made-purchase.service.ts");
-  const copyAt = purchase.indexOf("copyConfirmedFactsForClone({ fromTripId: listing.sourceTripId, toTripId: cloneTrip.id, itemIdMap })");
+  const copyAt = purchase.indexOf("copyConfirmedFactsForClone({ fromTripId: buildTripId, toTripId: cloneTrip.id, itemIdMap })");
   const claimAt = purchase.indexOf('.set({ status: "cloned", cloneTripId: cloneTrip.id }');
   assert.ok(copyAt >= 0 && claimAt >= 0 && copyAt < claimAt, "the copy runs with the rest of the clone, before the claim");
   assert.match(purchase.slice(copyAt - 200, copyAt + 400), /try \{[\s\S]*\} catch \(err\) \{[\s\S]*confirmed facts were not copied/);

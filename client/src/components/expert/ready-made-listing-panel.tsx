@@ -14,6 +14,8 @@
  *  • Approval is not self-service: status is displayed, never edited here (D1a). Changing a
  *    headline claim on an approved listing sends it back for re-review, and we say so out loud.
  */
+import { LiveEditBanner, type LiveEditInfo } from "./live-edit-banner";
+import { LIVE_EDIT_COPY } from "@shared/ready-made-live-edit";
 import { BuildStandardMeter } from "@/components/expert/build-standard-meter";
 import { PREVIEW_AS_BUYER, ReadyMadeBuyerPreview } from "@/components/expert/ready-made-buyer-preview";
 import { STANDARD_COPY, type StandardLine } from "@shared/ready-made-build-standard";
@@ -86,6 +88,7 @@ export interface ReadyMadeListing {
   petsWelcome?: boolean | null;
   status: "draft" | "submitted" | "approved" | "rejected" | "withdrawn";
   rejectionReason: string | null;
+  liveEdit?: LiveEditInfo | null;
   buildReview?: {
     score: number;
     issues: Array<{ type: string; severity: string; message: string }>;
@@ -107,7 +110,7 @@ interface EarningsPreview {
 const STATUS_COPY: Record<ReadyMadeListing["status"], { label: string; bg: string; fg: string; note: string }> = {
   draft: { label: "Draft", bg: "#F5F5F0", fg: G[600], note: "Only you can see this. Submit it for review when the build is ready." },
   submitted: { label: "In review", bg: "#FFFBEB", fg: "#B45309", note: "Our team is reviewing this listing. You can keep editing — material changes restart the review." },
-  approved: { label: "Approved", bg: "#F0FDF4", fg: "#15803D", note: "Live for travelers. Changing the title, length, price or photo sends it back for re-review." },
+  approved: { label: "Approved", bg: "#F0FDF4", fg: "#15803D", note: "Live for travelers." },
   rejected: { label: "Needs changes", bg: "#FEF2F2", fg: "#991B1B", note: "Address the reviewer's note, then resubmit." },
   withdrawn: { label: "Withdrawn", bg: "#F5F5F0", fg: G[600], note: "Hidden from the store. Buyers who already purchased keep their copy. Resubmit whenever you're ready to relist." },
 };
@@ -274,7 +277,7 @@ export default function ReadyMadeListingPanel({
       qc.invalidateQueries({ queryKey: readinessQueryKey(listing.id) });
       toast(
         body.reReviewRequired
-          ? { title: "Saved — back in review", description: "That change affects what a buyer sees, so the listing re-enters the approval queue." }
+          ? { title: "Saved. Edit in review", description: LIVE_EDIT_COPY.waits }
           : { title: "Listing saved" },
       );
     },
@@ -456,6 +459,8 @@ export default function ReadyMadeListingPanel({
           </div>
         )}
       </div>
+
+      {listing.status === "approved" && <LiveEditBanner liveEdit={listing.liveEdit} />}
 
       {/* Cover photo (Leon, Dec 11 2026): a pasted photo link with its typed credit. "Use this photo" stays off until
           the photographer, the licence and the source are all filled; the server refuses a cover without them too. */}
@@ -791,7 +796,7 @@ export default function ReadyMadeListingPanel({
         </fieldset>
         {listing.status === "approved" && (
           <div style={{ fontSize: 10.5, color: "#B45309" }} data-testid="text-listing-live-inputs-note">
-            Transport and Good to know changes also go to review.
+            {LIVE_EDIT_COPY.inputsAlso}
           </div>
         )}
         <div style={{ fontSize: 10.5, color: G[400] }}>Market: {listing.market}</div>

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "ebd6dfedf6901c7d181f59c2d5af32602af705cbeda392570058d4221e1a8400",
-  "timestamp": "2026-12-09T02:42:45.696Z",
+  "manifestSha256": "f209b53ae61e087362cd04b2a988d736206ddf8082c644a4923b5b713c33aa56",
+  "timestamp": "2026-12-11T16:18:32.797Z",
   "passed": true,
   "suites": [
     {
@@ -146,6 +146,8 @@
         "POST /api/admin/providers/:userId/remind-stripe",
         "POST /api/admin/qa/run-nightly",
         "POST /api/admin/ready-made/:id/approve",
+        "POST /api/admin/ready-made/:id/edit/approve",
+        "POST /api/admin/ready-made/:id/edit/send-back",
         "POST /api/admin/ready-made/:id/reject",
         "POST /api/admin/ready-made/disputes/:purchaseId/dismiss",
         "POST /api/admin/ready-made/disputes/:purchaseId/refund",
@@ -178,6 +180,8 @@
         "POST /api/travelpulse/ai/refresh/:cityName/:country",
         "PUT /api/admin/neighborhoods/:id/lead",
         "PUT /api/admin/qa/checklist-progress",
+        "PUT /api/admin/ready-made/:id/review-notes",
+        "PUT /api/admin/ready-made/min-quality-score",
         "PUT /api/admin/testimonials/featured"
       ],
       "log": "generated/security/evidence-logs/admin.log"

@@ -72,8 +72,11 @@ describe("CMS-1 — client", () => {
 
   it("T1/T2/T6 the consoles send the tick and reach the editor routes", () => {
     const approvals = read("client/src/pages/admin/template-approvals.tsx");
-    assert.match(approvals, /body: JSON\.stringify\(\{ photoRightsTicked: rmTicks\[id\] === true \}\)/);
-    assert.match(approvals, /data-testid=\{`checkbox-rm-photo-rights-\$\{l\.id\}`\}/);
+    // The approval card's tick and actions moved into the review panel (ready-made builder part 4).
+    assert.match(approvals, /<ReadyMadeReviewPanel id=\{l\.id\} onDone=\{rmInvalidate\} \/>/);
+    const panel = read("client/src/components/admin/ready-made-review-panel.tsx");
+    assert.match(panel, /send\("POST", `\$\{base\}\/approve`, \{ photoRightsTicked: ticked \}\)/);
+    assert.match(panel, /data-testid=\{`checkbox-rm-photo-rights-\$\{id\}`\}/);
     const cover = read("client/src/components/backoffice/handle-claim-card.tsx");
     assert.match(cover, /\{ coverImageUrl: next\.trim\(\), photoRightsTicked: coverRightsTicked \}/);
     assert.equal(partnerItemsUrl("hotel_cache", " Kyoto ", ""), "/api/admin/partner-items?table=hotel_cache&city=Kyoto");

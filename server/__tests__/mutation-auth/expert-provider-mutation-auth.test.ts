@@ -592,13 +592,23 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
         price_cents = 500,
         hero_image_url = 'https://images.unsplash.com/photo-mutation-auth',
         hero_image_meta = ${JSON.stringify(heroMeta)}::jsonb,
+        hero_image_author = 'Authorization Audit',
+        hero_image_licence = 'Test fixture, not a licensed photo',
+        hero_image_source = 'Mutation authorization audit',
+        transport_state = 'not_included',
+        good_to_know = ${JSON.stringify(["Fixture tip one.", "Fixture tip two.", "Fixture tip three."])}::jsonb,
+        best_season = 'Autumn',
         duration_days = 1
     WHERE id = ${listingId}
   `);
+  // The publish gate needs a build that meets the standard (ready-made builder part 3): the stop is on the map, has a
+  // start, an end, a length and a description. One morning stop on a one-day plan asks for no meal and no stay.
   await auditDb!.execute(sql`
-    INSERT INTO itinerary_items (id, trip_id, title, day_number, sort_order, routing_status)
+    INSERT INTO itinerary_items (id, trip_id, title, description, day_number, sort_order, routing_status,
+                                 latitude, longitude, start_time, end_time, duration_minutes)
     VALUES (${`mutation-auth-item-${crypto.randomUUID()}`}, ${tripId},
-            'Mutation authorization itinerary item', 1, 0, 'in_planning')
+            'Mutation authorization itinerary item', 'A fixture stop for the authorization audit.', 1, 0, 'in_planning',
+            '35.0116', '135.7681', '09:00', '10:00', 60)
   `);
 
   const buildReview = "POST /api/expert/ready-made/:id/build-review";

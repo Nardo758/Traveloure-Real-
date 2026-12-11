@@ -296,3 +296,34 @@ The expert's listing panel: the build standard with its score, a yes or no on pe
   All **UNAPPROVED.**
 - Changed on the old checklist: "Before you can submit" is now R33, "Worth a look" is now R37, and "Nothing blocks
   submitting" is now R39.
+
+## READY-MADE-AUTHOR-4 (admin review, minimum score, edits to a live listing) - all UNAPPROVED
+
+Board strings used as written: R47, R48, R50, R56, R57, "Reviewer notes", "Only our team sees these.", "Message to the expert (sent with a return)", "Send back", "Checklist (same lines the author sees)".
+
+New strings, UNAPPROVED:
+
+| Where | String |
+|---|---|
+| Author banner, edit returned | We asked for changes to your edit. The approved version is still on sale. |
+| Author banner, message heading | Message from our team |
+| Author banner and admin flag | What this edit changes |
+| Change names | Title / Days / Type of plan / Best season / Price / Cover photo / Transport between stops / Good to know / Pets / Stops and legs |
+| Author status note, approved (replaces "Live for travelers. Changing the title, length, price or photo sends it back for re-review.") | Live for travelers. |
+| Author toast after a held save (replaces "Saved - back in review") | Saved. Edit in review |
+| Author save refused, listing changed meanwhile | This listing changed while you were editing. Reload and try again. |
+| Admin flag on an edit | Edit to a live listing |
+| Admin flag line | The approved version stays on sale while this edit is reviewed. |
+| Admin button on an edit | Approve edit |
+| Admin checklist, nothing blocking | Nothing blocks approval. |
+| Admin checklist, blocked | Not ready: {n} to fix. Approve is off until the author fixes them. |
+| Admin, send back with no message | Write a message to the expert before you send this back. |
+| Admin, notes button and toasts | Save notes / Notes saved / Notes not saved |
+| Admin toasts | Edit approved / Sent back to the expert / Not sent |
+| Admin, review load failed | The review could not be loaded. |
+| Admin, edit changed during review | This edit changed while you were reviewing it. Reload and review it again. |
+| Admin, no edit waiting | No edit is awaiting review |
+| Minimum score label | Minimum quality score to submit |
+| Minimum score hint | A whole number from 0 to 100. It applies to every ready-made. |
+| Minimum score button and toast | Save minimum / Minimum saved |
+| Minimum score refusal | The minimum is a whole number from 0 to 100. |

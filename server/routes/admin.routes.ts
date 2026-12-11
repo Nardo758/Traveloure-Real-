@@ -28,7 +28,11 @@ import { strictRateLimiter } from "../infrastructure/rate-limiter";
 import { hashPassword } from "../replit_integrations/auth/emailAuth";
 import { resetQaPasswordAsAdmin } from "../services/password-reset-tokens.service";
 import { sendPasswordChangedEmail } from "../services/email.service";
-import { assertReadyMadeComplete } from "./ready-made.routes";
+import { assertReadyMadeComplete, readyMadeGate } from "./ready-made.routes";
+import { liveCopy } from "../services/ready-made-live-copy.service";
+import { getReadyMadeMinQualityScore } from "../services/ready-made-build-standard.service";
+import { READY_MADE_MIN_QUALITY_SCORE_SETTING } from "@shared/ready-made-build-standard";
+import { admitMinQualityScore, authorDraftView, pendingChangeLabels, readPendingChanges, REVIEW_COPY, REVIEW_MESSAGE_MAX_CHARS, REVIEW_NOTES_MAX_CHARS } from "@shared/ready-made-live-edit";
 import { resolveConciergeTierView } from "../utils/concierge-tier-filter";
 import { pgTextArray } from "../services/upsell-query.service";
 import { sanitizeText, sanitizeStringFields } from "../utils/text-sanitizer";
@@ -1494,6 +1498,230 @@ router.post("/api/admin/coordination-states/:id/review-ledger-gap", isAuthentica
 // reject-reason required, §15 atomic conditional transitions. Approval is the gate the author
 // cannot self-satisfy (D1a) — the submit endpoint can only ever reach 'submitted'.
 
+/** insideCounts for a build, as the store card shows them. Read at an approval, never at page read. */
+async function readyMadeInsideCounts(sourceTripId: string) {
+    // insideCounts from the REAL build (never fabricated, §13): distinct days, total items,
+    // and the per-type breakdown the store card renders as "what's inside".
+    const typeRows = await db
+      .select({ itemType: itineraryItems.itemType, count: sql<number>`count(*)::int` })
+      .from(itineraryItems)
+      .where(eq(itineraryItems.tripId, sourceTripId))
+      .groupBy(itineraryItems.itemType);
+    const dayRows = await db
+      .select({ dayNumber: itineraryItems.dayNumber })
+      .from(itineraryItems)
+      .where(eq(itineraryItems.tripId, sourceTripId))
+      .groupBy(itineraryItems.dayNumber);
+    // D-4 (decision-maker ruling 2026-09-15, punchlist D-4 option A; ledger
+    // `2026-09-15-d4-item-kind-contract`): the same snapshot also counts the items by KIND, so a
+    // shopper can see how much of a plan is a bookable Traveloure listing and how much is a
+    // recommendation BEFORE they buy — the honesty D-3 asked for, one level finer than its
+    // separation notice. Derived through the ONE shared derivation (`itemKind`, shared/item-kind.ts)
+    // from the rows' own link columns; nothing is stored on the item and no label is invented.
+    // Counted here rather than at read time because `insideCounts` is the approval-time SNAPSHOT
+    // of the build — the same reason `byType` is computed here (§13: it describes the plan as
+    // approved, not as it drifts afterwards).
+    // R151 (ledger `2026-09-27-admin-kind-reflects-refunds`): each item is read WITH its booking's
+    // status, and a CLOSED booking (`CLOSED_BOOKING_STATUSES` — cancelled/refunded) is not a booking
+    // the item holds, so it is never counted `included`. The refund path keeps `booking_id` on the
+    // row as history, which is why the raw column alone over-counted.
+    const byKind = await countItemKindsForTrip(sourceTripId);
+    return {
+      days: dayRows.length,
+      items: typeRows.reduce((sum, r) => sum + r.count, 0),
+      byType: Object.fromEntries(typeRows.map((r) => [r.itemType ?? "activity", r.count])),
+      byKind,
+      snapshotAt: new Date().toISOString(),
+    };
+}
+
+async function requireReadyMadeAdmin(req: any, res: any) {
+  const user = await getFullAdminUser(getUserId(req)!);
+  if (!user || !isAdminRole(user.role)) {
+    res.status(403).json({ message: "Admin access required" });
+    return null;
+  }
+  return user;
+}
+
+// GET /api/admin/ready-made/min-quality-score: the minimum quality score a ready-made needs to be submitted.
+router.get("/api/admin/ready-made/min-quality-score", isAuthenticated, async (req, res) => {
+  if (!(await requireReadyMadeAdmin(req, res))) return;
+  res.json({ minimumScore: await getReadyMadeMinQualityScore() });
+});
+
+// PUT /api/admin/ready-made/min-quality-score: a whole number from 0 to 100, stored in platform_settings. Anything
+// else is refused and nothing is written.
+router.put("/api/admin/ready-made/min-quality-score", isAuthenticated, async (req, res) => {
+  const user = await requireReadyMadeAdmin(req, res);
+  if (!user) return;
+  try {
+    const body = req.body ?? {};
+    const minimumScore = Object.keys(body).length === 1 ? admitMinQualityScore(body.minimumScore) : null;
+    if (minimumScore === null) return res.status(400).json({ message: REVIEW_COPY.minScoreRefusal });
+    await upsertPlatformSetting(READY_MADE_MIN_QUALITY_SCORE_SETTING, String(minimumScore), user.id);
+    await recordAdminAudit({
+      actorId: user.id, actorRole: user.role as string, action: "ready_made_min_quality_score",
+      resourceType: "platform_setting", resourceId: READY_MADE_MIN_QUALITY_SCORE_SETTING,
+      metadata: { minimumScore }, ipAddress: req.ip ?? null, userAgent: req.get("user-agent") ?? null,
+    });
+    res.json({ minimumScore });
+  } catch (err: any) {
+    console.error("Admin ready-made minimum score error:", err);
+    res.status(500).json({ message: "Failed to save the minimum score" });
+  }
+});
+
+// GET /api/admin/ready-made/:id/review: one listing as the reviewer reads it. The checklist and the score are the
+// SAME evaluation the author sees and the same gate Approve runs (`readyMadeGate`). For an edit to a live listing
+// the evaluation is of the author's draft: the live row with the held changes on top, over the author's build.
+router.get("/api/admin/ready-made/:id/review", isAuthenticated, async (req, res) => {
+  if (!(await requireReadyMadeAdmin(req, res))) return;
+  try {
+    const [row] = await db.select().from(readyMadeTrips).where(eq(readyMadeTrips.id, req.params.id)).limit(1);
+    if (!row) return res.status(404).json({ message: "Listing not found" });
+    const isLiveEdit = row.status === "approved" && row.editReviewStatus === "pending";
+    if (row.status !== "submitted" && !isLiveEdit) return res.status(409).json({ message: "Listing is not awaiting review" });
+    const draft = authorDraftView(row as Record<string, any>);
+    const [gate, [author]] = await Promise.all([
+      readyMadeGate(draft as any),
+      db.select({ firstName: users.firstName, lastName: users.lastName }).from(users).where(eq(users.id, row.authorId)).limit(1),
+    ]);
+    res.json({
+      id: row.id,
+      isLiveEdit,
+      title: draft.title, market: draft.market, durationDays: draft.durationDays, priceCents: draft.priceCents,
+      pricingMode: draft.pricingMode, heroImageUrl: draft.heroImageUrl, transportState: draft.transportState,
+      goodToKnow: draft.goodToKnow ?? null, petsWelcome: draft.petsWelcome ?? null,
+      sourceTripId: row.sourceTripId,
+      authorName: [author?.firstName, author?.lastName].filter(Boolean).join(" ") || null,
+      submittedAt: isLiveEdit ? row.editSubmittedAt : row.submittedAt,
+      changes: isLiveEdit ? pendingChangeLabels(row.pendingChanges, true) : [],
+      missing: gate.missing,
+      standard: gate.standard,
+      reviewNotes: row.reviewNotes ?? "",
+    });
+  } catch (err: any) {
+    console.error("Admin ready-made review error:", err);
+    res.status(500).json({ message: "Failed to load the review" });
+  }
+});
+
+// PUT /api/admin/ready-made/:id/review-notes: the reviewer's own notes. Internal: no author read returns them.
+router.put("/api/admin/ready-made/:id/review-notes", isAuthenticated, async (req, res) => {
+  const user = await requireReadyMadeAdmin(req, res);
+  if (!user) return;
+  try {
+    const notes = req.body?.reviewNotes;
+    if (typeof notes !== "string" || notes.length > REVIEW_NOTES_MAX_CHARS) return res.status(400).json({ message: "Invalid notes" });
+    const [updated] = await db
+      .update(readyMadeTrips)
+      .set({ reviewNotes: notes.trim() || null } as any)
+      .where(eq(readyMadeTrips.id, req.params.id))
+      .returning({ id: readyMadeTrips.id, reviewNotes: readyMadeTrips.reviewNotes });
+    if (!updated) return res.status(404).json({ message: "Listing not found" });
+    res.json({ reviewNotes: updated.reviewNotes ?? "" });
+  } catch (err: any) {
+    console.error("Admin ready-made review notes error:", err);
+    res.status(500).json({ message: "Failed to save the notes" });
+  }
+});
+
+// POST /api/admin/ready-made/:id/edit/approve: put an edit to a live listing on sale. The gate is the same one a
+// first approval runs, on the author's draft; a block or a score under the minimum refuses it and the approved
+// version stays on sale. The held fields, the new frozen copy and the cleared edit state land in ONE conditional
+// statement, so buyers see the old version or the new one and never a mix. An edit saved after the reviewer read
+// it (a later `edit_submitted_at`) matches nothing and is not promoted unseen.
+router.post("/api/admin/ready-made/:id/edit/approve", isAuthenticated, async (req, res) => {
+  const user = await requireReadyMadeAdmin(req, res);
+  if (!user) return;
+  try {
+    const [row] = await db.select().from(readyMadeTrips).where(eq(readyMadeTrips.id, req.params.id)).limit(1);
+    if (!row) return res.status(404).json({ message: "Listing not found" });
+    if (row.status !== "approved" || row.editReviewStatus !== "pending") {
+      return res.status(409).json({ message: "No edit is awaiting review" });
+    }
+    const draft = authorDraftView(row as Record<string, any>);
+    const { missing } = await readyMadeGate(draft as any);
+    if (missing.length > 0) return res.status(400).json({ message: "Not ready to approve", missing });
+
+    const dayText = await db
+      .select({ title: itineraryItems.title, description: itineraryItems.description, expertNote: itineraryItems.expertNote })
+      .from(itineraryItems)
+      .where(eq(itineraryItems.tripId, row.sourceTripId));
+    const screen = readyMadeApprovalScreen({ listing: draft as any, dayText, body: req.body });
+    if (!screen.ok) return res.status(422).json(screen.refusal);
+
+    const insideCounts = await readyMadeInsideCounts(row.sourceTripId);
+    const liveTripId = await liveCopy.make({ sourceTripId: row.sourceTripId, title: draft.title, market: draft.market, durationDays: draft.durationDays });
+    const [updated] = await db
+      .update(readyMadeTrips)
+      .set({
+        ...(readPendingChanges(row.pendingChanges) ?? {}),
+        liveTripId,
+        insideCounts,
+        pendingChanges: null,
+        editReviewStatus: null,
+        editSubmittedAt: null,
+        rejectionReason: null,
+        reviewedAt: new Date(),
+        reviewedBy: user.id,
+        updatedAt: new Date(),
+      } as any)
+      .where(and(
+        eq(readyMadeTrips.id, row.id),
+        eq(readyMadeTrips.status, "approved"),
+        eq(readyMadeTrips.editReviewStatus, "pending"),
+        sql`${readyMadeTrips.editSubmittedAt} IS NOT DISTINCT FROM ${row.editSubmittedAt}`,
+      ))
+      .returning();
+    if (!updated) {
+      await liveCopy.discard(liveTripId);
+      return res.status(409).json({ message: "This edit changed while you were reviewing it. Reload and review it again." });
+    }
+    // The copy that was on sale is kept: a purchase paid a moment ago may still be copying from it.
+    await recordAdminAudit({
+      actorId: user.id, actorRole: user.role as string, action: "ready_made_edit_approve",
+      resourceType: "ready_made_trip", resourceId: row.id,
+      metadata: { changes: pendingChangeLabels(row.pendingChanges, true), previousLiveTripId: row.liveTripId ?? null, liveTripId },
+      ipAddress: req.ip ?? null, userAgent: req.get("user-agent") ?? null,
+    });
+    void import("../services/ready-made-share-data.service")
+      .then((m) => m.warmReadyMadeShareImages(row.id))
+      .catch((e) => console.error("[rmt-share] warm on edit approve failed:", e?.message ?? e));
+    res.json({ success: true, listing: updated });
+  } catch (err: any) {
+    console.error("Admin ready-made edit approve error:", err);
+    res.status(500).json({ message: "Failed to approve the edit" });
+  }
+});
+
+// POST /api/admin/ready-made/:id/edit/send-back: return an edit to the author with a message. The listing stays
+// approved and on sale as it was; only the edit's own state moves (pending to rejected).
+router.post("/api/admin/ready-made/:id/edit/send-back", isAuthenticated, async (req, res) => {
+  const user = await requireReadyMadeAdmin(req, res);
+  if (!user) return;
+  try {
+    const message = String(req.body?.reason ?? "").trim();
+    if (!message) return res.status(400).json({ message: REVIEW_COPY.messageRequired });
+    const [updated] = await db
+      .update(readyMadeTrips)
+      .set({ editReviewStatus: "rejected", rejectionReason: message.slice(0, REVIEW_MESSAGE_MAX_CHARS), reviewedAt: new Date(), reviewedBy: user.id } as any)
+      .where(and(eq(readyMadeTrips.id, req.params.id), eq(readyMadeTrips.status, "approved"), eq(readyMadeTrips.editReviewStatus, "pending")))
+      .returning({ id: readyMadeTrips.id });
+    if (!updated) return res.status(409).json({ message: "No edit is awaiting review" });
+    await recordAdminAudit({
+      actorId: user.id, actorRole: user.role as string, action: "ready_made_edit_send_back",
+      resourceType: "ready_made_trip", resourceId: req.params.id,
+      metadata: { reason: message.slice(0, REVIEW_MESSAGE_MAX_CHARS) }, ipAddress: req.ip ?? null, userAgent: req.get("user-agent") ?? null,
+    });
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error("Admin ready-made edit send back error:", err);
+    res.status(500).json({ message: "Failed to send the edit back" });
+  }
+});
+
 // GET /api/admin/ready-made/pending — submitted listings + author identity + build coverage.
 router.get("/api/admin/ready-made/pending", isAuthenticated, async (req, res) => {
   const user = await getFullAdminUser(getUserId(req)!);
@@ -1506,13 +1734,15 @@ router.get("/api/admin/ready-made/pending", isAuthenticated, async (req, res) =>
         rmt.id, rmt.title, rmt.plan_type, rmt.market, rmt.duration_days, rmt.best_season,
         rmt.pricing_mode, rmt.price_cents, rmt.hero_image_url, rmt.submitted_at,
         rmt.source_trip_id,
+        (rmt.status = 'approved') AS is_live_edit, rmt.edit_submitted_at,
         u.first_name AS author_first_name, u.last_name AS author_last_name, u.role AS author_role,
         (SELECT COUNT(*) FROM itinerary_items ii WHERE ii.trip_id = rmt.source_trip_id)::int AS item_count,
         (SELECT COUNT(DISTINCT ii.day_number) FROM itinerary_items ii WHERE ii.trip_id = rmt.source_trip_id)::int AS days_with_items
       FROM ready_made_trips rmt
       JOIN users u ON u.id = rmt.author_id
-      WHERE rmt.status = 'submitted' AND rmt.active = true
-      ORDER BY rmt.submitted_at ASC NULLS LAST
+      WHERE rmt.active = true
+        AND (rmt.status = 'submitted' OR (rmt.status = 'approved' AND rmt.edit_review_status = 'pending'))
+      ORDER BY COALESCE(CASE WHEN rmt.status = 'approved' THEN rmt.edit_submitted_at END, rmt.submitted_at) ASC NULLS LAST
     `);
     res.json({ pending: result.rows ?? [] });
   } catch (err: any) {
@@ -1574,39 +1804,9 @@ router.post("/api/admin/ready-made/:id/approve", isAuthenticated, async (req, re
     const screen = readyMadeApprovalScreen({ listing, dayText, body: req.body });
     if (!screen.ok) return res.status(422).json(screen.refusal);
 
-    // insideCounts from the REAL build (never fabricated, §13): distinct days, total items,
-    // and the per-type breakdown the store card renders as "what's inside".
-    const typeRows = await db
-      .select({ itemType: itineraryItems.itemType, count: sql<number>`count(*)::int` })
-      .from(itineraryItems)
-      .where(eq(itineraryItems.tripId, listing.sourceTripId))
-      .groupBy(itineraryItems.itemType);
-    const dayRows = await db
-      .select({ dayNumber: itineraryItems.dayNumber })
-      .from(itineraryItems)
-      .where(eq(itineraryItems.tripId, listing.sourceTripId))
-      .groupBy(itineraryItems.dayNumber);
-    // D-4 (decision-maker ruling 2026-09-15, punchlist D-4 option A; ledger
-    // `2026-09-15-d4-item-kind-contract`): the same snapshot also counts the items by KIND, so a
-    // shopper can see how much of a plan is a bookable Traveloure listing and how much is a
-    // recommendation BEFORE they buy — the honesty D-3 asked for, one level finer than its
-    // separation notice. Derived through the ONE shared derivation (`itemKind`, shared/item-kind.ts)
-    // from the rows' own link columns; nothing is stored on the item and no label is invented.
-    // Counted here rather than at read time because `insideCounts` is the approval-time SNAPSHOT
-    // of the build — the same reason `byType` is computed here (§13: it describes the plan as
-    // approved, not as it drifts afterwards).
-    // R151 (ledger `2026-09-27-admin-kind-reflects-refunds`): each item is read WITH its booking's
-    // status, and a CLOSED booking (`CLOSED_BOOKING_STATUSES` — cancelled/refunded) is not a booking
-    // the item holds, so it is never counted `included`. The refund path keeps `booking_id` on the
-    // row as history, which is why the raw column alone over-counted.
-    const byKind = await countItemKindsForTrip(listing.sourceTripId);
-    const insideCounts = {
-      days: dayRows.length,
-      items: typeRows.reduce((sum, r) => sum + r.count, 0),
-      byType: Object.fromEntries(typeRows.map((r) => [r.itemType ?? "activity", r.count])),
-      byKind,
-      snapshotAt: new Date().toISOString(),
-    };
+    const insideCounts = await readyMadeInsideCounts(listing.sourceTripId);
+    // The frozen copy buyers read and buy (migration 483 part A), made before the claim and removed if the claim is lost.
+    const liveTripId = await liveCopy.make(listing);
 
     // §15: the transition is the concurrency guard — a double-approve (or an approve racing a
     // reject) matches 0 rows and returns 409 with no second snapshot.
@@ -1615,6 +1815,10 @@ router.post("/api/admin/ready-made/:id/approve", isAuthenticated, async (req, re
       .set({
         status: "approved",
         insideCounts,
+        liveTripId,
+        pendingChanges: null,
+        editReviewStatus: null,
+        editSubmittedAt: null,
         reviewedAt: new Date(),
         reviewedBy: user.id,
         rejectionReason: null,
@@ -1623,6 +1827,7 @@ router.post("/api/admin/ready-made/:id/approve", isAuthenticated, async (req, re
       .where(and(eq(readyMadeTrips.id, req.params.id), eq(readyMadeTrips.status, "submitted")))
       .returning();
     if (!updated) {
+      await liveCopy.discard(liveTripId);
       return res.status(409).json({ message: "Listing is not awaiting review" });
     }
     await recordAdminAudit({

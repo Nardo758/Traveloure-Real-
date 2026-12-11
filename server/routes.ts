@@ -1,5 +1,6 @@
 import type { Express, RequestHandler } from "express";
 import { followBuildDayCount } from "./services/ready-made-day-count";
+import { liveBuildEditHook } from "./services/ready-made-live-copy.service";
 import { applyAuthoredStopRules } from "@shared/ready-made-stop-rules";
 import { refuseItemWrite, issuePaths } from "./services/item-write-refusal";
 import { tripGetsRoutedLegs } from "./services/routing/plan-routed-legs.service";
@@ -993,6 +994,10 @@ export async function registerRoutes(
     }
   };
   app.use("/api/admin", adminApiGuard);
+
+  // A live ready-made stays on sale as approved while its author edits the build (migration 483 part A): what is on
+  // sale is frozen before an author's write to their own build, and the edit is marked for review. Grants nothing.
+  app.use(liveBuildEditHook(getUserId));
 
   // ─── Maintenance mode gate ──────────────────────────────────────────────────
   // When the admin flips the "Maintenance Mode" switch on /admin/system

@@ -14,6 +14,7 @@
  * "Regenerate on publish" is a warm-up of the four formats when an admin approves a listing — best
  * effort, never failing the approval (§15b); another instance renders on first request.
  */
+import { buyerBuildTripId } from "./ready-made-live-copy.service";
 import crypto from "crypto";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "../db";
@@ -81,13 +82,13 @@ export async function loadReadyMadeShareInputs(listingId: string): Promise<{ dat
     db
       .select({ id: itineraryItems.id, title: itineraryItems.title, dayNumber: itineraryItems.dayNumber, latitude: itineraryItems.latitude, longitude: itineraryItems.longitude, coordSource: itineraryItems.coordSource })
       .from(itineraryItems)
-      .where(eq(itineraryItems.tripId, listing.sourceTripId))
+      .where(eq(itineraryItems.tripId, buyerBuildTripId(listing)))
       .orderBy(asc(itineraryItems.dayNumber), asc(itineraryItems.sortOrder)),
     db
       .select({ dayNumber: transportLegs.dayNumber, minutes: transportLegs.estimatedDurationMinutes })
       .from(transportLegs)
       // R-ax: the trip being sold is its CONFIRMED legs; a proposal the author never accepted is not.
-      .where(and(eq(transportLegs.tripId, listing.sourceTripId), isNull(transportLegs.variantId), eq(transportLegs.proposalStatus, "confirmed"))),
+      .where(and(eq(transportLegs.tripId, buyerBuildTripId(listing)), isNull(transportLegs.variantId), eq(transportLegs.proposalStatus, "confirmed"))),
     loadVerifiedMarkets(listing.authorId),
   ]);
   const days = items.filter((i) => i.dayNumber != null && i.dayNumber >= 1);

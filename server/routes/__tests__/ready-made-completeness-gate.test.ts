@@ -185,6 +185,10 @@ describe("Ready-Made completeness gate", () => {
 
   it("approval accepts a complete submitted listing", async () => {
     const listing = completeListing();
+    // Approval now freezes the build it approved (ready-made builder part 4). The copy needs a database, so the
+    // route's own seam stands in for it here; the frozen copy itself is pinned in shared/__tests__/ready-made-live-edit.test.ts.
+    const { liveCopy } = await import("../../services/ready-made-live-copy.service");
+    liveCopy.make = async () => "frozen-trip-fixture";
     (db as any).select = queueSelects(
       [ADMIN],
       [listing],
