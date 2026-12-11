@@ -23,8 +23,10 @@
  */
 import { isOnPartnerHost } from "./partner-hosts";
 
-/** Where a row came from. `ticketmaster` is reserved: nothing writes it yet (probe script only). */
-export const CITY_EVENT_SOURCES = ["manual", "ticketmaster"] as const;
+/**
+ * Where a row came from. `ticketmaster` is reserved: nothing writes it yet (probe script only). `expert` is
+ * a local expert's event after a reviewer approved it (migration 485); its `source_id` is the submission's id. */
+export const CITY_EVENT_SOURCES = ["manual", "ticketmaster", "expert"] as const;
 
 /** Migration 335: what kind of event a row is. NULL on the row = not stated (§13), never guessed. */
 export const CITY_EVENT_VERTICALS = ["music", "fashion", "motorsport", "other"] as const;
@@ -360,6 +362,16 @@ export interface CityEventCard {
   sourceId?: string;
   /** Approved tile hook for this event, attached by the upcoming read; absent = no hook. */
   hook?: string;
+  /** Migration 485: the venue's street address; null = not stated. */
+  venueAddress?: string | null;
+  /** Migration 485: free | paid, or null for no price line. Null is never read as free. */
+  priceKind?: "free" | "paid" | null;
+  /** "Free" or "From JPY 1,500"; null = draw no price line. */
+  priceLine?: string | null;
+  /** True only when the stored kind is free. The Free filter reads this and nothing else. */
+  isFree?: boolean;
+  /** A local expert's event: their display name and storefront handle. Never a user id. Absent on other events. */
+  sharedBy?: { name: string; handle: string | null };
 }
 
 export interface CityEventsPayload {

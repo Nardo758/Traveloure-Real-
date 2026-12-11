@@ -46,6 +46,7 @@ import {
 import { getMarketByCityName, timezoneForMarket } from "./trend-engine/operating-markets";
 import { logger } from "../infrastructure/logger";
 import { loadPartnerHosts } from "./partner-hosts.service";
+import { eventIsFree, eventPriceLine, EXPERT_EVENT_SOURCE } from "@shared/expert-local-events";
 import { NOMINATIM_MIN_INTERVAL_MS, resolveVenueFromOsm, venueIsLookupable, type VenueCoordinate, type VenueQuery } from "./venue-geocode.service";
 
 /** What a seed entry may state. Derived columns (nights, neighbourhood) are not accepted. */
@@ -454,7 +455,22 @@ export function toCityEventCard(row: CityEvent, neighbourhood: string | null, no
     imageLicense: row.imageLicense ?? null,
     imageSource: row.imageSource ?? null,
     imageDownloadLocation: row.imageDownloadLocation ?? null,
+    // Migration 485: the address and the price as stored. No price line is null, and is never read as free.
+    venueAddress: row.venueAddress ?? null,
+    priceKind: row.priceKind === "free" || row.priceKind === "paid" ? row.priceKind : null,
+    priceLine: eventPriceLine(row),
+    isFree: eventIsFree(row),
   };
+}
+
+/**
+ * The "Shared by {name}, local expert" credit for the expert-posted rows among `rows`, keyed by public source id.
+ * Loaded lazily so this module does not import the events service at load time. A failed read gives no credits.
+ */
+export async function sharedByCreditsFor(rows: ReadonlyArray<Pick<CityEvent, "source" | "sourceId">>) {
+  if (!rows.some((r) => r.source === EXPERT_EVENT_SOURCE)) return new Map<string, { name: string; handle: string | null }>();
+  const { loadSharedByCredits } = await import("./expert-local-events.service");
+  return loadSharedByCredits(rows);
 }
 
 /**
@@ -495,9 +511,11 @@ export async function listUpcomingCityEvents(now: Date = new Date(), limit = 24)
   const shown = cards.slice(0, limit);
   const hookKeys = shown.map((c) => `event:${c.sourceId}`).filter((k) => k !== "event:undefined");
   const hooks = hookKeys.length > 0 ? await loadApprovedTileHooks(Array.from(new Set(hookKeys))) : new Map<string, string>();
+  const credits = await sharedByCreditsFor(renderable);
   const withHooks = shown.map((c) => {
     const hook = c.sourceId ? hooks.get(`event:${c.sourceId}`) : undefined;
-    return hook ? { ...c, hook } : c;
+    const sharedBy = c.sourceId ? credits.get(c.sourceId) : undefined;
+    return { ...c, ...(hook ? { hook } : {}), ...(sharedBy ? { sharedBy } : {}) };
   });
   return { windowDays: CITY_EVENTS_WINDOW_DAYS, total: cards.length, events: withHooks };
 }
@@ -566,6 +584,7 @@ export async function listCityEventsForLocation(
     const hoods = await db.select({ id: cityNeighborhoods.id, name: cityNeighborhoods.name }).from(cityNeighborhoods);
     for (const h of hoods) if (hoodIds.includes(h.id)) hoodNames.set(h.id, h.name);
   }
+  const credits = await sharedByCreditsFor(rows);
   return rows
     .filter((r) => isRenderableCityEvent(r))
     .map((r) => ({ c: toCityEventCard(r, r.neighbourhoodId ? hoodNames.get(r.neighbourhoodId) ?? null : null, now, null, zone), located: r.venueLat != null && r.venueLng != null, lat: r.venueLat, lng: r.venueLng }))
@@ -602,5 +621,12 @@ export async function listCityEventsForLocation(
       provider: "city_events",
       priceSource: null,
       partnerName: null,
+      // Migration 485. `isFree` is true only for a stored free price, so the Free filter matches nothing else.
+      // A paid amount rides as a ready line in the city's own currency and is never sent as a dollar `minPrice`.
+      venueAddress: c.venueAddress ?? null,
+      isFree: c.isFree === true,
+      priceLine: c.priceLine ?? null,
+      // A local expert's event: display name and storefront handle only.
+      sharedBy: (c.sourceId && credits.get(c.sourceId)) || null,
     }));
 }

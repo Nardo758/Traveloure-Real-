@@ -167,7 +167,7 @@ const EXCLUSIONS: Readonly<Record<string, string>> = {
  * the fixture the probe needs; adding a key here without a probe below fails
  * the live audit's own tally.  Ledger `2026-09-16-ci-red-repairs-3`.
  */
-const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade">> = {
+const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade" | "localEvent">> = {
   "POST /api/expert/bookings/:id/component-failed": "booking",
   "POST /api/provider/bookings/:id/component-failed": "booking",
   "POST /api/provider/quotes/:quoteId/issue": "quote",
@@ -181,6 +181,10 @@ const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade"
   "DELETE /api/expert/ready-made/build/:id": "readyMade",
   "PATCH /api/expert/ready-made/build/:tripId": "readyMade",
   "POST /api/expert/ready-made/from-trip/:tripId": "readyMade",
+  // Local events posted by local experts (migration 485). Probed with the ready-made author, in the same test.
+  "POST /api/expert/local-events": "localEvent",
+  "PATCH /api/expert/local-events/:id": "localEvent",
+  "POST /api/expert/local-events/:id/withdraw": "localEvent",
 };
 
 const HIGH_RISK = (() => {
@@ -299,6 +303,9 @@ after(async () => {
   // This suite's OWN rows first (they reference the author), then the shared
   // fixture's, whose destroyer owns its rows and its three principals.
   const cleanup: Array<() => Promise<unknown>> = [
+    () => db.execute(sql`DELETE FROM city_events WHERE source = 'expert' AND source_id IN (SELECT id FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""})`),
+    () => db.execute(sql`DELETE FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""}`),
+    () => db.execute(sql`DELETE FROM local_expert_forms WHERE user_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`DELETE FROM ready_made_trips WHERE author_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`DELETE FROM trips WHERE author_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`
@@ -660,10 +667,53 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
   await send(deleteBuild, "author", readyMadeAuthorCookie, { id: deleteTripId }, {}, 204);
   assert.equal(await readyMadeTripRow(deleteTripId), undefined);
 
+  // Local events (migration 485). Posting needs an APPROVED application in the event's city, so the author gets one
+  // here; the ordinary user has none and is refused by that rule (403). Edit and withdraw answer 404 to a non-author.
+  const eventCount = async () => Number(((await auditDb!.execute(sql`
+    SELECT count(*)::int AS n FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""}
+  `)) as any).rows[0].n);
+  const eventRow = async (id: string) => ((await auditDb!.execute(sql`
+    SELECT title, status FROM expert_event_submissions WHERE id = ${id}
+  `)) as any).rows[0] as { title: string; status: string } | undefined;
+  await auditDb!.execute(sql`
+    INSERT INTO local_expert_forms (id, user_id, city, status)
+    VALUES (${`mutation-auth-form-${crypto.randomUUID()}`}, ${readyMadeAuthorId}, 'Kyoto', 'approved')
+  `);
+  const startsOn = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  const eventBody = {
+    title: "Mutation auth local event", city: "Kyoto", venue: "Fixture venue", venueLat: 35.0116, venueLng: 135.7681,
+    startsOn, priceKind: "free", verifyKind: "note", verifyNote: "Authorization audit fixture.",
+  };
+  const postEvent = "POST /api/expert/local-events";
+  await send(postEvent, "anonymous", undefined, {}, eventBody, 401);
+  await send(postEvent, "ordinary user (no approved application)", sessionCookie, {}, eventBody, 403);
+  assert.equal(await eventCount(), 0, "a refused post must not create an event");
+  await send(postEvent, "author", readyMadeAuthorCookie, {}, eventBody, 201);
+  // The response is longer than the probe's diagnostic text keeps, so the id is read from the row itself.
+  const eventId = String(((await auditDb!.execute(sql`
+    SELECT id FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""} ORDER BY created_at DESC LIMIT 1
+  `)) as any).rows[0].id);
+  assert.equal(await eventCount(), 1);
+  assert.equal((await eventRow(eventId))?.status, "in_review", "a new event is born in review, off the feed");
+
+  const patchEvent = "PATCH /api/expert/local-events/:id";
+  await send(patchEvent, "anonymous", undefined, { id: eventId }, { ...eventBody, title: "Anonymous event edit" }, 401);
+  await send(patchEvent, "ordinary user (non-author)", sessionCookie, { id: eventId }, { ...eventBody, title: "Non-author event edit" }, 404);
+  assert.equal((await eventRow(eventId))?.title, "Mutation auth local event", "a refused non-author must not edit the event");
+  await send(patchEvent, "author", readyMadeAuthorCookie, { id: eventId }, { ...eventBody, title: "Mutation auth edited event" }, 200);
+  assert.equal((await eventRow(eventId))?.title, "Mutation auth edited event");
+
+  const withdrawEvent = "POST /api/expert/local-events/:id/withdraw";
+  await send(withdrawEvent, "anonymous", undefined, { id: eventId }, {}, 401);
+  await send(withdrawEvent, "ordinary user (non-author)", sessionCookie, { id: eventId }, {}, 404);
+  assert.equal((await eventRow(eventId))?.status, "in_review", "a refused non-author must not withdraw the event");
+  await send(withdrawEvent, "author", readyMadeAuthorCookie, { id: eventId }, {}, 200);
+  assert.equal((await eventRow(eventId))?.status, "withdrawn");
+
   const expected = Object.keys(RESOURCE_PROBES)
-    .filter((key) => RESOURCE_PROBES[key] === "readyMade")
+    .filter((key) => RESOURCE_PROBES[key] === "readyMade" || RESOURCE_PROBES[key] === "localEvent")
     .sort();
   assert.deepEqual([...probed].sort(), expected,
-    "ready-made RESOURCE_PROBES and their live probes must name the same nine rails");
+    "ready-made RESOURCE_PROBES and their live probes must name the same twelve rails (nine ready-made, three local events)");
   emitEvidence({ kind: "summary", readyMadeResourceProbed: probed.size });
 });

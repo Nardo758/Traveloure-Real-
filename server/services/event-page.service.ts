@@ -34,7 +34,7 @@ import {
 } from "@shared/event-page";
 import { logger } from "../infrastructure/logger";
 import { timezoneForMarket } from "./trend-engine/operating-markets";
-import { loadOutsideCityThresholdKm, toCityEventCard } from "./city-events.service";
+import { loadOutsideCityThresholdKm, sharedByCreditsFor, toCityEventCard } from "./city-events.service";
 import { loadEventGuideFacts, type EventGuideFacts } from "./blog-event-facts.service";
 import { verifiedLocalIds } from "./landing-billboard.service";
 import { getExpertHookCities } from "./platform-flags";
@@ -149,5 +149,8 @@ export async function loadEventPage(sourceId: string, deps: EventPageDeps = {}):
   const zones = new Map<string, string>();
   const keys = Array.from(new Set([marketKey, ...others.map((r) => toCityEventCard(r, null, now).marketKey)].filter((k): k is string => !!k)));
   await Promise.all(keys.map(async (k) => { zones.set(k, await marketTimeZoneFor(k)); }));
-  return composeEventPage(row, facts, composeMoreInCity(others, row.id, now, MORE_IN_CITY_MAX, marketKey ? zones.get(marketKey) : undefined), verified, now, others, await loadOutsideCityThresholdKm(), zones);
+  const page = composeEventPage(row, facts, composeMoreInCity(others, row.id, now, MORE_IN_CITY_MAX, marketKey ? zones.get(marketKey) : undefined), verified, now, others, await loadOutsideCityThresholdKm(), zones);
+  // Migration 485: a local expert's event carries its "Shared by" credit (name and storefront handle, no user id).
+  const sharedBy = (await sharedByCreditsFor([row])).get(row.sourceId);
+  return sharedBy && page.event ? { ...page, event: { ...page.event, sharedBy } } : page;
 }

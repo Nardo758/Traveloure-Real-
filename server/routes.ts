@@ -331,6 +331,7 @@ import shortLinksRoutes from "./routes/short-links.routes";
 import launchPublicRoutes from "./routes/launch-public.routes";
 import discoverRedirectRoutes from "./routes/discover-redirect.routes";
 import readyMadeRoutes from "./routes/ready-made.routes";
+import expertLocalEventsRoutes from "./routes/expert-local-events.routes";
 import expertConsoleRoutes from "./routes/expert-console.routes";
 import neighborhoodClaimsRoutes from "./routes/neighborhood-claims.routes";
 import calendarRoutes from "./routes/calendar.routes";
@@ -1329,6 +1330,8 @@ export async function registerRoutes(
   // Ready-Made Trips authoring (Phase 1) — POST /api/expert/ready-made + workspace-context mode
   // resolution. Author auth = explicit authorId check (never getTripRole). Mounted per §9.
   app.use(readyMadeRoutes);
+  // Local events posted by local experts (migration 485). Its /api/admin paths ride the blanket admin guard above.
+  app.use(expertLocalEventsRoutes);
   // Sidebar-audit repair: formerly-dark expert console endpoints (role, ESO service-template
   // catalog, knowledge-nuggets) — ported verbatim out of the unmounted experts.routes.ts (§9).
   app.use(expertConsoleRoutes);

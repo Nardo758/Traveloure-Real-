@@ -2409,4 +2409,8 @@ export const MIGRATION_FILES = [
   // outcome on the purchase row, and pets welcome. Eleven additive, nullable columns: no default, no CHECK, no index,
   // no backfill. Value sets are enforced in shared/schema.ts. Owner-approved Dec 11 2026 for local use.
   "483_ready_made_live_copy.sql",
+  // 485 - local events posted by local experts: the expert_event_submissions table (born empty, two plain indexes) and
+  // four nullable columns on city_events (venue_address, price_kind, price_cents, price_currency). No CHECK, no
+  // backfill. 484 is the Planning lane's number. Owner-approved Dec 11 2026 for local use.
+  "485_expert_event_submissions.sql",
 ] as const;

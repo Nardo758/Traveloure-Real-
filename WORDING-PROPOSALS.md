@@ -360,3 +360,26 @@ New strings, UNAPPROVED:
 | Server refusals | This listing is not paused / This listing is not on sale / This listing was not paused by a reviewer / No edit is awaiting an after-check / This listing changed. Reload and try again. |
 
 New stored value (not a visible string): `edit_review_status = 'after_check'`, an edit on sale under light review that our team has not checked yet. No migration; the column has no CHECK.
+
+## EXPERT-LOCAL-EVENTS-1 (local events from local experts, server rules; migration 485)
+
+Board strings E1 to E128 are approved (Leon, Dec 11 2026), except E127 ("Checked by a reviewer on {date}"), which is dropped. The flyer strings (E40, E46, E91, E92) are not used in v1: link and note only.
+
+New strings, UNAPPROVED:
+
+| Where | String |
+|---|---|
+| Form, city not allowed | You can post only in the cities you are approved for. |
+| Form, weekly cap | You can send 10 events in a week. Try again in a few days. |
+| Form, start too far ahead | An event can start up to 6 months from today. |
+| Form, paid with no amount | Add the price per person. |
+| Form, bad verification link | That link does not look right. Use a full web address. |
+| Form, bad photo link | That photo link does not look right. Use a full web address. |
+| Edit or withdraw after the end | This event is over and can no longer be changed. |
+| Post, not an approved expert | Posting events is open to approved local experts. |
+| Admin check, end before start | Date. The end is before the start. |
+| Admin check, no cover | Cover. No photo was added. |
+| Admin check, cover host | Cover. We cannot show photos from this site, so the event goes live without its photo. |
+| Admin check, note only | Link. None sent; the expert left a note. |
+| Server refusals | Event not found / This event changed. Reload and try again. / This event is already withdrawn / This event is not awaiting review / This event is not on the feed / Check the form and try again. / Notes are text, up to 4,000 characters. |
+| Credit fallback in the admin queue | A local expert |

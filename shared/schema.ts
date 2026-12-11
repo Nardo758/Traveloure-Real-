@@ -10894,6 +10894,13 @@ export const cityEvents = pgTable("city_events", {
   // index, no backfill. The town the venue is really in when it is not the market city ("Osaka" for
   // a Kyoto-market show at Kyocera Dome). NULL = NOT KNOWN, never "same as the market" (§13).
   venueLocality: varchar("venue_locality", { length: 100 }),
+  // Migration 485 (local events from local experts). All NULLABLE, no DEFAULT, no CHECK, no index, no backfill.
+  // `venue_address`: NULL = not stated. `price_kind` is free | paid (shared/expert-local-events.ts, app-enforced);
+  // NULL = draw no price line, and it is never read as free. `price_cents` and `price_currency` only with paid.
+  venueAddress: text("venue_address"),
+  priceKind: varchar("price_kind", { length: 10 }),
+  priceCents: integer("price_cents"),
+  priceCurrency: varchar("price_currency", { length: 3 }),
   // FD-2 (migration 361; ledger `2026-10-09-fd2-content-tier-tags`): content-tier tags. Nullable, no
   // DEFAULT/CHECK/index; value sets in shared/content-tiers.ts. NULL source_class = UNTAGGED (never reaches a draft).
   // Server-stamped only — omitted from the insert schema (§19).
@@ -10907,6 +10914,55 @@ export const cityEvents = pgTable("city_events", {
 ]);
 export type CityEvent = typeof cityEvents.$inferSelect;
 export type InsertCityEvent = typeof cityEvents.$inferInsert;
+
+// Migration 485: an event a local expert posted, and its review. A row here is NEVER read by the feed; approval
+// copies the checked version into `city_events` (source 'expert', source_id = this row's id), which is what the
+// feed reads. While an edit to a live event waits, this row holds the edit and the `city_events` row stays as
+// approved. `status` is in_review | sent_back | live | withdrawn and `edit_review_status` is NULL | pending |
+// sent_back (shared/expert-local-events.ts, app-enforced, no CHECK). "Ended" is derived, never stored.
+// `review_notes` is internal and is never in an expert or public read. No insert schema is exported: every
+// write goes through the pick-based body schema in shared/expert-local-events.ts.
+export const expertEventSubmissions = pgTable("expert_event_submissions", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  status: varchar("status", { length: 20 }).notNull(),
+  editReviewStatus: varchar("edit_review_status", { length: 20 }),
+  title: varchar("title", { length: 300 }).notNull(),
+  city: varchar("city", { length: 100 }).notNull(),
+  neighbourhoodId: varchar("neighbourhood_id").references(() => cityNeighborhoods.id, { onDelete: "set null" }),
+  venue: varchar("venue", { length: 300 }).notNull(),
+  venueAddress: text("venue_address"),
+  venueLat: doublePrecision("venue_lat"),
+  venueLng: doublePrecision("venue_lng"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  startTimeKnown: boolean("start_time_known"),
+  priceKind: varchar("price_kind", { length: 10 }),
+  priceCents: integer("price_cents"),
+  priceCurrency: varchar("price_currency", { length: 3 }),
+  description: text("description"),
+  imagePath: text("image_path"),
+  imageAuthor: text("image_author"),
+  imageLicense: text("image_license"),
+  imageSource: text("image_source"),
+  imageSourceUrl: text("image_source_url"),
+  verifyKind: varchar("verify_kind", { length: 20 }),
+  verifyUrl: text("verify_url"),
+  verifyNote: text("verify_note"),
+  reviewNotes: text("review_notes"),
+  teamMessage: text("team_message"),
+  reviewerConfirmedAt: timestamp("reviewer_confirmed_at"),
+  submittedAt: timestamp("submitted_at"),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: varchar("reviewed_by"),
+  cityEventId: varchar("city_event_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  index("expert_event_submissions_author_idx").on(table.authorId),
+  index("expert_event_submissions_status_idx").on(table.status),
+]);
+export type ExpertEventSubmission = typeof expertEventSubmissions.$inferSelect;
 
 // H2 (2026-12-05): one authored, approved hook line per tile subject. Keys are stable names/source
 // ids (shared/tile-hook.ts), never row ids; the row is the hook's own table, never a gem/event column.
