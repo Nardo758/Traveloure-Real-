@@ -17,6 +17,7 @@ import { SignInModalProvider } from "@/contexts/SignInModalContext";
 import { BentoTile } from "../BentoTile";
 import { BentoWideTile } from "../BentoWideTile";
 import { BentoAnchor } from "../BentoAnchor";
+import { BentoSection } from "../BentoSection";
 import { BentoExpertTile } from "../BentoExpertTile";
 import { BentoCardActions, BENTO_ACTION_DETAILS, BENTO_TILE_ACTION_BOOK, addPayloadForItem } from "../BentoCardActions";
 import { bentoFront, bentoHook, bentoPrice } from "@/lib/bento-front";
@@ -356,4 +357,14 @@ test("a raw hours/price/source fallback never renders as a hook", () => {
   assert.equal(bentoHook(raw as any), null);
   const clean = item("loose-gem", { placeName: "Tenryu-ji", description: "A Zen temple by the western hills." });
   assert.equal(bentoHook(clean as any), "A Zen temple by the western hills.");
+});
+
+test("the section eyebrow hides a zero count and keeps the area name; experts are not counted", () => {
+  const eyebrow = (count: number) => {
+    const html = render(<BentoSection area="Kyoto" slug="kyoto" count={count} title="More in Kyoto"><div /></BentoSection>);
+    return (/<div class="text-\[10\.5px\][^>]*>([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "").replace(/<!-- -->/g, "");
+  };
+  assert.equal(eyebrow(0), "KYOTO");
+  assert.equal(eyebrow(4), "KYOTO \u00B7 4");
+  assert.match(read("client/src/components/bento/BentoArea.tsx"), /p\.container !== "A" && p\.item\?\.kind !== "expert" && p\.item\?\.kind !== "lead-expert"\)\.length/);
 });

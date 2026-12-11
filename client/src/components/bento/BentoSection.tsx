@@ -46,7 +46,9 @@ export function BentoSection({
       <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
           <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: "var(--coral-text)", fontFamily: MONO }}>
-            {area.toUpperCase()} {"\u00B7"} {count}
+            {area.toUpperCase()}
+            {/* A zero count says nothing: the area name stands alone. */}
+            {count > 0 ? <> {"\u00B7"} {count}</> : null}
           </div>
           <h3 className="mt-1 line-clamp-2 break-words text-[28px] font-semibold leading-[1.15] sm:line-clamp-1" style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES, scrollMarginTop: "calc(var(--chrome-nav-h) + 2px)" }}>
             {title}

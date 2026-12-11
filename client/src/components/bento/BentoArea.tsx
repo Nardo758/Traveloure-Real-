@@ -89,7 +89,7 @@ export function BentoArea({
 
   // Item 12's tint rotation is gone (G3): a photo-less tile is a warm, text-led card.
   return (
-    <BentoSection area={area} slug={slug} count={placements.filter((p) => p.container !== "A").length} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
+    <BentoSection area={area} slug={slug} count={placements.filter((p) => p.container !== "A" && p.item?.kind !== "expert" && p.item?.kind !== "lead-expert").length} title={title} seeAllHref={seeAllHref} onSeeAll={onSeeAll}>
       {placements.map((p, index) => {
         const d: any = p.item?.data ?? {};
         const kind: string = p.item?.kind ?? "gem";
