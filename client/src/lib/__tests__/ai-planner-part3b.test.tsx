@@ -27,6 +27,7 @@ import {
   anchorChips,
   clockLabel,
   daySlotChips,
+  headerUsesAdaptiveRun,
   legacyOptimizeShown,
   slotAddTarget,
   stopSourceBadge,
@@ -212,6 +213,28 @@ test("the legacy Optimize card is never drawn on a bought ready-made plan", () =
   assert.match(surface, /\{hideOptimize \? null : <button[\s\S]{0,400}data-testid="r3-header-optimize"/, "the occasion header's Optimize goes too");
   // The planner itself is not asked for, and not drawn, on such a plan.
   assert.match(read("client/src/components/r3/AiPlannerCard.tsx"), /const enabled = input\.isOwner && !waitlist && !input\.readyMade && !!input\.tripId;/);
+});
+
+test("the occasion header's button is the adaptive AI button and runs through the adaptive run", () => {
+  assert.equal(headerUsesAdaptiveRun({ occasionMode: true, plannerShown: true, hasPreview: true }), true);
+  assert.equal(headerUsesAdaptiveRun({ occasionMode: false, plannerShown: true, hasPreview: true }), false, "ordinary boards draw the card itself");
+  assert.equal(headerUsesAdaptiveRun({ occasionMode: true, plannerShown: false, hasPreview: true }), false, "not the owner, a waitlist, a ready-made plan");
+  assert.equal(headerUsesAdaptiveRun({ occasionMode: true, plannerShown: true, hasPreview: false }), false);
+
+  const surface = read("client/src/pages/r3/PlanningSurface.tsx");
+  assert.match(surface, /onClick=\{headerAdaptive \? \(\) => setHeaderAiSignal\(\(n\) => n \+ 1\) : openHeaderOptimize\}/);
+  assert.match(surface, /\{headerAdaptive \? aiPlannerButtonLabel\(aiPlanner\.preview!\) \?\? headerOptimize : headerOptimize\}/);
+  assert.match(surface, /\{headerAdaptive && aiPlanner\.preview \? \(\n\s+<AiPlannerCard[\s\S]{0,400}headless\n\s+openSignal=\{headerAiSignal\}/);
+  assert.match(surface, /\{occasionMode && !headerAdaptive \? \(\n\s+<OptimizePayPanel/, "the older pay panel is not mounted beside it");
+  assert.match(surface, /useOptimizerLeadData\(tripId, occasionMode && !headerAdaptive && !aiPlanner\.loading\)/, "and its fee is not read");
+  assert.match(surface, /\{hideOptimize \? null : <button/, "a bought ready-made plan still has no button at all");
+
+  // Opened from the header, the card draws nothing until then, and opening charges nothing.
+  const p = preview(PARTIAL_ITEMS);
+  assert.equal(card(p, { headless: true, open: false }), "");
+  assert.match(card(p, { headless: true }), /r3-ai-planner-preview/);
+  const src = read("client/src/components/r3/AiPlannerCard.tsx");
+  assert.match(src, /if \(openSignal <= 0\) return;\n\s+setResult\(null\);\n\s+setOpen\(true\);/);
 });
 
 test("our own stops pin on the OSM map; a Google point picked by hand still does not", () => {

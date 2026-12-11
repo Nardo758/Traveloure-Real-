@@ -108,7 +108,7 @@ import { Pencil } from "lucide-react";
 import { factChangeLabel, factEditable, boardNextLine, partyLine, R3_LANDING_COPY, type FactKey } from "@/lib/r3-facts";
 import { movedToIdeasSentence, restoreStopsBody } from "@shared/dates-shrink";
 import { AiPlannerCard, useAiPlannerPreview } from "@/components/r3/AiPlannerCard";
-import { legacyOptimizeShown, slotAddTarget, type AddSlot } from "@/lib/ai-planner";
+import { aiPlannerButtonLabel, headerUsesAdaptiveRun, legacyOptimizeShown, slotAddTarget, type AddSlot } from "@/lib/ai-planner";
 import { R3_NO_DATES_ACTION, R3_NO_DATES_SENTENCE, R3_NO_DATES_SKIP, r3NoDatesSubline } from "@/lib/r3-no-dates";
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -530,6 +530,11 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     }
     setOpenTool(key);
   };
+  // The occasion header's button is the adaptive AI button wherever that button exists for this viewer: its press
+  // opens the same pre-pay preview (nothing is charged by opening) and the run goes through the adaptive run.
+  // Without a preview (not the owner, a waitlist) it keeps the older pay panel below.
+  const headerAdaptive = headerUsesAdaptiveRun({ occasionMode, plannerShown: aiPlanner.shown, hasPreview: !!aiPlanner.preview });
+  const [headerAiSignal, setHeaderAiSignal] = useState(0);
   // ── THE HEADER'S OPTIMIZE (REVIEW 2) ─────────────────────────────────────────────────────────
   // The occasion header owns the only Optimize control (the OptimizeCard is not drawn on these
   // boards), so its press opens the SAME `OptimizePayPanel` the card opens, with the same server
@@ -539,7 +544,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     fee: headerFee,
     feeFetching: headerFeeFetching,
     refetchFee: refetchHeaderFee,
-  } = useOptimizerLeadData(tripId, occasionMode);
+  } = useOptimizerLeadData(tripId, occasionMode && !headerAdaptive && !aiPlanner.loading);
   const [headerPayOpen, setHeaderPayOpen] = useState(false);
   const [headerPayWindow, setHeaderPayWindow] = useState<PayPanelWindow | null>(null);
   const [headerPayBusy, setHeaderPayBusy] = useState(false);
@@ -970,11 +975,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
                 style={{ backgroundColor: BOARD.cta }}
                 data-testid="r3-header-optimize"
-                onClick={openHeaderOptimize}
-                disabled={!canEditBoard || noDates || !!headerOptimizeDisabled || versionsBuilding}
-                title={headerOptimizeDisabled ?? undefined}
+                data-adaptive={headerAdaptive ? "true" : "false"}
+                onClick={headerAdaptive ? () => setHeaderAiSignal((n) => n + 1) : openHeaderOptimize}
+                disabled={headerAdaptive ? !canEditBoard || versionsBuilding : !canEditBoard || noDates || !!headerOptimizeDisabled || versionsBuilding}
+                title={headerAdaptive ? undefined : headerOptimizeDisabled ?? undefined}
               >
-                {headerOptimize}
+                {headerAdaptive ? aiPlannerButtonLabel(aiPlanner.preview!) ?? headerOptimize : headerOptimize}
               </button>}
               {/* The expert handoff is the owner's action: a guest sees no owner controls on an occasion layout. */}
               {isOwner ? (
@@ -1439,6 +1445,17 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           ordinary undated plans - see `hideOptimize`). */}
       {/* The adaptive AI button sits where the Optimize card sits. The Optimize card is drawn when the owner chose
           Optimize from the preview (the existing payment gate), and when there is no preview to show. */}
+      {headerAdaptive && aiPlanner.preview ? (
+        <AiPlannerCard
+          tripId={tripId}
+          planName={trip?.title || trip?.destination || null}
+          preview={aiPlanner.preview}
+          city={trip?.destination ?? null}
+          expertHref={expertHref}
+          headless
+          openSignal={headerAiSignal}
+        />
+      ) : null}
       {!occasionMode && aiPlanner.shown && aiPlanner.preview && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <AiPlannerCard
           tripId={tripId}
@@ -1532,7 +1549,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
         />
       ) : null}
       {/* The header's Optimize press opens the SAME panel OptimizeCard opens (REVIEW 2). */}
-      {occasionMode ? (
+      {occasionMode && !headerAdaptive ? (
         <OptimizePayPanel
           open={headerPayOpen}
           onClose={() => setHeaderPayOpen(false)}

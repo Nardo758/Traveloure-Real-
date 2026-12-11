@@ -46,6 +46,7 @@ export function AiPlannerCardView({
   areas,
   onArea,
   areaBusy = false,
+  headless = false,
 }: {
   preview: AiPlannerPreview;
   city?: string | null;
@@ -63,11 +64,14 @@ export function AiPlannerCardView({
   areas?: ReadonlyArray<{ id: string; name: string }>;
   onArea?: (neighborhoodId: string | null) => void;
   areaBusy?: boolean;
+  /** Another control opens this card (the occasion header's button): closed, it draws nothing. */
+  headless?: boolean;
 }) {
   const label = aiPlannerButtonLabel(preview);
   const model = aiPlannerCardModel(preview, city);
   const pay = aiPlannerPayLabel(preview);
   if (!label || !model) return null;
+  if (headless && !open) return null;
   const payOff = !onPay || model.needsDates || !pay || busy;
   const chips = anchorChips(preview);
   const showAreas = !!onArea && !!areas && areas.length > 0 && preview.level !== "optimize";
@@ -350,12 +354,18 @@ export function AiPlannerCard({
   preview,
   city,
   expertHref,
+  headless = false,
+  openSignal = 0,
 }: {
   tripId: string;
   planName?: string | null;
   preview: AiPlannerPreview;
   city?: string | null;
   expertHref?: string;
+  /** Drawn only once opened by `openSignal` (the occasion header owns the button). */
+  headless?: boolean;
+  /** Each new number above zero opens the preview and brings it into view. Opening charges nothing. */
+  openSignal?: number;
 }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -383,6 +393,16 @@ export function AiPlannerCard({
       // The card is open; the parameter only stays in the address.
     }
   }, []);
+
+  useEffect(() => {
+    if (openSignal <= 0) return;
+    setResult(null);
+    setOpen(true);
+    const t = setTimeout(() => {
+      document.querySelector('[data-testid="r3-ai-planner"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+    return () => clearTimeout(t);
+  }, [openSignal]);
 
   const refreshPlan = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] });
@@ -491,6 +511,7 @@ export function AiPlannerCard({
           }}
           onPay={() => void run()}
           expertHref={expertHref}
+          headless={headless}
           busy={phase !== "idle"}
           error={error}
           areas={(areasQuery.data?.data ?? []).map((n) => ({ id: String(n.id), name: String(n.name) }))}

@@ -330,6 +330,16 @@ export function anchorChips(preview: Pick<AiPlannerPreview, "kept">): AnchorChip
     .map((a) => ({ kind: a.kind, chip: a.kind === "event" ? c.chipEvent : a.kind === "area" ? c.chipArea : c.chipStay, label: a.label }));
 }
 
+// ---- The occasion header's button ----
+
+/**
+ * Whether the occasion header's button is the adaptive AI button. True wherever the adaptive preview exists for this
+ * viewer (the owner, off a waitlist, not a bought ready-made plan); otherwise the header keeps the older pay panel.
+ */
+export function headerUsesAdaptiveRun(input: { occasionMode: boolean; plannerShown: boolean; hasPreview: boolean }): boolean {
+  return input.occasionMode && input.plannerShown && input.hasPreview;
+}
+
 // ---- The legacy Optimize card ----
 
 /**
