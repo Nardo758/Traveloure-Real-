@@ -26,6 +26,11 @@ import { SupplyDetails } from "@/components/details/SupplyDetails";
 import { RecommendationDetails } from "@/components/details/RecommendationDetails";
 import { ReadyMadeDetails } from "@/components/details/ReadyMadeDetails";
 import { ExpertProfileDetails } from "@/components/details/ExpertProfileDetails";
+import { Layout } from "@/components/layout";
+import { PlanningProvider } from "@/contexts/PlanningContext";
+import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
+import { TripQueueProvider } from "@/contexts/TripQueueContext";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { gemDetailsFacts, serviceDetailsFacts } from "@/lib/bento-front";
 
 // ─── Fixtures: the board's own Kyoto example content, as records ────────────────────────────────────
@@ -267,6 +272,9 @@ const API: Record<string, unknown> = {
   "/api/auth/user": { id: "u-capture", email: "capture@traveloure.test", role: "traveler" },
   "/api/trips": [],
   "/api/saved-items": [],
+  // The public top bar the ready-made page sits under reads these two.
+  "/api/notifications": [],
+  "/api/notifications/unread-count": { count: 0 },
   "/api/expert-availability": { available: true },
   "/api/experts": [],
   // No place has photos unless an entry below names ITS OWN key: a gem is never handed another place's rows.
@@ -376,13 +384,16 @@ function Gallery() {
     case "recommendation":
       return <RecommendationDetails candidate={RECOMMENDATION} city="Kyoto" onClose={noop} onAdd={noop} />;
     case "ready-made":
-      // A page, not a modal: the card sits on the warm page in the expert page's own frame.
+      // A page, not a modal: the card sits on the warm page in the expert page's own frame, under the public top bar
+      // (the harness has no signed-in console shell, so it draws the guest chrome).
       return (
-        <div className="min-h-screen bg-[var(--earn-ground)]">
-          <div className="mx-auto w-full max-w-[792px] py-6 md:px-4 md:py-10">
-            <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} onAdd={noop} />
+        <Layout>
+          <div className="min-h-screen bg-[var(--earn-ground)]">
+            <div className="mx-auto w-full max-w-[792px] py-6 md:px-4 md:py-10">
+              <ReadyMadeDetails listing={READY_MADE} city="Kyoto" onClose={noop} onAdd={noop} />
+            </div>
           </div>
-        </div>
+        </Layout>
       );
     case "expert":
       return <ExpertProfileDetails expert={EXPERT} />;
@@ -425,7 +436,15 @@ createRoot(document.getElementById("capture-root")!).render(
       <Router>
         <GuestTripProvider>
           <SignInModalProvider>
-            <Gallery />
+            <ActiveConsoleProvider>
+              <TooltipProvider>
+                <TripQueueProvider>
+                  <PlanningProvider>
+                    <Gallery />
+                  </PlanningProvider>
+                </TripQueueProvider>
+              </TooltipProvider>
+            </ActiveConsoleProvider>
           </SignInModalProvider>
         </GuestTripProvider>
       </Router>
