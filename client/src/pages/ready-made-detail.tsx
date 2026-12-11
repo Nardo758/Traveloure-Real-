@@ -58,6 +58,7 @@ interface DetailListing {
   heroImageCredit?: ReadyMadeHeroCredit | null;
   transport?: ReadyMadeTransport | null;
   goodToKnow?: string[] | null;
+  petsWelcome?: boolean | null;
   dayOutline?: { dayNumber: number; title: string }[];
   badge: string | null;
   insideCounts: {
@@ -200,6 +201,7 @@ export default function ReadyMadeDetailPage() {
     imageCreditDisplay: hero.display,
     transport: listing.transport ?? null,
     goodToKnow: listing.goodToKnow ?? null,
+    petsWelcome: listing.petsWelcome ?? null,
   };
 
   return (

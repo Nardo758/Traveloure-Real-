@@ -74,6 +74,7 @@ export function ReadyMadeDetails({
         ? { station: detail.dayOneStation ?? detail.startStation, walkMinutes: detail.dayOneWalkMinutes ?? detail.startWalkMinutes ?? null }
         : null,
     bullets: detail.goodToKnow ?? null,
+    petsWelcome: detail.petsWelcome ?? null,
     authorName: detail.authorName ?? detail.expertName ?? null,
     price,
     bookingNotes,

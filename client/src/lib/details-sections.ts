@@ -15,6 +15,7 @@
  */
 import type { ReactNode } from "react";
 import { paragraphs } from "./details";
+import { petsWelcomeRow } from "@shared/ready-made-extras";
 
 // ─── The model DetailsView draws ────────────────────────────────────────────────────────────────────
 
@@ -189,6 +190,12 @@ function row(label: string, value: string, note?: string, testId?: string): Deta
 }
 
 // ─── Nearest station, from your last stop, Day 1 starts near (N44-N48) ──────────────────────────────
+
+/** The Pets row for a ready-made: the expert's stored yes or no, or null when nobody answered. */
+export function petsRow(value: unknown): DetailsRow | null {
+  const r = petsWelcomeRow(value);
+  return r ? row(r.label, r.value, r.note, "details-row-pets") : null;
+}
 
 /** A station name, trimmed, or null. */
 function stationName(value: unknown): string | null {
@@ -580,6 +587,8 @@ export function readyMadeDetailsContent(input: {
   transport?: TransportInput | null;
   dayOneStarts?: { station?: string | null; walkMinutes?: number | null } | null;
   bullets?: readonly string[] | null;
+  /** The expert's stored pets answer; null or absent draws no row. */
+  petsWelcome?: boolean | null;
   authorName?: string | null;
   price?: string | null;
   /** What the price buys, drawn in the Booking section under Price (the live page's own lines). */
@@ -597,7 +606,7 @@ export function readyMadeDetailsContent(input: {
     {
       title: DETAILS_SECTION_TITLES.goodToKnow,
       testId: "section-good-to-know",
-      rows: rows([transportRow(input.transport ?? null), dayOneStartsNearRow(input.dayOneStarts ?? null)]),
+      rows: rows([transportRow(input.transport ?? null), dayOneStartsNearRow(input.dayOneStarts ?? null), petsRow(input.petsWelcome)]),
       bullets: (input.bullets ?? []).map((b) => b.trim()).filter(Boolean),
       bulletList: true,
     },

@@ -24,6 +24,8 @@ export const readyMadeListingInputFields = {
   transportNote: z.string().trim().max(READY_MADE_TRANSPORT_NOTE_MAX_CHARS).nullable(),
   transportPickupPlace: z.string().trim().max(READY_MADE_PICKUP_PLACE_MAX_CHARS).nullable(),
   goodToKnow: z.array(z.string()).nullable(),
+  // Pets welcome (migration 483): yes, no, or null for not stated. A boolean only; there is no pets note.
+  petsWelcome: z.boolean().nullable(),
   heroImageAuthor: z.string().trim().max(READY_MADE_COVER_CREDIT_MAX_CHARS).nullable(),
   heroImageLicence: z.string().trim().max(READY_MADE_COVER_CREDIT_MAX_CHARS).nullable(),
   heroImageSource: z.string().trim().max(READY_MADE_COVER_CREDIT_MAX_CHARS).nullable(),

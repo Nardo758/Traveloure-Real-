@@ -1538,6 +1538,7 @@ router.post("/api/admin/ready-made/:id/approve", isAuthenticated, async (req, re
         planType: readyMadeTrips.planType,
         planTypeCustom: readyMadeTrips.planTypeCustom,
         bestSeason: readyMadeTrips.bestSeason,
+        goodToKnow: readyMadeTrips.goodToKnow,
         heroImageUrl: readyMadeTrips.heroImageUrl,
         heroImageMeta: readyMadeTrips.heroImageMeta,
         priceCents: readyMadeTrips.priceCents,

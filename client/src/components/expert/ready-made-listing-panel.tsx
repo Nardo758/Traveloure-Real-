@@ -14,6 +14,15 @@
  *  • Approval is not self-service: status is displayed, never edited here (D1a). Changing a
  *    headline claim on an approved listing sends it back for re-review, and we say so out loud.
  */
+import { BuildStandardMeter } from "@/components/expert/build-standard-meter";
+import { PREVIEW_AS_BUYER, ReadyMadeBuyerPreview } from "@/components/expert/ready-made-buyer-preview";
+import { STANDARD_COPY, type StandardLine } from "@shared/ready-made-build-standard";
+
+/** Pets welcome on the listing panel: the expert's own yes or no. */
+export const PETS_QUESTION = "Are pets welcome on this plan?";
+export const PETS_HINT = "This is your own statement to buyers. Service animals are not pets, so they are not part of this answer.";
+/** Yes or no only. Choosing the selected answer again clears it, which is "not stated". */
+const PETS_CHOICES: ReadonlyArray<readonly ["yes" | "no", string]> = [["yes", "Yes"], ["no", "No"]];
 import { ReadyMadeShareKit } from "./ready-made-share-kit";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -73,6 +82,8 @@ export interface ReadyMadeListing {
   transportNote?: string | null;
   transportPickupPlace?: string | null;
   goodToKnow?: string[] | null;
+  /** Pets welcome: the expert's yes or no; null = not stated. */
+  petsWelcome?: boolean | null;
   status: "draft" | "submitted" | "approved" | "rejected" | "withdrawn";
   rejectionReason: string | null;
   buildReview?: {
@@ -172,6 +183,7 @@ export default function ReadyMadeListingPanel({
     transportPickupPlace: listing.transportPickupPlace ?? "",
     transportNote: listing.transportNote ?? "",
     tips: tipsOf(listing),
+    petsWelcome: (listing.petsWelcome === true ? "yes" : listing.petsWelcome === false ? "no" : "") as "" | "yes" | "no",
   });
   // The cover picker's own fields: a photo link and its three credits. Nothing is saved until "Use this photo".
   const [coverOpen, setCoverOpen] = useState(false);
@@ -219,6 +231,19 @@ export default function ReadyMadeListingPanel({
       toast({ title: "Not on the page right now", description: "Open the build's days to see it." });
       return;
     }
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    const { outline, outlineOffset } = el.style;
+    el.style.outline = "2px solid #F59E0B";
+    el.style.outlineOffset = "2px";
+    window.setTimeout(() => { el.style.outline = outline; el.style.outlineOffset = outlineOffset; }, 1600);
+  };
+
+  const [previewOpen, setPreviewOpen] = useState(false);
+  // A standard line names either a listing field (cover, transport, tips, season, price) or a stop, a leg or a day.
+  const jumpToStandard = (line: StandardLine) => {
+    if (!line.field) return jumpTo(line as ReadinessLine);
+    const el = document.getElementById(`listing-field-${line.field}`);
+    if (!el) return;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
     const { outline, outlineOffset } = el.style;
     el.style.outline = "2px solid #F59E0B";
@@ -275,6 +300,8 @@ export default function ReadyMadeListingPanel({
       transportPickupPlace: draft.transportState === "included" && draft.transportPickupPlace.trim() !== "" ? draft.transportPickupPlace.trim() : null,
       transportNote: draft.transportState === "included" && draft.transportNote.trim() !== "" ? draft.transportNote.trim() : null,
       goodToKnow: draft.tips.map((t) => t.trim()).filter((t) => t !== ""),
+      // Pets welcome: yes, no, or null for not stated. There is no pets note.
+      petsWelcome: draft.petsWelcome === "" ? null : draft.petsWelcome === "yes",
     };
     // Real items exist → the itinerary is authoritative, always (never the stale typed value).
     // No items yet → this is a pre-planning duration the author is still free to set.
@@ -387,6 +414,7 @@ export default function ReadyMadeListingPanel({
         draft.transportPickupPlace !== (listing.transportPickupPlace ?? "") ||
         draft.transportNote !== (listing.transportNote ?? ""))) ||
     JSON.stringify(draft.tips.map((t) => t.trim()).filter((t) => t !== "")) !== JSON.stringify(tipsOf(listing)) ||
+    draft.petsWelcome !== (listing.petsWelcome === true ? "yes" : listing.petsWelcome === false ? "no" : "") ||
     draft.price !== (listing.priceCents === null ? "" : (listing.priceCents / 100).toFixed(2));
 
   return (
@@ -431,7 +459,7 @@ export default function ReadyMadeListingPanel({
 
       {/* Cover photo (Leon, Dec 11 2026): a pasted photo link with its typed credit. "Use this photo" stays off until
           the photographer, the licence and the source are all filled; the server refuses a cover without them too. */}
-      <div style={{ marginBottom: 16 }} data-testid="section-listing-cover">
+      <div style={{ marginBottom: 16 }} data-testid="section-listing-cover" id="listing-field-cover">
         <span style={label}>Cover photo</span>
         {listing.heroImageUrl ? (
           <div>
@@ -595,6 +623,7 @@ export default function ReadyMadeListingPanel({
               value={draft.bestSeason}
               onChange={(e) => setDraft((d) => ({ ...d, bestSeason: e.target.value }))}
               data-testid="input-listing-season"
+              id="listing-field-season"
               placeholder="Autumn"
               style={field}
             />
@@ -614,6 +643,7 @@ export default function ReadyMadeListingPanel({
               value={draft.price}
               onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))}
               data-testid="input-listing-price"
+              id="listing-field-price"
               placeholder="49.00"
               inputMode="decimal"
               style={field}
@@ -633,7 +663,7 @@ export default function ReadyMadeListingPanel({
           </div>
         </div>
         {/* Transport between stops: one answer, and the pickup details under "Included" only. */}
-        <div data-testid="section-listing-transport">
+        <div data-testid="section-listing-transport" id="listing-field-transport">
           <span style={label}>Transport between stops</span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Transport between stops">
             {TRANSPORT_STATES.map((t) => (
@@ -695,7 +725,7 @@ export default function ReadyMadeListingPanel({
         </div>
 
         {/* Good to know: short tips, in the author's order. */}
-        <div data-testid="section-listing-tips">
+        <div data-testid="section-listing-tips" id="listing-field-tips">
           <span style={label}>Good to know</span>
           <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
             {draft.tips.map((tip, i) => {
@@ -735,6 +765,30 @@ export default function ReadyMadeListingPanel({
           </div>
           <div style={hint}>{READY_MADE_TIPS_LIMIT_LINE}</div>
         </div>
+
+        {/* Pets welcome: the expert's own yes or no. No free text. */}
+        <fieldset data-testid="section-listing-pets" id="listing-field-pets" style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}>
+          <legend style={{ ...label, padding: 0 }}>{PETS_QUESTION}</legend>
+          <div role="radiogroup" aria-label={PETS_QUESTION} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {PETS_CHOICES.map(([value, word]) => {
+              const on = draft.petsWelcome === value;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setDraft((d) => ({ ...d, petsWelcome: d.petsWelcome === value ? "" : value }))}
+                  data-testid={`button-pets-${value}`}
+                  style={{ padding: "6px 12px", borderRadius: 8, border: `1px solid ${on ? P : G[300]}`, background: on ? P : "white", color: on ? "white" : G[700], fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                >
+                  {word}
+                </button>
+              );
+            })}
+          </div>
+          <div style={hint} data-testid="text-pets-hint">{PETS_HINT}</div>
+        </fieldset>
         {listing.status === "approved" && (
           <div style={{ fontSize: 10.5, color: "#B45309" }} data-testid="text-listing-live-inputs-note">
             Transport and Good to know changes also go to review.
@@ -763,6 +817,24 @@ export default function ReadyMadeListingPanel({
           days) and names exactly what's missing, so this button is honest even when incomplete. */}
       {/* Slice B2: copy the public link and download the four generated cards (approved only). */}
       {listing.status === "approved" && <ReadyMadeShareKit listing={listing} />}
+      {/* Preview as buyer: the bought plan's own view of this build, read-only. It reads the saved listing. */}
+      <div style={{ borderTop: `1px solid ${G[200]}`, paddingTop: 12, marginBottom: 12 }}>
+        <button
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          disabled={dirty}
+          title={dirty ? "Save your listing details first" : undefined}
+          data-testid="button-preview-as-buyer"
+          style={{ width: "100%", padding: "8px", borderRadius: 8, border: `1px solid ${dirty ? G[200] : G[300]}`, background: "white", fontSize: 12.5, fontWeight: 700, color: dirty ? G[400] : G[900], cursor: dirty ? "not-allowed" : "pointer" }}
+        >
+          {PREVIEW_AS_BUYER}
+        </button>
+      </div>
+      {previewOpen ? <ReadyMadeBuyerPreview listingId={listing.id} onClose={() => setPreviewOpen(false)} /> : null}
+
+      {/* The build standard: quality score and the 13 items, as the server evaluated them. */}
+      {readiness?.standard ? <BuildStandardMeter standard={readiness.standard} onJump={jumpToStandard} /> : null}
+
       {(listing.status === "draft" || listing.status === "rejected" || listing.status === "withdrawn") && (
         <div style={{ borderTop: `1px solid ${G[200]}`, paddingTop: 12, marginBottom: 14 }}>
           <span style={label}>{listing.status === "draft" ? "Publish to the store" : "Resubmit"}</span>
@@ -774,7 +846,7 @@ export default function ReadyMadeListingPanel({
             onClick={() => submit.mutate()}
             disabled={submit.isPending || dirty || submitBlocked}
             data-testid="button-submit-listing"
-            title={dirty ? "Save your listing details first" : submitBlocked ? "Fix the items under \"Before you can submit\" first" : undefined}
+            title={dirty ? "Save your listing details first" : submitBlocked ? `Fix the items under "${STANDARD_COPY.fixHeading}" first` : undefined}
             style={{
               width: "100%", padding: "8px", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700,
               background: !dirty && !submit.isPending && !submitBlocked ? "#15803D" : G[200],
@@ -931,20 +1003,21 @@ function ReadinessChecklist({
     <div data-testid="readiness-checklist" style={{ marginBottom: 10 }}>
       {readiness.blocking.length > 0 ? (
         <div data-testid="readiness-blocking" style={{ background: "#FEF2F2", borderRadius: 8, padding: "7px 9px", marginBottom: 6 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#991B1B", marginBottom: 2 }}>Before you can submit</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#991B1B", marginBottom: 2 }}>{STANDARD_COPY.fixHeading}</div>
           {readiness.blocking.map((l, i) => row(l, i, "block"))}
         </div>
       ) : (
         <div data-testid="readiness-ready" style={{ fontSize: 11.5, fontWeight: 600, color: "#15803D", marginBottom: 6, display: "flex", alignItems: "center", gap: 5 }}>
-          <Check style={{ width: 12, height: 12 }} /> Nothing blocks submitting
+          <Check style={{ width: 12, height: 12 }} /> {STANDARD_COPY.allClear}
         </div>
       )}
       {readiness.advisory.length > 0 && (
         <div data-testid="readiness-advisory" style={{ background: G[50], borderRadius: 8, padding: "7px 9px" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: G[600], marginBottom: 2 }}>Worth a look</div>
+          <div style={{ fontSize: 11, fontWeight: 700, color: G[600], marginBottom: 2 }}>{STANDARD_COPY.worthChecking}</div>
           {readiness.advisory.map((l, i) => row(l, i, "advise"))}
         </div>
       )}
+      <div style={{ fontSize: 10.5, color: G[500], marginTop: 6 }} data-testid="text-readiness-same-check">{STANDARD_COPY.sameCheck}</div>
     </div>
   );
 }

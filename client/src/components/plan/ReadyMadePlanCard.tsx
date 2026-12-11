@@ -9,7 +9,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { PhotoCreditLine } from "@/components/details/PhotoCredit";
 import { isPhotoUsable } from "@/lib/details";
-import { builtByLine, DETAILS_SECTION_TITLES, transportRow } from "@/lib/details-sections";
+import { builtByLine, DETAILS_SECTION_TITLES, petsRow, transportRow } from "@/lib/details-sections";
 import { heroCreditLine, stopLengthLabel, type ReadyMadeHeroCredit, type ReadyMadeTransport } from "@shared/ready-made-extras";
 
 export type BoughtReadyMade = {
@@ -20,6 +20,8 @@ export type BoughtReadyMade = {
   heroImageCredit: ReadyMadeHeroCredit | null;
   transport: ReadyMadeTransport | null;
   goodToKnow: string[] | null;
+  /** The expert's stored pets answer; null or absent = not stated, and no row is drawn. */
+  petsWelcome?: boolean | null;
 };
 
 /** The ready-made this plan was bought as, or null (not bought as one, not the buyer, or still loading). */
@@ -67,6 +69,7 @@ export function ReadyMadePlanCardView({ listing }: { listing: BoughtReadyMade | 
     listing.transport ? { state: listing.transport.state, where: "between_stops", detail: listing.transport.note, pickupType: listing.transport.pickupType } : null,
   );
   const bullets = listing.goodToKnow ?? [];
+  const pets = petsRow(listing.petsWelcome);
   const creditLine = heroCreditLine(listing.heroImageCredit);
   // The one photo rule (`isPhotoUsable`): a credit is an author AND a licence, or the photo is not drawn.
   const candidate = listing.heroImageUrl && listing.heroImageCredit && creditLine
@@ -82,7 +85,7 @@ export function ReadyMadePlanCardView({ listing }: { listing: BoughtReadyMade | 
       }
     : null;
   const photo = candidate && isPhotoUsable(candidate) ? candidate : null;
-  if (!photo && !builtBy && !transport && bullets.length === 0) return null;
+  if (!photo && !builtBy && !transport && !pets && bullets.length === 0) return null;
 
   return (
     <section
@@ -108,7 +111,7 @@ export function ReadyMadePlanCardView({ listing }: { listing: BoughtReadyMade | 
             {builtBy}
           </p>
         ) : null}
-        {transport || bullets.length ? (
+        {transport || pets || bullets.length ? (
           <div data-testid="ready-made-plan-good-to-know">
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{DETAILS_SECTION_TITLES.goodToKnow}</h3>
             {transport ? (
@@ -117,6 +120,15 @@ export function ReadyMadePlanCardView({ listing }: { listing: BoughtReadyMade | 
                 <dd className="min-w-0 text-foreground">
                   {transport.value}
                   {transport.note ? <span className="mt-0.5 block text-xs text-muted-foreground">{transport.note}</span> : null}
+                </dd>
+              </dl>
+            ) : null}
+            {pets ? (
+              <dl className="mt-1.5 flex gap-3 text-sm" data-testid="ready-made-plan-pets">
+                <dt className="w-[96px] shrink-0 text-muted-foreground">{pets.label}</dt>
+                <dd className="min-w-0 text-foreground">
+                  {pets.value}
+                  {pets.note ? <span className="mt-0.5 block text-xs text-muted-foreground">{pets.note}</span> : null}
                 </dd>
               </dl>
             ) : null}

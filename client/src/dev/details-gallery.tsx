@@ -38,6 +38,8 @@ import { LegReviewDrawer } from "@/components/plan/LegReviewDrawer";
 import ReadyMadeListingPanel from "@/components/expert/ready-made-listing-panel";
 import { WorkstationCanvas } from "@/pages/expert/workspace";
 import { PlanningProvider } from "@/contexts/PlanningContext";
+import { ReadyMadeBuyerPreview } from "@/components/expert/ready-made-buyer-preview";
+import { evaluateBuildStandard, scoreShortfallLine } from "@shared/ready-made-build-standard";
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
 import { TripQueueProvider } from "@/contexts/TripQueueContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -285,6 +287,11 @@ const API: Record<string, unknown> = {
   "/api/expert/workspace-context/harness-build": { mode: "authoring", listing: { id: "harness-listing", durationDays: 3 } },
   "/api/expert/ready-made/harness-listing/earnings-preview": { available: false, reason: "fixture" },
   "/api/expert/ready-made/harness-listing/readiness": { blocking: [], advisory: [] },
+  "/api/expert/ready-made/harness-standard/earnings-preview": { available: false, reason: "fixture" },
+  get "/api/expert/ready-made/harness-standard/readiness"() { return standardReadinessFixture(); },
+  get "/api/expert/ready-made/harness-standard/buyer-preview"() {
+    return { listing: { ...BOUGHT_READY_MADE, petsWelcome: true }, days: [{ dayNum: 1, activities: BOUGHT_STOPS }] };
+  },
   // The leg drawer's own review read (the drawer fetches nothing else).
   "/api/trips/harness-trip/transport-legs/review": {
     legs: [
@@ -391,7 +398,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -500,6 +507,36 @@ const LISTING_PANEL_FIXTURE = {
   transportNote: "The driver waits from 08:40.",
   goodToKnow: ["Best from April to November.", "Day 2 includes a hill walk of about an hour.", "Most temples take cash only."],
 };
+
+// The build standard on fixtures: the REAL evaluator over a small build, so the capture draws what the rule returns.
+const STANDARD_LISTING = { ...LISTING_PANEL_FIXTURE, id: "harness-standard", durationDays: 3, heroImageUrl: null, transportState: null, goodToKnow: ["Most temples take cash only.", "Day 2 includes a hill walk."], petsWelcome: true };
+const STANDARD_STOPS = [
+  { id: "q1", title: "Fushimi Inari Shrine", dayNumber: 1, itemType: "activity", latitude: "34.9671", longitude: "135.7727", startTime: "09:00", endTime: "10:30", durationMinutes: 90, description: "Walk the lower gates before the crowds." },
+  { id: "q2", title: "Tofuku-ji Temple", dayNumber: 1, itemType: "activity", latitude: "34.9763", longitude: "135.7738", startTime: "11:15", endTime: "12:15", durationMinutes: 60, description: "The maple valley from the Tsutenkyo bridge." },
+  { id: "q3", title: "Lunch on your own", dayNumber: 1, itemType: "meal_on_own", startTime: "12:30", endTime: "13:30", durationMinutes: 60 },
+  { id: "q4", title: "Tea house in Gion", dayNumber: 1, itemType: "activity", latitude: "35.0037", longitude: "135.7751", startTime: "14:00", endTime: "15:00", durationMinutes: 60, description: "A seated tea service in a wooden townhouse." },
+  { id: "q5", title: "Hotel in Gion", dayNumber: 1, itemType: "hotel", latitude: "35.0040", longitude: "135.7760", description: "Check in from 15:00." },
+  ...["08:30", "09:45", "11:00", "13:15", "14:30", "15:45"].map((t, i) => ({
+    id: `q2-${i}`, title: i === 0 ? "Kinkaku-ji" : `Temple walk ${i}`, dayNumber: 2, itemType: i === 3 ? "dining" : "activity", latitude: "35.0394", longitude: "135.7292",
+    startTime: t, durationMinutes: 45, description: i === 0 ? "" : "A short visit.",
+  })),
+  { id: "q9", title: "Katsura Villa", dayNumber: 3, itemType: "activity", latitude: "34.9839", longitude: "135.7096", durationMinutes: 60, description: "A guided walk through the garden." },
+  { id: "q10", title: "Arashiyama bamboo grove", dayNumber: 3, itemType: "activity", latitude: "35.0170", longitude: "135.6713", startTime: "10:00", endTime: "13:40", durationMinutes: 220, description: "The grove and the river path." },
+];
+function standardReadinessFixture() {
+  const standard = evaluateBuildStandard({
+    listing: STANDARD_LISTING as any,
+    stops: STANDARD_STOPS as any,
+    legs: [],
+    hoursByStop: new Map([["q4", ["Monday: 10:00 AM – 5:00 PM", "Tuesday: 10:00 AM – 5:00 PM", "Wednesday: 10:00 AM – 1:00 PM", "Thursday: 10:00 AM – 5:00 PM", "Friday: 10:00 AM – 5:00 PM", "Saturday: 10:00 AM – 5:00 PM", "Sunday: 10:00 AM – 1:00 PM"]]]),
+    timedEntryStopIds: new Set(["q9"]),
+    comparablePerDayCents: [500, 600, 700, 800, 650],
+    minimumScore: 70,
+  });
+  const strip = (l: any) => { const { action: _a, field: _f, ...rest } = l; return rest; };
+  const shortfall = scoreShortfallLine(standard);
+  return { blocking: [...standard.blocks.map(strip), ...(shortfall ? [shortfall] : [])], advisory: standard.warnings.map(strip), standard };
+}
 
 // The expert's leg drawer, fixtures only: one leg between two located stops.
 const LEG_DRAWER_TRIP = "harness-trip";
@@ -627,6 +664,18 @@ function Gallery() {
           </div>
         </div>
       );
+    case "readiness-quality":
+      // The listing panel with the build standard: quality score, the 13 items and the publish check, fixtures only.
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="readiness-quality-harness">
+          <div className="mx-auto flex w-full max-w-[420px] flex-col rounded-xl border bg-white">
+            <ReadyMadeListingPanel listing={STANDARD_LISTING as any} tripId="harness-build" days={[{ dayNumber: 1, items: [{ id: "q1" }] }, { dayNumber: 2, items: [{ id: "q2-0" }] }, { dayNumber: 3, items: [{ id: "q9" }] }]} />
+          </div>
+        </div>
+      );
+    case "preview-as-buyer":
+      // Preview as buyer: the bought plan's own card and rows, read-only, fixtures only.
+      return <ReadyMadeBuyerPreview listingId="harness-standard" onClose={noop} />;
     case "leg-drawer":
       return (
         <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="leg-drawer-harness">

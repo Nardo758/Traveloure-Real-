@@ -243,3 +243,56 @@ The expert's workspace: one stop form for adding and editing, day controls, and 
   All **UNAPPROVED.**
 - Reused, not new: "Time here", "Pickup point", "Drop-off point" (still UNAPPROVED from READY-MADE-COMPLETE-1),
   "Title", "Type", "Location", "Expert note", "Cancel", "Est. Cost (USD)".
+
+## READY-MADE-AUTHOR-3: readiness meter, quality score, pets welcome, preview as buyer (UNAPPROVED)
+
+The expert's listing panel: the build standard with its score, a yes or no on pets, and a read-only buyer preview.
+
+- R32 "Ready to publish", R33 "Fix before you submit", R37 "Worth checking". **UNAPPROVED.**
+- R34 "{stop} is not on the map." with the link "Set its location". **UNAPPROVED.**
+- R35 "{stop} starts at {time}, after it closes at {time}." with the link "Change the time". **UNAPPROVED.**
+- R36 "You can't get from {stop} to {stop} in time. The leg takes {n} min and there are {n} min between them."
+  with the link "Open the leg". **UNAPPROVED.**
+- R38 "{stop} has no opening hours checked. You can still submit." **UNAPPROVED.**
+- R39 "Everything checks out. You can submit." **UNAPPROVED.**
+- R40 "The same check runs when our team approves the listing." **UNAPPROVED.**
+- R41 "Preview as buyer", R43 "This is what a buyer gets after purchase. Nothing here can be changed.",
+  R46 "Back to the build". **UNAPPROVED.**
+- R58 "{stop} starts at {time}, after it closes on {days}. Buyers traveling on those days will miss it."
+  **UNAPPROVED.**
+- R60 "Build standard", R61 "Met", R62 "Missing", R63 "Check". **UNAPPROVED.**
+- R64 "Day {n} has no start point. Put its first stop on the map.", R65 "Day {n} has no end point. Put its last stop
+  on the map." **UNAPPROVED.**
+- R66 "Day {n} has {n} timed stops. Keep it to 5 so there is room between them." **UNAPPROVED.**
+- R67 "Day {n} has less than 15 min between {stop} and {stop} after travel." **UNAPPROVED.**
+- R68 "Day {n} has no {meal}. Add a meal stop or mark it as on your own." **UNAPPROVED.**
+- R69 "{stop} has no description.", R70 "{stop} has no length.", R71 "{stop} needs a fixed time. It takes timed
+  entry." **UNAPPROVED.**
+- R72 "Say whether transport between stops is included." **UNAPPROVED.**
+- R73 "Night {n} has no place to stay. Add a stay or name the area." **UNAPPROVED.**
+- R74 "Add at least 3 tips. You have {n}.", R75 "Add a season or weather note." **UNAPPROVED.**
+- R77 "The price is well above similar {n}-day plans in {city}. Check it." (and "well below"). **UNAPPROVED.**
+- R78 "Quality score", R79 "{n} of 100", R80 "You need {n} to submit." **UNAPPROVED.**
+- R81 "Ten items, 10 points each. A "Check" counts 5. Items that must be met are not scored." **UNAPPROVED.**
+- Section labels on the meter: "Must be met to submit", "Counted in the quality score", "Stop location",
+  "Licensed cover", "Transport answered", "Start and end point per day", "Stops per day, with room between",
+  "Meals", "Description", "Length", "Fixed time where needed", "Where to stay", "Tips", "Season or weather note",
+  "Price sense". **UNAPPROVED.**
+- Link words on the meter: "Choose a cover photo", "Go to transport", "Open day {n}", "Open the stop",
+  "Go to Good to know", "Go to best season", "Go to price". **UNAPPROVED.**
+- Not on the board, new here:
+  - What a met item says: "Every stop is on the map.", "The cover has its credit.", "Transport between stops is
+    answered.", "Each day starts and ends at a stop on the map.", "Each day has room between its stops.",
+    "Every day names its meals.", "Every stop has a description.", "Every stop has a length.", "Every timed entry
+    has a fixed time.", "Every night has a place to stay.", "Good to know has at least 3 tips.", "Best season is
+    set.", "The price is in line with similar plans.", "Too few similar plans to compare with yet."
+  - "Quality score {n} of 100. You need {n} to submit." (the line that stops a submit and an approval)
+  - Pets on the listing panel: "Are pets welcome on this plan?", "Yes", "No", "This is your own statement to buyers.
+    Service animals are not pets, so they are not part of this answer."
+  - Pets on the store page and the bought plan: the row "Pets" with "Pets welcome" or "No pets", and under it
+    "Stated by the expert who built this plan. Service animals are not pets."
+  - Preview: "Ready-made" (the small label over the title), "Loading the preview…", "The preview could not be
+    loaded. Close it and try again.", "No stops yet. Add stops to the build to see them here."
+  All **UNAPPROVED.**
+- Changed on the old checklist: "Before you can submit" is now R33, "Worth a look" is now R37, and "Nothing blocks
+  submitting" is now R39.

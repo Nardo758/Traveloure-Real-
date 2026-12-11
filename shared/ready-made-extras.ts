@@ -123,6 +123,23 @@ export function readDayOutline(days: readonly { dayNumber?: unknown; title?: unk
   return out.sort((a, b) => a.dayNumber - b.dayNumber);
 }
 
+/**
+ * Pets welcome (migration 483, `ready_made_trips.pets_welcome`): the expert's own yes or no. NULL = not stated, and
+ * nothing is then shown. Service animals are not pets and are never read from this answer.
+ */
+export function readPetsWelcome(value: unknown): boolean | null {
+  return value === true ? true : value === false ? false : null;
+}
+export const PETS_ROW_LABEL = "Pets";
+export const PETS_WELCOME_YES = "Pets welcome";
+export const PETS_WELCOME_NO = "No pets";
+export const PETS_STATEMENT_NOTE = "Stated by the expert who built this plan. Service animals are not pets.";
+/** The buyer's row for the stored answer, or null when nobody answered. */
+export function petsWelcomeRow(value: unknown): { label: string; value: string; note: string } | null {
+  const v = readPetsWelcome(value);
+  return v === null ? null : { label: PETS_ROW_LABEL, value: v ? PETS_WELCOME_YES : PETS_WELCOME_NO, note: PETS_STATEMENT_NOTE };
+}
+
 /** A stop's length in words: "45 min", "1 hr", "1 hr 30 min". Null for a missing or zero length. */
 export function stopLengthLabel(minutes: unknown): string | null {
   if (typeof minutes !== "number" || !Number.isFinite(minutes) || minutes <= 0) return null;

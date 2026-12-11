@@ -23,6 +23,8 @@ import { z } from "zod";
 import { db } from "../db";
 import { storage } from "../storage";
 import { readyMadeLegLines } from "../services/trip-transport-legs.service";
+import { loadBuildStandard } from "../services/ready-made-build-standard.service";
+import { scoreShortfallLine, type BuildStandardResult } from "@shared/ready-made-build-standard";
 import { readinessAdvisory, stopPhotoStates, type ReadinessLine } from "../services/ready-made-readiness";
 import { factsForTrip } from "../services/content-facts/place-facts.service";
 import { trips, readyMadeTrips, readyMadePurchases, tripExpertAdvisors, itineraryItems, transportLegs, temporalAnchors, users, adminNotifications } from "@shared/schema";
@@ -49,7 +51,7 @@ import { resolveMarketSlug } from "../services/trend-engine/operating-markets";
 // of the shared upsert and never inserts the row itself.
 import { notifyExpertOfReadyMadeRevisionRequest } from "../services/ready-made-notifications.service";
 import { ADMIN_ROLES } from "@shared/roles";
-import { readDayOutline, readGoodToKnow, readHeroCredit, readReadyMadeTransport, readyMadeTransportLine } from "@shared/ready-made-extras";
+import { readDayOutline, readGoodToKnow, readHeroCredit, readPetsWelcome, readReadyMadeTransport, readyMadeTransportLine } from "@shared/ready-made-extras";
 import {
   READY_MADE_COVER_CREDIT_REFUSAL,
   admitReadyMadeTips,
@@ -656,30 +658,68 @@ type ReadyMadeCompletenessListing = {
   heroImageAuthor?: string | null;
   heroImageLicence?: string | null;
   heroImageSource?: string | null;
+  /** Read by the build standard only; absent reads as not set. */
+  id?: string | null;
+  goodToKnow?: unknown;
+  bestSeason?: string | null;
 };
 
 export type ReadyMadeRequirementLine = {
   requirement: string;
   message: string;
   dayNumber?: number;
+  itemId?: string;
   fromItemId?: string;
   toItemId?: string;
   legId?: string;
 };
 
 /**
- * The publish gate, used by submit and by admin approve. R-ax (work plan L1-2): every consecutive
- * pair of LOCATED stops on every day needs a confirmed trip-scoped leg with the author's mode
- * (`readyMadeLegLines`), one `legs` line per gap. Unlocated stops are advisory only and are not
- * returned here (the readiness read, L1-9, carries them).
- *
- * STATED LIMIT: R-ax also accepts a leg whose `pickup_provider_service_id` is set instead of a mode.
- * That column arrives with migration 346 (L1-1, a separate PR); until it is on main a leg counts as
- * picked only by its mode (`isPickedLeg`).
+ * The buyer preview's body, pure: the same listing block the bought plan reads (`/purchases/by-clone`), from the
+ * author's stored draft. A cover with no stored credit is not sent, as on the bought plan.
  */
-export async function assertReadyMadeComplete(
+export function buyerPreviewPayload(listing: Record<string, any>, authorFirstName: string | null, days: unknown[]) {
+  return {
+    listing: {
+      id: listing.id,
+      title: listing.title ?? null,
+      builtBy: authorFirstName ?? null,
+      heroImageUrl: readHeroCredit(listing) ? listing.heroImageUrl ?? null : null,
+      heroImageCredit: readHeroCredit(listing),
+      transport: readReadyMadeTransport(listing),
+      goodToKnow: readGoodToKnow(listing.goodToKnow),
+      petsWelcome: readPetsWelcome(listing.petsWelcome),
+    },
+    days: Array.isArray(days) ? days : [],
+  };
+}
+
+/** The build's trip-scoped legs, with the minutes the build standard reads. One read for the gate and the meter. */
+async function buildLegs(sourceTripId: string) {
+  return db
+    .select({
+      id: transportLegs.id,
+      dayNumber: transportLegs.dayNumber,
+      fromActivityId: transportLegs.fromActivityId,
+      toActivityId: transportLegs.toActivityId,
+      proposalStatus: transportLegs.proposalStatus,
+      userSelectedMode: transportLegs.userSelectedMode,
+      // P0-b item 9 (a): `isPickedLeg` reads the recommended mode too.
+      recommendedMode: transportLegs.recommendedMode,
+      estimatedDurationMinutes: transportLegs.estimatedDurationMinutes,
+    })
+    .from(transportLegs)
+    .where(and(eq(transportLegs.tripId, sourceTripId), isNull(transportLegs.variantId)));
+}
+
+/**
+ * The gate with the build standard beside it (board-ready-made-builder round 2): `missing` is what stops a submit and
+ * an approval, `standard` is the 13 items and the quality score the meter draws. ONE evaluation, so the meter, a
+ * refused submit and a refused approval cannot disagree.
+ */
+export async function readyMadeGate(
   listing: ReadyMadeCompletenessListing,
-): Promise<ReadyMadeRequirementLine[]> {
+): Promise<{ missing: ReadyMadeRequirementLine[]; standard: BuildStandardResult; stops: any[]; legs: Awaited<ReturnType<typeof buildLegs>> }> {
   const missing: ReadyMadeRequirementLine[] = [];
   const title = listing.title?.trim() ?? "";
   if (!title || title === READY_MADE_PLACEHOLDER_TITLE) {
@@ -722,23 +762,40 @@ export async function assertReadyMadeComplete(
   // trip-scoped only (variant_id IS NULL, the migration-154 scope rule).
   const [items, legs] = await Promise.all([
     storage.getItineraryItems(listing.sourceTripId),
-    db
-      .select({
-        id: transportLegs.id,
-        dayNumber: transportLegs.dayNumber,
-        fromActivityId: transportLegs.fromActivityId,
-        toActivityId: transportLegs.toActivityId,
-        proposalStatus: transportLegs.proposalStatus,
-        userSelectedMode: transportLegs.userSelectedMode,
-        // P0-b item 9 (a): `isPickedLeg` reads the recommended mode too.
-        recommendedMode: transportLegs.recommendedMode,
-      })
-      .from(transportLegs)
-      .where(and(eq(transportLegs.tripId, listing.sourceTripId), isNull(transportLegs.variantId))),
+    buildLegs(listing.sourceTripId),
   ]);
   // Idea (day_number NULL): not on a day — leg pairing is between consecutive stops ON a day.
-  missing.push(...readyMadeLegLines(datedItems(items), legs).blocking);
-  return missing;
+  const stops = datedItems(Array.isArray(items) ? items : []);
+  missing.push(...readyMadeLegLines(stops, Array.isArray(legs) ? legs : []).blocking);
+
+  // The build standard (round 2): a stop off the map, a stop that starts after closing on every weekday, a leg that
+  // can't be made in time, and a quality score under the minimum each stop a submit and an approval. The cover and
+  // transport lines are the two above (same rule), so they are not repeated.
+  const standard = await loadBuildStandard(listing, stops as any, (Array.isArray(legs) ? legs : []) as any);
+  for (const line of standard.blocks) {
+    if (line.requirement === "hero" || line.requirement === "transport") continue;
+    const { action: _action, field: _field, ...rest } = line;
+    missing.push(rest);
+  }
+  const shortfall = scoreShortfallLine(standard);
+  if (shortfall) missing.push({ requirement: shortfall.requirement, message: shortfall.message });
+  return { missing, standard, stops, legs: (Array.isArray(legs) ? legs : []) as any };
+}
+
+/**
+ * The publish gate, used by submit and by admin approve. R-ax (work plan L1-2): every consecutive
+ * pair of LOCATED stops on every day needs a confirmed trip-scoped leg with the author's mode
+ * (`readyMadeLegLines`), one `legs` line per gap. Unlocated stops are advisory only and are not
+ * returned here (the readiness read, L1-9, carries them).
+ *
+ * STATED LIMIT: R-ax also accepts a leg whose `pickup_provider_service_id` is set instead of a mode.
+ * That column arrives with migration 346 (L1-1, a separate PR); until it is on main a leg counts as
+ * picked only by its mode (`isPickedLeg`).
+ */
+export async function assertReadyMadeComplete(
+  listing: ReadyMadeCompletenessListing,
+): Promise<ReadyMadeRequirementLine[]> {
+  return (await readyMadeGate(listing)).missing;
 }
 
 /**
@@ -749,24 +806,10 @@ export async function assertReadyMadeComplete(
  */
 export async function readyMadeReadiness(
   listing: ReadyMadeCompletenessListing,
-): Promise<{ blocking: ReadyMadeRequirementLine[]; advisory: ReadinessLine[] }> {
-  const blocking = await assertReadyMadeComplete(listing);
-  const [items, legs, anchors, facts, [build]] = await Promise.all([
+): Promise<{ blocking: ReadyMadeRequirementLine[]; advisory: ReadinessLine[]; standard: BuildStandardResult }> {
+  const { missing: blocking, standard, stops: datedStops, legs } = await readyMadeGate(listing);
+  const [items, anchors, facts, [build]] = await Promise.all([
     storage.getItineraryItems(listing.sourceTripId),
-    db
-      .select({
-        id: transportLegs.id,
-        dayNumber: transportLegs.dayNumber,
-        fromActivityId: transportLegs.fromActivityId,
-        toActivityId: transportLegs.toActivityId,
-        proposalStatus: transportLegs.proposalStatus,
-        userSelectedMode: transportLegs.userSelectedMode,
-        // P0-b item 9 (a): `isPickedLeg` reads the recommended mode too.
-        recommendedMode: transportLegs.recommendedMode,
-        estimatedDurationMinutes: transportLegs.estimatedDurationMinutes,
-      })
-      .from(transportLegs)
-      .where(and(eq(transportLegs.tripId, listing.sourceTripId), isNull(transportLegs.variantId))),
     db.select().from(temporalAnchors).where(eq(temporalAnchors.tripId, listing.sourceTripId)),
     factsForTrip(listing.sourceTripId),
     db.select({ startDate: trips.startDate }).from(trips).where(eq(trips.id, listing.sourceTripId)).limit(1),
@@ -775,16 +818,21 @@ export async function readyMadeReadiness(
   const advisory = readinessAdvisory({
     items,
     // Idea (day_number NULL): not on a day — leg pairing drops it; readiness totals still read every item.
-    legAdvisory: readyMadeLegLines(datedItems(items), legs).advisory,
+    legAdvisory: readyMadeLegLines(datedStops, legs).advisory,
     factTypesByItem,
     photoStateByItem: await stopPhotoStates(listing.sourceTripId, items),
     anchors,
     buildStartDate: build?.startDate ? String(build.startDate) : null,
     durationDays: listing.durationDays,
     legs,
-  });
-  return { blocking, advisory };
+  })
+    // A stop off the map and a leg that can't be made in time now BLOCK (the build standard), and missing hours is
+    // the standard's own warning, so those three are not said twice.
+    .filter((l) => !STANDARD_OWNED_ADVISORY.has(l.requirement));
+  const warned: ReadinessLine[] = standard.warnings.map(({ action: _a, field: _f, ...l }) => l);
+  return { blocking, advisory: [...warned, ...advisory], standard };
 }
+const STANDARD_OWNED_ADVISORY: ReadonlySet<string> = new Set(["leg_location", "reachability", "hours"]);
 
 /**
  * Material fields — a change to any of these on an APPROVED listing drops it back to
@@ -796,6 +844,8 @@ const MATERIAL_FIELDS = [
   "title", "durationDays", "planType", "pricingMode", "priceCents", "heroImageUrl",
   // Leon, Dec 11 2026 (board answer 3): transport and Good to know edits on a live listing go back to review.
   "transportState", "transportPickupType", "transportNote", "transportPickupPlace", "goodToKnow",
+  // Pets welcome is a claim buyers read on the listing, so it follows Good to know.
+  "petsWelcome",
 ] as const;
 
 router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => {
@@ -904,6 +954,29 @@ router.get("/api/expert/ready-made/:id/readiness", isAuthenticated, async (req, 
   } catch (err: any) {
     console.error("[ready-made] readiness failed:", err);
     res.status(500).json({ message: "Failed to load the readiness checklist" });
+  }
+});
+
+/**
+ * GET /api/expert/ready-made/:id/buyer-preview: what a buyer gets after purchase, from the author's CURRENT build
+ * (board-ready-made-builder piece 4). Author only, with the same 404 as every other author-scoped listing read. It
+ * writes nothing and makes no copy: the listing block is the one the bought plan shows, and the days are the build
+ * assembled at the buyer's own level. It carries no price and no way to buy.
+ */
+router.get("/api/expert/ready-made/:id/buyer-preview", isAuthenticated, async (req, res) => {
+  try {
+    const userId = sessionUserId(req);
+    if (!userId) return res.status(401).json({ message: "Unauthorized" });
+    const listing = await loadAuthorListing(req.params.id, userId);
+    if (!listing) return res.status(404).json({ message: "Listing not found" });
+    const [[author], plan] = await Promise.all([
+      db.select({ firstName: users.firstName }).from(users).where(eq(users.id, userId)).limit(1),
+      assembleTripPlan(listing.sourceTripId, "full"),
+    ]);
+    res.json(buyerPreviewPayload(listing as Record<string, any>, author?.firstName ?? null, (plan as any)?.days ?? []));
+  } catch (err: any) {
+    console.error("[ready-made] buyer preview failed:", err);
+    res.status(500).json({ message: "Failed to load the preview" });
   }
 });
 
@@ -1357,6 +1430,7 @@ router.get("/api/ready-made/:id", async (req, res) => {
         transportNote: readyMadeTrips.transportNote,
         transportPickupPlace: readyMadeTrips.transportPickupPlace,
         goodToKnow: readyMadeTrips.goodToKnow,
+        petsWelcome: readyMadeTrips.petsWelcome,
         badge: readyMadeTrips.badge,
         insideCounts: readyMadeTrips.insideCounts,
         status: readyMadeTrips.status,
@@ -1407,6 +1481,7 @@ router.get("/api/ready-made/:id", async (req, res) => {
         heroImageCredit: readHeroCredit(row),
         transport: readReadyMadeTransport(row),
         goodToKnow: readGoodToKnow(row.goodToKnow),
+        petsWelcome: readPetsWelcome(row.petsWelcome),
         dayOutline,
         badge: row.badge,
         insideCounts: row.insideCounts,
@@ -1799,6 +1874,7 @@ router.get("/api/ready-made/purchases/by-clone/:tripId", isAuthenticated, async 
         transportNote: readyMadeTrips.transportNote,
         transportPickupPlace: readyMadeTrips.transportPickupPlace,
         goodToKnow: readyMadeTrips.goodToKnow,
+        petsWelcome: readyMadeTrips.petsWelcome,
       })
       .from(readyMadePurchases)
       .innerJoin(readyMadeTrips, eq(readyMadeTrips.id, readyMadePurchases.readyMadeTripId))
@@ -1853,6 +1929,7 @@ router.get("/api/ready-made/purchases/by-clone/:tripId", isAuthenticated, async 
         heroImageCredit: readHeroCredit(row),
         transport: readReadyMadeTransport(row),
         goodToKnow: readGoodToKnow(row.goodToKnow),
+        petsWelcome: readPetsWelcome(row.petsWelcome),
       },
     });
   } catch (err: any) {
