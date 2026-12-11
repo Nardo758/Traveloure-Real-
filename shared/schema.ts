@@ -6170,8 +6170,8 @@ export const itineraryItems = pgTable("itinerary_items", {
   // insert schema omits it and storage strips it; the item rails admit only the Google values.
   coordSource: text("coord_source"),
   // Migration 484 (adaptive AI planner, board D5): where a stop the AI planner added came from. `source_kind` is
-  // 'catalog' | 'indexed_site' | 'google' (`STOP_SOURCE_KIND_VALUES`, shared/stop-logistics.ts; app-enforced, no
-  // CHECK); `source_label` is the indexed site's name for 'indexed_site', else NULL. Additive nullable, no DEFAULT,
+  // 'catalog' | 'indexed' | 'google' (`STOP_SOURCE_KIND_VALUES`, shared/stop-logistics.ts; app-enforced, no
+  // CHECK); `source_label` is the words shown beside it (`stopSourceLabel`), e.g. "Found on Google". Additive nullable, no DEFAULT,
   // no backfill. NULL kind = not added by the planner (or added before the column), never read as a source.
   // SERVER-STAMPED ONLY: `insertItineraryItemSchema` omits both and storage strips both from every generic write.
   sourceKind: varchar("source_kind", { length: 20 }),

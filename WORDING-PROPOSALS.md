@@ -167,3 +167,16 @@ UNAPPROVED, not on the board list (added by the build):
 Reused, existing: `Not now`, `Get help from a local expert`, `Optimize`.
 Note: the price is printed by the app's existing money formatter, so it reads `$7.00` and, under a Trip Pass, `$0.00`.
 
+## Adaptive AI planner, part 3A (server: paid run, undo, stop sources, area anchor) - Dec 11 2026
+
+Board strings used as written (stored on the stop as `source_label`, or returned by the server):
+- A21 `Traveloure catalog` / A22 `From {site}` / A23 `Found on Google`
+- A27 `Add dates so we know how many days to build.` (run refused, dates not set)
+- `Hours not checked yet` (already logged under part 1; returned on each added stop without checked hours)
+
+UNAPPROVED, not on the board list (server messages added by the build):
+- `The 10 seconds to undo this run have passed. Your plan stays as it is now.` - undo after the window (409).
+- `There is nothing to add or move on this plan right now. You have not been charged.` - a run with nothing to do (409).
+- `Only the plan's owner can run the AI planner.` - run, undo or area anchor by someone who is not the owner (403).
+- `Pick a neighborhood in this plan's city.` - an area anchor that is unknown or in another city (400).
+- `From a site we index` - the stored source label when an indexed site has no name on record.

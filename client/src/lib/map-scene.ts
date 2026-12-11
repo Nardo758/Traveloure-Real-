@@ -284,9 +284,9 @@ export function markGoogleDerivedAnchors<V extends { anchor?: MapAnchor | null }
  * Leaflet map mounts only when the anchor is non-Google too; otherwise the day shows as a list.
  */
 export function leafletMountPoints(
-  stops: ReadonlyArray<{ located: boolean; coordSource: string | null | undefined }>,
+  stops: ReadonlyArray<{ located: boolean; coordSource: string | null | undefined; sourceKind?: string | null }>,
   anchor: MapAnchor | null | undefined,
-): Array<{ located: boolean; coordSource: string | null | undefined }> {
+): Array<{ located: boolean; coordSource: string | null | undefined; sourceKind?: string | null }> {
   const anchorHere = !!anchor && typeof anchor.lat === "number" && typeof anchor.lng === "number";
   return [
     ...stops,

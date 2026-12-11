@@ -42,3 +42,31 @@ export function admitItemCoordSource(body: unknown): GoogleCoordSource | undefin
   const parsed = itineraryItemCoordSourceSchema.safeParse(body ?? {});
   return parsed.success ? parsed.data.coordSource : undefined;
 }
+
+/**
+ * The one exception to the block above (Leon, Dec 11 2026, Q8): a stop the AI planner ADDED from Google
+ * (`itinerary_items.source_kind = 'google'`, server-stamped) is pinned on our own OSM map and carries the
+ * "Found on Google" label. Nothing else changes: no Google tiles, no Google photos, and every other Google
+ * coordinate stays off a non-Google rendering.
+ */
+export const AI_GOOGLE_SOURCE_KIND = "google";
+
+export function isAiAddedGoogleStop(sourceKind: string | null | undefined): boolean {
+  return sourceKind === AI_GOOGLE_SOURCE_KIND;
+}
+
+/** May this point be drawn on our OSM map? A non-Google source, or a stop the AI planner added from Google. */
+export function osmPinAllowed(point: { coordSource: string | null | undefined; sourceKind?: string | null }): boolean {
+  return isNonGoogleCoordSource(point.coordSource) || isAiAddedGoogleStop(point.sourceKind);
+}
+
+/** The label an OSM pin carries, when it must say where the stop came from. */
+export function osmPinLabel(point: { sourceKind?: string | null; sourceLabel?: string | null }): string | null {
+  return isAiAddedGoogleStop(point.sourceKind) ? (point.sourceLabel && point.sourceLabel.trim()) || "Found on Google" : null;
+}
+
+/** `everyLocatedPointNonGoogle`, with the AI-added Google stop allowed. The planning map reads this one. */
+export function everyLocatedPointOsmPinnable(points: ReadonlyArray<{ located: boolean; coordSource: string | null | undefined; sourceKind?: string | null }>): boolean {
+  const located = points.filter((p) => p.located);
+  return located.length > 0 && located.every((p) => osmPinAllowed(p));
+}

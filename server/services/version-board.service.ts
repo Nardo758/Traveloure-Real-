@@ -53,7 +53,7 @@ import { planRole } from "./plan-option-sets.service";
 import { recordRunOutcome } from "./optimizer-runs.service";
 import { optimizerFreeRetimes } from "../config/optimizer-retimes.config";
 import { complexityTier, retimeDayInOrder } from "./smart-sequencing.service";
-import { getFee } from "./optimization-fee.service";
+import { getOptimizeRunFee } from "./optimization-fee.service";
 import { OPTIMIZER_RUN_TOLL_SOURCE_TYPE } from "./fee-ledger.service";
 import { coversAction, tripHasPass } from "./trip-entitlement.service";
 
@@ -277,7 +277,7 @@ export async function paidRetimeFee(tripId: string): Promise<{ priceCents: numbe
   const eventType = trip?.eventType ?? undefined;
   const covered = await coversAction(tripId, "optimizer_run").catch(() => false);
   if (covered) return { priceCents: null, currency: null, coveredByTripPass: true, label: "covered by your Trip Pass" };
-  const resolved = await getFee(eventType, complexityTier(eventType)).catch(() => null);
+  const resolved = await getOptimizeRunFee(eventType, complexityTier(eventType)).catch(() => null);
   if (!resolved || resolved.isDisabled || !(resolved.priceCents > 0)) return { priceCents: null, currency: null, coveredByTripPass: false, label: null };
   const amount = (resolved.priceCents / 100).toFixed(2);
   const label = resolved.currency && resolved.currency.toUpperCase() !== "USD" ? `${resolved.currency.toUpperCase()} ${amount}` : `$${amount}`;

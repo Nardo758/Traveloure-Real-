@@ -426,8 +426,19 @@ export function anchorCentre(anchors: readonly PlanAnchor[]): { anchor: PlanAnch
 
 // ---- What a paid result may add ----
 
-export const STOP_SOURCE_KIND_VALUES = ["catalog", "indexed_site", "google"] as const;
+export const STOP_SOURCE_KIND_VALUES = ["catalog", "indexed", "google"] as const;
 export type StopSourceKindValue = (typeof STOP_SOURCE_KIND_VALUES)[number];
+
+export const STOP_SOURCE_LABEL_CATALOG = "Traveloure catalog";
+export const STOP_SOURCE_LABEL_GOOGLE = "Found on Google";
+
+/** The words stored beside a stop the planner added (`itinerary_items.source_label`). */
+export function stopSourceLabel(kind: StopSourceKindValue, site?: string | null): string {
+  if (kind === "google") return STOP_SOURCE_LABEL_GOOGLE;
+  if (kind === "catalog") return STOP_SOURCE_LABEL_CATALOG;
+  const name = String(site ?? "").trim();
+  return name ? `From ${name}` : "From a site we index";
+}
 
 /**
  * Q8: a stop found on Google goes in a paid result only with coordinates to pin on our own map; one without is

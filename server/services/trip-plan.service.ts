@@ -1000,6 +1000,8 @@ export async function assembleTripPlan(
       ...((item as any).coordSource && item.latitude && item.longitude && rowCoordinatesTrusted(item as any)
         ? { coordSource: String((item as any).coordSource) }
         : {}),
+      // Migration 484: where a stop the AI planner added came from. Present only when the server stamped it.
+      ...((item as any).sourceKind ? { sourceKind: String((item as any).sourceKind), ...((item as any).sourceLabel ? { sourceLabel: String((item as any).sourceLabel) } : {}) } : {}),
       mapsUrl: placeMapsUrl(item.googlePlaceId),
       meetingPoint: item.providerServiceId
         ? (meetingPointByServiceId[item.providerServiceId] ?? null)

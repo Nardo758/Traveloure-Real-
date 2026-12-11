@@ -23,7 +23,7 @@ import { DAYS_MAP_COPY, daysMapActivities, daysMapChips, daysMapCountLine, daysM
 import { MAP_FALLBACK_NOTICE, useMapRenderer } from "@/lib/map-renderer";
 import { ANCHOR_COLOR, anchorIsGoogleDerived, buildMapScene, leafletMountPoints, sceneFirstPoint, type MapAnchor } from "@/lib/map-scene";
 import { MAPS_BROWSER_KEY } from "@/lib/maps-browser-key";
-import { everyLocatedPointNonGoogle } from "@shared/item-coord-source";
+import { everyLocatedPointOsmPinnable } from "@shared/item-coord-source";
 
 // The canvases (and the map libraries behind them) load only once there is something to draw.
 const DaysMapCanvas = lazy(() => import("./DaysMapCanvas"));
@@ -76,9 +76,10 @@ export function DaysMapPanel({ tripId, days, anchor, fallbackCenter = null, empt
   );
   // Located is the scene's own answer (one predicate): a stop the scene lists as located is a point on the canvas.
   const locatedIds = useMemo(() => new Set(scene.list.filter((s) => s.located).map((s) => s.id)), [scene]);
-  const leafletMapAllowed = everyLocatedPointNonGoogle(
+  // A stop the AI planner added from Google (server-stamped `sourceKind`) may be pinned on our OSM map (Dec 11 2026).
+  const leafletMapAllowed = everyLocatedPointOsmPinnable(
     leafletMountPoints(
-      activities.map((a) => ({ located: locatedIds.has(a.id), coordSource: a.coordSource })),
+      activities.map((a) => ({ located: locatedIds.has(a.id), coordSource: a.coordSource, sourceKind: (a as any).sourceKind ?? null })),
       scene.anchor,
     ),
   );

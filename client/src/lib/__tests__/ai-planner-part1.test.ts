@@ -306,7 +306,7 @@ test("the preview: state, kept, added, checked, source order and price", () => {
   assert.equal(p.checked.hoursNotChecked, 1, "the garden has no stored hours");
   assert.equal(p.checked.unpinned, 1);
   assert.equal(p.checked.petsNotChecked, 3);
-  assert.deepEqual(p.sourceMix.order, ["catalog", "indexed_site", "google"]);
+  assert.deepEqual(p.sourceMix.order, ["catalog", "indexed", "google"]);
   assert.deepEqual(p.sourceMix.onPlan, { fromOurCatalog: 1, typedByHand: 2 });
   assert.deepEqual(p.price, price);
   assert.equal(built.logistics.hours.issues.find((i) => i.stopId === "tea")?.issues[0], "closed_day");

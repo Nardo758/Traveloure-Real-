@@ -126,7 +126,7 @@ export function buildAiPlannerPreview(input: {
   area?: { label: string; point: { lat: number; lng: number } | null } | null;
   boughtReadyMade: boolean;
   price: AiPlannerPrice | null;
-}): { preview: AiPlannerPreview; logistics: PlanLogistics; stops: StopFacts[] } {
+}): { preview: AiPlannerPreview; logistics: PlanLogistics; stops: StopFacts[]; state: PlanStateResult; anchors: PlanAnchor[] } {
   const { stops, dayCount, datesChosen } = previewStopFacts(input);
   const stayStop = stops.find((s) => s.kind === "stay");
   const anchors = planAnchors({ stay: stayStop ? { label: stayStop.title, point: stayStop.point } : null, area: input.area ?? null, stops });
@@ -170,7 +170,7 @@ export function buildAiPlannerPreview(input: {
     },
     price: input.price,
   };
-  return { preview, logistics, stops };
+  return { preview, logistics, stops, state, anchors };
 }
 
 export interface AiPlannerPriceDeps {

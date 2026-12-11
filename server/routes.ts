@@ -215,7 +215,7 @@ import { logBannedCopyDrops, newBannedCopyDrops, reduceUncoveredEventActivities,
 import { coveringEventsForTrip } from "./services/content-facts/covering-events";
 import { seasonPromptLineForTrip } from "./services/content-facts/season-facts";
 import { AI_MEAL_PROMPT_LINE, aiEventPromptLine } from "@shared/ai-place-text";
-import { getFee, resolveCoordinationFee, getAvailableCoordinationCreditCents, claimCoordinationCredit, releaseCoordinationCredit } from "./services/optimization-fee.service";
+import { getOptimizeRunFee, resolveCoordinationFee, getAvailableCoordinationCreditCents, claimCoordinationCredit, releaseCoordinationCredit } from "./services/optimization-fee.service";
 import { ensureTripAdvisorRow } from "./services/booking-actions.service";
 import { authorizeExpertBookingRequest } from "./services/expert-booking-request-guard.service";
 import { buildEventTimeline, getEventVendorGaps } from "./services/event-coordination.service";
@@ -715,7 +715,7 @@ async function resolveOptimizationFeeForTarget(target: {
     ? ((await storage.getTripEventType(target.tripId)) ?? undefined)
     : ((await storage.getExperienceTypeSlugByExperienceId(target.userExperienceId!)) ?? undefined);
   const tier = complexityTier(eventType);
-  const { priceCents, isDisabled } = await getFee(eventType, tier);
+  const { priceCents, isDisabled } = await getOptimizeRunFee(eventType, tier);
   return { eventType: eventType ?? null, tier, priceCents, isDisabled };
 }
 
