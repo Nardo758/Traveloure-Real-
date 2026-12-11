@@ -319,3 +319,12 @@ UNAPPROVED, new in this build (API messages a traveler could see only if a reque
 - `Not found`
 - `Something went wrong`
 - `Authentication required` (reused from the existing rails)
+
+## Interested and "Popular on your plans", part 2: client (feat/planning-board, Dec 11 2026)
+
+APPROVED on the board and now in the app (`client/src/lib/content-interests.ts`): I1, I2, I3, I6, I7, I8, I9, I10, I11, I12, I13, I14, I15, I16, I18, I19, I20, I21, I22, I23, I27, I28, I29, I30. Not used: I4, I5 and I17 (places, ruling Q6), I24 and I25 (ruling Q5).
+
+UNAPPROVED, new in this build:
+- `Turning it off takes effect right away.` (settings footer; I26 said "Turning either off", and one switch remains after ruling Q5)
+- `That didn't save. Try again.` under the settings switch when it fails to save (the I29 wording, in a second place)
+- The event details line ends with a link whose text is I21, `Who sees what you're interested in`. The board drew the link without wording.

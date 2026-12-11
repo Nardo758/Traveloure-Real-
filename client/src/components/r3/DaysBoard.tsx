@@ -7,6 +7,8 @@
  * U9: the menu is `StopMenu` (owner: Details, Move, Remove; expert: Details only), a stop can carry one "asked for"
  * tag, and a removed stop is filtered out while its 10 seconds run. Board text only, all DRAFT.
  */
+import { GroupHeartsLine } from "@/components/interests/InterestSignal";
+import { popularWithGroupItemIds } from "@shared/content-interests";
 import { stopCoverPhoto } from "@/lib/r3-stop-source";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { LegLine, TightNote } from "@/components/r3/LegLine";
@@ -56,6 +58,7 @@ export function DaysBoard({
   role,
   quotes,
   hiddenIds,
+  groupHearts = null,
   onDetails,
   onRemove,
   onMoveRequested,
@@ -97,6 +100,8 @@ export function DaysBoard({
   role?: string | null;
   quotes?: readonly QuoteForState[];
   hiddenIds?: ReadonlySet<string>;
+  /** Anonymous share-link hearts per stop (owner only). Null draws nothing. */
+  groupHearts?: Readonly<Record<string, number>> | null;
   onDetails?: (stop: any, dayLabel: string, trigger?: HTMLElement | null) => void;
   onRemove?: (stop: any, dayLabel: string) => void;
   onMoveRequested?: (stop: any) => void;
@@ -110,6 +115,7 @@ export function DaysBoard({
   const columns = r3Columns(data);
   // The legs between stops and the too-tight notes, from the shared getting-there rule.
   const legRows = useMemo(() => r3LegRows(data, columns), [data]);
+  const popularStops = useMemo(() => new Set(popularWithGroupItemIds(groupHearts)), [groupHearts]);
   const ideas = r3Ideas(data);
   const [moveStop, setMoveStop] = useState<any | null>(null);
   // REVIEW FIX (Days and map at 1280): the columns scroll sideways, and a fade on the right edge is the sign that a
@@ -260,6 +266,7 @@ export function DaysBoard({
                       {stopSourceBadge(stop) ? (
                         <p className="mt-0.5 text-[11px] text-muted-foreground" data-testid="r3-stop-source-badge" data-source-kind={String(stop?.sourceKind ?? "")}>{stopSourceBadge(stop)}</p>
                       ) : null}
+                      <GroupHeartsLine hearts={groupHearts?.[String(stop?.id ?? "")]} popular={popularStops.has(String(stop?.id ?? ""))} />
                       {/* The overlap note reads before the booking line: it explains why the time needs a look. */}
                       {clash ? <p className="mt-1 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-stop-fixed-note">{clash}</p> : <TightNote row={legRow} />}
                       <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={!noDates} onBookStop={onBookStop} testId="r3-stop" />

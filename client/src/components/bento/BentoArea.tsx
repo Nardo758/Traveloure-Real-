@@ -18,6 +18,7 @@ export function BentoArea({
   count,
   placements,
   actionsFor,
+  signalFor,
   photoFor,
   city,
   cityTimeZone,
@@ -32,6 +33,8 @@ export function BentoArea({
   count: number;
   placements: BentoPlacement[];
   actionsFor: (item: any, kind: string) => ReactNode;
+  /** An extra line under a tile's meta (an event's Interested control). Null draws nothing. */
+  signalFor?: (item: any, kind: string) => ReactNode;
   /** Page-level photo answer (already deduped across every area). Absent ⇒ the item's own photo. */
   photoFor?: (item: any) => string | null;
   /** The feed's city, for an event date that must use the event city's own zone. */
@@ -114,7 +117,9 @@ export function BentoArea({
         const imageUrl = p.item === photoDonor ? null : photoOf(p.item);
         const actions = actionsFor(p.item, kind);
         const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city, timeZone: cityTimeZone });
-        const meta = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
+        const metaLine = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
+        const signal = signalFor ? signalFor(p.item, kind) : null;
+        const meta = signal ? <>{metaLine}{signal}</> : metaLine;
         const style = {
           "--bento-col": String(p.col),
           "--bento-row": String(p.row),

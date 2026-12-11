@@ -108,7 +108,10 @@ const MONTH_NAMES = ["January","February","March","April","May","June","July","A
 // ─── Earn-grammar header tokens (per-page pattern) ─────────────────────────────
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { BentoArea } from "@/components/bento/BentoArea";
-import { BentoCardActions } from "@/components/bento/BentoCardActions";
+import { BentoCardActions, addPayloadForItem } from "@/components/bento/BentoCardActions";
+import { EventInterest } from "@/components/interests/InterestSignal";
+import { interestRefForAddPayload, interestRefForFeedItem } from "@/lib/content-interests";
+import { bentoDisplayTitle } from "@/lib/bento-photos";
 import { layoutBento } from "@/lib/bento-spans";
 import { prepareBentoGroup, type BentoGroupModel } from "@/lib/bento-group-prep";
 import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
@@ -495,6 +498,19 @@ function BentoGroup({
       onDetails={openDetails}
     />
   );
+  // Events only: a place, a stay or an expert has no interest ref, so nothing is drawn on its tile.
+  const signalFor = (item: any, kind: string) => {
+    const eventRef = interestRefForFeedItem(item, kind);
+    if (!eventRef) return null;
+    const feedCity = city || areaName;
+    return (
+      <EventInterest
+        eventRef={eventRef}
+        city={toTitleCase(feedCity)}
+        onAddToPlan={onAdd ? () => onAdd(addPayloadForItem(item, bentoDisplayTitle(item), feedCity, true)) : undefined}
+      />
+    );
+  };
   return (
     <>
       <BentoArea
@@ -504,6 +520,7 @@ function BentoGroup({
         count={placements.filter((p) => p.container !== "A").length}
         placements={placements}
         actionsFor={actionsFor}
+        signalFor={signalFor}
         photoFor={photoFor}
         city={city}
         cityTimeZone={cityTimeZone}
@@ -1788,6 +1805,10 @@ export default function DiscoverLocationPage() {
                   if (plainRestoreArea) setPlain({ ...plain, area: plainRestoreArea });
                 }}
                 onAdd={addPlainItem}
+                extraFor={(item) => {
+                  const eventRef = interestRefForAddPayload(item.addPayload);
+                  return eventRef ? <EventInterest eventRef={eventRef} city={displayCity} variant="row" /> : null;
+                }}
               />
             ) : (
             <FeedRenderer

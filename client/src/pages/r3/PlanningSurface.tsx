@@ -406,6 +406,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
     queryKey: [`/api/trips/${tripId}/share-rsvps`],
     enabled: linkRsvpEnabled,
   });
+  // "Popular with your group": the anonymous hearts guests leave on the share link, for the owner only.
+  const { data: groupHeartsData } = useQuery<{ heartCounts?: Record<string, number> }>({
+    queryKey: [`/api/trips/${tripId}/share-rsvps`],
+    enabled: canShare,
+  });
+  const groupHearts = canShare ? groupHeartsData?.heartCounts ?? null : null;
   const checklistItems = checklistData?.items ?? null;
   const checklistDue = r3ChecklistDue(checklistItems);
   const rosterFacts =
@@ -1280,6 +1286,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           role={role}
           quotes={quotes}
           hiddenIds={hiddenIds}
+          groupHearts={groupHearts}
           onDetails={openSheet}
           onRemove={requestRemoval}
         />
@@ -1360,6 +1367,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               role={role}
               quotes={quotes}
               hiddenIds={hiddenIds}
+              groupHearts={groupHearts}
               onDetails={openSheet}
               onRemove={requestRemoval}
               onMoveRequested={handleMove}

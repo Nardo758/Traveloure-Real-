@@ -4,10 +4,12 @@
  * "Request deletion" files a request through the existing contact endpoint. It deletes nothing, never calls
  * `DELETE /api/auth/account`, never logs out and never navigates.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link, Redirect, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
+import { InterestPrivacyCard } from "@/components/interests/InterestPrivacyCard";
+import { INTEREST_SETTINGS_ANCHOR } from "@/lib/content-interests";
 import { BOARD_CELL, BOARD_DANGER, BOARD_INK, BOARD_LINE } from "@/components/r3/tokens";
 import { R3TopBar } from "@/components/r3/TopBar";
 import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
@@ -37,6 +39,12 @@ export function R3SettingsPage() {
 
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [rowDisabled, setRowDisabled] = useState(false);
+
+  // The event details line links here (`/settings#interests`).
+  useEffect(() => {
+    if (!surface || typeof window === "undefined" || window.location.hash !== `#${INTEREST_SETTINGS_ANCHOR}`) return;
+    document.getElementById(INTEREST_SETTINGS_ANCHOR)?.scrollIntoView?.({ block: "center" });
+  }, [surface]);
 
   if (!surface) return <Redirect to="/profile" replace />;
 
@@ -83,6 +91,8 @@ export function R3SettingsPage() {
             Request account deletion
           </button>
         </div>
+
+        <InterestPrivacyCard />
 
         {confirm ? (
           <div

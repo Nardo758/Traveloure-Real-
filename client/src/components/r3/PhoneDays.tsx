@@ -7,6 +7,8 @@
  *
  * Phone only (<1024). Tokens only - no hex in this file. Every string is listed as DRAFT in the PR body.
  */
+import { GroupHeartsLine } from "@/components/interests/InterestSignal";
+import { popularWithGroupItemIds } from "@shared/content-interests";
 import { stopCoverPhoto } from "@/lib/r3-stop-source";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { LegLine, TightNote } from "@/components/r3/LegLine";
@@ -135,6 +137,7 @@ export function PhoneDayBody({
   role,
   quotes,
   hiddenIds,
+  groupHearts = null,
   onDetails,
   onRemove,
   onMoveRequested,
@@ -159,6 +162,8 @@ export function PhoneDayBody({
   role?: string | null;
   quotes?: readonly { itineraryItemId?: string | null; lifecycle?: string | null }[];
   hiddenIds?: ReadonlySet<string>;
+  /** Anonymous share-link hearts per stop (owner only). Null draws nothing. */
+  groupHearts?: Readonly<Record<string, number>> | null;
   onDetails?: (stop: any, dayLabel: string, trigger?: HTMLElement | null) => void;
   onRemove?: (stop: any, dayLabel: string) => void;
 }) {
@@ -169,6 +174,7 @@ export function PhoneDayBody({
   const days = columns.map((c) => ({ dayNumber: c.day, label: c.label, count: c.stops.length }));
   // The phone shows one day at a time, so it is always the day view: a leg line sits between two stops.
   const legRows = useMemo(() => r3LegRows(data, columns), [data]);
+  const popularStops = useMemo(() => new Set(popularWithGroupItemIds(groupHearts)), [groupHearts]);
 
   return (
     <div className="mt-2 space-y-2" data-testid="r3-phone-day-body" data-day={openDay}>
@@ -204,6 +210,7 @@ export function PhoneDayBody({
                 {stopSourceBadge(stop) ? (
                   <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="r3-stop-source-badge" data-source-kind={String(stop?.sourceKind ?? "")}>{stopSourceBadge(stop)}</p>
                 ) : null}
+                <GroupHeartsLine hearts={groupHearts?.[String(stop?.id ?? "")]} popular={popularStops.has(String(stop?.id ?? ""))} />
                 <TightNote row={legRow} />
               </div>
                 <StopMenu

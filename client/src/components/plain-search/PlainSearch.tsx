@@ -235,12 +235,15 @@ export function PlainResultRow({
   addLabel,
   onAdd,
   busy = false,
+  extra = null,
 }: {
   item: PlainFeedItem;
   matches: readonly string[];
   addLabel: string;
   onAdd?: (item: PlainFeedItem) => void;
   busy?: boolean;
+  /** An extra line for this row (an event's Interested control). */
+  extra?: React.ReactNode;
 }) {
   return (
     <li className="flex items-start gap-3 py-3" data-testid="pls-result" data-item={item.id}>
@@ -251,6 +254,7 @@ export function PlainResultRow({
         {matches.length > 0 ? (
           <p className="mt-1 text-[12px] font-medium text-violet-800" data-testid="pls-matches">{PLS_COPY.matches(matches)}</p>
         ) : null}
+        {extra}
       </div>
       {onAdd ? (
         <Button type="button" size="sm" variant="outline" className="h-11 shrink-0 px-3 sm:h-9" disabled={busy} onClick={() => onAdd(item)} data-testid={`pls-add-${item.id}`}>
@@ -352,6 +356,7 @@ export function PlainResults({
   onFilters,
   onRestoreArea,
   onAdd,
+  extraFor,
 }: {
   filters: PlainFilters;
   state: PlainSearchState;
@@ -362,6 +367,7 @@ export function PlainResults({
   onFilters: (next: PlainFilters, dropped?: Relaxation) => void;
   onRestoreArea: () => void;
   onAdd?: (item: PlainFeedItem) => void;
+  extraFor?: (item: PlainFeedItem) => React.ReactNode;
 }) {
   const matches = matchParts(filters);
   const { pins, located } = useMemo(() => plainPins(state.results), [state.results]);
@@ -385,7 +391,7 @@ export function PlainResults({
         </div>
         <ul className="min-w-0 divide-y divide-border lg:order-1">
           {state.results.map((item) => (
-            <PlainResultRow key={item.id} item={item} matches={matches} addLabel={PLS_DRAFT_COPY.add} onAdd={onAdd} />
+            <PlainResultRow key={item.id} item={item} matches={matches} addLabel={PLS_DRAFT_COPY.add} onAdd={onAdd} extra={extraFor ? extraFor(item) : null} />
           ))}
         </ul>
       </div>

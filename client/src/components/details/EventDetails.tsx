@@ -9,6 +9,9 @@
  * Share (the event page address) and Official site (the stored ticket link). Partner-catalog events name no row of
  * ours, so they draw no add, no Share and no page fetch.
  */
+import { EventInterest } from "@/components/interests/InterestSignal";
+import { interestRefForEvent } from "@/lib/content-interests";
+import type { InterestRef } from "@shared/content-interests";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
@@ -43,6 +46,7 @@ export function EventDetails({
   onClose,
   onPlanAround,
   extraFacts = null,
+  interestRef: givenInterestRef,
 }: {
   event: EventLike | CalendarEvent | null;
   open?: boolean;
@@ -51,6 +55,8 @@ export function EventDetails({
   onPlanAround?: () => void;
   /** B5 (2026-12-05): the partner-commission note also appears in Details. */
   extraFacts?: DetailsFact[] | null;
+  /** The event to mark, when the surface already knows it (the feed does, for a partner's event). */
+  interestRef?: InterestRef | null;
 }) {
   const [copied, setCopied] = useState(false);
   const sourceId = typeof event?.sourceId === "string" && event.sourceId ? event.sourceId : null;
@@ -90,6 +96,7 @@ export function EventDetails({
       : null;
   const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
   const expertAvailable = useExpertAvailability({ city: event.city });
+  const interestRef = givenInterestRef !== undefined ? givenInterestRef : interestRefForEvent(event as any);
 
   const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
     ...(sourceId && !partner
@@ -201,6 +208,7 @@ export function EventDetails({
       photos={photos}
       organizer={organizer}
       actions={actions}
+      belowFacts={interestRef ? <EventInterest eventRef={interestRef} city={event.city} variant="details" /> : null}
       facts={[
         { label: "When", value: eventWhenUs(event.firstDate, event.lastDate, event.city), source: "" },
         ...(area ? [{ label: "Area", value: area, source: "" }] : []),

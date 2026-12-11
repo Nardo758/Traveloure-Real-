@@ -56,6 +56,7 @@ export function DetailsView({
   reviewedAt,
   curator,
   organizer,
+  belowFacts = null,
   fullPage = false,
 }: {
   open: boolean;
@@ -72,6 +73,8 @@ export function DetailsView({
   teaser?: string | null;
   photos?: readonly DetailsPhoto[] | null;
   facts?: readonly DetailsFact[] | null;
+  /** A block drawn under the facts (an event's Interested control). */
+  belowFacts?: ReactNode;
   /** One control per action the type actually has; drawn in V27's order. */
   actions: Partial<Record<DetailsActionKey, ReactNode>>;
   author?: { name?: string | null; city?: string | null } | null;
@@ -290,6 +293,7 @@ export function DetailsView({
               ))}
             </ul>
           ) : null}
+          {belowFacts}
 
           <div className="hidden gap-1.5 md:flex md:flex-row md:flex-wrap md:items-center md:justify-start md:[&_a]:px-2 md:[&_button]:px-2 md:[&_a]:text-[12px] md:[&_button]:text-[12px] [&_a]:w-auto [&_button]:w-auto" data-testid="details-actions-desktop">
             {rowKeys.map((key) => (
