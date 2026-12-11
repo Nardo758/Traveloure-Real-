@@ -12,6 +12,7 @@ import { useState, type ReactElement } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { apiRequest } from "@/lib/queryClient";
+import { DATE_POLL_COPY } from "@/lib/date-poll";
 
 export interface PlanShareLinkState {
   active: boolean;
@@ -61,12 +62,15 @@ export function SharePopover({
   trigger,
   align = "end",
   showDietary = false,
+  onStartDatePoll,
 }: {
   tripId: string;
   trigger: ReactElement;
   align?: "start" | "center" | "end";
   /** Dietary notes are owner-only and only render on the guest-list boards. */
   showDietary?: boolean;
+  /** Opens the owner's date poll sheet. The section is drawn only where a board passes it. */
+  onStartDatePoll?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -155,6 +159,25 @@ export function SharePopover({
         </p>
 
         {isLoading ? <div className="mt-4 h-9 animate-pulse rounded bg-muted" aria-busy="true" /> : null}
+
+        {onStartDatePoll ? (
+          <div className="mt-4 rounded-lg border p-3" style={{ borderColor: BOARD_LINE }} data-testid="share-date-poll">
+            <p className="text-[13px] font-semibold text-foreground">{DATE_POLL_COPY.entryLabel}</p>
+            <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{DATE_POLL_COPY.entryNote}</p>
+            <button
+              type="button"
+              className="mt-2 h-10 w-full rounded-lg border px-3 text-[13px] font-semibold"
+              style={{ borderColor: BOARD_LINE, color: BOARD_INK }}
+              onClick={() => {
+                setOpen(false);
+                onStartDatePoll();
+              }}
+              data-testid="share-start-date-poll"
+            >
+              {DATE_POLL_COPY.start}
+            </button>
+          </div>
+        ) : null}
 
         {!isLoading && !active ? (
           <div className="mt-4" data-testid="share-off">

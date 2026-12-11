@@ -266,3 +266,22 @@ Not used in code yet; the guest form is part 2.
 Server refusal messages a client may show, all UNAPPROVED: `This plan already has an open date poll.`,
 `This option has votes.`, `A poll needs at least 2 options.`, `Voting is closed.`,
 `This poll has reached its vote limit.`, `The deadline is in the past.`
+
+## Group date polls, part 2: client (feat/planning-board, Dec 11 2026)
+
+Approved strings in use: P1 to P47, P49, P50, P52, P54 to P59 from board-group-date-polls, with P30 as the
+line Leon gave in the part 2 brief: `Optional. We only use it to reach you about this plan.`
+Yes / Maybe / Can't are the vote buttons (ruling Q10). All of them live in `client/src/lib/date-poll.ts`.
+
+UNAPPROVED, new in this build (`DATE_POLL_DRAFT_COPY` in the same file):
+- `Guests see the picked dates on the share link.` (confirm step, second sentence; the board draws it without a number)
+- `The plan below is unchanged.` (under "Poll closed. No dates were picked."; the board draws it without a number)
+- `Maybe: {names}` and `Can't: {names}` (owner results only, first names under each answer)
+- `Set the event to start at {time}?`, `Set start time`, `Start time set to {time}.` (the one-press time offer after a pick, ruling Q1)
+- `The plan owner` (used in place of the owner's first name when the share page has none)
+- `Something went wrong. Please try again.`
+- `Too many tries. Wait a few minutes and try again.`
+- `This poll has reached its vote limit.`
+- `This plan already has an open date poll.`
+- `Pick a deadline that is still ahead.`
+- `Check the dates on each option.`

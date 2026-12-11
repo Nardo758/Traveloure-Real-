@@ -102,6 +102,7 @@ import { DaysMapPanel } from "@/components/plan/DaysMapPanel";
 import { r3Columns, r3IdeaCount, r3Ideas, r3MapCounts, r3Stops } from "@/lib/r3-surface";
 import { daysMapCountLine } from "@/lib/days-map";
 import { AddDatesSheet } from "@/components/r3/AddDatesSheet";
+import { DatePollSheet } from "@/components/r3/DatePollSheet";
 import { WhereSheet, WhoSheet } from "@/components/r3/FactSheets";
 import { FlightsSheet } from "@/components/r3/FlightsSheet";
 import { Pencil } from "lucide-react";
@@ -608,6 +609,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   const [skipped, setSkipped] = useState<NextQuestionKey[]>([]);
   // U12: the Add dates sheet. "Skip for now" stores nothing, so the plan asks again on every visit (V34).
   const [datesOpen, setDatesOpen] = useState(false);
+  const [pollOpen, setPollOpen] = useState(false);
   // board-planning-facts section 2: the flights question writes the fixed times the reservation sheet already
   // writes, through the existing anchors rail. Times only; nothing is booked.
   const [flightsOpen, setFlightsOpen] = useState(false);
@@ -941,7 +943,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
               <div className="flex items-center gap-1">
-                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} /> : null}
+                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} onStartDatePoll={() => setPollOpen(true)} /> : null}
               </div>
             </div>
           )}
@@ -987,7 +989,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             </div>
             <div className={desktop ? "flex shrink-0 items-center gap-2" : "mt-3 flex flex-wrap items-center gap-2"}>
               <VersionsControl tripId={tripId} canEdit={canEditBoard} autoOpen={versionsRequested} building={versionsBuilding} onBuildingSettled={() => navigate(`/plans/${tripId}?versions=1`, { replace: true })} />
-              {desktop && canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-occasion")} align="end" showDietary={shareShowsDietary} /> : null}
+              {desktop && canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-occasion")} align="end" showDietary={shareShowsDietary} onStartDatePoll={() => setPollOpen(true)} /> : null}
               {hideOptimize ? null : <button
                 type="button"
                 className="h-11 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50"
@@ -1045,7 +1047,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               {layout.views
                 .filter((view) => view.id === "days-map" || view.id === "days" || view.id === "map")
                 .map((view) => pill(view.label, deskView === view.id, view.testId, () => setDeskView(view.id as "days-map" | "days" | "map")))}
-              {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share")} align="end" showDietary={shareShowsDietary} /> : null}
+              {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share")} align="end" showDietary={shareShowsDietary} onStartDatePoll={() => setPollOpen(true)} /> : null}
             </div>
           </>
         ) : (
@@ -1053,7 +1055,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
             <div className="flex items-center justify-between">
               <p className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: BOARD.text }} data-testid="r3-eyebrow">{eyebrow}</p>
               <div className="flex items-center gap-1">
-                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} /> : null}
+                {canShare ? <SharePopover tripId={tripId} trigger={shareTrigger("r3-share-phone")} align="end" showDietary={shareShowsDietary} onStartDatePoll={() => setPollOpen(true)} /> : null}
               </div>
             </div>
             <h1 className="text-[26px] font-bold leading-[1.15] text-foreground" data-testid="r3-title">{trip?.title ?? "Your plan"}</h1>
@@ -1411,7 +1413,7 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
               ))}
             </div>
             {/* the chart itself: beige panel, pins and the stay ring, with the caption bottom-left and the ONE count line bottom-right */}
-            <div className="relative overflow-hidden rounded-xl border border-border bg-card" data-testid="r3-map-canvas-wrap" data-r3-map>
+            <div className="relative isolate overflow-hidden rounded-xl border border-border bg-card" data-testid="r3-map-canvas-wrap" data-r3-map>
               <DaysMapPanel tripId={tripId} days={mapDays as any} anchor={mapAnchor as any} emptyNote={null} chrome="bare" r3 dayKey={mapDay === "all" ? ("all" as any) : (mapDay as any)} />
               <p className="pointer-events-none absolute bottom-8 left-3 z-[600] rounded bg-white/85 px-2 py-0.5 text-[11px] text-muted-foreground" data-testid="r3-map-caption">
                 {/* board-landing-v2 (V4): before any stop has coordinates the map says what it will draw, not what
@@ -1673,6 +1675,23 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           )}
           onMoved={(moved) => raiseFactsChange(moved, trip?.startDate ?? null, trip?.endDate ?? null)}
           onClose={() => setDatesOpen(false)}
+          onStartDatePoll={
+            isOwner
+              ? () => {
+                  setDatesOpen(false);
+                  setPollOpen(true);
+                }
+              : undefined
+          }
+        />
+      ) : null}
+      {pollOpen && isOwner && tripId ? (
+        <DatePollSheet
+          tripId={tripId}
+          // A one-day occasion votes on a date and a time; every other plan votes on date ranges.
+          oneDay={occasionMode && dayCount <= 1}
+          onMoved={(moved) => raiseFactsChange(moved, trip?.startDate ?? null, trip?.endDate ?? null)}
+          onClose={() => setPollOpen(false)}
         />
       ) : null}
       {flightsOpen ? (

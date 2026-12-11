@@ -23,6 +23,7 @@ import {
   type ShrinkStop,
 } from "@shared/dates-shrink";
 import { R3_CHANGE_COPY } from "@/lib/r3-facts";
+import { DATE_POLL_COPY } from "@/lib/date-poll";
 
 export const R3_ADD_DATES_TITLE = "When are you going?";
 
@@ -34,6 +35,7 @@ export function AddDatesSheet({
   stops = [],
   onClose,
   onMoved,
+  onStartDatePoll,
 }: {
   tripId: string;
   startDate?: string | null;
@@ -44,6 +46,8 @@ export function AddDatesSheet({
   onClose: () => void;
   /** What the save moved to Ideas, so the board can raise its change line and its 10 second undo. */
   onMoved?: (moved: Array<{ id: string; title: string; dayNumber: number | null }>) => void;
+  /** Opens the date poll sheet instead: the group votes before the owner sets the dates. */
+  onStartDatePoll?: () => void;
 }) {
   const [pending, setPending] = useState<{ startDate: string; endDate: string } | null>(null);
 
@@ -90,6 +94,20 @@ export function AddDatesSheet({
             if (moved.length > 0) onMoved?.(moved);
           }}
         />
+        {onStartDatePoll ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t pt-3" style={{ borderColor: "var(--r3-board-line)" }} data-testid="r3-dates-poll-entry">
+            <p className="text-[12px] text-muted-foreground">{DATE_POLL_COPY.entryNote}</p>
+            <button
+              type="button"
+              className="min-h-11 text-[13px] font-semibold underline underline-offset-2"
+              style={{ color: BOARD_INK }}
+              onClick={onStartDatePoll}
+              data-testid="r3-dates-start-poll"
+            >
+              {DATE_POLL_COPY.start}
+            </button>
+          </div>
+        ) : null}
         {consequence ? (
           <div className="mt-3 space-y-1" data-testid="r3-dates-consequence">
             {consequence.removedDays.map((day) => (

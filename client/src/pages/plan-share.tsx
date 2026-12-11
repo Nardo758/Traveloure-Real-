@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "wouter";
 import { CalendarDays, Lock, MapPin } from "lucide-react";
 import { SEOHead } from "@/components/seo-head";
+import { PlanShareDatePoll } from "@/components/plan/DatePollCard";
 import { planSharePrivateStopsLine, type PlanShareStatus, type PublicPlanSharePayload } from "@shared/plan-share";
 
 type ViewState =
@@ -430,6 +431,9 @@ export function PlanShareView({ data, token }: { data: PublicPlanSharePayload; t
             Shared by {data.ownerFirstName}
           </p>
         ) : null}
+
+        {/* The date poll sits above the reply card, and the reply card stays while a poll is open (ruling Q2). */}
+        {token ? <PlanShareDatePoll token={token} ownerName={data.ownerFirstName ?? null} planTitle={plan.title} /> : null}
 
         {token ? <PlanShareRsvpForm token={token} data={data} /> : null}
 
