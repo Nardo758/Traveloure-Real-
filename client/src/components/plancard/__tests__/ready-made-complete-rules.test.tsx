@@ -10,7 +10,7 @@
  *   F3 the buyer's stop reads "Confirmed by your expert, <date>" (R44), and only for a copied expert fact
  *   F4 the purchase copies the facts, and a failed copy never fails the purchase
  *   T1 "Not stated" does not count as transport answered
- *   T2 the readiness read uses that one rule
+ *   T2 the publish gate (submit, approval and the readiness list) uses that one rule
  *
  * Run: npx tsx --test client/src/components/plancard/__tests__/ready-made-complete-rules.test.tsx
  */
@@ -210,7 +210,7 @@ test("T1 Not stated does not count as transport answered", () => {
   assert.equal(READY_MADE_TRANSPORT_UNANSWERED, "Say whether transport between stops is included.");
 });
 
-test("T2 the readiness read uses the one rule and restates none", () => {
+test("T2 the publish gate uses the one rule and restates none", () => {
   const routes = read("server/routes/ready-made.routes.ts");
   assert.match(routes, /const transportLine = readyMadeTransportLine\(listing\);/);
   assert.ok(!/transportState\s*[!=]==?\s*"(?:included|not_included|not_stated)"/.test(routes), "no second copy of the rule in the route file");

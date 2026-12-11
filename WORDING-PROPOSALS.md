@@ -179,3 +179,36 @@ Four strings from the ready-made builder board (numbers are the board's).
 - R72 "Say whether transport between stops is included." (the author's readiness list while transport is not answered;
   "Not stated" does not count as an answer). **UNAPPROVED.**
 - Removed with the leg drawer's route line: "{mode} route", "Route: Google Maps" and "stop order, not a route".
+
+## READY-MADE-AUTHOR-1: listing panel inputs (UNAPPROVED)
+
+The expert's ready-made listing panel gains transport, Good to know and a cover picker. Numbers are the board's.
+
+- R2 "Choose a cover photo". **UNAPPROVED.**
+- R3 "Transport between stops" (also the label on the buyer's side, an existing string there). **UNAPPROVED.**
+- R4 "Buyers see this word on the listing and on their plan." **UNAPPROVED.**
+- R5 "How travelers are picked up". **UNAPPROVED.**
+- R6 "Hotel", R7 "Station", R8 "Meeting point", R9 "Shuttle". **UNAPPROVED.**
+- R10 "Pickup place (optional)". **UNAPPROVED.**
+- R11 "Note for travelers (optional)". **UNAPPROVED.**
+- R12 "Shown only when it adds to the word above." **UNAPPROVED.**
+- R13 "Add a tip", R14 "Move up", R15 "Move down", R16 "Remove tip". **UNAPPROVED.**
+- R17 "{n} of 6 tips". **UNAPPROVED.**
+- R18 "Photo link", R20 "Photographer", R21 "License", R23 "Source". **UNAPPROVED.**
+- R22 "Add the photographer." / "Add the license." / "Add the source." (under an empty credit field). **UNAPPROVED.**
+- R24 "A cover needs a photographer, a license and a source." (Leon's wording, with "licence" respelled; also the
+  server's refusal). **UNAPPROVED.**
+- Spelling: the board and Leon wrote "licence". The US spelling check (ledger `2026-10-08-us-spelling-guard`) fails
+  on it in client copy, so R21, R22 and R24 use "license" here. Leon to confirm.
+- R25 "Use this photo". **UNAPPROVED.**
+- R55 "One line each, up to 6, 140 characters each." **UNAPPROVED.**
+- R57 "Transport and Good to know changes also go to review." (on an approved listing). **UNAPPROVED.**
+- R72 "Say whether transport between stops is included." now also stops a submit and an approval. **UNAPPROVED.**
+- Not on the board, new here: "Good to know takes up to 6 tips. You have {n}." and "Tip {n} is {m} characters. Keep each
+  tip to 140." (the server's refusals; the panel blocks both before a save). **UNAPPROVED.**
+- Not on the board, new here: "{n}/140" (the count under each tip). **UNAPPROVED.**
+- Reused, not new: "Included", "Not included", "Not stated", "Good to know", "Cover photo", "Remove", "Cancel" and
+  "Photo: {author}, {licence}, via {source}".
+- Not used: R1 "No cover yet. You need one to publish." A cover is still optional at submit, so the sentence would be
+  untrue today. R19 "From Wikimedia Commons, Unsplash or Pexels." The server accepts the expert's own upload, an
+  official source and Wikimedia Commons, and refuses Unsplash and Pexels, so the hint would be wrong.

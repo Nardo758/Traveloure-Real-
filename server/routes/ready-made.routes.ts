@@ -49,6 +49,13 @@ import { resolveMarketSlug } from "../services/trend-engine/operating-markets";
 import { notifyExpertOfReadyMadeRevisionRequest } from "../services/ready-made-notifications.service";
 import { ADMIN_ROLES } from "@shared/roles";
 import { readDayOutline, readGoodToKnow, readHeroCredit, readReadyMadeTransport, readyMadeTransportLine } from "@shared/ready-made-extras";
+import {
+  READY_MADE_COVER_CREDIT_REFUSAL,
+  admitReadyMadeTips,
+  coverCreditComplete,
+  normalizeReadyMadeTransport,
+  readyMadeListingInputFields,
+} from "@shared/ready-made-listing-inputs";
 import { assembleTripPlan } from "../services/trip-plan.service";
 const router = Router();
 
@@ -566,9 +573,72 @@ const patchListingSchema = z
     priceCents: z.number().int().min(500).max(500_000).nullable(), // $5–$5,000, USD-only v1
     heroImageUrl: z.string().trim().url().max(1000).nullable(),
     heroImageMeta: heroMetaSchema.nullable(),
+    // The listing panel's author inputs (Dec 11 2026): transport between stops, Good to know and the cover's credit.
+    ...readyMadeListingInputFields,
   })
   .partial()
   .strict();
+
+/**
+ * The cross-field rules for the listing panel's inputs, applied to a parsed PATCH. Pure: it reads the patch and the
+ * stored row and returns the columns to write, or the one refusal.
+ *  - Cover: a present cover is from an allowed source and carries a photographer, a licence and a source. A Wikimedia
+ *    Commons cover's licence is CC or public domain. Removing the cover clears its credit.
+ *  - Transport: pickup type, place and note are kept under "Included" only.
+ *  - Good to know: up to 6 tips of up to 140 characters; over either limit is refused, never trimmed.
+ */
+export function applyListingInputRules(
+  patch: Record<string, any>,
+  existing: Record<string, any>,
+): { ok: true; patch: Record<string, any> } | { ok: false; message: string } {
+  const out: Record<string, any> = { ...patch };
+
+  const coverTouched = ["heroImageUrl", "heroImageAuthor", "heroImageLicence", "heroImageSource"].some((k) => patch[k] !== undefined);
+  if (patch.heroImageUrl === null) {
+    // Clearing the cover clears every credit field with it.
+    Object.assign(out, {
+      heroImageMeta: null,
+      heroImageAuthor: null,
+      heroImageAuthorUrl: null,
+      heroImageLicence: null,
+      heroImageLicenceUrl: null,
+      heroImageSource: null,
+      heroImageSourceUrl: null,
+    });
+  } else if (coverTouched) {
+    const url: string | null = patch.heroImageUrl !== undefined ? patch.heroImageUrl : existing.heroImageUrl ?? null;
+    if (!url) return { ok: false, message: READY_MADE_COVER_CREDIT_REFUSAL };
+    const sameUrl = url === (existing.heroImageUrl ?? null);
+    // A new photo link needs its own credit: the stored credit belongs to the stored photo.
+    const credit = (k: "heroImageAuthor" | "heroImageLicence" | "heroImageSource"): string | null => {
+      const v = patch[k] !== undefined ? patch[k] : sameUrl ? existing[k] : null;
+      return typeof v === "string" && v.trim() !== "" ? v.trim() : null;
+    };
+    const author = credit("heroImageAuthor");
+    const licence = credit("heroImageLicence");
+    const source = credit("heroImageSource");
+    const from = readyMadeHeroSource(url);
+    if (!from) return { ok: false, message: READY_MADE_HERO_REFUSAL };
+    if (!coverCreditComplete({ author, licence, source })) return { ok: false, message: READY_MADE_COVER_CREDIT_REFUSAL };
+    if (from === "wikimedia" && !/^(cc\b|public domain\b)/i.test(licence ?? "")) return { ok: false, message: READY_MADE_HERO_REFUSAL };
+    Object.assign(out, { heroImageAuthor: author, heroImageLicence: licence, heroImageSource: source });
+    if (!sameUrl) {
+      // The link fields and the old picker's meta described the previous photo.
+      Object.assign(out, { heroImageAuthorUrl: null, heroImageLicenceUrl: null, heroImageSourceUrl: null });
+      if (patch.heroImageMeta === undefined) out.heroImageMeta = null;
+    }
+  }
+
+  const transport = normalizeReadyMadeTransport(patch, existing);
+  if (transport) Object.assign(out, transport);
+
+  if (patch.goodToKnow !== undefined) {
+    const tips = admitReadyMadeTips(patch.goodToKnow);
+    if (!tips.ok) return { ok: false, message: tips.message };
+    out.goodToKnow = tips.tips;
+  }
+  return { ok: true, patch: out };
+}
 
 type ReadyMadeCompletenessListing = {
   title: string | null;
@@ -621,6 +691,10 @@ export async function assertReadyMadeComplete(
   if (!isLaunchMarket(listing.market)) {
     missing.push({ requirement: "market", message: STORE_GATE_MESSAGE });
   }
+  // Transport answered (Leon, Dec 11 2026): the ONE rule, where "Not stated" and an empty answer do not count. The
+  // listing panel saves the answer, so it now stops a submit and an approval.
+  const transportLine = readyMadeTransportLine(listing);
+  if (transportLine) missing.push(transportLine);
 
   const dayRows = await db
     .select({ dayNumber: itineraryItems.dayNumber })
@@ -702,11 +776,6 @@ export async function readyMadeReadiness(
     durationDays: listing.durationDays,
     legs,
   });
-  // Transport answered: the ONE rule (`readyMadeTransportAnswered`), where "Not stated" does not count. It is listed
-  // here and does NOT yet stop a submit: no author screen can save the answer today, so a blocking line would stop
-  // every submission and every approval. It moves into `assertReadyMadeComplete` with the listing panel that saves it.
-  const transportLine = readyMadeTransportLine(listing);
-  if (transportLine) advisory.unshift(transportLine);
   return { blocking, advisory };
 }
 
@@ -716,7 +785,11 @@ export async function readyMadeReadiness(
  * trip's headline claims ARE the product: what it's called, how long it runs, what it
  * costs, and the photo that sells it).
  */
-const MATERIAL_FIELDS = ["title", "durationDays", "planType", "pricingMode", "priceCents", "heroImageUrl"] as const;
+const MATERIAL_FIELDS = [
+  "title", "durationDays", "planType", "pricingMode", "priceCents", "heroImageUrl",
+  // Leon, Dec 11 2026 (board answer 3): transport and Good to know edits on a live listing go back to review.
+  "transportState", "transportPickupType", "transportNote", "transportPickupPlace", "goodToKnow",
+] as const;
 
 router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => {
   try {
@@ -730,21 +803,13 @@ router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => 
     if (!parsed.success) {
       return res.status(400).json({ message: "Invalid input", errors: parsed.error.flatten() });
     }
-    const patch = parsed.data;
-    if (Object.keys(patch).length === 0) {
+    if (Object.keys(parsed.data).length === 0) {
       return res.status(400).json({ message: "No editable fields supplied" });
     }
-
-    // Hero integrity (D1, Nov 27 2026): a present hero is one of the three credited sources
-    // (Unsplash, Pexels, Wikimedia Commons) and carries its photographer credit. A listing with
-    // no hero is complete; clearing the hero clears its credit.
-    if (patch.heroImageUrl != null) {
-      const meta = patch.heroImageMeta ?? (existing.heroImageMeta as any);
-      if (readyMadeHeroRefusal(patch.heroImageUrl, meta)) {
-        return res.status(400).json({ message: READY_MADE_HERO_REFUSAL });
-      }
-    }
-    if (patch.heroImageUrl === null) patch.heroImageMeta = null; // clearing the hero clears its credit
+    // Cover credit, transport and Good to know: the one set of cross-field rules (`applyListingInputRules`).
+    const ruled = applyListingInputRules(parsed.data, existing as Record<string, any>);
+    if (!ruled.ok) return res.status(400).json({ message: ruled.message });
+    const patch = ruled.patch as typeof parsed.data & Record<string, any>;
 
     // "custom" plan type (migration 184): valid ONLY with an accompanying 3..80 trimmed
     // planTypeCustom; any non-custom key clears/nulls the custom text on save. Effective planType

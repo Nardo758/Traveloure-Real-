@@ -35,6 +35,7 @@ import { DayBlock } from "@/components/plan/DayBlock";
 import { ItemRow } from "@/components/plan/ItemRow";
 import { ItemSheet } from "@/components/plan/ItemSheet";
 import { LegReviewDrawer } from "@/components/plan/LegReviewDrawer";
+import ReadyMadeListingPanel from "@/components/expert/ready-made-listing-panel";
 import { PlanningProvider } from "@/contexts/PlanningContext";
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
 import { TripQueueProvider } from "@/contexts/TripQueueContext";
@@ -277,6 +278,8 @@ const EXPERT = {
 // ─── Hermetic network: every /api call is answered from here, nothing leaves the page ───────────────
 
 const API: Record<string, unknown> = {
+  "/api/expert/ready-made/harness-listing/earnings-preview": { available: false, reason: "fixture" },
+  "/api/expert/ready-made/harness-listing/readiness": { blocking: [], advisory: [] },
   // The leg drawer's own review read (the drawer fetches nothing else).
   "/api/trips/harness-trip/transport-legs/review": {
     legs: [
@@ -383,7 +386,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -450,6 +453,28 @@ const BOUGHT_STOP_FACTS = [
     publishable: true,
   },
 ];
+
+// The expert's listing panel fixture: a draft with transport answered and three tips, and no cover yet.
+const LISTING_PANEL_FIXTURE = {
+  id: "harness-listing",
+  title: "Three days in Kyoto: temples and tea",
+  market: "Kyoto",
+  durationDays: 2,
+  planType: "city_itinerary",
+  planTypeCustom: null,
+  bestSeason: "Autumn",
+  pricingMode: "fixed",
+  priceCents: 4900,
+  heroImageUrl: null,
+  heroImageMeta: null,
+  status: "draft",
+  rejectionReason: null,
+  transportState: "included",
+  transportPickupType: "hotel",
+  transportPickupPlace: "Hotel lobby",
+  transportNote: "The driver waits from 08:40.",
+  goodToKnow: ["Best from April to November.", "Day 2 includes a hill walk of about an hour.", "Most temples take cash only."],
+};
 
 // The expert's leg drawer, fixtures only: one leg between two located stops.
 const LEG_DRAWER_TRIP = "harness-trip";
@@ -542,6 +567,15 @@ function Gallery() {
         </div>
       );
     }
+    case "listing-panel":
+      // The expert's listing panel, fixtures only, at the width of the workspace's right rail.
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="listing-panel-harness">
+          <div className="mx-auto flex w-full max-w-[380px] flex-col rounded-xl border bg-white">
+            <ReadyMadeListingPanel listing={LISTING_PANEL_FIXTURE as any} tripId="harness-build" days={[{ dayNumber: 1, items: [{ id: "a" }] }, { dayNumber: 2, items: [{ id: "b" }] }]} />
+          </div>
+        </div>
+      );
     case "leg-drawer":
       return (
         <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="leg-drawer-harness">

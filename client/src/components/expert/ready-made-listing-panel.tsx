@@ -30,6 +30,16 @@ import {
   type ReadinessLine,
   type ReadinessResponse,
 } from "@/lib/readiness-checklist";
+import {
+  READY_MADE_COVER_CREDIT_REFUSAL,
+  READY_MADE_PICKUP_PLACE_MAX_CHARS,
+  READY_MADE_TIP_MAX_CHARS,
+  READY_MADE_TIP_MAX_COUNT,
+  READY_MADE_TIPS_LIMIT_LINE,
+  READY_MADE_TRANSPORT_NOTE_MAX_CHARS,
+  coverCreditComplete,
+  missingCoverCredits,
+} from "@shared/ready-made-listing-inputs";
 
 // Same neutral scale as the workspace right rail this panel is rendered inside
 // (client/src/pages/expert/workspace.tsx) so it doesn't read as a foreign element. The primary
@@ -55,6 +65,14 @@ export interface ReadyMadeListing {
   priceCents: number | null;
   heroImageUrl: string | null;
   heroImageMeta: { photographer?: string; profileUrl?: string } | null;
+  heroImageAuthor?: string | null;
+  heroImageLicence?: string | null;
+  heroImageSource?: string | null;
+  transportState?: "included" | "not_included" | "not_stated" | null;
+  transportPickupType?: "hotel" | "station" | "meeting_point" | "shuttle" | null;
+  transportNote?: string | null;
+  transportPickupPlace?: string | null;
+  goodToKnow?: string[] | null;
   status: "draft" | "submitted" | "approved" | "rejected" | "withdrawn";
   rejectionReason: string | null;
   buildReview?: {
@@ -95,6 +113,31 @@ const field: React.CSSProperties = {
   fontSize: 12.5, outline: "none", boxSizing: "border-box", background: "white", fontFamily: "inherit",
 };
 
+const TRANSPORT_STATES = [
+  { key: "included", label: "Included" },
+  { key: "not_included", label: "Not included" },
+  { key: "not_stated", label: "Not stated" },
+] as const;
+const PICKUP_TYPES = [
+  { key: "hotel", label: "Hotel" },
+  { key: "station", label: "Station" },
+  { key: "meeting_point", label: "Meeting point" },
+  { key: "shuttle", label: "Shuttle" },
+] as const;
+
+const chip = (on: boolean): React.CSSProperties => ({
+  padding: "6px 11px", borderRadius: 999, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+  border: `1.5px solid ${on ? P : G[200]}`, background: on ? P : "white", color: on ? "white" : G[700],
+});
+const hint: React.CSSProperties = { fontSize: 10.5, color: G[400], marginTop: 4 };
+const smallBtn = (enabled: boolean): React.CSSProperties => ({
+  padding: "4px 8px", borderRadius: 7, border: `1px solid ${G[200]}`, background: "white", fontSize: 11,
+  color: enabled ? G[700] : G[300], cursor: enabled ? "pointer" : "not-allowed", fontFamily: "inherit",
+});
+
+/** The stored tips as the editor's rows. */
+const tipsOf = (listing: ReadyMadeListing): string[] => (Array.isArray(listing.goodToKnow) ? listing.goodToKnow.map(String) : []);
+
 interface ListingDayGroup {
   dayNumber: number;
   items: unknown[];
@@ -124,7 +167,26 @@ export default function ReadyMadeListingPanel({
     pricingMode: listing.pricingMode,
     // Dollars in the input, cents on the wire — the server is the only place a price is a number.
     price: listing.priceCents === null ? "" : (listing.priceCents / 100).toFixed(2),
+    transportState: (listing.transportState ?? "") as string,
+    transportPickupType: (listing.transportPickupType ?? "") as string,
+    transportPickupPlace: listing.transportPickupPlace ?? "",
+    transportNote: listing.transportNote ?? "",
+    tips: tipsOf(listing),
   });
+  // The cover picker's own fields: a photo link and its three credits. Nothing is saved until "Use this photo".
+  const [coverOpen, setCoverOpen] = useState(false);
+  const [cover, setCover] = useState({ url: "", author: "", licence: "", source: "" });
+  const coverMissing = missingCoverCredits(cover);
+  const coverReady = cover.url.trim() !== "" && coverCreditComplete(cover);
+  const tipTooLong = draft.tips.some((t) => t.trim().length > READY_MADE_TIP_MAX_CHARS);
+  const setTips = (next: string[]) => setDraft((d) => ({ ...d, tips: next }));
+  const moveTip = (i: number, by: -1 | 1) => {
+    const j = i + by;
+    if (j < 0 || j >= draft.tips.length) return;
+    const next = [...draft.tips];
+    [next[i], next[j]] = [next[j], next[i]];
+    setTips(next);
+  };
 
   // Custom theme validation mirrors the server: 3..80 trimmed chars required when planType is
   // "custom" (shared/ready-made-plan-types.ts isCustomPlanType). Only evaluated/shown for the
@@ -207,6 +269,12 @@ export default function ReadyMadeListingPanel({
       planTypeCustom: isCustomPlanType(draft.planType) ? customThemeTrimmed : null,
       bestSeason: draft.bestSeason.trim() === "" ? null : draft.bestSeason.trim(),
       pricingMode: draft.pricingMode,
+      // Transport between stops: pickup type, place and note ride only with "Included" (the server clears them too).
+      transportState: draft.transportState === "" ? null : draft.transportState,
+      transportPickupType: draft.transportState === "included" && draft.transportPickupType !== "" ? draft.transportPickupType : null,
+      transportPickupPlace: draft.transportState === "included" && draft.transportPickupPlace.trim() !== "" ? draft.transportPickupPlace.trim() : null,
+      transportNote: draft.transportState === "included" && draft.transportNote.trim() !== "" ? draft.transportNote.trim() : null,
+      goodToKnow: draft.tips.map((t) => t.trim()).filter((t) => t !== ""),
     };
     // Real items exist → the itinerary is authoritative, always (never the stale typed value).
     // No items yet → this is a pre-planning duration the author is still free to set.
@@ -313,6 +381,12 @@ export default function ReadyMadeListingPanel({
     draft.bestSeason !== (listing.bestSeason ?? "") ||
     durationDirty ||
     draft.pricingMode !== listing.pricingMode ||
+    draft.transportState !== (listing.transportState ?? "") ||
+    (draft.transportState === "included" &&
+      (draft.transportPickupType !== (listing.transportPickupType ?? "") ||
+        draft.transportPickupPlace !== (listing.transportPickupPlace ?? "") ||
+        draft.transportNote !== (listing.transportNote ?? ""))) ||
+    JSON.stringify(draft.tips.map((t) => t.trim()).filter((t) => t !== "")) !== JSON.stringify(tipsOf(listing)) ||
     draft.price !== (listing.priceCents === null ? "" : (listing.priceCents / 100).toFixed(2));
 
   return (
@@ -355,9 +429,9 @@ export default function ReadyMadeListingPanel({
         )}
       </div>
 
-      {/* D1 (Leon, Nov 27 2026): the cover is optional - with none stored this block draws nothing at all, label
-          included. A stored hero stays with its Remove; a present hero must still be an Unsplash image. */}
-      <div style={{ display: listing.heroImageUrl ? "block" : "none", marginBottom: 16 }}>
+      {/* Cover photo (Leon, Dec 11 2026): a pasted photo link with its typed credit. "Use this photo" stays off until
+          the photographer, the licence and the source are all filled; the server refuses a cover without them too. */}
+      <div style={{ marginBottom: 16 }} data-testid="section-listing-cover">
         <span style={label}>Cover photo</span>
         {listing.heroImageUrl ? (
           <div>
@@ -367,15 +441,11 @@ export default function ReadyMadeListingPanel({
               data-testid="img-listing-hero"
               style={{ width: "100%", height: 118, objectFit: "cover", borderRadius: 10, display: "block", border: `1px solid ${G[200]}` }}
             />
-            {listing.heroImageMeta?.photographer && (
-              <div style={{ fontSize: 10, color: G[400], marginTop: 4 }}>
-                Photo by{" "}
-                <a href={listing.heroImageMeta.profileUrl} target="_blank" rel="noreferrer" style={{ color: G[500], textDecoration: "underline" }}>
-                  {listing.heroImageMeta.photographer}
-                </a>{" "}
-                on Unsplash
+            {listing.heroImageAuthor && listing.heroImageLicence && listing.heroImageSource ? (
+              <div style={hint} data-testid="text-listing-hero-credit">
+                Photo: {listing.heroImageAuthor}, {listing.heroImageLicence}, via {listing.heroImageSource}
               </div>
-            )}
+            ) : null}
             <div style={{ display: "flex", gap: 6, marginTop: 7 }}>
               <button
                 onClick={() => save.mutate({ heroImageUrl: null })}
@@ -387,6 +457,64 @@ export default function ReadyMadeListingPanel({
             </div>
           </div>
         ) : null}
+        {!coverOpen ? (
+          <button
+            onClick={() => setCoverOpen(true)}
+            data-testid="button-choose-cover"
+            style={{ marginTop: 8, padding: "6px 10px", borderRadius: 8, border: `1px solid ${G[300]}`, background: "white", fontSize: 11.5, fontWeight: 600, color: G[700], cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+          >
+            <ImageIcon style={{ width: 12, height: 12 }} /> Choose a cover photo
+          </button>
+        ) : (
+          <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 8, border: `1px solid ${G[200]}`, borderRadius: 10, padding: 10 }} data-testid="form-cover-picker">
+            <div>
+              <span style={label}>Photo link</span>
+              <input value={cover.url} onChange={(e) => setCover((c) => ({ ...c, url: e.target.value }))} data-testid="input-cover-url" inputMode="url" style={field} />
+            </div>
+            {([
+              ["author", "Photographer", "Add the photographer."],
+              ["licence", "License", "Add the license."],
+              ["source", "Source", "Add the source."],
+            ] as const).map(([key, text, missing]) => (
+              <div key={key}>
+                <span style={label}>{text}</span>
+                <input
+                  value={cover[key]}
+                  onChange={(e) => setCover((c) => ({ ...c, [key]: e.target.value }))}
+                  data-testid={`input-cover-${key}`}
+                  maxLength={200}
+                  style={field}
+                />
+                {coverMissing.includes(key) ? (
+                  <div style={{ ...hint, color: "#B45309" }} data-testid={`text-cover-missing-${key}`}>{missing}</div>
+                ) : null}
+              </div>
+            ))}
+            <div style={hint} data-testid="text-cover-credit-rule">{READY_MADE_COVER_CREDIT_REFUSAL}</div>
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                onClick={() =>
+                  save.mutate(
+                    { heroImageUrl: cover.url.trim(), heroImageAuthor: cover.author.trim(), heroImageLicence: cover.licence.trim(), heroImageSource: cover.source.trim() },
+                    { onSuccess: () => { setCoverOpen(false); setCover({ url: "", author: "", licence: "", source: "" }); } },
+                  )
+                }
+                disabled={!coverReady || save.isPending}
+                data-testid="button-use-cover"
+                style={{
+                  flex: 1, padding: "7px", borderRadius: 8, border: "none", fontSize: 12, fontWeight: 700,
+                  background: coverReady && !save.isPending ? P : G[200], color: coverReady && !save.isPending ? "white" : G[400],
+                  cursor: coverReady && !save.isPending ? "pointer" : "not-allowed",
+                }}
+              >
+                Use this photo
+              </button>
+              <button onClick={() => setCoverOpen(false)} data-testid="button-cancel-cover" style={{ padding: "7px 10px", borderRadius: 8, border: `1px solid ${G[200]}`, background: "white", fontSize: 12, color: G[500], cursor: "pointer" }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Details */}
@@ -498,10 +626,118 @@ export default function ReadyMadeListingPanel({
             </select>
           </div>
         </div>
+        {/* Transport between stops: one answer, and the pickup details under "Included" only. */}
+        <div data-testid="section-listing-transport">
+          <span style={label}>Transport between stops</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="Transport between stops">
+            {TRANSPORT_STATES.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                aria-pressed={draft.transportState === t.key}
+                onClick={() => setDraft((d) => ({ ...d, transportState: t.key }))}
+                data-testid={`chip-transport-${t.key}`}
+                style={chip(draft.transportState === t.key)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div style={hint}>Buyers see this word on the listing and on their plan.</div>
+          {draft.transportState === "included" && (
+            <div style={{ marginTop: 9, display: "flex", flexDirection: "column", gap: 9 }} data-testid="transport-included-fields">
+              <div>
+                <span style={label}>How travelers are picked up</span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }} role="group" aria-label="How travelers are picked up">
+                  {PICKUP_TYPES.map((t) => (
+                    <button
+                      key={t.key}
+                      type="button"
+                      aria-pressed={draft.transportPickupType === t.key}
+                      onClick={() => setDraft((d) => ({ ...d, transportPickupType: d.transportPickupType === t.key ? "" : t.key }))}
+                      data-testid={`chip-pickup-${t.key}`}
+                      style={chip(draft.transportPickupType === t.key)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <span style={label}>Pickup place (optional)</span>
+                <input
+                  value={draft.transportPickupPlace}
+                  onChange={(e) => setDraft((d) => ({ ...d, transportPickupPlace: e.target.value }))}
+                  data-testid="input-transport-pickup-place"
+                  maxLength={READY_MADE_PICKUP_PLACE_MAX_CHARS}
+                  style={field}
+                />
+              </div>
+              <div>
+                <span style={label}>Note for travelers (optional)</span>
+                <input
+                  value={draft.transportNote}
+                  onChange={(e) => setDraft((d) => ({ ...d, transportNote: e.target.value }))}
+                  data-testid="input-transport-note"
+                  maxLength={READY_MADE_TRANSPORT_NOTE_MAX_CHARS}
+                  style={field}
+                />
+                <div style={hint}>Shown only when it adds to the word above.</div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Good to know: short tips, in the author's order. */}
+        <div data-testid="section-listing-tips">
+          <span style={label}>Good to know</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+            {draft.tips.map((tip, i) => {
+              const over = tip.trim().length > READY_MADE_TIP_MAX_CHARS;
+              return (
+                <div key={i} data-testid={`row-tip-${i}`}>
+                  <input
+                    value={tip}
+                    onChange={(e) => setTips(draft.tips.map((t, k) => (k === i ? e.target.value : t)))}
+                    data-testid={`input-tip-${i}`}
+                    aria-label={`Tip ${i + 1}`}
+                    style={{ ...field, borderColor: over ? "#FCA5A5" : G[200] }}
+                  />
+                  <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 4 }}>
+                    <button type="button" onClick={() => moveTip(i, -1)} disabled={i === 0} data-testid={`button-tip-up-${i}`} style={smallBtn(i > 0)}>Move up</button>
+                    <button type="button" onClick={() => moveTip(i, 1)} disabled={i === draft.tips.length - 1} data-testid={`button-tip-down-${i}`} style={smallBtn(i < draft.tips.length - 1)}>Move down</button>
+                    <button type="button" onClick={() => setTips(draft.tips.filter((_, k) => k !== i))} data-testid={`button-tip-remove-${i}`} style={smallBtn(true)}>Remove tip</button>
+                    <span style={{ marginLeft: "auto", fontSize: 10.5, color: over ? "#B45309" : G[400] }} data-testid={`text-tip-count-${i}`}>
+                      {tip.trim().length}/{READY_MADE_TIP_MAX_CHARS}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+            <button
+              type="button"
+              onClick={() => setTips([...draft.tips, ""])}
+              disabled={draft.tips.length >= READY_MADE_TIP_MAX_COUNT}
+              data-testid="button-add-tip"
+              style={smallBtn(draft.tips.length < READY_MADE_TIP_MAX_COUNT)}
+            >
+              Add a tip
+            </button>
+            <span style={{ fontSize: 10.5, color: G[400] }} data-testid="text-tip-total">{draft.tips.length} of {READY_MADE_TIP_MAX_COUNT} tips</span>
+          </div>
+          <div style={hint}>{READY_MADE_TIPS_LIMIT_LINE}</div>
+        </div>
+        {listing.status === "approved" && (
+          <div style={{ fontSize: 10.5, color: "#B45309" }} data-testid="text-listing-live-inputs-note">
+            Transport and Good to know changes also go to review.
+          </div>
+        )}
         <div style={{ fontSize: 10.5, color: G[400] }}>Market: {listing.market}</div>
         <button
           onClick={saveDetails}
-          disabled={!dirty || save.isPending || customThemeInvalid}
+          disabled={!dirty || save.isPending || customThemeInvalid || tipTooLong}
           data-testid="button-save-listing"
           style={{
             padding: "8px", borderRadius: 8, border: "none", fontSize: 12.5, fontWeight: 700,
