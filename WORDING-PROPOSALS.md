@@ -114,3 +114,20 @@ UNAPPROVED:
   traveler's own word, lower-cased; more than one of a kind that is not one plain word reads `{n} pets`.
 
 Reused, existing: `e.g. dog` (the occasion form's placeholder).
+
+## Stop cover photos and live source details (feat/planning-board, Dec 11)
+
+UNAPPROVED (all on the stop sheet unless said):
+- `View details` - the link to our own Details page for the stop.
+- `Pickup and transport` - the label over the pickup and transport lines.
+- `Transport included` / `Transport not included`
+- `Hotel pickup` / `Station pickup` / `Meeting point` / `Shuttle` - the pickup type, alone or as `{type}: {place}`.
+- `Pickup: {place}` - a pickup place with no stated type.
+- `Meet at: {place}` / `Drop-off: {place}`
+- `Duration` - the label of the duration row.
+- `From {price}` - a partner event whose price is a range.
+- `View photo` - the accessible name of the cover photo button.
+
+Reused, existing: `Hours not checked yet`, `Hours`, `Price`, `About`, `By quote`, `Close`, the photo credit line
+(`Photo: {author} / {source} · {licence}`) and the duration format (`1h 30m`).
+

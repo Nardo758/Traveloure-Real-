@@ -7,6 +7,7 @@
  *
  * Phone only (<1024). Tokens only - no hex in this file. Every string is listed as DRAFT in the PR body.
  */
+import { stopCoverPhoto } from "@/lib/r3-stop-source";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
@@ -168,6 +169,16 @@ export function PhoneDayBody({
           <article key={id} className="relative rounded-xl border bg-card p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-stop-card" data-stop-id={String(stop?.id ?? "")}>
             <div className="flex items-start gap-2">
               <GripVertical className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              {(() => {
+                const cover = stopCoverPhoto(stop);
+                // Licensed photos only; a stop with none keeps the row it had.
+                return cover ? (
+                        // The thumbnail opens the stop's sheet, where the photo, its credit and the full-size view live.
+                        <button type="button" aria-label={String(stop?.name ?? stop?.title ?? "")} className="h-11 w-11 shrink-0 overflow-hidden rounded-lg" onClick={(e) => onDetails?.(stop, weekdayOf(columns.find((c) => c.day === openDay) ?? {}), e.currentTarget)} data-testid="r3-phone-stop-thumb">
+                          <img src={cover.url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                        </button>
+                      ) : null;
+              })()}
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] text-muted-foreground" data-testid="r3-phone-stop-time">{String(stop?.startTime ?? "").slice(0, 5)}</p>
                 <div className="flex flex-wrap items-start gap-x-2 gap-y-1">

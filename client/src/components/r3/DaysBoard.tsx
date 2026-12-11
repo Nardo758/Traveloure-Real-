@@ -7,6 +7,7 @@
  * U9: the menu is `StopMenu` (owner: Details, Move, Remove; expert: Details only), a stop can carry one "asked for"
  * tag, and a removed stop is filtered out while its 10 seconds run. Board text only, all DRAFT.
  */
+import { stopCoverPhoto } from "@/lib/r3-stop-source";
 import { useEffect, useRef, useState } from "react";
 import { GripVertical, Lock, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
@@ -216,6 +217,16 @@ export function DaysBoard({
                 <article key={stop?.id ?? `${col.day}-${i}`} className="rounded-lg border bg-card p-2" style={{ borderColor: BOARD_LINE }} data-testid="r3-stop-card" data-stop-id={String(stop?.id ?? "")}>
                   <div className="flex items-start gap-1">
                     <GripVertical className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    {(() => {
+                      const cover = stopCoverPhoto(stop);
+                      // Licensed photos only; a stop with none keeps the row it had.
+                      return cover ? (
+                        // The thumbnail opens the stop's sheet, where the photo, its credit and the full-size view live.
+                        <button type="button" aria-label={String(stop?.name ?? stop?.title ?? "")} className="h-11 w-11 shrink-0 overflow-hidden rounded-lg" onClick={(e) => onDetails?.(stop, weekdayOf(col), e.currentTarget)} data-testid="r3-stop-thumb">
+                          <img src={cover.url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                        </button>
+                      ) : null;
+                    })()}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
                         {(() => { const Icon = itemTypeIcon(stop); return <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: BOARD_INK }} aria-hidden="true" />; })()}

@@ -53,6 +53,7 @@ import { db } from "../db";
 import { storage } from "../storage";
 import { providerServices, serviceBookings, tripExpertAdvisors, tripTransactions } from "@shared/schema";
 import { rideServiceIdsAmong } from "./ride-listings";
+import { loadStopSourceDetails } from "./stop-source-details.service";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { contentOriginFor } from "@shared/content-origin";
 import { plancardPartyCount } from "@shared/plan-vocabulary";
@@ -850,6 +851,10 @@ export async function assembleTripPlan(
   const vendorPhoneById: Record<string, string | null> = {};
   for (const vc of vendorContractRows) vendorPhoneById[vc.id] = vc.vendorPhone ?? null;
 
+  // Dec 11 2026: each stop's live source details (cover photo and credit, description, duration, price, transport,
+  // our Details path), resolved for the whole plan in one batched lookup. Never copied onto the item; never fails the read.
+  const sourceDetailsByItemId = await loadStopSourceDetails(items as any, { city: trip.destination });
+
   // §3 `meetingPoint`: real value from the linked platform service; null for free-text items.
   const meetingPointByServiceId = await resolveMeetingPoints(
     Array.from(
@@ -1105,6 +1110,8 @@ export async function assembleTripPlan(
       ...((item as any).contentType && (item as any).contentId
         ? { contentType: (item as any).contentType as string, contentId: (item as any).contentId as string }
         : {}),
+      // Present only for a stop that names a source row we show.
+      ...(sourceDetailsByItemId[item.id] ? { sourceDetails: sourceDetailsByItemId[item.id] } : {}),
 
       // Item 2 Phase 2: the affiliate agent-booking CTA — PRESENT ONLY when the item was grounded
       // to an affiliate_bookable product and a token was minted above (§16/§13, present-only-when-
