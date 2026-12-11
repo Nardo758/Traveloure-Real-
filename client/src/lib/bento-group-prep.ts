@@ -94,6 +94,38 @@ export function prepareBentoGroup(
 }
 
 /**
+ * ONE expert per feed section. A section keeps its lead; every other expert moves to the next
+ * section that has none (searching on from its own section, then round from the top) and becomes
+ * that section's expert tile, taking the place of the recruit ad. With no such section the expert
+ * is left out of the feed: they are still on the Experts page.
+ *
+ * The Experts chip is a deliberate search for experts, so the page does not call this under it.
+ */
+export function oneExpertPerSection<T extends BentoGroupPrep>(preps: readonly (T | null)[]): (T | null)[] {
+  const out = preps.map((prep) => (prep ? { ...prep, layoutItems: [...prep.layoutItems] } : null));
+  const hasExpert = (prep: T) => prep.layoutItems.some((tile) => tile.item && isExpertTile(tile));
+  const pending: { from: number; tile: BentoTileInput }[] = [];
+  out.forEach((prep, index) => {
+    if (!prep) return;
+    const experts = prep.layoutItems.filter((tile) => tile.item && isExpertTile(tile));
+    const extras = experts.slice(1);
+    if (extras.length === 0) return;
+    prep.layoutItems = prep.layoutItems.filter((tile) => !extras.includes(tile));
+    extras.forEach((tile) => pending.push({ from: index, tile }));
+  });
+  for (const { from, tile } of pending) {
+    const indexes = out.map((_, i) => i);
+    const order = indexes.filter((i) => i > from).concat(indexes.filter((i) => i < from));
+    const target = order.map((i) => out[i]).find((prep): prep is T => !!prep && !hasExpert(prep));
+    if (!target) continue;
+    // A section with no expert heads its grid with an item-less recruit placement: the expert takes it.
+    const rest = target.layoutItems.filter((entry) => entry.item);
+    target.layoutItems = [tile, ...rest];
+  }
+  return out;
+}
+
+/**
  * The feed leads with the first expert in its list, so the list needs one order that does not
  * depend on how it arrived: by id, with id-less rows last in their given order.
  */

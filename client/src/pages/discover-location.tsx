@@ -107,7 +107,7 @@ import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { BentoArea } from "@/components/bento/BentoArea";
 import { BentoCardActions } from "@/components/bento/BentoCardActions";
 import { layoutBento } from "@/lib/bento-spans";
-import { prepareBentoGroup, stableExpertOrder, type BentoGroupModel } from "@/lib/bento-group-prep";
+import { oneExpertPerSection, prepareBentoGroup, stableExpertOrder, type BentoGroupModel } from "@/lib/bento-group-prep";
 import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -825,13 +825,17 @@ function FeedRenderer({
   // The photo dedupe below has to see the whole page, not one section at a time, so the model
   // (tiles + layoutBento placements) is built once here and handed to the renderer.
   const floatAnchor = sortMode === "recommended";
-  const prepareSection = (s: Section): BentoGroupModel | null => {
-    if (s.type !== "group") return null;
-    const prep = prepareBentoGroup((s as any).taggedRun ?? [], s.neighbourhood, city, floatAnchor);
-    return prep ? { ...prep, placements: layoutBento(prep.layoutItems, new Set<string>()) } : null;
-  };
-  const allModels = renderedSections.map(prepareSection);
-  const displayModels = displaySections.map(prepareSection);
+  const prepared = renderedSections.map((s) =>
+    s.type === "group" ? prepareBentoGroup((s as any).taggedRun ?? [], s.neighbourhood, city, floatAnchor) : null,
+  );
+  // One expert per section, decided over the WHOLE page before any section is packed, so an area
+  // filter shows the same expert in a section as the unfiltered page does. The Experts chip is a
+  // deliberate search for experts and keeps every one of them.
+  const spread = activeFilter === "experts" ? prepared : oneExpertPerSection(prepared);
+  const allModels: (BentoGroupModel | null)[] = spread.map((prep) =>
+    prep ? { ...prep, placements: layoutBento(prep.layoutItems, new Set<string>()) } : null,
+  );
+  const displayModels = displaySections.map((s) => allModels[renderedSections.indexOf(s)] ?? null);
 
   // No photo may appear twice on the page: first tile to claim a URL keeps it, later tiles fall
   // back to the navy title panel. The order is the page's own render order.

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FALLBACK_AREA, feedItemAreaKey, groupFeedItemsByArea, normalizeAreaKey } from "../feed-area";
-import { prepareBentoGroup, stableExpertOrder } from "../bento-group-prep";
+import { oneExpertPerSection, prepareBentoGroup, stableExpertOrder } from "../bento-group-prep";
 
 const gem = (id: string, neighborhood: string | null) => ({
   kind: "loose-gem",
@@ -122,4 +122,27 @@ test("the expert list has one order however it arrives", () => {
   const none = { name: "no id" };
   assert.deepEqual(stableExpertOrder([b, none, a]), [a, b, none]);
   assert.deepEqual(stableExpertOrder([a, b, none]), stableExpertOrder([none, b, a]));
+});
+
+test("one expert per section: the extra moves to the next section with none, else leaves the feed", () => {
+  const more = { name: "More in Kyoto", slug: "more-in-kyoto" };
+  const ids = (prep: any) => (prep?.layoutItems ?? []).map((t: any) => (t.item ? t.item.id : "recruit"));
+  const gionRun = () => prepareBentoGroup(run([gem("g1", "gion"), gem("g2", "gion")]) as any, gion, "Kyoto");
+  const moreRun = () => prepareBentoGroup(run([expertItem("a"), expertItem("b"), gem("m1", null)]) as any, more, "Kyoto");
+  assert.deepEqual(ids(gionRun()), ["recruit", "g1", "g2"]);
+  // Round from the top: the only section with no expert comes before the one holding two.
+  const [first, last] = oneExpertPerSection([gionRun(), moreRun()]);
+  assert.deepEqual(ids(first), ["expert-b", "g1", "g2"], "the expert takes the recruit placement");
+  assert.deepEqual(ids(last), ["expert-a", "m1"]);
+  // A later section with no expert is preferred to an earlier one.
+  const three = oneExpertPerSection([gionRun(), moreRun(), gionRun()]);
+  assert.deepEqual(ids(three[0]), ["recruit", "g1", "g2"]);
+  assert.deepEqual(ids(three[2]), ["expert-b", "g1", "g2"]);
+  // Nowhere to go: the extra is left out, and no section ever holds two.
+  const alone = oneExpertPerSection([moreRun()]);
+  assert.deepEqual(ids(alone[0]), ["expert-a", "m1"]);
+  const full = oneExpertPerSection([moreRun(), prepareBentoGroup(run([expertItem("c"), gem("g1", "gion")]) as any, gion, "Kyoto"), null]);
+  assert.deepEqual(ids(full[0]), ["expert-a", "m1"]);
+  assert.deepEqual(ids(full[1]), ["expert-c", "g1"]);
+  assert.equal(full[2], null);
 });
