@@ -253,3 +253,16 @@ Reused, existing: `{n} min` (a leg with no walk or train mode), `est.` (a straig
 
 UNAPPROVED: none minted. One placement to confirm: `Travel time not checked yet` now sits on the leg line after
 `Make your own way` or `Ask the provider`, in the note color.
+
+## Group date polls, part 1: server (feat/planning-board, Dec 11 2026)
+
+Strings P1 to P59 were approved on board-group-date-polls. Part 1 is server only and uses one of them:
+P46 `{stop} is booked for {date}. Change the booking before you pick these dates.` (the refusal on "Use these dates").
+
+UNAPPROVED, for ruling Q3 (P30 must not promise an email in v1). Proposed replacement for P30:
+`Optional. We only use it to reach you about this plan.`
+Not used in code yet; the guest form is part 2.
+
+Server refusal messages a client may show, all UNAPPROVED: `This plan already has an open date poll.`,
+`This option has votes.`, `A poll needs at least 2 options.`, `Voting is closed.`,
+`This poll has reached its vote limit.`, `The deadline is in the past.`

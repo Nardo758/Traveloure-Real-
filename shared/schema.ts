@@ -13827,3 +13827,73 @@ export const planShareHearts = pgTable("plan_share_hearts", {
 }));
 export type PlanShareHeart = typeof planShareHearts.$inferSelect;
 export type InsertPlanShareHeart = typeof planShareHearts.$inferInsert;
+
+/**
+ * Group date poll on a shared plan (migration 486, board-group-date-polls). The poll belongs to the PLAN, not the
+ * share link, so a link reset keeps it. ONE open poll per plan: the partial unique index enforces it. Open or
+ * closed is `closed_at`; "voting closed" is `closes_at` compared at read time; counts and the leading option are
+ * computed on read. No CHECK: the value sets live in shared/date-poll.ts.
+ */
+export const planDatePolls = pgTable("plan_date_polls", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: "set null" }),
+  closesAt: timestamp("closes_at"),
+  closedAt: timestamp("closed_at"),
+  /** The owner's pick. NULL = none (open, or closed without a pick). App-enforced link to an option row. */
+  pickedOptionId: varchar("picked_option_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  openTripUniq: uniqueIndex("uq_plan_date_polls_open_trip").on(table.tripId).where(sql`closed_at IS NULL`),
+  tripIdx: index("idx_plan_date_polls_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanDatePoll = typeof planDatePolls.$inferSelect;
+
+/** 2 to 6 options in the owner's order. A one-day occasion has start_date = end_date. `start_time` is "HH:MM" wall clock. */
+export const planDatePollOptions = pgTable("plan_date_poll_options", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  pollId: varchar("poll_id").notNull().references(() => planDatePolls.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  startTime: varchar("start_time", { length: 5 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  positionUniq: uniqueIndex("uq_plan_date_poll_options_position").on(table.pollId, table.position),
+}));
+export type PlanDatePollOption = typeof planDatePollOptions.$inferSelect;
+
+/**
+ * One guest on one poll. Same privacy shape as `plan_share_rsvps`: no IP, user agent or session id, and the guest's
+ * edit key is stored only as its hash.
+ */
+export const planDatePollVoters = pgTable("plan_date_poll_voters", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  pollId: varchar("poll_id").notNull().references(() => planDatePolls.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  marketingOptInAt: timestamp("marketing_opt_in_at"),
+  consentCopyVersion: varchar("consent_copy_version", { length: 16 }),
+  manageTokenSha256: varchar("manage_token_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  manageUniq: uniqueIndex("uq_plan_date_poll_voters_manage").on(table.manageTokenSha256),
+  pollIdx: index("idx_plan_date_poll_voters_poll").on(table.pollId, table.createdAt),
+}));
+export type PlanDatePollVoter = typeof planDatePollVoters.$inferSelect;
+
+/** One answer per guest per option (`yes` | `maybe` | `no`, app-enforced). No row = no answer for that option. */
+export const planDatePollVotes = pgTable("plan_date_poll_votes", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  voterId: varchar("voter_id").notNull().references(() => planDatePollVoters.id, { onDelete: "cascade" }),
+  optionId: varchar("option_id").notNull().references(() => planDatePollOptions.id, { onDelete: "cascade" }),
+  answer: varchar("answer", { length: 8 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  voterOptionUniq: uniqueIndex("uq_plan_date_poll_votes_voter_option").on(table.voterId, table.optionId),
+  optionIdx: index("idx_plan_date_poll_votes_option").on(table.optionId),
+}));
+export type PlanDatePollVote = typeof planDatePollVotes.$inferSelect;

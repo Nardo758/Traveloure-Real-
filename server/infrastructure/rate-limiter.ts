@@ -330,6 +330,35 @@ export const planShareRsvpIpRateLimiter = createRateLimiter({
 });
 
 /**
+ * The date poll's guest rails (ruling Q9: the same limits as replies, in buckets of their own so a vote never
+ * spends a reply's allowance). The block log names neither the token nor the body.
+ */
+export const planDatePollVoteRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: PLAN_SHARE_RSVP_MAX_PER_10_MIN,
+  keyGenerator: (req) => `plan-date-poll-vote:${req.ip || "unknown"}:${String(req.params?.token ?? "")}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/[token]/date-poll/votes",
+});
+
+export const planDatePollVoteIpRateLimiter = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  maxRequests: PLAN_SHARE_RSVP_IP_MAX_PER_HOUR,
+  keyGenerator: (req) => `plan-date-poll-vote-ip:${req.ip || "unknown"}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/[token]/date-poll/votes",
+});
+
+export const planDatePollMineRateLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 30,
+  keyGenerator: (req) =>
+    `plan-date-poll-mine:${sha256Hex(String(req.get("X-Plan-Share-Manage") ?? req.ip ?? "unknown"))}`,
+  skip: (req) => loopbackSkip(req),
+  describePath: () => "/api/plan-share/[token]/date-poll/votes",
+});
+
+/**
  * The friend's own-reply rails (GET/PUT/DELETE `/api/plan-share/rsvps/mine`). The key rides in the
  * `X-Plan-Share-Manage` header, never in the path, and the limiter bucket is keyed by its hash so
  * the raw key is never a map key either.

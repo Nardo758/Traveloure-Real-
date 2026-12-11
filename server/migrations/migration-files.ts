@@ -2405,4 +2405,9 @@ export const MIGRATION_FILES = [
   // backfill. Idempotent. All three are declared in shared/schema.ts in the same commit. Numbers 476 to 483
   // are not on this branch.
   "484_adaptive_ai_fields.sql",
+  // 486 - group date polls: plan_date_polls, plan_date_poll_options, plan_date_poll_voters and
+  // plan_date_poll_votes. Four NEW tables, born empty: additive only, no CHECK, no backfill. Idempotent. SQL
+  // approved by Leon Dec 11 2026. All four tables and every index are declared in shared/schema.ts in the same
+  // commit. 485 is reserved on the details branch and is not on this branch.
+  "486_group_date_polls.sql",
 ] as const;

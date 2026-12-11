@@ -260,6 +260,8 @@ jobs:
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/phone-delivery.db.test.ts
       - name: Plan share A1-A3 and B1-B3 - migration, pure rules, owner and public rails, roster, retention, limiter log (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit shared/plan-share.test.ts server/migrations/475_plan_share_rsvp.test.ts server/routes/plan-share.routes.test.ts server/routes/plan-share-rsvp.routes.test.ts server/infrastructure/rate-limiter.test.ts server/__tests__/plan-share-retention.db.test.ts
+      - name: Group date polls - owner and guest rails, privacy, cap, booked-stop refusal, pick (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/date-poll.test.ts server/__tests__/plan-date-poll.routes.db.test.ts
       - name: Plan share A3/B1 - client page loading, 404, no-price render and the RSVP form module (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit client/src/pages/plan-share.test.tsx
       - name: GC-1 Google coordinates never drawn on a non-Google rendering; no minutes or distances on images (node:test)
