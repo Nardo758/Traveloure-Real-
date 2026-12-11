@@ -114,7 +114,10 @@ export function ReadyMadePlanCardView({ listing }: { listing: BoughtReadyMade | 
             {transport ? (
               <dl className="mt-1.5 flex gap-3 text-sm" data-testid="ready-made-plan-transport">
                 <dt className="w-[96px] shrink-0 text-muted-foreground">{transport.label}</dt>
-                <dd className="min-w-0 text-foreground">{transport.value}</dd>
+                <dd className="min-w-0 text-foreground">
+                  {transport.value}
+                  {transport.note ? <span className="mt-0.5 block text-xs text-muted-foreground">{transport.note}</span> : null}
+                </dd>
               </dl>
             ) : null}
             {bullets.length ? (

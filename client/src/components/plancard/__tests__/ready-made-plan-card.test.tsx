@@ -30,7 +30,7 @@ describe("the bought plan's ready-made card", () => {
     assert.match(html, /data-testid="ready-made-plan-hero"/);
     assert.match(html, /A\. Sato/);
     assert.match(html, /Built by Aiko, local expert/);
-    assert.match(html, /Included\. Transport between stops is included\./);
+    assert.match(html, />Included</);
     assert.match(html, /Best from April to November\./);
   });
   it("C2 hides every row nobody stored, and draws nothing at all when nothing is stored", () => {

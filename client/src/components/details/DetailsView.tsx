@@ -57,7 +57,16 @@ function DetailsSectionBlock({ section }: { section: DetailsSection }) {
           ))}
         </div>
       ) : null}
-      {(section.bullets ?? []).map((bullet, i) => (
+      {section.bulletList && (section.bullets ?? []).length > 0 ? (
+        <ul className="mb-1.5 list-disc space-y-1 pl-[18px] text-[14px] leading-[1.5] text-[color:var(--earn-ink,#1F2733)]" data-testid="details-section-bullet-list">
+          {(section.bullets ?? []).map((bullet, i) => (
+            <li key={`b${i}`} data-testid="details-section-bullet">
+              {bullet}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {(section.bulletList ? [] : section.bullets ?? []).map((bullet, i) => (
         <p
           key={`b${i}`}
           className="mb-1.5 pl-3.5 text-[14px] leading-[1.5] text-[color:var(--earn-ink,#1F2733)]"

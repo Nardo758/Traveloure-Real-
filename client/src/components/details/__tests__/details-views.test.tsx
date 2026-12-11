@@ -201,7 +201,8 @@ test("V2 the ready-made draws Overview, Day outline, Good to know, Provider, Boo
   );
   const markup = render("ready-made");
   assert.match(markup, /Day 1/);
-  assert.match(markup, /Included\. Transport between stops is included\./);
+  assert.match(markup, />Included</);
+  assert.doesNotMatch(markup, /Transport between stops is included/);
   assert.match(markup, /Day 1 starts near/);
   assert.match(markup, /Kiyomizu-Gojo Station, 12 min walk/);
   assert.match(markup, /Built by Aiko Tanaka, local expert/);

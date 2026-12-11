@@ -30,7 +30,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { readyMadeCheckoutHeading } from "@/lib/checkout-headings";
 import { StorefrontLink } from "@/components/marketplace/storefront-link";
-import { PlanEntryCta } from "@/components/planning/plan-entry-cta";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { ITEM_KINDS, itemKindChip } from "@shared/item-kind";
@@ -219,25 +218,27 @@ export default function ReadyMadeDetailPage() {
             onClose={() => navigate("/ready-made")}
             book={book}
             bookTestId={waitlistHref ? "button-rm-waitlist" : "button-buy-rm"}
+            bookingNotes={
+              /* What the price buys, in the Booking section under Price (D-2, D-3): the plan itself, one revision, and
+                 nothing the plan recommends. In waitlist mode the purchase lines are hidden. */
+              <div className="mt-1" data-testid="rm-price-notes">
+                <p className="text-[12px] text-muted-foreground" data-testid="text-rm-price-caption">
+                  For the plan itself {"\u00B7"} no recurring fee {"\u00B7"} copied into your editable trips
+                </p>
+                <ul className="mt-3 grid gap-[9px] text-[12px] text-[#475467]">
+                  <li className="flex items-center gap-2"><Pencil className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> Edit every itinerary item</li>
+                  <li className="flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> Keep it in your Trip Slip</li>
+                  {purchaseCopyShown && <li className="flex items-center gap-2"><UserRound className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> 1 revision from the expert after purchase</li>}
+                  {purchaseCopyShown && <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> Pay once, keep the plan</li>}
+                  {purchaseCopyShown && <li className="flex items-center gap-2" data-testid="text-buy-card-separate">
+                    <Wallet className="h-3.5 w-3.5 text-[#a67015]" aria-hidden="true" /> Stays, tours and
+                    transport are booked separately, at their own price
+                  </li>}
+                </ul>
+              </div>
+            }
           />
 
-          {/* What the price buys, stated beside the buy control (D-2, D-3): the plan itself, one revision, and nothing
-              the plan recommends. In waitlist mode the purchase lines are hidden. */}
-          <section className="mx-4 mt-4 rounded-[8px] border border-[var(--earn-line,#E8E8E2)] bg-white p-5 md:mx-0" data-testid="rm-price-notes">
-            <p className="text-[12px] text-muted-foreground" data-testid="text-rm-price-caption">
-              For the plan itself {"\u00B7"} no recurring fee {"\u00B7"} copied into your editable trips
-            </p>
-            <ul className="mt-3 grid gap-[9px] text-[12px] text-[#475467]">
-              <li className="flex items-center gap-2"><Pencil className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> Edit every itinerary item</li>
-              <li className="flex items-center gap-2"><FileText className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> Keep it in your Trip Slip</li>
-              {purchaseCopyShown && <li className="flex items-center gap-2"><UserRound className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> 1 revision from the expert after purchase</li>}
-              {purchaseCopyShown && <li className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-[#247d78]" aria-hidden="true" /> Pay once, keep the plan</li>}
-              {purchaseCopyShown && <li className="flex items-center gap-2" data-testid="text-buy-card-separate">
-                <Wallet className="h-3.5 w-3.5 text-[#a67015]" aria-hidden="true" /> Stays, tours and
-                transport are booked separately, at their own price
-              </li>}
-            </ul>
-          </section>
 
           {/* The store page's own notes, in its own words: what stays private, what the plan lets you book, and that
               the price buys the plan and nothing else. */}
@@ -306,9 +307,6 @@ export default function ReadyMadeDetailPage() {
               data-testid="link-rm-storefront"
             />
 
-            {/* Plan entry (Locked Decision 42 D13): a traveler who likes the market but not this plan has a way on. It
-                passes the market because the page holds it; a purchase still clones through its own rail. */}
-            <PlanEntryCta variant="outline" className="w-full" source={{ city: listing.market }} testId="button-plan-entry-ready-made" />
           </section>
         </div>
       </div>

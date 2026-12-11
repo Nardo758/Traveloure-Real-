@@ -140,6 +140,15 @@ describe("the live ready-made page", () => {
     assert.match(html, /stay private until this trip is yours/);
     assert.doesNotMatch(html, /Day outline/);
     assert.doesNotMatch(html, /Kiyomizu-dera &amp; more/);
-    assert.match(html, /Included\. Transport between stops is included\./);
+    assert.match(html, />Included</);
+    assert.doesNotMatch(html, /Transport between stops is included/);
+  });
+  it("L5 Book is the only buy action: no Start a plan on the page, and the price lines sit in the Booking section", () => {
+    const html = renderPage("rm-1", (qc) => qc.setQueryData(["/api/ready-made/rm-1"], { listing, preview: false }));
+    assert.doesNotMatch(html, /button-plan-entry-ready-made/);
+    assert.doesNotMatch(readFileSync("client/src/pages/ready-made-detail.tsx", "utf8"), /PlanEntryCta/);
+    const booking = html.slice(html.indexOf('data-testid="section-booking"'));
+    assert.match(booking.slice(0, booking.indexOf("rm-notes")), /text-rm-price-caption/);
+    assert.match(html, /<ul[^>]*data-testid="details-section-bullet-list"/);
   });
 });

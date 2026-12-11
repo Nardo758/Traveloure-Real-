@@ -9,6 +9,7 @@
  * stop stays the traveler's own (board 5's note). The Transport row is about between-stops transport, the plan's own
  * line (N42/N43).
  */
+import type { ReactNode } from "react";
 import { DetailsView } from "./DetailsView";
 import { detailsActionSet, shareUrl, type DetailsBookAction } from "./DetailsActions";
 import { readyMadeDetailsContent, type TransportInput } from "@/lib/details-sections";
@@ -24,6 +25,7 @@ export function ReadyMadeDetails({
   onClose,
   book,
   bookTestId,
+  bookingNotes,
 }: {
   listing: any;
   city: string;
@@ -33,6 +35,8 @@ export function ReadyMadeDetails({
   book?: DetailsBookAction | null;
   /** The shipped test id the page's buy control keeps. */
   bookTestId?: string;
+  /** The live page's "what the price buys" lines, drawn in the Booking section under Price. */
+  bookingNotes?: ReactNode;
 }) {
   const expertAvailable = useExpertAvailability({ city });
   if (!listing) return null;
@@ -72,6 +76,7 @@ export function ReadyMadeDetails({
     bullets: detail.goodToKnow ?? null,
     authorName: detail.authorName ?? detail.expertName ?? null,
     price,
+    bookingNotes,
   });
 
   // The package's own cover credit, parsed by the ONE credit parser; an uncredited cover is not drawn (V31 rule 1).

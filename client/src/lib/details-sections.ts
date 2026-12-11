@@ -37,6 +37,8 @@ export type DetailsSection = {
   rows?: DetailsRow[];
   /** The board's dotted list (an event's Good to know lines). */
   bullets?: string[];
+  /** Draw the bullets as a real list with disc markers (the ready-made page) instead of the board's middle dot. */
+  bulletList?: boolean;
   /** Sentence lines in the flow, no dot (a service's What's included list, Dec 10). */
   lines?: string[];
   links?: { label: string; href: string; testId?: string }[];
@@ -153,15 +155,19 @@ export function transportRow(input: TransportInput | null | undefined): DetailsR
   const where = input?.where ?? "meeting_point";
   const detail = (input?.detail ?? "").trim();
 
+  // A ready-made's row is about the plan between its stops (Dec 10 2026): the state once, then the provider's note
+  // only when it says more than the state does.
+  if (where === "between_stops") {
+    const word = state === "included" ? "Included" : state === "not_included" ? "Not included" : "Not stated";
+    return row(DETAILS_ROW_LABELS.transport, word, transportNoteAddsSomething(detail) ? detail : undefined, "details-row-transport");
+  }
+
   if (state === "included") {
-    // Ready-made has its own fixed line: it is about the plan, not about one provider's pickup.
-    if (where === "between_stops") return row(DETAILS_ROW_LABELS.transport, "Included. Transport between stops is included.", undefined, "details-row-transport");
     if (!detail) return row(DETAILS_ROW_LABELS.transport, "Included.", undefined, "details-row-transport");
     return row(DETAILS_ROW_LABELS.transport, `Included. ${detail}`, undefined, "details-row-transport");
   }
 
   if (state === "not_included") {
-    if (where === "between_stops") return row(DETAILS_ROW_LABELS.transport, "Not included. Transport between stops is not included.", undefined, "details-row-transport");
     if (where === "venue") return row(DETAILS_ROW_LABELS.transport, "Not included. Make your own way to the venue.", undefined, "details-row-transport");
     return row(DETAILS_ROW_LABELS.transport, "Not included. Make your own way to the meeting point.", undefined, "details-row-transport");
   }
@@ -169,6 +175,13 @@ export function transportRow(input: TransportInput | null | undefined): DetailsR
   // not_stated
   if (where === "venue") return row(DETAILS_ROW_LABELS.transport, "Not stated. Check the official site.", undefined, "details-row-transport");
   return row(DETAILS_ROW_LABELS.transport, "Not stated. Ask the provider.", undefined, "details-row-transport");
+}
+
+/** False for an empty note and for one that only restates the state ("Included.", "Transport between stops is included."). */
+export function transportNoteAddsSomething(note: string | null | undefined): boolean {
+  const plain = (note ?? "").toLowerCase().replace(/[^a-z ]/g, " ").replace(/\s+/g, " ").trim();
+  if (!plain) return false;
+  return !/^(transport( between stops)? is )?(not )?(included|stated)$/.test(plain);
 }
 
 function row(label: string, value: string, note?: string, testId?: string): DetailsRow {
@@ -569,6 +582,8 @@ export function readyMadeDetailsContent(input: {
   bullets?: readonly string[] | null;
   authorName?: string | null;
   price?: string | null;
+  /** What the price buys, drawn in the Booking section under Price (the live page's own lines). */
+  bookingNotes?: ReactNode;
 }): DetailsContent {
   const overview = (input.overview ?? "").trim();
   const days = (input.days ?? [])
@@ -584,6 +599,7 @@ export function readyMadeDetailsContent(input: {
       testId: "section-good-to-know",
       rows: rows([transportRow(input.transport ?? null), dayOneStartsNearRow(input.dayOneStarts ?? null)]),
       bullets: (input.bullets ?? []).map((b) => b.trim()).filter(Boolean),
+      bulletList: true,
     },
     {
       title: DETAILS_SECTION_TITLES.provider,
@@ -594,6 +610,7 @@ export function readyMadeDetailsContent(input: {
       title: DETAILS_SECTION_TITLES.booking,
       testId: "section-booking",
       rows: rows([textRow(DETAILS_ROW_LABELS.price, input.price, "details-row-price")]),
+      ...(input.bookingNotes ? { footer: input.bookingNotes } : {}),
     },
   ]);
   return {

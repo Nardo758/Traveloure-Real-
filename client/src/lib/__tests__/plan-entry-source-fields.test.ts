@@ -43,7 +43,6 @@ const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
 const TICKER = "client/src/components/CityTickerTape.tsx";
 const DETAILS = "client/src/pages/trip-details.tsx";
-const READYMADE = "client/src/pages/ready-made-detail.tsx";
 const CHAT = "client/src/pages/chat.tsx";
 const EXPERIENCES = "client/src/pages/experiences.tsx";
 const STOREFRONT = "client/src/pages/storefront.tsx";
@@ -58,14 +57,6 @@ describe("S1 — trip-details passes the occasion the trip row holds", () => {
   it("keeps the destination and tripId it already passed", () => {
     assert.ok(src.includes("destination: trip?.destination"));
     assert.ok(src.includes("tripId: trip?.id"));
-  });
-});
-
-describe("S1 — ready-made detail passes the listing's own market", () => {
-  const src = read(READYMADE);
-  it("passes listing.market verbatim — nothing is parsed out of it (§13)", () => {
-    assert.ok(src.includes("source={{ city: listing.market }}"));
-    assert.ok(!/city:\s*listing\.market\.split/.test(src), "the market string must not be re-parsed here");
   });
 });
 

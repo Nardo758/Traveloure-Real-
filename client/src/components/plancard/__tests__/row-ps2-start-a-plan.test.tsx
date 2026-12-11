@@ -28,8 +28,8 @@ describe("PS-2 Start a plan always starts a new plan", () => {
     assert.match(ticker, /const \{ open: openPlanning \} = usePlanning\(\);/);
     assert.ok(ticker.includes("onPlan={(city) => openPlanning({ city, newPlan: true })}"));
     assert.match(read("components/dashboard/WishlistSection.tsx"), /planning\.open\(\{ city, newPlan: true \}\)/);
-    // The five PlanEntryCta sites go through planEntrySource (T2).
-    for (const f of ["pages/ready-made-detail.tsx", "pages/shared-saved-places.tsx", "pages/providers-directory.tsx", "pages/storefront.tsx", "pages/chat.tsx"]) {
+    // The four PlanEntryCta sites (the ready-made page left the list Dec 10 2026: Book is its only buy action) go through planEntrySource (T2).
+    for (const f of ["pages/shared-saved-places.tsx", "pages/providers-directory.tsx", "pages/storefront.tsx", "pages/chat.tsx"]) {
       assert.match(read(f), /<PlanEntryCta\b/, f);
     }
     assert.match(read("components/planning/plan-entry-cta.tsx"), /onClick=\{\(\) => planning\.open\(planEntrySource\(source\)\)\}/);

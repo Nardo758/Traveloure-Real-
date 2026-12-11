@@ -58,10 +58,7 @@ test("not included picks the meeting point, the venue, or the plan's own line (N
     transportRow({ state: "not_included", where: "venue" })?.value,
     "Not included. Make your own way to the venue.",
   );
-  assert.equal(
-    transportRow({ state: "not_included", where: "between_stops" })?.value,
-    "Not included. Transport between stops is not included.",
-  );
+  assert.equal(transportRow({ state: "not_included", where: "between_stops" })?.value, "Not included");
 });
 
 test("not stated says ask the provider, or check the official site for an event (N40-N41)", () => {
@@ -69,11 +66,16 @@ test("not stated says ask the provider, or check the official site for an event 
   assert.equal(transportRow({ state: "not_stated", where: "venue" })?.value, "Not stated. Check the official site.");
 });
 
-test("ready-made included uses the plan's fixed line, whatever detail was passed (N42)", () => {
-  assert.equal(
-    transportRow({ state: "included", where: "between_stops", detail: "Pickup from your hotel." })?.value,
-    "Included. Transport between stops is included.",
-  );
+test("ready-made says the state once, then the note only when it adds something (Dec 10 2026)", () => {
+  const withNote = transportRow({ state: "included", where: "between_stops", detail: "A private car meets you each morning." });
+  assert.equal(withNote?.value, "Included");
+  assert.equal(withNote?.note, "A private car meets you each morning.");
+  for (const repeat of ["", "Included.", "Transport between stops is included.", "transport is included"]) {
+    const row = transportRow({ state: "included", where: "between_stops", detail: repeat });
+    assert.equal(row?.value, "Included");
+    assert.equal(row?.note, undefined, repeat);
+  }
+  assert.equal(transportRow({ state: "not_stated", where: "between_stops" })?.value, "Not stated");
 });
 
 test("no stored state is NO ROW — silence is never read as 'not stated'", () => {
