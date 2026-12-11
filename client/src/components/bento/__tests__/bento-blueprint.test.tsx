@@ -204,7 +204,7 @@ test("BP ready-made tile: three actions", () => {
   assertThreeActions(render(tile(readyMade, { wide: true })));
 });
 
-test("BP an expert outside the anchor is the compact card: portrait or disc, name, tagline, one Hire", () => {
+test("BP an expert outside the anchor is one slim row: portrait or disc, name, tagline, a text-link Hire", () => {
   const data = { id: "test-expert", firstName: "Aiko", lastName: "Tanaka" };
   const html = render(<BentoExpertTile expert={data} tagline="A local who walks the back lanes." />);
   assert.equal((html.match(/<a\b/g) ?? []).length, 2, "the stretched link and Hire, nothing else");
@@ -216,6 +216,13 @@ test("BP an expert outside the anchor is the compact card: portrait or disc, nam
   assert.match(html, /Aiko Tanaka/);
   assert.match(html, /A local who walks the back lanes\./);
   assert.match(html, /data-testid="bento-expert-disc"/, "no portrait is the plain beige disc");
+  // A text link, never a filled button: the section's one solid Hire is the lead's.
+  assert.equal(html.includes("--coral-fill"), false, "no filled button in the row");
+  assert.match(hire, /text-\[color:var\(--coral-text\)\]/);
+  // Sized to its content: no stretched box.
+  const row = /<article[^>]*data-testid="bento-tile-expert"[^>]*>/.exec(html)?.[0] ?? "";
+  assert.equal(/\bh-full\b|min-h-\[200px\]/.test(row), false, "the row does not stretch to its cell");
+  assert.match(row, /items-center/);
   assert.match(render(<BentoExpertTile expert={{ ...data, profileImageUrl: IMAGE }} />), /data-testid="bento-expert-portrait"/);
   for (const gone of ["Add to plan", "Book", "Details", "Plan with", "View profile"]) assert.equal(html.includes(gone), false, gone);
   // The shared action row draws nothing for an expert, and the area mounts the compact card for one.
@@ -279,6 +286,21 @@ test("D3 the expert anchor is one stretched link with one Hire link above it", (
   assert.equal(html.includes("Plan with"), false);
   assert.equal(html.includes("View profile"), false);
   assert.match(render(<BentoAnchor area="Test" expert={{ id: "exp-2" }} photo={null} />), />Hire this expert</);
+  // Below 1024 a photo lead is one card: the photo alone on top, the words in a container under it.
+  const split = render(<BentoAnchor area="Test" expert={{ id: "exp-1", firstName: "Aiko", bio: "Slow days." }} photo={IMAGE} />);
+  assert.match(split, /data-anchor-split="true"/);
+  const photoAt = split.indexOf('data-testid="bento-anchor-photo"');
+  const bodyAt = split.indexOf('data-testid="bento-anchor-body"');
+  assert.ok(photoAt > 0 && bodyAt > photoAt, "the photo comes first, the body after it");
+  const photoTag = split.slice(split.lastIndexOf("<div", photoAt), split.indexOf(">", photoAt));
+  assert.match(photoTag, /relative h-\[220px\][^"]*min-\[1024px\]:absolute min-\[1024px\]:inset-0/, "in flow on a phone, behind the text from 1024");
+  assert.match(split, /hidden min-\[1024px\]:block/, "the text gradient is off the phone photo");
+  for (const inBody of ["NEIGHBORHOOD LEAD", "Test, the way Aiko walks it", "Slow days.", "Hire Aiko"]) {
+    assert.ok(split.indexOf(`>${inBody}`) > bodyAt, `${inBody} sits in the body under the photo`);
+  }
+  // No photo, and the recruit ad, keep the navy tile at every width.
+  assert.equal(html.includes("data-anchor-split"), false);
+  assert.equal(render(<BentoAnchor area="Test" expert={null} photo={IMAGE} />).includes("data-anchor-split"), false);
   // The expert page lands on Offerings when it opens with the hash, and the handle redirect keeps it.
   assert.match(read("client/src/components/details/ExpertProfileDetails.tsx"), /window\.location\.hash !== EXPERT_OFFERINGS_HASH/);
   assert.match(read("client/src/pages/storefront.tsx"), /<Redirect to=\{`\/s\/\$\{earner\.handle\}[^\n]*window\.location\.hash/);

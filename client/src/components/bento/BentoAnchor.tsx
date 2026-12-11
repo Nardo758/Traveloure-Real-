@@ -55,11 +55,19 @@ export function BentoAnchor({
   const desc = (expert?.bio ?? "").toString().trim();
   const image = (isExpert ? expert?.profileImageUrl || photo : photo) ?? null;
   const showImage = Boolean(image) && !imgFailed;
+  // Below 1024 an expert's photo stands alone and the words sit in a container under it, as one
+  // card. From 1024 up nothing changes: white text over the photo.
+  const split = isExpert && showImage;
 
   return (
     <article
-      className={`group relative flex h-full min-h-[280px] w-full min-w-0 flex-col justify-end overflow-hidden rounded-[8px] p-5 text-white min-[1024px]:min-h-[220px] ${BENTO_SHADOW_CLASSNAME}`}
-      style={{ background: NAVY }}
+      className={`group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[8px] ${
+        split
+          ? "bg-white text-[color:var(--earn-navy)] min-[1024px]:min-h-[220px] min-[1024px]:justify-end min-[1024px]:bg-[#1E3A5F] min-[1024px]:p-5 min-[1024px]:text-white"
+          : "min-h-[280px] justify-end p-5 text-white min-[1024px]:min-h-[220px]"
+      } ${BENTO_SHADOW_CLASSNAME}`}
+      style={split ? undefined : { background: NAVY }}
+      data-anchor-split={split ? "true" : undefined}
       data-testid="bento-anchor"
       data-anchor-kind={isExpert ? "expert" : "recruit"}
       data-photo={showImage ? "photo" : "fallback"}
@@ -67,11 +75,14 @@ export function BentoAnchor({
       data-title={title}
     >
       {showImage ? (
-        <>
+        <div
+          className={split ? "relative h-[220px] w-full shrink-0 overflow-hidden min-[1024px]:absolute min-[1024px]:inset-0 min-[1024px]:h-auto" : "absolute inset-0"}
+          data-testid="bento-anchor-photo"
+        >
           <img src={image ?? undefined} alt="" aria-hidden onError={() => setImgFailed(true)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transform-none" loading="lazy" />
           {/* Light bottom gradient only: readable white text, no dark shade over the photo. */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/70 via-black/35 to-transparent" />
-        </>
+          <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-black/70 via-black/35 to-transparent${split ? " hidden min-[1024px]:block" : ""}`} />
+        </div>
       ) : null}
       {isExpert ? (
         <Link
@@ -81,14 +92,27 @@ export function BentoAnchor({
           data-testid="bento-anchor-link"
         />
       ) : null}
-      <div className={`relative z-10 min-w-0${isExpert ? " pointer-events-none" : ""}`}>
-        <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]">
+      <div className={`relative z-10 min-w-0${isExpert ? " pointer-events-none" : ""}${split ? " p-5 min-[1024px]:p-0" : ""}`} data-testid="bento-anchor-body">
+        <div
+          className={`text-[10px] font-bold uppercase tracking-[0.14em] ${
+            split
+              ? "text-[color:var(--earn-muted)] min-[1024px]:text-white min-[1024px]:[text-shadow:0_1px_2px_rgba(0,0,0,0.55)]"
+              : "text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)]"
+          }`}
+        >
           {isExpert ? "NEIGHBORHOOD LEAD \u00B7 LOCAL EXPERT" : "NEIGHBORHOOD LEAD"}
         </div>
-        <h4 className="mt-1 line-clamp-3 text-[24px] font-semibold leading-[1.1] text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)] min-[1024px]:text-[28px]" style={{ fontFamily: FRAUNCES, color: "#ffffff" }}>
+        <h4
+          className={`mt-1 line-clamp-3 text-[24px] font-semibold leading-[1.1] min-[1024px]:text-[28px] ${
+            split
+              ? "text-[color:var(--earn-navy)] min-[1024px]:text-white min-[1024px]:[text-shadow:0_1px_3px_rgba(0,0,0,0.45)]"
+              : "text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]"
+          }`}
+          style={split ? { fontFamily: FRAUNCES } : { fontFamily: FRAUNCES, color: "#ffffff" }}
+        >
           {title}
         </h4>
-        {desc ? <p className="mt-2 line-clamp-2 max-w-[44ch] text-[13px] leading-snug text-white/85">{desc}</p> : null}
+        {desc ? <p className={`mt-2 line-clamp-2 max-w-[44ch] text-[13px] leading-snug ${split ? "text-[#4A5460] min-[1024px]:text-white/85" : "text-white/85"}`}>{desc}</p> : null}
         <div className="mt-4 flex flex-wrap gap-2">
           {isExpert ? (
             <Link
@@ -125,7 +149,13 @@ export function BentoAnchor({
             {coverCredit.creditSuffix}
           </div>
         ) : creditGem && showImage ? (
-          <div className="pointer-events-auto mt-2 text-[10px] leading-snug text-white/80 [&_p]:text-white/80 [&_a]:text-white/80 [&_a]:underline">
+          <div
+            className={`pointer-events-auto mt-2 text-[10px] leading-snug [&_a]:underline ${
+              split
+                ? "text-[color:var(--earn-muted)] [&_a]:text-[color:var(--earn-muted)] [&_p]:text-[color:var(--earn-muted)] min-[1024px]:text-white/80 min-[1024px]:[&_a]:text-white/80 min-[1024px]:[&_p]:text-white/80"
+                : "text-white/80 [&_p]:text-white/80 [&_a]:text-white/80"
+            }`}
+          >
             <GemImageCredit gem={creditGem} photoUrl={image} />
           </div>
         ) : null}
