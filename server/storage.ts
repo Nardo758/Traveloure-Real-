@@ -1567,6 +1567,9 @@ export function stripItineraryItemRoutingFields<T extends Record<string, unknown
     // GC-1 (migration 387): the coordinate's source is stamped by the writer that knows it, through the item
     // rails' Google-only admission (`admitItemCoordSource`) or the geocode backfill — never a generic body.
     coordSource: _coordSource,
+    // Migration 484: the planner run stamps where a stop came from; no generic write sets it.
+    sourceKind: _sourceKind,
+    sourceLabel: _sourceLabel,
     ...safe
   } = item as Record<string, unknown>;
   return safe as T;

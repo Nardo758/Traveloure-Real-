@@ -276,6 +276,11 @@ export const trips = pgTable("trips", {
   // computedAt, tier, changed }; shape and reader in `shared/stay-pick.ts`). NULL = never picked, never
   // "no stay fits" (§13). Written ONLY by `server/services/stay-pick.service.ts`; never client-settable.
   stayPick: jsonb("stay_pick"),
+  // Migration 484 (adaptive AI planner, board D2): the AREA a plan is built around - a `city_neighborhoods.id`.
+  // Additive nullable, no DEFAULT, no CHECK, no FK (a new column on an existing table); the app checks the row
+  // exists and belongs to the plan's city when it sets it. NULL = no area anchor. SERVER-SET ONLY:
+  // `insertTripSchema` omits it and no pick re-admits it.
+  anchorNeighborhoodId: varchar("anchor_neighborhood_id"),
   // ── DID ANYBODY CHOOSE THESE DATES? (migration 302, ledger `2026-09-15-d22-dates-confirmed`,
   // punchlist D-22 = yes.) Additive nullable timestamp, NO DEFAULT and NO DB CHECK (the
   // publish-trap posture — migrations 181/195/273/275/276/277/279/280/281/282/284/287/295/297/301),
@@ -3010,6 +3015,8 @@ export const insertTripSchema = createInsertSchema(trips).omit({
   // Ledger `2026-10-09-s1-one-stay`: the stay pick has ONE writer (`stay-pick.service.ts`) and no admission
   // rail at all — under this denylist a new column would otherwise be body-settable (§19).
   stayPick: true,
+  // Migration 484: the area anchor is server-set; under this denylist a new column would otherwise be body-settable.
+  anchorNeighborhoodId: true,
   // Ledger `2026-10-08-e1-zero-questions`: the pets pair has ONE admission rail, the pick-based
   // `tripOccasionBody`; under this denylist a new column would otherwise be body-settable (§19).
   petKind: true,
@@ -6162,6 +6169,13 @@ export const itineraryItems = pgTable("itinerary_items", {
   // new writes stamp 'places' or 'geocode_google' (shared/item-coord-source.ts). Server-written only (§19): the
   // insert schema omits it and storage strips it; the item rails admit only the Google values.
   coordSource: text("coord_source"),
+  // Migration 484 (adaptive AI planner, board D5): where a stop the AI planner added came from. `source_kind` is
+  // 'catalog' | 'indexed_site' | 'google' (`STOP_SOURCE_KIND_VALUES`, shared/stop-logistics.ts; app-enforced, no
+  // CHECK); `source_label` is the indexed site's name for 'indexed_site', else NULL. Additive nullable, no DEFAULT,
+  // no backfill. NULL kind = not added by the planner (or added before the column), never read as a source.
+  // SERVER-STAMPED ONLY: `insertItineraryItemSchema` omits both and storage strips both from every generic write.
+  sourceKind: varchar("source_kind", { length: 20 }),
+  sourceLabel: varchar("source_label", { length: 120 }),
   googlePlaceId: varchar("google_place_id", { length: 255 }),
   
   // Travel to this item
@@ -6768,7 +6782,7 @@ export const insertTripTransactionSchema = createInsertSchema(tripTransactions).
 // projection module (`server/services/cart-projection.service.ts`), and `customVenueId` names a row
 // in ANOTHER table whose owner the server verifies, which is exactly the §14 class a generic body
 // parse would hand to the caller.
-export const insertItineraryItemSchema = createInsertSchema(itineraryItems).omit({ id: true, createdAt: true, updatedAt: true, origin: true, dmoExtractedPlaceId: true, affiliateProductId: true, routingStatus: true, bookingId: true, slotId: true, checkIn: true, checkOut: true, userExperienceId: true, customVenueId: true, contentType: true, contentId: true, quantity: true, lockedAt: true, sourceRunId: true, sourceVariantId: true, sourceClass: true, exitLatitude: true, exitLongitude: true, coordSource: true });
+export const insertItineraryItemSchema = createInsertSchema(itineraryItems).omit({ id: true, createdAt: true, updatedAt: true, origin: true, dmoExtractedPlaceId: true, affiliateProductId: true, routingStatus: true, bookingId: true, slotId: true, checkIn: true, checkOut: true, userExperienceId: true, customVenueId: true, contentType: true, contentId: true, quantity: true, lockedAt: true, sourceRunId: true, sourceVariantId: true, sourceClass: true, exitLatitude: true, exitLongitude: true, coordSource: true, sourceKind: true, sourceLabel: true });
 
 /**
  * ALLOWLIST (§19 / #PS18 shape) — the ONLY way a request body may reach the migration-275

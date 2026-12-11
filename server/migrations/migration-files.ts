@@ -2400,4 +2400,9 @@ export const MIGRATION_FILES = [
   // by Leon Dec 8 2026; ledger 2026-12-08-plan-share-rsvp. All four tables and every index are declared in
   // shared/schema.ts in the same commit (deploy-push durability rule).
   "475_plan_share_rsvp.sql",
+  // 484 - adaptive AI planner fields: trips.anchor_neighborhood_id, itinerary_items.source_kind and
+  // itinerary_items.source_label. Three additive nullable columns: no DEFAULT, no CHECK, no index, no FK, no
+  // backfill. Idempotent. All three are declared in shared/schema.ts in the same commit. Numbers 476 to 483
+  // are not on this branch.
+  "484_adaptive_ai_fields.sql",
 ] as const;
