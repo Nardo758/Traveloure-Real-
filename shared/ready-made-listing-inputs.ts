@@ -90,6 +90,22 @@ export function missingCoverCredits(credit: ReadyMadeCoverCredit | null | undefi
 }
 
 /** True when a cover may be used: a photo link and all three credits. */
+export const READY_MADE_COVER_MISSING = "Add a cover photo with its credit.";
+export const READY_MADE_NO_COVER_YET = "No cover yet. You need one to publish.";
+
+/** Does the listing have a cover with its photographer, license and source? */
+export function readyMadeCoverReady(row: {
+  heroImageUrl?: unknown; heroImageAuthor?: unknown; heroImageLicence?: unknown; heroImageSource?: unknown;
+} | null | undefined): boolean {
+  const has = (v: unknown) => typeof v === "string" && v.trim().length > 0;
+  return has(row?.heroImageUrl) && has(row?.heroImageAuthor) && has(row?.heroImageLicence) && has(row?.heroImageSource);
+}
+
+/** The publish gate's cover line, or null when the listing has a credited cover. */
+export function readyMadeCoverLine(row: Parameters<typeof readyMadeCoverReady>[0]): { requirement: "hero"; message: string } | null {
+  return readyMadeCoverReady(row) ? null : { requirement: "hero", message: READY_MADE_COVER_MISSING };
+}
+
 export function coverCreditComplete(credit: ReadyMadeCoverCredit | null | undefined): boolean {
   return missingCoverCredits(credit).length === 0;
 }

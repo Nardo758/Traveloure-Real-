@@ -79,7 +79,9 @@ export interface WorkstationDaysProps {
 
 /** Pure. The leg between two consecutive stops, or null. Same pair identity as the server's `pairKey`. */
 /** Pure. What a gap with no leg row says (§13): never a time, never a mode it does not have. */
+export const MEAL_ON_YOUR_OWN_GAP_LINE = "No leg here. A meal on your own has no map location.";
 export function legGapLine(from: PlanCardActivity, to: PlanCardActivity): string {
+  if (from.mealOnYourOwn || to.mealOnYourOwn) return MEAL_ON_YOUR_OWN_GAP_LINE;
   if (!located(from) || !located(to)) return "Add a location to both stops to route this leg";
   return "Not routed yet — generate transport to propose this leg";
 }

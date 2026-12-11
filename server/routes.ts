@@ -1,4 +1,6 @@
 import type { Express, RequestHandler } from "express";
+import { followBuildDayCount } from "./services/ready-made-day-count";
+import { applyAuthoredStopRules } from "@shared/ready-made-stop-rules";
 import { refuseItemWrite, issuePaths } from "./services/item-write-refusal";
 import { tripGetsRoutedLegs } from "./services/routing/plan-routed-legs.service";
 import { enqueuePlanLegRecompute } from "./services/routing/plan-legs-queue";
@@ -13642,6 +13644,16 @@ app.get("/api/place-photos/:key", async (req, res) => {
       // by the reader rather than deleted from the row.
       const authoringRefusal = authored ? authoredItemPriceRefusal(itemData) : null;
       if (authoringRefusal) return refuseItemWrite(res, "authoring_price_refused", { message: authoringRefusal }, { tripId, userId });
+      // The ready-made builder's stop rules (Leon, Dec 11 2026), AUTHOR branch only: start, length and end are kept
+      // consistent (a set that disagrees is refused), and a meal on your own carries no map location. ONE pure
+      // rule, two callers; the other is the edit rail in server/routes/trips.routes.ts.
+      if (authored) {
+        const ruled = applyAuthoredStopRules(itemData as Record<string, unknown>, null);
+        if (!ruled.ok) return refuseItemWrite(res, "authored_stop_refused", { message: ruled.message }, { tripId, userId });
+        Object.assign(itemData, ruled.set);
+        // Days come from the day list: a stop on a day past the listing's length grows the listing to that day.
+        await followBuildDayCount(tripId, itemData.dayNumber);
+      }
       // Step 7b (R323; surface spec §12 step 3, R-n): "nothing is written to the plan without the
       // traveler's accept". On a traveler's plan an advisor's add is FILED as a suggestion carrying
       // the final, validated write object; the owner's accept replays this same storage write. The

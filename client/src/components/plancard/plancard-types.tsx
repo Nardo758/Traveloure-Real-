@@ -177,6 +177,8 @@ export interface PlanCardActivity {
   id: string;
   name: string;
   type: string;
+  /** Present only when true: the ready-made builder's "Meal on your own", a stop with no map location by design. */
+  mealOnYourOwn?: boolean;
   status: string;
   time: string;
   /**

@@ -15,6 +15,7 @@
  * Auth rules (brief §2, hard): the authoring check is isTripAuthor (explicit, present-value
  * comparison). NEVER routed through getTripRole.
  */
+import { dayCountRefusal } from "@shared/ready-made-stop-rules";
 import { Router } from "express";
 import { getUserId } from "../utils/auth";
 import { requireVerifiedEmail } from "../services/verified-email-action-gate";
@@ -54,7 +55,7 @@ import {
   admitReadyMadeTips,
   coverCreditComplete,
   normalizeReadyMadeTransport,
-  readyMadeListingInputFields,
+  readyMadeListingInputFields, readyMadeCoverLine,
 } from "@shared/ready-made-listing-inputs";
 import { assembleTripPlan } from "../services/trip-plan.service";
 const router = Router();
@@ -651,6 +652,10 @@ type ReadyMadeCompletenessListing = {
   sourceTripId: string;
   /** Read by the transport line only (`readyMadeTransportLine`); absent reads as not answered. */
   transportState?: string | null;
+  /** Read by the cover line only (`readyMadeCoverLine`); absent reads as no credit. */
+  heroImageAuthor?: string | null;
+  heroImageLicence?: string | null;
+  heroImageSource?: string | null;
 };
 
 export type ReadyMadeRequirementLine = {
@@ -683,8 +688,10 @@ export async function assertReadyMadeComplete(
   if (!listing.planType) {
     missing.push({ requirement: "planType", message: "Choose a plan type (Hiking Itinerary, Road Trip Itinerary, …)" });
   }
-  // D1 (Leon, Nov 27 2026): a cover photo is OPTIONAL - a listing with no hero passes this checklist. A hero that IS
-  // present must still be an Unsplash image with its credit (the integrity check on save, below).
+  // Cover (Leon, Dec 11 2026, replacing D1's "optional"): the listing panel now has a cover picker, so a listing
+  // needs a cover with its photographer, license and source to be submitted or approved. ONE rule, readyMadeCoverLine.
+  const coverLine = readyMadeCoverLine(listing);
+  if (coverLine) missing.push(coverLine);
   if (listing.priceCents === null || listing.priceCents === undefined) {
     missing.push({ requirement: "price", message: "Set a price" });
   }
@@ -807,6 +814,16 @@ router.patch("/api/expert/ready-made/:id", isAuthenticated, async (req, res) => 
       return res.status(400).json({ message: "No editable fields supplied" });
     }
     // Cover credit, transport and Good to know: the one set of cross-field rules (`applyListingInputRules`).
+    // Days come from the day list: a day that still holds a stop cannot be removed.
+    if (parsed.data.durationDays !== undefined && parsed.data.durationDays < existing.durationDays) {
+      const used = await db
+        .select({ dayNumber: itineraryItems.dayNumber })
+        .from(itineraryItems)
+        .where(eq(itineraryItems.tripId, existing.sourceTripId))
+        .groupBy(itineraryItems.dayNumber);
+      const refusal = dayCountRefusal(parsed.data.durationDays, used.map((r) => r.dayNumber));
+      if (refusal) return res.status(400).json({ message: refusal });
+    }
     const ruled = applyListingInputRules(parsed.data, existing as Record<string, any>);
     if (!ruled.ok) return res.status(400).json({ message: ruled.message });
     const patch = ruled.patch as typeof parsed.data & Record<string, any>;

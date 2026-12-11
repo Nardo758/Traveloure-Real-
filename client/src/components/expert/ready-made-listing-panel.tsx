@@ -38,7 +38,7 @@ import {
   READY_MADE_TIPS_LIMIT_LINE,
   READY_MADE_TRANSPORT_NOTE_MAX_CHARS,
   coverCreditComplete,
-  missingCoverCredits,
+  missingCoverCredits, READY_MADE_NO_COVER_YET, readyMadeCoverReady,
 } from "@shared/ready-made-listing-inputs";
 
 // Same neutral scale as the workspace right rail this panel is rendered inside
@@ -456,6 +456,12 @@ export default function ReadyMadeListingPanel({
               </button>
             </div>
           </div>
+        ) : null}
+        {!listing.heroImageUrl && !coverOpen ? (
+          <p style={{ ...hint, marginTop: 0 }} data-testid="text-no-cover-yet">{READY_MADE_NO_COVER_YET}</p>
+        ) : null}
+        {listing.heroImageUrl && !readyMadeCoverReady(listing) && !coverOpen ? (
+          <p style={hint} data-testid="text-cover-credit-missing">{READY_MADE_COVER_CREDIT_REFUSAL}</p>
         ) : null}
         {!coverOpen ? (
           <button

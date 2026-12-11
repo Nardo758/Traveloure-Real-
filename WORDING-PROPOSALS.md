@@ -212,3 +212,34 @@ The expert's ready-made listing panel gains transport, Good to know and a cover 
 - Not used: R1 "No cover yet. You need one to publish." A cover is still optional at submit, so the sentence would be
   untrue today. R19 "From Wikimedia Commons, Unsplash or Pexels." The server accepts the expert's own upload, an
   official source and Wikimedia Commons, and refuses Unsplash and Pexels, so the hint would be wrong.
+
+## READY-MADE-AUTHOR-2: stop form, day list, meal on your own, cover block (UNAPPROVED)
+
+The expert's workspace: one stop form for adding and editing, day controls, and a cover needed to publish.
+
+- R1 "No cover yet. You need one to publish." (Leon's wording; now true, so it is shown). **UNAPPROVED.**
+- R26 "Description". **UNAPPROVED.**
+- R27 "What the traveler does here, in a sentence or two." **UNAPPROVED.**
+- R28 "Starts", R29 "Ends". **UNAPPROVED.**
+- R30 "Change any one and the other two follow." **UNAPPROVED.**
+- R31 "Save stop" (the button on both adding and editing; it replaces "Add to Day {n}", "Save location" and
+  "Save note"). **UNAPPROVED.**
+- R53 "Add a day", R54 "Remove this day". **UNAPPROVED.**
+- R76 "Add a cover photo with its credit." (the line that stops a submit and an approval). **UNAPPROVED.**
+- R82 "Meal on your own" (a choice in the stop's Type list). **UNAPPROVED.**
+- Not on the board, new here:
+  - "No map location. It names a meal travelers arrange themselves." (under Type when Meal on your own is chosen)
+  - "A stop has to end after it starts, on the same day."
+  - "Time here is a length, like 45 min or 1 hr 30 min."
+  - "Use a 24-hour time, like 09:00." (server refusal)
+  - "Starts, Time here and Ends don't agree. Change one and the other two follow." (server refusal)
+  - "Keep the description to 600 characters." and "Keep each pickup and drop-off point to 200 characters."
+    (server refusals)
+  - "Day {n} still has stops. Move or remove them before you remove the day." (server refusal)
+  - "Stop saved" and "Couldn't change the days" (toasts)
+  - "No leg here. A meal on your own has no map location." (between a meal on your own and the next stop, in the
+    expert's day list and leg review)
+  - "1 hr 30 min" (the example inside Time here) and "Optional" (inside Pickup point and Drop-off point)
+  All **UNAPPROVED.**
+- Reused, not new: "Time here", "Pickup point", "Drop-off point" (still UNAPPROVED from READY-MADE-COMPLETE-1),
+  "Title", "Type", "Location", "Expert note", "Cancel", "Est. Cost (USD)".

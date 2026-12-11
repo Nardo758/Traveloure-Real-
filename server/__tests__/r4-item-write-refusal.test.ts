@@ -54,8 +54,9 @@ describe("QA round 4 R4-9 — every add-rail 400 is logged with its code", () =>
     const handler = routes.slice(start, end);
     assert.doesNotMatch(handler, /res\.status\(400\)/, "every 400 goes through refuseItemWrite");
     const calls = handler.match(/refuseItemWrite\(res, [^,]+,/g) ?? [];
-    assert.equal(calls.length, 12, calls.join("\n"));
-    for (const c of ["invalid_pending_gem", "invalid_body", "invalid_booking_inputs", "invalid_event_link", "event_link_refused", "invalid_affiliate_link", "affiliate_refused", "unknown_kind", "event_outside_dates", "authoring_price_refused"]) {
+    // 13 since Dec 11 2026: the authored build's stop rules (times that disagree) refuse through the same helper.
+    assert.equal(calls.length, 13, calls.join("\n"));
+    for (const c of ["invalid_pending_gem", "invalid_body", "invalid_booking_inputs", "invalid_event_link", "event_link_refused", "invalid_affiliate_link", "affiliate_refused", "unknown_kind", "event_outside_dates", "authoring_price_refused", "authored_stop_refused"]) {
       assert.match(handler, new RegExp(`refuseItemWrite\\(res, "${c}"`), c);
     }
     assert.match(handler, /refuseItemWrite\(res, parsedRef\.reason,/);

@@ -1544,6 +1544,9 @@ router.post("/api/admin/ready-made/:id/approve", isAuthenticated, async (req, re
         market: readyMadeTrips.market,
         durationDays: readyMadeTrips.durationDays,
         transportState: readyMadeTrips.transportState,
+        heroImageAuthor: readyMadeTrips.heroImageAuthor,
+        heroImageLicence: readyMadeTrips.heroImageLicence,
+        heroImageSource: readyMadeTrips.heroImageSource,
         status: readyMadeTrips.status,
       })
       .from(readyMadeTrips)

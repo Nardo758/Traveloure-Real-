@@ -36,6 +36,7 @@ import { ItemRow } from "@/components/plan/ItemRow";
 import { ItemSheet } from "@/components/plan/ItemSheet";
 import { LegReviewDrawer } from "@/components/plan/LegReviewDrawer";
 import ReadyMadeListingPanel from "@/components/expert/ready-made-listing-panel";
+import { WorkstationCanvas } from "@/pages/expert/workspace";
 import { PlanningProvider } from "@/contexts/PlanningContext";
 import { ActiveConsoleProvider } from "@/contexts/ActiveConsoleContext";
 import { TripQueueProvider } from "@/contexts/TripQueueContext";
@@ -278,6 +279,10 @@ const EXPERT = {
 // ─── Hermetic network: every /api call is answered from here, nothing leaves the page ───────────────
 
 const API: Record<string, unknown> = {
+  // A getter: the day fixture is declared further down the file, so it is read when asked for, not here.
+  get "/api/trips/harness-build/plancard"() { return { days: STOP_FORM_PLAN_DAYS, placeFacts: {}, trip: { timezone: "Asia/Tokyo" } }; },
+  "/api/trips/harness-build/transport-legs": { legs: [] },
+  "/api/expert/workspace-context/harness-build": { mode: "authoring", listing: { id: "harness-listing", durationDays: 3 } },
   "/api/expert/ready-made/harness-listing/earnings-preview": { available: false, reason: "fixture" },
   "/api/expert/ready-made/harness-listing/readiness": { blocking: [], advisory: [] },
   // The leg drawer's own review read (the drawer fetches nothing else).
@@ -386,7 +391,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel"] as const;
+const VIEWS = ["event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -453,6 +458,26 @@ const BOUGHT_STOP_FACTS = [
     publishable: true,
   },
 ];
+
+// The expert's day list fixture: two days with stops, a meal on your own, and an empty last day.
+const STOP_FORM_TRIP = "harness-build";
+const STOP_FORM_ITEMS = [
+  { id: "sf-1", title: "Fushimi Inari Shrine", itemType: "activity", status: "planned", dayNumber: 1, startTime: "09:00", durationMinutes: 90, endTime: "10:30", locationName: "Fushimi Inari Taisha, Kyoto", latitude: "34.9671", longitude: "135.7727", description: "Walk the lower gates before the crowds, then take the quiet left fork to the bamboo grove.", pickupPoint: "Kyoto Station, Karasuma central gate", dropOffPoint: null },
+  { id: "sf-2", title: "Lunch on your own", itemType: "meal_on_own", status: "planned", dayNumber: 1, startTime: "12:00", durationMinutes: 60, endTime: "13:00", locationName: null, latitude: null, longitude: null },
+  { id: "sf-3", title: "Tofuku-ji Temple", itemType: "activity", status: "planned", dayNumber: 1, startTime: "13:30", durationMinutes: 60, endTime: "14:30", locationName: "Tofuku-ji, Kyoto", latitude: "34.9763", longitude: "135.7738" },
+  { id: "sf-4", title: "Kinkaku-ji", itemType: "activity", status: "planned", dayNumber: 2, startTime: "10:00", durationMinutes: 90, endTime: "11:30", locationName: "Kinkaku-ji, Kyoto", latitude: "35.0394", longitude: "135.7292" },
+];
+const STOP_FORM_PLAN_DAYS = [1, 2].map((dayNum) => ({
+  dayNum,
+  date: "",
+  label: "",
+  transports: [],
+  activities: STOP_FORM_ITEMS.filter((i) => i.dayNumber === dayNum).map((i) => ({
+    id: i.id, name: i.title, type: i.itemType, status: "planned", time: i.startTime, endTime: i.endTime, location: i.locationName ?? "", cost: 0, comments: 0,
+    ...(i.latitude ? { lat: Number(i.latitude), lng: Number(i.longitude) } : {}),
+    ...(i.itemType === "meal_on_own" ? { type: "dining", mealOnYourOwn: true } : {}),
+  })),
+}));
 
 // The expert's listing panel fixture: a draft with transport answered and three tips, and no cover yet.
 const LISTING_PANEL_FIXTURE = {
@@ -567,6 +592,32 @@ function Gallery() {
         </div>
       );
     }
+    case "stop-form":
+      // The expert's day list with the one stop form and the day controls, fixtures only. No map section is mounted.
+      return (
+        <div className="console-scope min-h-screen bg-[var(--earn-ground)] p-4" data-testid="stop-form-harness">
+          <div className="mx-auto w-full max-w-[860px]">
+            <WorkstationCanvas
+              tripId={STOP_FORM_TRIP}
+              destination="Kyoto"
+              items={STOP_FORM_ITEMS as any}
+              maxDay={3}
+              dayCount={3}
+              focusDay={1}
+              onFocusDay={noop}
+              workspaceMode="authoring"
+              canEdit
+              section="days"
+              onDayMoved={noop}
+              onOpenBookingBrief={noop}
+              focusItemId={null}
+              onFocusHandled={noop}
+              suggestOrderForDay={null}
+              onSuggestHandled={noop}
+            />
+          </div>
+        </div>
+      );
     case "listing-panel":
       // The expert's listing panel, fixtures only, at the width of the workspace's right rail.
       return (

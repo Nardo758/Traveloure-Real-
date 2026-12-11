@@ -423,7 +423,8 @@ function ItemRowMenuButton({ id, menu, isAnchor, locked, board = false, detailsH
           <MoreHorizontal className="w-4 h-4" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      {/* Closes at once, with no fade: Edit opens a form in the row, and a fading menu would sit over it. */}
+      <DropdownMenuContent align="end" className="data-[state=closed]:hidden data-[state=closed]:animate-none">
         {menu.onEdit ? (
           <DropdownMenuItem onSelect={menu.onEdit} data-testid={`item-menu-edit-${id}`}>{ITEM_MENU_LABELS.edit}</DropdownMenuItem>
         ) : null}

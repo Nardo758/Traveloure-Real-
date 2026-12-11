@@ -37,6 +37,7 @@
  *        `bookVia: 'agent-rail'` so the CTA routes through the in-platform booking-agent rail.
  */
 
+import { isMealOnYourOwn } from "@shared/ready-made-stop-rules";
 import { occasionLabelForPlan } from "./occasion-label.service";
 import { resolvePlanBookingPaths, readFrozenBookingPaths } from "./booking-path.service";
 import type { BookingPath } from "@shared/booking-path";
@@ -173,6 +174,8 @@ const ITEM_TYPE_MAP: Record<string, string> = {
   transport: "transport",
   accommodation: "accommodation",
   meal: "dining",
+  // The ready-made builder's "Meal on your own": a meal, with no map location (the row also carries `mealOnYourOwn`).
+  meal_on_own: "dining",
   sightseeing: "attraction",
   entertainment: "attraction",
   spa: "attraction",
@@ -1010,6 +1013,8 @@ export async function assembleTripPlan(
       source: activitySource(item),
 
       type: mapItemType(item.itemType),
+      // Present only when set: a meal on your own has no map location by design, so no leg is asked of it.
+      ...(isMealOnYourOwn(item) ? { mealOnYourOwn: true } : {}),
       status: mapItemStatus(item.status),
       cost: parseFloat(item.estimatedCost?.toString() || "0"),
       comments: 0,
