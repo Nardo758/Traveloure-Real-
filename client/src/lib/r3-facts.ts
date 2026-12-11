@@ -82,11 +82,27 @@ export function factHasEditor(input: { key: FactKey; isOwner: boolean; stopCount
  * F2 and F3: the Who chip's value, "2 adults, 1 child". Adults lead; children are named only when there are some.
  * A plan that has not stated its adults answers "" and the caller falls back to what it already showed.
  */
-export function partyLine(input: { adults?: number | null; kids?: number | null }): string {
+export function partyLine(input: { adults?: number | null; kids?: number | null; petCount?: number | null; petKind?: string | null }): string {
   const adults = Number(input.adults ?? 0);
   if (!Number.isInteger(adults) || adults < 1) return "";
   const kids = Number(input.kids ?? 0);
-  const left = adults === 1 ? "1 adult" : `${adults} adults`;
-  if (!Number.isInteger(kids) || kids < 1) return left;
-  return `${left}, ${kids === 1 ? "1 child" : `${kids} children`}`;
+  const parts = [adults === 1 ? "1 adult" : `${adults} adults`];
+  if (Number.isInteger(kids) && kids >= 1) parts.push(kids === 1 ? "1 child" : `${kids} children`);
+  const pets = petLine(input);
+  if (pets) parts.push(pets);
+  return parts.join(", ");
+}
+
+/**
+ * The pets part of the Who chip: "1 dog", "2 dogs", "1 pet", "2 pets". "" when the plan states no pet, so the chip
+ * says nothing (never "0 pets"). The kind is the traveler's own word; it is made plural only when it is one plain
+ * word, and anything else ("dog and cat") reads "{n} pets".
+ */
+export function petLine(input: { petCount?: number | null; petKind?: string | null }): string {
+  const n = Number(input.petCount ?? 0);
+  if (!Number.isInteger(n) || n < 1) return "";
+  const kind = String(input.petKind ?? "").trim().toLowerCase();
+  if (!kind) return n === 1 ? "1 pet" : `${n} pets`;
+  if (n === 1) return `1 ${kind}`;
+  return /^[a-z]+$/.test(kind) && !kind.endsWith("s") ? `${n} ${kind}s` : `${n} pets`;
 }

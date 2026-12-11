@@ -4,8 +4,8 @@
  * Both edit an EXISTING column through an EXISTING rail, so neither needs a migration:
  *   - Where writes `trips.destination` through the ONE trip PATCH, whose `storage.updateTrip` re-derives the market
  *     slug and the timezone (ruling 30). Offered only while the plan has no stops (ruling 2).
- *   - Who is the board's own small sheet: adults and children with steppers, written through the party's ONE writer
- *     (`PATCH /api/trips/:tripId/occasion`). No pet fields and no child age here. No new party fields.
+ *   - Who is the board's own small sheet: adults, children and pets as stepper rows, written through the party's ONE writer
+ *     (`PATCH /api/trips/:tripId/occasion`). No child age here. No new party fields: pets ride the trip's existing pet_count and pet_kind.
  *
  * Strings: F4 Who's coming?, F5 Adults, F6 Children. Reused: Save, Cancel.
  */
@@ -223,14 +223,35 @@ const PARTY_MAX = 30;
  * the plan already held a count or the traveler moved the stepper. An untouched children row on a plan that never
  * stated one stays unstated rather than becoming "0 children".
  */
-export function partySheetBody(input: { adults: number; kids: number; kidsStated: boolean }): { adults: number; kids?: number } {
-  return { adults: input.adults, ...(input.kidsStated ? { kids: input.kids } : {}) };
+export function partySheetBody(input: {
+  adults: number;
+  kids: number;
+  kidsStated: boolean;
+  /** Pets ride only when the plan already held a count or the traveler moved the stepper: untouched is never "0 pets". */
+  pets?: number;
+  petsStated?: boolean;
+  petKind?: string;
+}): { adults: number; kids?: number; petCount?: number; petKind?: string | null } {
+  const body: { adults: number; kids?: number; petCount?: number; petKind?: string | null } = { adults: input.adults };
+  if (input.kidsStated) body.kids = input.kids;
+  if (input.petsStated) {
+    const pets = Math.max(0, input.pets ?? 0);
+    body.petCount = pets;
+    const kind = (input.petKind ?? "").trim().slice(0, 60);
+    // No pet, no kind; a count with no kind typed leaves the kind unstated.
+    body.petKind = pets > 0 && kind ? kind : null;
+  }
+  return body;
 }
 
+/** The trip's own limit on `pet_count` (`tripPetCountSchema`). */
+const PETS_MAX = 20;
+
 /**
- * Who's coming (board-planning-facts section B, "Party"): adults and children with steppers and nothing else. Pets
- * stay on the occasion form and there is no child-age field (neither is approved for this sheet). It writes the
- * same two columns through the same rail the slip's party panel uses, `PATCH /api/trips/:tripId/occasion`.
+ * Who's coming (board-planning-facts section B, "Party"): adults, children and pets as flat stepper rows. Pets were
+ * ruled onto this sheet on Dec 11 2026; the kind field shows only once there is a pet. `pet_kind` is free text on the
+ * trip (no value set exists), so the kind is typed, as on the occasion form. Service animals are not pets and are not
+ * asked here. There is no child-age field. Everything rides `PATCH /api/trips/:tripId/occasion`.
  */
 export function WhoSheet({
   tripId,
@@ -239,13 +260,17 @@ export function WhoSheet({
   onSaved,
 }: {
   tripId: string;
-  current: { adults?: number | null; kids?: number | null };
+  current: { adults?: number | null; kids?: number | null; petCount?: number | null; petKind?: string | null };
   onClose: () => void;
   onSaved?: () => void;
 }) {
   const [adults, setAdults] = useState(Number(current.adults ?? 0) >= 1 ? Number(current.adults) : PARTY_DEFAULT_ADULTS);
   const [kids, setKids] = useState(Number(current.kids ?? 0) > 0 ? Number(current.kids) : 0);
   const [kidsTouched, setKidsTouched] = useState(false);
+  const [pets, setPets] = useState(Number(current.petCount ?? 0) > 0 ? Number(current.petCount) : 0);
+  const [petsTouched, setPetsTouched] = useState(false);
+  const [petKind, setPetKind] = useState(String(current.petKind ?? ""));
+  const [kindTouched, setKindTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
@@ -253,7 +278,14 @@ export function WhoSheet({
     setSaving(true);
     setError(null);
     try {
-      const body = partySheetBody({ adults, kids, kidsStated: kidsTouched || current.kids != null });
+      const body = partySheetBody({
+        adults,
+        kids,
+        kidsStated: kidsTouched || current.kids != null,
+        pets,
+        petsStated: petsTouched || kindTouched || current.petCount != null,
+        petKind,
+      });
       await apiRequest("PATCH", `/api/trips/${tripId}/occasion`, body);
       writePlanAnswersToContext(tripId, body);
       queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] });
@@ -286,6 +318,36 @@ export function WhoSheet({
           }}
           testId="r3-who-children"
         />
+        <StepperRow
+          label="Pets"
+          value={pets}
+          min={0}
+          max={PETS_MAX}
+          onChange={(n) => {
+            setPets(n);
+            setPetsTouched(true);
+          }}
+          testId="r3-who-pets"
+        />
+        {pets > 0 ? (
+          <label className="flex min-h-[60px] items-center justify-between gap-4">
+            <span className="text-[15px]" style={{ color: BOARD_INK }}>
+              Kind of pet
+            </span>
+            <input
+              type="text"
+              maxLength={60}
+              placeholder="e.g. dog"
+              value={petKind}
+              onChange={(e) => {
+                setPetKind(e.target.value);
+                setKindTouched(true);
+              }}
+              className="h-11 w-[150px] min-w-0 rounded-lg border border-border bg-card px-3 text-[14px]"
+              data-testid="r3-who-pet-kind"
+            />
+          </label>
+        ) : null}
       </div>
       {error ? (
         <p className="mt-2 text-[12px] text-[color:var(--coral-text)]" data-testid="r3-who-sheet-error">

@@ -849,7 +849,12 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
 
   // F2/F3: "2 adults, 1 child" when the plan states its adults; a plan that only holds a head count keeps it.
   const who =
-    partyLine({ adults: (trip as any)?.adults ?? null, kids: (trip as any)?.kids ?? null }) ||
+    partyLine({
+      adults: (trip as any)?.adults ?? null,
+      kids: (trip as any)?.kids ?? null,
+      petCount: (trip as any)?.petCount ?? null,
+      petKind: (trip as any)?.petKind ?? null,
+    }) ||
     (facts.travelers ? `${facts.travelers} ${facts.travelers === 1 ? "traveler" : "travelers"}` : "");
   const pace = String(trip?.energyProfile ?? trip?.pace ?? "");
 
@@ -1650,6 +1655,8 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           current={{
             adults: (trip as any)?.adults ?? null,
             kids: (trip as any)?.kids ?? null,
+            petCount: (trip as any)?.petCount ?? null,
+            petKind: (trip as any)?.petKind ?? null,
           }}
           onClose={() => setFactSheet(null)}
         />

@@ -25,7 +25,8 @@ import {
   planChangeNoticeRecipients,
   planChangeNoticeText,
 } from "../../../../shared/plan-change-notice";
-import { FACT_EDIT_COPY, R3_CHANGE_COPY, factChangeLabel, factEditable, partyLine } from "../r3-facts";
+import { FACT_EDIT_COPY, R3_CHANGE_COPY, factChangeLabel, factEditable, partyLine, petLine } from "../r3-facts";
+import { partySheetBody } from "../../components/r3/FactSheets";
 import { FLIGHTS_COPY, flightAnchorBody } from "../../components/r3/FlightsSheet";
 
 test("flights: an answer writes the anchor the reservation sheet already writes, times only", () => {
@@ -252,8 +253,8 @@ test("board section B: one shell, a party sheet of two steppers, and a stacked f
   assert.match(sheets, /"absolute inset-0 flex flex-col overflow-y-auto p-6"/, "full screen at 390 with a 24px gutter");
   assert.match(sheets, /label="Adults"/);
   assert.match(sheets, /label="Children"/);
-  // Not approved for this sheet: pets and a child's age.
-  assert.doesNotMatch(sheets, /InlineWhoPanel|petKind|petCount|Age of child/);
+  // Not on this sheet: a child's age and the occasion form's nested box.
+  assert.doesNotMatch(sheets, /InlineWhoPanel|Age of child/);
   assert.match(sheets, /style=\{\{ backgroundColor: BOARD_INK \}\}/, "Save is the black button");
 
   const flights = read("client/src/components/r3/FlightsSheet.tsx");
@@ -270,3 +271,31 @@ test("board section B: one shell, a party sheet of two steppers, and a stacked f
 function board_(): string {
   return read("client/src/pages/r3/PlanningSurface.tsx");
 }
+
+test("pets on the party sheet: a flat row, saved only when stated, and on the Who chip", () => {
+  // The chip.
+  assert.equal(partyLine({ adults: 2, kids: 0, petCount: 1, petKind: "Dog" }), "2 adults, 1 dog");
+  assert.equal(partyLine({ adults: 2, kids: 1, petCount: 2, petKind: "dog" }), "2 adults, 1 child, 2 dogs");
+  assert.equal(partyLine({ adults: 2, petCount: 1, petKind: null }), "2 adults, 1 pet");
+  assert.equal(partyLine({ adults: 2, petCount: 3, petKind: " " }), "2 adults, 3 pets");
+  assert.equal(partyLine({ adults: 2, petCount: 2, petKind: "dog and cat" }), "2 adults, 2 pets", "only one plain word is made plural");
+  assert.equal(partyLine({ adults: 2, petCount: 0, petKind: "dog" }), "2 adults", "no pet, no mention");
+  assert.equal(partyLine({ adults: 2, petCount: null }), "2 adults");
+  assert.equal(petLine({ petCount: 0 }), "");
+
+  // The save body.
+  const base = { adults: 2, kids: 0, kidsStated: false };
+  assert.deepEqual(partySheetBody({ ...base, pets: 0, petsStated: false, petKind: "" }), { adults: 2 }, "untouched: no petCount 0");
+  assert.deepEqual(partySheetBody({ ...base, pets: 1, petsStated: true, petKind: " dog " }), { adults: 2, petCount: 1, petKind: "dog" });
+  assert.deepEqual(partySheetBody({ ...base, pets: 2, petsStated: true, petKind: "" }), { adults: 2, petCount: 2, petKind: null });
+  assert.deepEqual(partySheetBody({ ...base, pets: 0, petsStated: true, petKind: "dog" }), { adults: 2, petCount: 0, petKind: null }, "taking the pet off clears the kind");
+
+  // The sheet: one more flat stepper row, the kind only once there is a pet, loaded from the plan.
+  const sheets = read("client/src/components/r3/FactSheets.tsx");
+  assert.match(sheets, /label="Pets"/);
+  assert.match(sheets, /\{pets > 0 \? \(/);
+  assert.match(sheets, /data-testid="r3-who-pet-kind"/);
+  assert.match(sheets, /petsStated: petsTouched \|\| kindTouched \|\| current\.petCount != null/);
+  const board = read("client/src/pages/r3/PlanningSurface.tsx");
+  assert.match(board, /petCount: \(trip as any\)\?\.petCount \?\? null,\n\s+petKind: \(trip as any\)\?\.petKind \?\? null,\n\s+\}\}/, "the sheet loads the plan's own pet fields");
+});

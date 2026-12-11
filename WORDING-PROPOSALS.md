@@ -104,3 +104,13 @@ UNAPPROVED:
 
 Not drawn, by ruling: F7 `Age of child {n}` and F8 `Ages help us show what suits them.` (child ages are not approved).
 
+## Pets on the planning party sheet (feat/planning-board, Dec 11, follow-up)
+
+UNAPPROVED:
+- `Pets` - the stepper row's label on "Who's coming?".
+- `Kind of pet` - the label of the field shown once there is a pet.
+- `{n} pets` / `1 pet` - the Who chip when no kind is stated ("2 adults, 1 pet").
+- `1 {kind}` / `{n} {kind}s` - the Who chip with a kind ("2 adults, 1 dog", "2 adults, 2 dogs"). The kind is the
+  traveler's own word, lower-cased; more than one of a kind that is not one plain word reads `{n} pets`.
+
+Reused, existing: `e.g. dog` (the occasion form's placeholder).
