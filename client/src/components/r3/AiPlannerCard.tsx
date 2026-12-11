@@ -4,7 +4,7 @@
  * It sits where the Optimize card sits. The button's words follow the plan's state; pressing it opens the preview in
  * place, and nothing is charged by opening it. Every number is the server's (the preview endpoint). The Pay action
  * starts the paid run (POST /api/trips/:tripId/ai-planner/run): a payment sheet when the server asks for one, then
- * "What changed" with a 10 second Undo. A full plan hands off to the existing Optimize panel instead.
+ * "What changed" with a 10 second Undo. All four levels run here, Optimize included.
  *
  * Hidden for anyone but the owner, in waitlist mode, and on a bought ready-made plan (the server answers 409 and the
  * card draws nothing).
@@ -349,15 +349,12 @@ export function AiPlannerCard({
   planName,
   preview,
   city,
-  onOptimize,
   expertHref,
 }: {
   tripId: string;
   planName?: string | null;
   preview: AiPlannerPreview;
   city?: string | null;
-  /** A full plan hands off to the existing Optimize panel. */
-  onOptimize?: () => void;
   expertHref?: string;
 }) {
   const queryClient = useQueryClient();
@@ -492,7 +489,7 @@ export function AiPlannerCard({
             setOpen(false);
             setError(null);
           }}
-          onPay={preview.level === "optimize" ? (onOptimize ? () => onOptimize() : undefined) : () => void run()}
+          onPay={() => void run()}
           expertHref={expertHref}
           busy={phase !== "idle"}
           error={error}

@@ -336,9 +336,10 @@ export function anchorChips(preview: Pick<AiPlannerPreview, "kept">): AnchorChip
  * When the older Optimize card is drawn on the planning surface. Never on a bought ready-made plan, which shows no
  * AI planner and no Optimize action at all.
  */
-export function legacyOptimizeShown(input: { readyMade: boolean; plannerLoading: boolean; plannerShown: boolean; optimizeHandoff: boolean }): boolean {
+export function legacyOptimizeShown(input: { readyMade: boolean; plannerLoading: boolean; plannerShown: boolean }): boolean {
   if (input.readyMade) return false;
   if (input.plannerLoading) return false;
-  return !input.plannerShown || input.optimizeHandoff;
+  // Where the adaptive button is drawn it is the only Optimize: a full plan runs through it too.
+  return !input.plannerShown;
 }
 

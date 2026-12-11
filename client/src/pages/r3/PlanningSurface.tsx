@@ -256,7 +256,6 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
   // ordinary undated plan keeps the card's own dates gate (U8b's money-path flow), which asks before it charges.
   // A bought ready-made plan shows no AI planner and no Optimize action at all (Leon, Dec 11 2026).
   const hideOptimize = readyMade;
-  const [optimizeHandoff, setOptimizeHandoff] = useState(false);
 
   const facts: NextQuestionFacts = {
     datesConfirmed: trip?.datesConfirmed === true,
@@ -1440,17 +1439,16 @@ export function R3PlanningSurface({ data, tripId }: { data: SlipData; tripId: st
           ordinary undated plans - see `hideOptimize`). */}
       {/* The adaptive AI button sits where the Optimize card sits. The Optimize card is drawn when the owner chose
           Optimize from the preview (the existing payment gate), and when there is no preview to show. */}
-      {!occasionMode && aiPlanner.shown && aiPlanner.preview && !optimizeHandoff && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
+      {!occasionMode && aiPlanner.shown && aiPlanner.preview && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <AiPlannerCard
           tripId={tripId}
           planName={trip?.title || trip?.destination || null}
           preview={aiPlanner.preview}
           city={trip?.destination ?? null}
           expertHref={expertHref}
-          onOptimize={() => setOptimizeHandoff(true)}
         />
       ) : null}
-      {!occasionMode && legacyOptimizeShown({ readyMade: hideOptimize, plannerLoading: aiPlanner.loading, plannerShown: aiPlanner.shown, optimizeHandoff }) && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
+      {!occasionMode && legacyOptimizeShown({ readyMade: hideOptimize, plannerLoading: aiPlanner.loading, plannerShown: aiPlanner.shown }) && (desktop || (phoneTab === "days" && openDay >= 1)) ? (
         <OptimizeCard
                 trip={{
                   id: tripId,

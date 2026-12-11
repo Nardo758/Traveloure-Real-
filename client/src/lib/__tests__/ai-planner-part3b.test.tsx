@@ -184,8 +184,13 @@ test("the card starts the paid run, pays when asked, and re-asks for the same ru
   assert.match(src, /if \(inFlight\.current\) return;/, "a double press starts one run");
   assert.match(src, /typeof out\.data\?\.message === "string" && out\.data\.message \? out\.data\.message : AI_PLANNER_COPY\.runFailed/);
   assert.doesNotMatch(src, /amountCents:\s*\d|priceCents|import StripeCheckout/, "no amount is decided here, and Stripe loads only when a payment is needed");
-  // A full plan keeps the existing Optimize panel; the other three levels run here.
-  assert.match(src, /onPay=\{preview\.level === "optimize" \? \(onOptimize \? \(\) => onOptimize\(\) : undefined\) : \(\) => void run\(\)\}/);
+  // All four levels run here, Optimize on a full plan included: there is no hand-off to the older panel.
+  assert.match(src, /onPay=\{\(\) => void run\(\)\}/);
+  assert.doesNotMatch(src, /onOptimize|level === "optimize" \?/);
+  const fullPlan = preview([1, 2].flatMap((d) => [["Temple", "09:00"], ["Lunch", "12:30", "meal"], ["Garden", "14:00"], ["Dinner", "18:30", "meal"], ["Show", "20:30"]].map(([t, s, k]) => ({ id: `${t}${d}`, title: t, dayNumber: d, startTime: s, ...(k ? { itemType: k } : {}) }))));
+  assert.equal(fullPlan.level, "optimize");
+  assert.match(card(fullPlan), /data-testid="r3-ai-planner-pay"[^>]*>Pay \$7\.00 and optimize</);
+  assert.equal(whatChangedModel({ ...RESULT, level: "optimize", diff: { ...RESULT.diff, added: [], moved: [{ itemId: "x", title: "Garden", dayNumber: 1, from: "14:00", to: "10:30" }] } }).line, "Your plan is built. 0 stops added, 1 moved.");
 
   const busy = card(preview(PARTIAL_ITEMS), { busy: true });
   assert.match(busy.match(/<button[^>]*r3-ai-planner-pay[^>]*>/)![0], /disabled=""/);
@@ -194,13 +199,12 @@ test("the card starts the paid run, pays when asked, and re-asks for the same ru
 });
 
 test("the legacy Optimize card is never drawn on a bought ready-made plan", () => {
-  for (const plannerShown of [true, false]) for (const optimizeHandoff of [true, false]) for (const plannerLoading of [true, false]) {
-    assert.equal(legacyOptimizeShown({ readyMade: true, plannerShown, optimizeHandoff, plannerLoading }), false);
+  for (const plannerShown of [true, false]) for (const plannerLoading of [true, false]) {
+    assert.equal(legacyOptimizeShown({ readyMade: true, plannerShown, plannerLoading }), false);
   }
-  assert.equal(legacyOptimizeShown({ readyMade: false, plannerShown: false, optimizeHandoff: false, plannerLoading: false }), true);
-  assert.equal(legacyOptimizeShown({ readyMade: false, plannerShown: true, optimizeHandoff: false, plannerLoading: false }), false);
-  assert.equal(legacyOptimizeShown({ readyMade: false, plannerShown: true, optimizeHandoff: true, plannerLoading: false }), true);
-  assert.equal(legacyOptimizeShown({ readyMade: false, plannerShown: false, optimizeHandoff: false, plannerLoading: true }), false);
+  assert.equal(legacyOptimizeShown({ readyMade: false, plannerShown: false, plannerLoading: false }), true);
+  assert.equal(legacyOptimizeShown({ readyMade: false, plannerShown: true, plannerLoading: false }), false, "the adaptive button is the only Optimize where it is drawn");
+  assert.equal(legacyOptimizeShown({ readyMade: false, plannerShown: false, plannerLoading: true }), false);
 
   const surface = read("client/src/pages/r3/PlanningSurface.tsx");
   assert.match(surface, /const hideOptimize = readyMade;/, "dated or not, a bought ready-made plan hides it");

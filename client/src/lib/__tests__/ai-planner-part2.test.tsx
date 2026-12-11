@@ -143,7 +143,7 @@ test("the preview card renders, and opening it charges nothing", () => {
   assert.ok(open.includes("One payment for this run. You see every change and can undo it."));
   // Part 3 brings the paid run: with no handler the Pay action is switched off.
   assert.match(open, /<button[^>]*disabled=""[^>]*data-testid="r3-ai-planner-pay"|data-testid="r3-ai-planner-pay"[^>]*disabled=""/);
-  assert.doesNotMatch(view(FULL, { onPay() {} }).match(/<button[^>]*r3-ai-planner-pay[^>]*>/)![0], /disabled=""/, "Optimize hands off to the existing payment gate");
+  assert.doesNotMatch(view(FULL, { onPay() {} }).match(/<button[^>]*r3-ai-planner-pay[^>]*>/)![0], /disabled=""/, "Optimize can be run from the card");
   assert.match(view(preview([], { trip: { ...TRIP, datesConfirmedAt: null } }), { onPay() {} }).match(/<button[^>]*r3-ai-planner-pay[^>]*>/)![0], /disabled=""/, "no dates: nothing to pay for yet");
 
   for (const p of [EMPTY, ANCHORED, FULL]) assert.match(view(p), /r3-ai-planner-preview/);
@@ -163,9 +163,9 @@ test("the free AI draft and its cap are retired on the planning surface", () => 
   assert.equal(asksToOpenAiPlanner("?view=map"), false);
   const card = read("client/src/components/r3/AiPlannerCard.tsx");
   assert.match(card, /asksToOpenAiPlanner\(window\.location\.search\)\) return;\s*setOpen\(true\);/);
-  // Optimize keeps its own card and payment gate until part 3: shown on the hand-off, or when there is no preview.
-  assert.match(surface, /onOptimize=\{\(\) => setOptimizeHandoff\(true\)\}/);
-  assert.match(surface, /legacyOptimizeShown\(\{ readyMade: hideOptimize, plannerLoading: aiPlanner\.loading, plannerShown: aiPlanner\.shown, optimizeHandoff \}\)/);
+  // Optimize runs through the adaptive button too; the older card is drawn only where that button is not.
+  assert.doesNotMatch(surface, /optimizeHandoff|onOptimize=/);
+  assert.match(surface, /legacyOptimizeShown\(\{ readyMade: hideOptimize, plannerLoading: aiPlanner\.loading, plannerShown: aiPlanner\.shown \}\)/);
 });
 
 test("the board reads the shared contract: hotel pickup on the leg line, too tight and leg status", () => {
