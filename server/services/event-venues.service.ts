@@ -30,6 +30,8 @@ export type VenueEventRow = CityEventCard & { badges: VenueEventBadges; sharedBy
 export interface VenuePagePayload {
   venue: {
     name: string; city: string; cityKey: string; slug: string; path: string; neighbourhood: string | null;
+    /** The area's own slug, for the link back to its part of the city page. */
+    neighbourhoodSlug: string | null;
     address: string | null; lat: number | null; lng: number | null; officialUrl: string | null;
     placeId: string | null; canSave: boolean;
   };
@@ -45,10 +47,10 @@ export interface VenuePagePayload {
   indexable: boolean;
 }
 
-async function neighbourhoodName(id: string | null): Promise<string | null> {
+async function neighbourhoodOf(id: string | null): Promise<{ name: string; slug: string } | null> {
   if (!id) return null;
-  const [row] = await db.select({ name: cityNeighborhoods.name }).from(cityNeighborhoods).where(eq(cityNeighborhoods.id, id)).limit(1);
-  return row?.name ?? null;
+  const [row] = await db.select({ name: cityNeighborhoods.name, slug: cityNeighborhoods.slug }).from(cityNeighborhoods).where(eq(cityNeighborhoods.id, id)).limit(1);
+  return row ?? null;
 }
 
 /** Q5: the first stored licensed photo of the venue's place. The photo reader already drops Google and uncredited rows. */
@@ -126,7 +128,8 @@ export async function loadVenuePage(cityParam: string, slug: string, now: Date =
     .limit(1);
   if (!venue) return null;
   const today = localDate(now, city.timeZone);
-  const hood = await neighbourhoodName(venue.neighbourhoodId);
+  const area = await neighbourhoodOf(venue.neighbourhoodId);
+  const hood = area?.name ?? null;
   const rows = await eventsOfVenues([venue.id]);
   const credits = await sharedByCreditsFor(rows);
   const cards = rows.map((r) => toCityEventCard(r, hood, now, null, city.timeZone));
@@ -142,7 +145,7 @@ export async function loadVenuePage(cityParam: string, slug: string, now: Date =
   return {
     venue: {
       name: venue.name, city: venue.city, cityKey: venue.cityKey, slug: venue.slug, path: venuePath(venue.cityKey, venue.slug),
-      neighbourhood: hood, address: venue.address ?? null,
+      neighbourhood: hood, neighbourhoodSlug: area?.slug ?? null, address: venue.address ?? null,
       lat: located ? venue.lat : null, lng: located ? venue.lng : null,
       officialUrl: venue.officialUrl ?? null, placeId: venue.placeId ?? null, canSave: venueCanSave(venue),
     },

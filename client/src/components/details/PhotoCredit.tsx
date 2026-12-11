@@ -9,7 +9,7 @@
  *   partner  "Image: {partner}"                                    — the stored display line, shown as stored
  * A stored display line has its author and licence substrings linked in place, so the approved wording survives.
  */
-import type { ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import { photoCreditLine, type DetailsPhoto } from "@/lib/details";
 
 function safeHref(url: string | null | undefined): string | null {

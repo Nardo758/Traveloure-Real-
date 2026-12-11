@@ -28,6 +28,10 @@ export type DetailsRow = {
   note?: string;
   /** Lets a surface (and a test) name the row it drew. */
   testId?: string;
+  /** An in-app page the value opens (a venue's page). Absent: the value is plain text. */
+  href?: string;
+  /** One short in-app link under the value ("See what's on here"). */
+  link?: { label: string; href: string; testId?: string };
 };
 
 /** One section. Every part is optional: a section with nothing in it is never passed. */
@@ -347,7 +351,15 @@ export function eventDetailsContent(input: {
   address?: string | null;
   /** E125: the local expert who shared the event. `href` is their storefront, or null when they have none. */
   sharedBy?: { line: string; href: string | null } | null;
+  /** Migration 487: the venue's "what's on" page, only when the event is tied to a live venue. */
+  venuePagePath?: string | null;
 }): DetailsContent {
+  const venuePath = typeof input.venuePagePath === "string" && input.venuePagePath.startsWith("/venues/") ? input.venuePagePath : null;
+  const venueRow = textRow(DETAILS_ROW_LABELS.venue, input.venue, "details-row-venue");
+  if (venueRow && venuePath) {
+    venueRow.href = venuePath;
+    venueRow.link = { label: "See what's on here", href: venuePath, testId: "details-link-venue-page" };
+  }
   const overview = (input.overview ?? "").trim();
   const sharedBy = input.sharedBy && input.sharedBy.line.trim() ? input.sharedBy : null;
   const officialUrl = (input.officialUrl ?? "").trim() || null;
@@ -364,7 +376,7 @@ export function eventDetailsContent(input: {
       title: DETAILS_SECTION_TITLES.location,
       testId: "section-location",
       rows: rows([
-        textRow(DETAILS_ROW_LABELS.venue, input.venue, "details-row-venue"),
+        venueRow,
         textRow(DETAILS_ROW_LABELS.address, input.address, "details-row-address"),
         textRow(DETAILS_ROW_LABELS.area, input.area, "details-row-area"),
         nearestStationRow(input.station ?? null),

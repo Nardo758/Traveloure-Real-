@@ -29,6 +29,7 @@ import { cityEventPhoto, cityEventTag, ticketUrlRefusal, venueCityLabel, type Ci
 import { type CalendarEvent } from "@shared/events-calendar";
 import { organizerHost, type EventPagePayload } from "@shared/event-page";
 import { sharedByLine } from "@shared/expert-local-events";
+import { eventVenuePage } from "@/lib/venue-page";
 import { eventDetailsContent, type TransportInput } from "@/lib/details-sections";
 import { detailsMapPoint } from "@/lib/details-map";
 import type { DetailsFact } from "@/lib/details";
@@ -162,6 +163,8 @@ export function EventDetails({
     // A local expert's event carries its own price line ("Free", "From JPY 1,500") or none at all.
     priceNote: detail.priceNote ?? (event as CityEventCard).priceLine ?? null,
     address: (event as CityEventCard).venueAddress ?? null,
+    // Migration 487: the venue name opens the venue page only when the read says the event is tied to a live venue.
+    venuePagePath: eventVenuePage(event)?.path ?? eventVenuePage(page?.event)?.path ?? null,
     sharedBy: sharedBy ? { line: sharedByLine(sharedBy), href: sharedBy.handle ? `/s/${encodeURIComponent(sharedBy.handle)}` : null } : null,
     overview: event.blurb ?? null,
     transport: detail.transport ?? null,

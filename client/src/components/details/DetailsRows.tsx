@@ -9,6 +9,7 @@
  *
  * The wording is the approved N36-N48 set and lives in `@/lib/details-sections`, never here: one place to change.
  */
+import React from "react";
 import {
   dayOneStartsNearRow,
   fromLastStopRow,
@@ -24,7 +25,18 @@ export function DetailsRowLine({ row }: { row: DetailsRow }) {
     <p className="grid grid-cols-[136px_1fr] gap-2.5 text-[14px] leading-[1.45]" data-testid={row.testId}>
       <span className="text-[var(--earn-muted,#6A7480)]">{row.label}</span>
       <span>
-        {row.value}
+        {row.href ? (
+          <a href={row.href} className="underline underline-offset-2" data-testid={row.testId ? `${row.testId}-link` : undefined}>
+            {row.value}
+          </a>
+        ) : (
+          row.value
+        )}
+        {row.link ? (
+          <a href={row.link.href} className="mt-0.5 block text-[12px] underline underline-offset-2" data-testid={row.link.testId}>
+            {row.link.label}
+          </a>
+        ) : null}
         {row.note ? <span className="mt-0.5 block text-[12px] text-[var(--earn-muted,#6A7480)]">{row.note}</span> : null}
       </span>
     </p>

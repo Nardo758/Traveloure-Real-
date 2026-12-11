@@ -15,11 +15,14 @@ import { composeGemFactLine } from "@shared/gem-fact-line";
 import type { DetailsFact } from "./details";
 import type { FeedItem } from "./feed-stream";
 import { eventWhenText } from "./event-when";
+import { eventVenuePage } from "./venue-page";
 
 /** One meta fragment: text, plus a link only where the source is a real storefront. */
 export interface BentoMetaPart {
   text: string;
   href?: string | null;
+  /** Draw the link underlined, so it reads as a link beside plain text (a venue name with a page). */
+  underline?: boolean;
 }
 
 export interface BentoFront {
@@ -163,7 +166,9 @@ export function bentoMeta(item: FeedItem, city?: string | null, timeZone?: strin
       });
       if (when) parts.push({ text: when });
       const venue = text(data.venueName);
-      if (venue) parts.push({ text: venue });
+      // Migration 487: the venue name opens its page only when the feed says the event is tied to a live venue.
+      const venuePath = eventVenuePage(data)?.path ?? null;
+      if (venue) parts.push(venuePath ? { text: venue, href: venuePath, underline: true } : { text: venue });
       else {
         const price = eventPriceFragment(data);
         if (price) parts.push({ text: price });

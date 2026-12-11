@@ -51,6 +51,11 @@ import { LocalEventQueue } from "@/pages/admin/local-events";
 import { BentoTile } from "@/components/bento/BentoTile";
 import { BentoMeta } from "@/components/bento/BentoMeta";
 import { bentoFront } from "@/lib/bento-front";
+import { VenuePageBody } from "@/components/venues/VenuePageBody";
+import { VenuesRow } from "@/components/venues/VenuesWithEventsRow";
+import { DetailsRowLine } from "@/components/details/DetailsRows";
+import { eventDetailsContent } from "@/lib/details-sections";
+import type { VenuePageData } from "@/lib/venue-page";
 import { gemDetailsFacts, serviceDetailsFacts } from "@/lib/bento-front";
 
 // ─── Fixtures: the board's own Kyoto example content, as records ────────────────────────────────────
@@ -71,6 +76,34 @@ const REVIEW_EVENT_BASE = {
   editReviewStatus: null, submittedAt: "2026-12-11T02:00:00.000Z", updatedAt: "2026-12-11T02:00:00.000Z",
 };
 /** Three feed rows as the location feed sends them: Free with a credit, no price with a credit, and Paid. */
+// Venue "what's on" fixtures (board-venue-whats-on). The cover is a test fixture and says so in its credit.
+const venueBadges = (over: Partial<{ tonight: boolean; thisWeekend: boolean; free: boolean }> = {}) => ({ tonight: false, thisWeekend: false, free: false, ...over });
+const venueEvent = (over: Record<string, unknown>) => ({ city: "Kyoto", venue: "Yasaka Shrine", nights: 1, ...over }) as any;
+const VENUE_PAGE: VenuePageData = {
+  venue: {
+    name: "Yasaka Shrine", city: "Kyoto", cityKey: "kyoto", slug: "yasaka-shrine", path: "/venues/kyoto/yasaka-shrine",
+    neighbourhood: "Gion", neighbourhoodSlug: "gion", address: "625 Gionmachi Kitagawa, Higashiyama Ward, Kyoto",
+    lat: 35.0037, lng: 135.7785, officialUrl: "https://yasaka.example/", placeId: "fixture-place-yasaka", canSave: true,
+  },
+  cover: { url: "/images/landing/hero-fushimi-inari.jpg", source: "fixture", license: "not a licensed photo", attribution: "Traveloure test fixture" },
+  hours: { lines: ["Open 24 hours"], checked: "checked Dec 2, 2026", sourceName: "Yasaka Shrine", sourceUrl: "https://yasaka.example/hours" },
+  events: [
+    venueEvent({ id: "v-e1", sourceId: "ev-lantern-evening", title: "Winter lantern evening", firstDate: "2026-12-11", lastDate: "2026-12-11", startTime: "18:00", priceLine: "Free", isFree: true, badges: venueBadges({ tonight: true, free: true }) }),
+    venueEvent({ id: "v-e2", sourceId: "ev-craft-market", title: "Gion craft market", firstDate: "2026-12-12", lastDate: "2026-12-12", startTime: "10:00", priceLine: "From JPY 1,500", isFree: false, badges: venueBadges({ thisWeekend: true }) }),
+    venueEvent({ id: "v-e3", sourceId: "ev-okera-fire", title: "New Year's Eve okera fire", firstDate: "2026-12-31", lastDate: "2026-12-31", startTime: null, priceLine: null, isFree: false, badges: venueBadges() }),
+  ],
+  upcomingCount: 3, lastEventEndedOn: null, indexable: true,
+};
+const VENUE_EMPTY: VenuePageData = {
+  venue: {
+    name: "ROHM Theatre Kyoto", city: "Kyoto", cityKey: "kyoto", slug: "rohm-theatre-kyoto", path: "/venues/kyoto/rohm-theatre-kyoto",
+    neighbourhood: "Okazaki", neighbourhoodSlug: "okazaki", address: "13 Okazaki Saishojicho, Sakyo Ward, Kyoto",
+    lat: null, lng: null, officialUrl: null, placeId: null, canSave: false,
+  },
+  cover: null, hours: null, events: [], upcomingCount: 0, lastEventEndedOn: "2026-11-21", indexable: false,
+};
+const VENUE_BTN = "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border px-3.5 text-[13px] font-semibold";
+
 const SHARED_FEED_EVENTS = [
   { id: "fe-1", sourceId: "ev-lantern", planKind: "city_event", title: "Gion lantern night market", city: "Kyoto", date: "2026-12-19", firstDate: "2026-12-19", lastDate: "2026-12-19", startTime: "18:00", venueName: "Yasaka Shrine", venueAddress: "625 Gionmachi Kitagawa, Higashiyama Ward", areaName: "Gion", venueLat: 35.0037, venueLng: 135.7785, isFree: true, priceLine: "Free", description: "Paper lanterns, street food and craft stalls along the shrine approach.", officialUrl: "https://yasaka-shrine.example/lantern-market", ticketUrl: null, imageUrl: "/images/landing/hero-fushimi-inari.jpg", sharedBy: { name: "Aiko Tanaka", handle: "aiko" } },
   { id: "fe-2", sourceId: "ev-bamboo", planKind: "city_event", title: "Arashiyama bamboo light-up", city: "Kyoto", date: "2026-12-12", firstDate: "2026-12-12", lastDate: "2026-12-21", venueName: "Arashiyama bamboo grove", areaName: "Arashiyama", isFree: false, priceLine: null, description: "The grove path is lit after dark for ten nights.", ticketUrl: null, imageUrl: null, sharedBy: { name: "Kenji Mori", handle: null } },
@@ -484,7 +517,7 @@ function installFixtureFetch() {
 
 // ─── The gallery ────────────────────────────────────────────────────────────────────────────────────
 
-const VIEWS = ["expert-event-form", "expert-event-list", "admin-event-verify", "expert-event-feed-details", "event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner", "recheck-warning-banner", "paused-listing-view"] as const;
+const VIEWS = ["venue-whats-on-page", "venue-whats-on-empty", "venue-entry-points", "expert-event-form", "expert-event-list", "admin-event-verify", "expert-event-feed-details", "event", "gem", "service", "supply", "activity", "recommendation", "ready-made", "expert", "five", "bought-plan", "ready-made-live", "leg-drawer", "listing-panel", "stop-form", "readiness-quality", "preview-as-buyer", "admin-approval-review", "live-edit-pending-banner", "recheck-warning-banner", "paused-listing-view"] as const;
 type ViewName = (typeof VIEWS)[number];
 
 function viewFromQuery(): ViewName {
@@ -700,6 +733,58 @@ function Gallery() {
               }}
               onDone={noop}
               onCancel={noop}
+            />
+          </div>
+        </div>
+      );
+    }
+    case "venue-whats-on-page":
+    case "venue-whats-on-empty": {
+      const page = view === "venue-whats-on-page" ? VENUE_PAGE : VENUE_EMPTY;
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)]" data-testid="venue-page-harness">
+          <VenuePageBody
+            page={page}
+            tiles={false}
+            onDetails={noop}
+            renderAdd={() => <span className={VENUE_BTN} style={{ borderColor: "#1E3A5F", color: "#1E3A5F" }}>Add to plan</span>}
+            renderSave={() => <span className={VENUE_BTN} style={{ borderColor: "#D9D5CB", color: "#40505F" }}>Save</span>}
+            renderShare={() => <span className={VENUE_BTN} style={{ borderColor: "#D9D5CB", color: "#40505F" }}>Share</span>}
+          />
+        </div>
+      );
+    }
+    case "venue-entry-points": {
+      // The three ways in: the feed tile's venue name, the Details venue row, and the city page's row. The second
+      // tile and row have no venue page and stay plain.
+      const venuePage = { name: "Yasaka Shrine", cityKey: "kyoto", slug: "yasaka-shrine", path: "/venues/kyoto/yasaka-shrine" };
+      const tiles = [{ ...SHARED_FEED_EVENTS[0], venuePage, sharedBy: null }, { ...SHARED_FEED_EVENTS[2], sharedBy: null }];
+      const rowsOf = (path: string | null, venue: string) =>
+        eventDetailsContent({ venue, address: "625 Gionmachi Kitagawa", area: "Gion", venuePagePath: path }).sections.find((s) => s.testId === "section-location")?.rows ?? [];
+      return (
+        <div className="min-h-screen bg-[var(--earn-ground)] p-4" data-testid="venue-entry-harness">
+          <div className="mx-auto grid w-full max-w-[1000px] gap-4 md:grid-cols-2">
+            {tiles.map((data: any) => {
+              const front = bentoFront({ kind: "event", id: data.id, data } as any, { shownPhotoUrl: data.imageUrl, city: "Kyoto", timeZone: "Asia/Tokyo" });
+              return (
+                <div key={data.id} className="min-w-0">
+                  <BentoTile view={{ kind: "event", title: data.title, imageUrl: data.imageUrl, chip: front.badge, price: front.price, hook: front.hook, meta: <BentoMeta parts={front.meta} /> }} onOpen={noop} />
+                </div>
+              );
+            })}
+            {[rowsOf(venuePage.path, "Yasaka Shrine"), rowsOf(null, "ROHM Theatre Kyoto")].map((rows, i) => (
+              <div key={i} className="min-w-0 rounded-[14px] border bg-white p-4" style={{ borderColor: "#E7E4DD" }} data-testid={`venue-entry-details-${i}`}>
+                <div className="flex flex-col gap-1.5">{rows.map((row) => <DetailsRowLine key={row.label} row={row} />)}</div>
+              </div>
+            ))}
+          </div>
+          <div className="mx-auto mt-5 w-full max-w-[1000px]">
+            <VenuesRow
+              venues={[
+                { name: "Yasaka Shrine", cityKey: "kyoto", slug: "yasaka-shrine", path: "/venues/kyoto/yasaka-shrine", neighbourhood: "Gion", upcomingCount: 3 },
+                { name: "Minamiza Theatre", cityKey: "kyoto", slug: "minamiza-theatre", path: "/venues/kyoto/minamiza-theatre", neighbourhood: "Gion", upcomingCount: 2 },
+                { name: "Kenninji", cityKey: "kyoto", slug: "kenninji", path: "/venues/kyoto/kenninji", neighbourhood: "Gion", upcomingCount: 1 },
+              ]}
             />
           </div>
         </div>

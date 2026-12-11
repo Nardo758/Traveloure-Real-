@@ -416,3 +416,12 @@ are new, are shown only to our team by the admin venue routes, and are not appro
 | Link, event in another city | That event is in another city. |
 | Link, event outside the city | That event is held outside the city, so it has no venue page. |
 | Read failures | Failed to load venues / Failed to load the venue / Failed to create the venue / Failed to save the venue / Failed to link the event / Failed to unlink the event |
+
+## VENUE-WHATS-ON-2 (public venue page, UNAPPROVED)
+
+The page uses V1 to V26 as approved, with V24 as "Venues with upcoming events". Two strings are not on the board.
+
+| Where | String |
+|---|---|
+| Venue page, while it reads | Loading the venue |
+| Venue page, read failed | This venue could not be read right now. Try again in a moment. |

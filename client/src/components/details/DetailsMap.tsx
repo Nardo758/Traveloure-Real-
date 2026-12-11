@@ -14,7 +14,7 @@
  * `tiles` stays a prop so a test or a capture can turn the layer off: no request, no network. The suite never mounts the
  * renderer (it is loaded on the client only), so the default costs a test nothing.
  */
-import { useEffect, useState, type ComponentType } from "react";
+import React, { useEffect, useState, type ComponentType } from "react";
 import { detailsMapScene, type DetailsMapPoint } from "@/lib/details-map";
 
 type LeafletRenderer = ComponentType<{

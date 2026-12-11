@@ -14,7 +14,7 @@ export function BentoMeta({ parts, testId = "bento-meta" }: { parts: BentoMetaPa
         <span key={`${part.text}-${i}`}>
           {i > 0 ? " \u00B7 " : null}
           {part.href ? (
-            <a href={part.href} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+            <a href={part.href} className={part.underline ? "underline underline-offset-2" : "hover:underline"} onClick={(e) => e.stopPropagation()}>
               {part.text}
             </a>
           ) : (

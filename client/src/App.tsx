@@ -163,6 +163,7 @@ const VerifyEmailPage = lazy(() => import("@/pages/verify-email"));
 const ExpertsPage = lazy(() => import("@/pages/experts"));
 const DiscoverPage = lazy(() => import("@/pages/discover"));
 const EventDetailPage = lazy(() => import("@/pages/event-detail"));
+const VenuePage = lazy(() => import("@/pages/venue"));
 const DiscoverLocationPage = lazy(() => import("@/pages/discover-location"));
 const ContactPage = lazy(() => import("@/pages/contact"));
 const FeaturesPage = lazy(() => import("@/pages/features"));
@@ -707,6 +708,10 @@ function Router() {
       {/* An event's own page (ledger `2026-10-06-event-page`, events-page brief 2b, ruling E2). */}
       <Route path="/events/:sourceId">
         <BrowseShell><EventDetailPage /></BrowseShell>
+      </Route>
+      {/* A venue's "what's on" page (migration 487; board-venue-whats-on). */}
+      <Route path="/venues/:city/:slug">
+        <BrowseShell><VenuePage /></BrowseShell>
       </Route>
       <Route path="/events">
         <BrowseShell><DiscoverPage surface="events" /></BrowseShell>

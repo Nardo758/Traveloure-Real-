@@ -109,6 +109,7 @@ import { BentoCardActions } from "@/components/bento/BentoCardActions";
 import { layoutBento } from "@/lib/bento-spans";
 import { oneExpertPerSection, prepareBentoGroup, stableExpertOrder, type BentoGroupModel } from "@/lib/bento-group-prep";
 import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
+import { VenuesWithEventsRow } from "@/components/venues/VenuesWithEventsRow";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
@@ -1770,6 +1771,9 @@ export default function DiscoverLocationPage() {
                 The bento is the ONLY rendering under every chip (Phase 2c):
                 a chip filters each neighbourhood's bento to that kind and
                 empty neighbourhoods drop out — no dissolved flat grid. */}
+            {/* Migration 487: venues in this city (or the chosen area) with at least one upcoming event. Draws nothing
+                when there are none. */}
+            {spineFilter === "all" && <VenuesWithEventsRow city={city} neighborhood={neighbourhoodFilter} />}
             <FeedRenderer
               items={visibleItems}
               city={city}
