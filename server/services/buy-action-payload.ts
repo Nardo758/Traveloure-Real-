@@ -230,6 +230,59 @@ export const PRICELESS_LISTING_REFUSAL: {
 };
 
 /**
+ * IS THIS LISTING ON SALE AT ALL: approved by review AND active. ONE predicate, beside its
+ * priceless and request-only siblings, because it answers the same question they do.
+ *
+ * THE HOLE IT CLOSES (found in live QA, Dec 12 2026). Every PUBLIC read gates on both columns, so
+ * an unapproved listing is a 404 to a traveler browsing. The CART ADD rail and `POST /api/checkout`
+ * asked neither: the add takes a `serviceId` from the body and only ever checked that the row
+ * EXISTS, so a listing whose detail page answers 404 was added at 201, checked out at 201, and
+ * minted a booking with a real PaymentIntent. Proven end to end on a local `submitted` row.
+ *
+ * The invariant was already written down one level in: the bundle re-verify in `payments.routes.ts`
+ * refuses a component that is not approved+active, with the comment "F2: no unapproved service
+ * hides inside a sellable bundle". A top-level line could do exactly what a component could not.
+ * The archived-listing gate in the same pre-flight block states the rest of the gap in its own
+ * words: "Narrowly scoped to 'archived': paused/unapproved mid-cart behavior is unchanged by this
+ * lane." So this is that lane's acknowledged leftover, not a decision being overturned.
+ *
+ * BOTH COLUMNS, deliberately. Every sibling test in the codebase reads the pair: the three in the
+ * checkout itself (bundle components, rooms, properties), the quote rail's `requestQuote`, the
+ * public detail read, the share-image rails. A listing that is approved but PAUSED is as unsellable
+ * as one that was never approved, and gating only approval would leave that half open.
+ *
+ * WHAT IT IS NOT: it is not the review workflow, and it decides nothing about what an OWNER may see
+ * or edit. An owner's own console deliberately shows their `submitted` rows (that is why
+ * `GET /api/expert/services` is ungated); this is only about whether a traveler may buy one.
+ */
+export function listingIsSellable(
+  row: { approvalStatus?: string | null; status?: string | null } | null | undefined,
+): boolean {
+  if (!row) return false;
+  return row.approvalStatus === "approved" && row.status === "active";
+}
+
+/**
+ * THE ONE SENTENCE EVERY RAIL SAYS WHEN A LISTING IS NOT ON SALE.
+ *
+ * Shaped like `PRICELESS_LISTING_REFUSAL` beside it, and for the same reason: two rails refusing the
+ * same thing in two voices is the drift §18 rule 1 names. The HTTP status is again the rail's own:
+ * an add rail answers 400 (the body named a listing it may not name) and checkout answers 409 (the
+ * cart on disk holds a line that cannot be bought), matching their archived and priceless siblings.
+ *
+ * §13: it does not say WHICH column failed. "Awaiting review" and "paused by the provider" are the
+ * seller's business, not a buyer's, and naming the state would let the rail be used to read the
+ * review queue of a listing the traveler cannot otherwise see.
+ */
+export const UNSELLABLE_LISTING_REFUSAL: {
+  readonly reason: string;
+  readonly message: string;
+} = {
+  reason: "listing_not_on_sale",
+  message: "This listing is not on sale, so it cannot be bought here.",
+};
+
+/**
  * Resolve the buy action for a batch of platform listings.
  *
  * Returns a map keyed by listing id. A `provider_services` row ALWAYS has an owner, so the mode is

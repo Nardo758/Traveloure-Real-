@@ -2655,6 +2655,11 @@ jobs:
       # REQUESTED). Ruling 46's suite had no CI job of its own until this lane; it does now.
       - name: Booking-birth provenance (B1â€“B9)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/booking-birth-provenance.db.test.ts
+      # A listing that is not on sale may not be bought: the predicate, and the four rails that
+      # consult it (both cart adds, the checkout pre-flight, the booking birth read). Found in live
+      # QA, Dec 12 2026 - an unapproved listing was carted, charged and minted a PaymentIntent.
+      - name: Listing-sellable gate (G1-G8)
+        run: npx tsx --test server/__tests__/listing-sellable-gate.test.ts
 
   transport-payment-intent:
     needs: [changes]

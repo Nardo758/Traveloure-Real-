@@ -80,7 +80,7 @@ import { resolveAiDraftModel } from "./services/ai-draft-model";
 import { buildStubTripItinerary, isE2eAiStubEnabled } from "./services/ai-draft-stub";
 import { buildTravelerFeePreview, type TravelerFeePreviewInputLine } from "./services/traveler-fee-preview.service"; // R144 (ledger 2026-09-27-service-fee-before-checkout)
 import { resolveTripPassCoveredTripIds, tripPassCoversLine, lineFeeWaiverBasis, cartAddTripRefusal } from "./services/trip-pass-line-coverage.service"; // R148 (ledger 2026-09-27-trip-pass-waiver-per-line)
-import { buildListingBuyActions, listingBuyFacts, resolveBuyerState, hasPublishedPrice, PRICELESS_LISTING_REFUSAL, requestOnlyListingRefusals, requestOnlyRefusalBody, requestOnlyCartLines } from "./services/buy-action-payload"; // L23 (brief §11.5, ruling 9); refusal shared by the booking + cart rails (ledger 2026-09-13-cart-priceless-gap)
+import { buildListingBuyActions, listingBuyFacts, resolveBuyerState, hasPublishedPrice, listingIsSellable, PRICELESS_LISTING_REFUSAL, requestOnlyListingRefusals, requestOnlyRefusalBody, requestOnlyCartLines, UNSELLABLE_LISTING_REFUSAL } from "./services/buy-action-payload"; // L23 (brief §11.5, ruling 9); refusal shared by the booking + cart rails (ledger 2026-09-13-cart-priceless-gap)
 import type { BuyRefusalReason } from "@shared/buy-action"; // V-11 refusal vocabulary (ruling 9)
 // D-11 (ledger 2026-09-15-d11-no-item-booking-exception): the named no-item classes, the ONE
 // composer of their mark, and the refusal the item-referenceless birth rail answers with.
@@ -7780,6 +7780,16 @@ app.get("/api/place-photos/:key", async (req, res) => {
           return res.status(404).json({ message: "Service not found" });
         }
         itemsService = service;
+        // A listing that is not on sale is not a cart line (live QA, Dec 12 2026). This rail only
+        // ever checked that the row EXISTS, so a listing whose own detail page answers 404 -- not
+        // approved, or paused -- was added at 201 and charged. The SAME predicate and sentence
+        // checkout and `POST /api/cart` use (s18 rule 1); it can still go on the PLAN.
+        if (!listingIsSellable(service)) {
+          return res.status(400).json({
+            message: UNSELLABLE_LISTING_REFUSAL.message,
+            reason: UNSELLABLE_LISTING_REFUSAL.reason,
+          });
+        }
         // The SECOND live add-to-cart rail (ledger `2026-09-13-cart-priceless-gap`). It takes the
         // same `serviceId` and calls the same single cart writer as `POST /api/cart`, so it is
         // reachable with a priceless listing in exactly the same way and carries the same
@@ -7932,9 +7942,14 @@ app.get("/api/place-photos/:key", async (req, res) => {
         });
       }
 
-      // Verify service exists and is active
+      // Verify the service exists and is on sale. This read already asked the `status` half of the
+      // pair; it now asks both through the shared predicate (live QA, Dec 12 2026), so a listing
+      // that is active but NOT APPROVED can no longer be booked straight off this rail while the
+      // public detail read for it answers 404. The code and the sentence are unchanged, and ONE
+      // answer covers absent, unapproved and paused alike -- LD 40's posture, so the rail cannot be
+      // used to read which listings exist or where one sits in review.
       const service = await storage.getProviderServiceById(input.serviceId);
-      if (!service || service.status !== "active") {
+      if (!service || !listingIsSellable(service)) {
         return res.status(404).json({ message: "Service not found or not available" });
       }
 
@@ -10022,6 +10037,18 @@ app.get("/api/place-photos/:key", async (req, res) => {
         if (!service) {
           console.log("[Cart] Service not found for ID:", serviceId);
           return res.status(404).json({ message: "Service not found" });
+        }
+        // A listing that is not on sale is not a cart line (live QA, Dec 12 2026). Both add rails
+        // only ever checked that the row EXISTS, so a listing the public detail read answers 404
+        // for -- awaiting review, or paused -- was added at 201 and charged at 201, which is the
+        // top-level version of what the bundle re-verify already refuses for a component. The SAME
+        // predicate and sentence checkout and the `/api/cart/items` rail use (s18 rule 1). It can
+        // still go on the PLAN: this refuses a purchase, not a plan item.
+        if (!listingIsSellable(service)) {
+          return res.status(400).json({
+            message: UNSELLABLE_LISTING_REFUSAL.message,
+            reason: UNSELLABLE_LISTING_REFUSAL.reason,
+          });
         }
         // -- THE CART RAIL'S HALF OF V-11 (ledger `2026-09-13-cart-priceless-gap`) -------------
         // V-11 closed this on `POST /api/bookings`; the cart had the IDENTICAL hole. A listing

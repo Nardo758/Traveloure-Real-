@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "generatedBy": "scripts/run-mutation-auth-live-audit.ts",
-  "manifestSha256": "29bf83b603ab8849fc33ab0f3bc575effca653d791fb25b0ac762e28dde1588d",
-  "timestamp": "2026-12-12T14:37:46.615Z",
+  "manifestSha256": "e41f6c8c8294cef0b15eb109841c11206c34af39dc17aaab92c7a934e91bcaf3",
+  "timestamp": "2026-12-12T16:56:19.170Z",
   "passed": false,
   "suites": [
     {

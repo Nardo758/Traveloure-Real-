@@ -10,7 +10,7 @@ Generated deterministically from `generated/security/mutation-auth-manifest.json
 ## Methodology and live evidence
 
 - Every unique `METHOD effectivePath` in the manifest receives exactly one tested/untested disposition; duplicate registrations are normalized to one reachable endpoint.
-- Evidence state: **fresh**; manifest SHA-256: `29bf83b603ab8849fc33ab0f3bc575effca653d791fb25b0ac762e28dde1588d`; run timestamp: 2026-12-12T14:37:46.615Z.
+- Evidence state: **fresh**; manifest SHA-256: `e41f6c8c8294cef0b15eb109841c11206c34af39dc17aaab92c7a934e91bcaf3`; run timestamp: 2026-12-12T16:56:19.170Z.
 - `admin`: **passed**, 181 exact endpoint keys, context `admin`.
 - `highrisk-unauthenticated`: **failed**, 0 exact endpoint keys, context `unauthenticated`.
 - `expert-provider-wrong-role`: **failed**, 0 exact endpoint keys, context `wrong-role`.
@@ -36,12 +36,12 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | DELETE /api/anchors/:id | other | resource-owner | server/routes/trips.routes.ts:1879 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/auth/account | user-data | session-self | server/replit_integrations/auth/routes.ts:230 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | DELETE /api/blog/posts/:slug/reactions/:kind | other | session-self | server/routes/blog.routes.ts:237 | Other-category endpoint is intentionally outside the strict tested set. |
-| DELETE /api/cart | user-data | session-self | server/routes.ts:10276 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| DELETE /api/cart/:id | user-data | session-self | server/routes.ts:10258 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| DELETE /api/contracts/:id | user-data | session-self | server/routes.ts:13433 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| DELETE /api/cart | user-data | session-self | server/routes.ts:10303 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| DELETE /api/cart/:id | user-data | session-self | server/routes.ts:10285 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| DELETE /api/contracts/:id | user-data | session-self | server/routes.ts:13460 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | DELETE /api/conversations/:id | user-data | session-self | server/replit_integrations/chat/routes.ts:108 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| DELETE /api/coordination-bookings/:id | other | session-self | server/routes.ts:11659 | Other-category endpoint is intentionally outside the strict tested set. |
-| DELETE /api/coordination-states/:id | other | session-self | server/routes.ts:11557 | Other-category endpoint is intentionally outside the strict tested set. |
+| DELETE /api/coordination-bookings/:id | other | session-self | server/routes.ts:11686 | Other-category endpoint is intentionally outside the strict tested set. |
+| DELETE /api/coordination-states/:id | other | session-self | server/routes.ts:11584 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/custom-venues/:id | other | resource-owner | server/routes/content.routes.ts:1275 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/destination-calendar/events/:id | other | session-self | server/routes/content.routes.ts:2502 | Other-category endpoint is intentionally outside the strict tested set. |
 | DELETE /api/emergency-contacts/:id | other | session-self | server/routes/content.routes.ts:7567 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -68,7 +68,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | DELETE /api/participants/:id | user-data | session-self | server/routes/content.routes.ts:7468 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | DELETE /api/plan-share/rsvps/mine | other | public-or-system | server/routes/plan-share.routes.ts:214 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | DELETE /api/plans/:id/feedback | other | session-self | server/routes/feedback.routes.ts:74 | Other-category endpoint is intentionally outside the strict tested set. |
-| DELETE /api/provider/availability/:id | user-data | session-self | server/routes.ts:11336 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| DELETE /api/provider/availability/:id | user-data | session-self | server/routes.ts:11363 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | DELETE /api/provider/blackout-dates/:id | user-data | resource-owner | server/routes/experts.routes.ts:511 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | DELETE /api/provider/bundles/:id | user-data | session-self | server/routes/provider.routes.ts:448 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | DELETE /api/provider/properties/:id | user-data | session-self | server/routes/provider.routes.ts:797 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
@@ -96,12 +96,12 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | PATCH /api/admin/experience-themes/:id | admin | admin-role | server/routes/experience-themes.routes.ts:69 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/admin/ticker/:id | admin | admin-role | server/routes/ticker.routes.ts:162 | Not run: fresh admin live-matrix evidence for this endpoint is absent. |
 | PATCH /api/affiliate-booking-requests/:id | other | resource-owner | server/routes/content.routes.ts:8246 | Other-category endpoint is intentionally outside the strict tested set. |
-| PATCH /api/cart/:id | user-data | session-self | server/routes.ts:10186 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| PATCH /api/contracts/:id | user-data | session-self | server/routes.ts:13364 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| PATCH /api/cart/:id | user-data | session-self | server/routes.ts:10213 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| PATCH /api/contracts/:id | user-data | session-self | server/routes.ts:13391 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PATCH /api/conversations/:id | user-data | session-self | server/replit_integrations/chat/routes.ts:90 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| PATCH /api/coordination-bookings/:id | other | session-self | server/routes.ts:11617 | Other-category endpoint is intentionally outside the strict tested set. |
-| PATCH /api/coordination-states/:id | other | session-self | server/routes.ts:11452 | Other-category endpoint is intentionally outside the strict tested set. |
-| PATCH /api/coordination-states/:id/status | other | session-self | server/routes.ts:11480 | Other-category endpoint is intentionally outside the strict tested set. |
+| PATCH /api/coordination-bookings/:id | other | session-self | server/routes.ts:11644 | Other-category endpoint is intentionally outside the strict tested set. |
+| PATCH /api/coordination-states/:id | other | session-self | server/routes.ts:11479 | Other-category endpoint is intentionally outside the strict tested set. |
+| PATCH /api/coordination-states/:id/status | other | session-self | server/routes.ts:11507 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/custom-venues/:id | other | resource-owner | server/routes/content.routes.ts:1239 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/emergency-contacts/:id | other | session-self | server/routes/content.routes.ts:7549 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/expert-requests/:id/complete | other | session-self | server/routes/booking-actions.ts:451 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -111,7 +111,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | PATCH /api/expert-workspace/gaps/:id/resolve | other | public-or-system | server/routes/expert-workspace.routes.ts:934 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | PATCH /api/expert-workspace/library/:id/extracted-places/:index | other | resource-owner | server/routes/expert-workspace.routes.ts:426 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/expert/assignments/:assignmentId/workspace-status | user-data | resource-owner | server/routes/booking-actions.ts:1406 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
-| PATCH /api/expert/bookings/:id/status | user-data | session-self | server/routes.ts:8194 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| PATCH /api/expert/bookings/:id/status | user-data | session-self | server/routes.ts:8209 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | PATCH /api/expert/content-items/:id | user-data | session-self | server/routes/expert-console.routes.ts:799 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PATCH /api/expert/content-items/:id/status | user-data | session-self | server/routes/expert-console.routes.ts:836 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PATCH /api/expert/knowledge-nuggets/:id | user-data | session-self | server/routes/expert-console.routes.ts:680 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -148,15 +148,15 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | PATCH /api/participants/:id/rsvp | user-data | session-self | server/routes/content.routes.ts:7430 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PATCH /api/profile | user-data | session-self | server/replit_integrations/auth/routes.ts:114 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PATCH /api/provider-application | other | session-self | server/routes.ts:3155 | Other-category endpoint is intentionally outside the strict tested set. |
-| PATCH /api/provider/availability/:id | user-data | session-self | server/routes.ts:11312 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| PATCH /api/provider/bookings/:id/status | user-data | session-self | server/routes.ts:8198 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| PATCH /api/provider/availability/:id | user-data | session-self | server/routes.ts:11339 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| PATCH /api/provider/bookings/:id/status | user-data | session-self | server/routes.ts:8213 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | PATCH /api/provider/bundles/:id | user-data | session-self | server/routes/provider.routes.ts:348 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | PATCH /api/provider/properties/:id | user-data | session-self | server/routes/provider.routes.ts:732 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | PATCH /api/provider/rooms/:id | user-data | session-self | server/routes/provider.routes.ts:885 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | PATCH /api/provider/services/:id | user-data | resource-owner | server/routes.ts:4705 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | PATCH /api/provider/settings | user-data | resource-owner | server/routes/provider.routes.ts:128 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
-| PATCH /api/service-bookings/:id/document-checklist | other | session-self | server/routes.ts:8656 | Other-category endpoint is intentionally outside the strict tested set. |
-| PATCH /api/service-bookings/:id/visa-status | other | session-self | server/routes.ts:8591 | Other-category endpoint is intentionally outside the strict tested set. |
+| PATCH /api/service-bookings/:id/document-checklist | other | session-self | server/routes.ts:8671 | Other-category endpoint is intentionally outside the strict tested set. |
+| PATCH /api/service-bookings/:id/visa-status | other | session-self | server/routes.ts:8606 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/short-links/:id | other | resource-owner | server/routes/short-links.routes.ts:192 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/transactions/:id | other | session-self | server/routes/content.routes.ts:7511 | Other-category endpoint is intentionally outside the strict tested set. |
 | PATCH /api/transport-legs/:legId/mode | other | resource-owner | server/routes/trips.routes.ts:2410 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -240,13 +240,13 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/auth/send-verification | other | public-or-system | server/replit_integrations/auth/emailAuth.ts:550 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/auth/verify-email | other | public-or-system | server/replit_integrations/auth/emailAuth.ts:593 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/blog/posts/:slug/reactions | other | session-self | server/routes/blog.routes.ts:231 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/bookings | user-data | session-self | server/routes.ts:7904 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/bookings | user-data | session-self | server/routes.ts:7914 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/bookings/:id/accept-deliverable | user-data | session-self | server/routes/bookings.ts:1021 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/bookings/:id/cancel | user-data | session-self | server/routes.ts:8706 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/bookings/:id/components/:componentServiceId/cancel | user-data | session-self | server/routes.ts:8498 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/bookings/:id/cancel | user-data | session-self | server/routes.ts:8721 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/bookings/:id/components/:componentServiceId/cancel | user-data | session-self | server/routes.ts:8513 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/bookings/:id/deliver-artifact | user-data | session-self | server/routes/bookings.ts:1090 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/bookings/:id/request-revision | user-data | session-self | server/routes/bookings.ts:1047 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/bookings/:id/resume-payment | user-data | session-self | server/routes/payments.routes.ts:2428 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/bookings/:id/resume-payment | user-data | session-self | server/routes/payments.routes.ts:2456 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/bookings/bulk-status | user-data | resource-owner | server/routes/bookings.ts:421 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | POST /api/bookings/estimate-cost | user-data | session-self | server/routes/bookings.ts:539 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/bookings/process-cart | payments | session-self | server/routes/bookings.ts:166 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -258,14 +258,14 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/cache/cleanup | other | session-self | server/routes/content.routes.ts:3972 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/cache/refresh | other | session-self | server/routes/content.routes.ts:4131 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/cache/verify-availability | other | session-self | server/routes/content.routes.ts:3922 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/cart | user-data | resource-owner | server/routes.ts:9991 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
-| POST /api/cart/convert-to-itinerary | user-data | resource-owner | server/routes.ts:10312 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
+| POST /api/cart | user-data | resource-owner | server/routes.ts:10006 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
+| POST /api/cart/convert-to-itinerary | user-data | resource-owner | server/routes.ts:10339 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | POST /api/cart/items | user-data | resource-owner | server/routes.ts:7763 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
-| POST /api/cart/migrate | user-data | session-self | server/routes.ts:10288 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/cart/resolve-trip | user-data | resource-owner | server/routes.ts:9788 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
+| POST /api/cart/migrate | user-data | session-self | server/routes.ts:10315 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/cart/resolve-trip | user-data | resource-owner | server/routes.ts:9803 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | POST /api/chat/start | other | session-self | server/routes/content.routes.ts:581 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/chats | other | session-self | server/routes/trips.routes.ts:760 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/checkout | payments | session-self | server/routes/payments.routes.ts:1146 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/checkout | payments | session-self | server/routes/payments.routes.ts:1148 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/claude/full-itinerary-graph | other | session-self | server/routes/content.routes.ts:4470 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/claude/optimize-itinerary | other | session-self | server/routes/content.routes.ts:4277 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/claude/recommendations | other | session-self | server/routes/content.routes.ts:4518 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -279,14 +279,14 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/content/:trackingNumber/flag | other | session-self | server/routes/content.routes.ts:9552 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/content/affiliate-redirect | other | session-self | server/routes/content.routes.ts:9388 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/content/checkout | other | session-self | server/routes/content.routes.ts:9373 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/contracts/:id/communication | user-data | session-self | server/routes.ts:13416 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/contracts/:id/communication | user-data | session-self | server/routes.ts:13443 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/conversations | user-data | session-self | server/replit_integrations/chat/routes.ts:53 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/conversations/:id/messages | user-data | session-self | server/replit_integrations/chat/routes.ts:121 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/conversations/start | user-data | session-self | server/routes/conversations.routes.ts:68 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/coordination-bookings/:id/confirm | other | session-self | server/routes.ts:11643 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/coordination-states | other | resource-owner | server/routes.ts:11400 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/coordination-states/:coordinationId/bookings | other | session-self | server/routes.ts:11586 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/credits/purchase | payments | session-self | server/routes/payments.routes.ts:290 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/coordination-bookings/:id/confirm | other | session-self | server/routes.ts:11670 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/coordination-states | other | resource-owner | server/routes.ts:11427 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/coordination-states/:coordinationId/bookings | other | session-self | server/routes.ts:11613 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/credits/purchase | payments | session-self | server/routes/payments.routes.ts:292 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/cross-sell-events | other | session-self | server/routes/cross-sell.routes.ts:39 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/custom-venues | other | resource-owner | server/routes/content.routes.ts:1213 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/destination-calendar/events | other | session-self | server/routes/content.routes.ts:2434 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -305,14 +305,14 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/expert-workspace/library/:id/extract-places | other | session-self | server/routes/expert-workspace.routes.ts:380 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/expert-workspace/scrape-jobs | other | public-or-system | server/routes/expert-workspace.routes.ts:981 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/expert/:expertId/tip | payments | resource-owner | server/routes.ts:6477 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
-| POST /api/expert/ai-tasks/:taskId/approve | user-data | session-self | server/routes.ts:12869 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/expert/ai-tasks/:taskId/regenerate | user-data | session-self | server/routes.ts:12932 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/expert/ai-tasks/:taskId/reject | user-data | session-self | server/routes.ts:12902 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/expert/ai-tasks/delegate | user-data | session-self | server/routes.ts:12773 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/:taskId/approve | user-data | session-self | server/routes.ts:12896 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/:taskId/regenerate | user-data | session-self | server/routes.ts:12959 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/:taskId/reject | user-data | session-self | server/routes.ts:12929 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/ai-tasks/delegate | user-data | session-self | server/routes.ts:12800 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/expert/assignments/:assignmentId/accept | user-data | session-self | server/routes/booking-actions.ts:1358 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/expert/blog/posts/:id/sign | user-data | session-self | server/routes/blog.routes.ts:199 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/expert/bookings/:id/complete | user-data | session-self | server/routes.ts:8365 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/expert/bookings/:id/component-failed | user-data | session-self | server/routes.ts:8460 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/expert/bookings/:id/complete | user-data | session-self | server/routes.ts:8380 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/bookings/:id/component-failed | user-data | session-self | server/routes.ts:8475 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/expert/city-knowledge/answer | user-data | session-self | server/routes/city-knowledge.routes.ts:72 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/expert/city-knowledge/part-b | user-data | session-self | server/routes/city-knowledge.routes.ts:82 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/expert/city-knowledge/start | user-data | session-self | server/routes/city-knowledge.routes.ts:56 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
@@ -330,7 +330,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/expert/ready-made/:id/submit | user-data | session-self | server/routes/ready-made.routes.ts:1065 | Not run: fresh ready-made author/non-author fixture evidence is absent. |
 | POST /api/expert/ready-made/:id/withdraw | user-data | session-self | server/routes/ready-made.routes.ts:1126 | Not run: fresh ready-made author/non-author fixture evidence is absent. |
 | POST /api/expert/ready-made/from-trip/:tripId | user-data | resource-owner | server/routes/ready-made.routes.ts:185 | Not run: fresh ready-made author/non-author fixture evidence is absent. |
-| POST /api/expert/reviews/:id/respond | user-data | session-self | server/routes.ts:8893 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/expert/reviews/:id/respond | user-data | session-self | server/routes.ts:8908 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/expert/selected-services | user-data | session-self | server/routes.ts:6217 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/expert/service-listings | user-data | session-self | server/routes.ts:6292 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/expert/service-listings/:id/submit | user-data | session-self | server/routes.ts:6372 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -371,12 +371,12 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/invites/:token/plan | other | session-self | server/routes/guest-invites.ts:592 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/invites/:token/rsvp | other | public-or-system | server/routes/guest-invites.ts:543 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/invites/:token/view | other | public-or-system | server/routes/guest-invites.ts:491 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
-| POST /api/itinerary-comparisons | other | signature | server/routes.ts:10432 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/itinerary-comparisons | other | signature | server/routes.ts:10459 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/itinerary-comparisons/:id/adopt-stop | other | resource-owner | server/routes/plancard.routes.ts:418 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/itinerary-comparisons/:id/adopt-stops | other | resource-owner | server/routes/plancard.routes.ts:577 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/itinerary-comparisons/:id/apply-to-cart | other | session-self | server/routes/trips.routes.ts:926 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/itinerary-comparisons/:id/apply-to-trip | other | resource-owner | server/routes/plancard.routes.ts:117 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/itinerary-comparisons/:id/generate | other | resource-owner | server/routes.ts:10843 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/itinerary-comparisons/:id/generate | other | resource-owner | server/routes.ts:10870 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/itinerary-comparisons/:id/select | other | session-self | server/routes/trips.routes.ts:897 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/itinerary-items/:id/backup | other | resource-owner | server/routes/trips.routes.ts:1610 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/itinerary-share/:token/suggest | other | resource-owner | server/routes/trips.routes.ts:2816 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -397,7 +397,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/me/services/:serviceId/slots | user-data | session-self | server/routes/expert-console.routes.ts:274 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/me/services/:serviceId/slots/range | user-data | session-self | server/routes/expert-console.routes.ts:365 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/me/waitlist-markets | user-data | session-self | server/routes/launch-waitlist.routes.ts:178 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/memberships/checkout | other | session-self | server/routes/payments.routes.ts:3569 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/memberships/checkout | other | session-self | server/routes/payments.routes.ts:3597 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/messages | user-data | session-self | server/routes/messages.ts:174 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/messages/block/:targetUserId | user-data | session-self | server/routes/messages.ts:317 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/messages/report/message/:messageId | user-data | session-self | server/routes/messages.ts:368 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -407,16 +407,16 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/occasions | other | session-self | server/routes/occasions.routes.ts:85 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/optimization-payments/cancel | other | session-self | server/routes/optimization.routes.ts:719 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/optimization-preview | other | session-self | server/routes/optimization.routes.ts:82 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/payouts/request | payments | session-self | server/routes/payments.routes.ts:3245 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/payouts/request | payments | session-self | server/routes/payments.routes.ts:3273 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/plan-share/:token/date-poll/votes | other | public-or-system | server/routes/plan-date-poll.routes.ts:178 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/plan-share/:token/rsvp | other | public-or-system | server/routes/plan-share.routes.ts:172 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/plans/:id/feedback | other | session-self | server/routes/feedback.routes.ts:54 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/provider-application | other | session-self | server/routes.ts:3116 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/provider-forms | other | session-self | server/routes.ts:3189 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/provider/availability | user-data | resource-owner | server/routes.ts:11276 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
+| POST /api/provider/availability | user-data | resource-owner | server/routes.ts:11303 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
 | POST /api/provider/blackout-dates | user-data | session-self | server/routes/experts.routes.ts:484 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/provider/bookings/:id/complete | user-data | session-self | server/routes.ts:8364 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
-| POST /api/provider/bookings/:id/component-failed | user-data | session-self | server/routes.ts:8459 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/provider/bookings/:id/complete | user-data | session-self | server/routes.ts:8379 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
+| POST /api/provider/bookings/:id/component-failed | user-data | session-self | server/routes.ts:8474 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/provider/bundles | user-data | session-self | server/routes/provider.routes.ts:253 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/provider/properties | user-data | session-self | server/routes/provider.routes.ts:581 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | POST /api/provider/properties/:id/rooms | user-data | session-self | server/routes/provider.routes.ts:819 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
@@ -436,14 +436,14 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/push/subscriptions | other | session-self | server/routes/push.routes.ts:79 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/push/test | other | session-self | server/routes/push.routes.ts:122 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/qa-sessions/:bookingId/start | other | session-self | server/routes/live-help.routes.ts:96 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/quick-start-itinerary | other | session-self | server/routes.ts:12585 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/quick-start-itinerary | other | session-self | server/routes.ts:12612 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/quotes/:quoteId/accept | other | session-self | server/routes/service-quotes.routes.ts:121 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/quotes/:quoteId/decline | other | session-self | server/routes/service-quotes.routes.ts:133 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/ready-made/:id/purchase | payments | session-self | server/routes/ready-made.routes.ts:1682 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/ready-made/:id/purchase/confirm | payments | resource-owner | server/routes/ready-made.routes.ts:1777 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
-| POST /api/recommendations/:id/convert | other | session-self | server/routes.ts:9376 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/recommendations/:id/dismiss | other | session-self | server/routes.ts:9406 | Other-category endpoint is intentionally outside the strict tested set. |
-| POST /api/recommendations/refresh/:city | other | session-self | server/routes.ts:9360 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/recommendations/:id/convert | other | session-self | server/routes.ts:9391 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/recommendations/:id/dismiss | other | session-self | server/routes.ts:9421 | Other-category endpoint is intentionally outside the strict tested set. |
+| POST /api/recommendations/refresh/:city | other | session-self | server/routes.ts:9375 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/reviews/:id/flag | user-data | session-self | server/routes/content.routes.ts:3516 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/routes/transit | other | session-self | server/routes/content.routes.ts:4537 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/routes/transit-multi | other | session-self | server/routes/content.routes.ts:4573 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -462,7 +462,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/short-links | other | resource-owner | server/routes/short-links.routes.ts:86 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/spontaneous/:id/book | other | session-self | server/routes/content.routes.ts:7743 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/spontaneous/preferences | user-data | session-self | server/routes/content.routes.ts:7709 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/stripe/connect/onboard | payments | session-self | server/routes/payments.routes.ts:3017 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/stripe/connect/onboard | payments | session-self | server/routes/payments.routes.ts:3045 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/track/accommodation-preference | other | session-self | server/routes/content.routes.ts:9904 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/track/activity | other | session-self | server/routes/content.routes.ts:9787 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/track/destination-search | other | session-self | server/routes/content.routes.ts:9866 | Other-category endpoint is intentionally outside the strict tested set. |
@@ -515,7 +515,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/trips/:tripId/option-sets/:setId/options | user-data | session-self | server/routes/plan-option-sets.routes.ts:196 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/option-sets/:setId/reopen | user-data | session-self | server/routes/plan-option-sets.routes.ts:246 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/option-sets/suggest | user-data | session-self | server/routes/plan-option-sets.routes.ts:256 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| POST /api/trips/:tripId/participants/bulk-invite | user-data | session-self | server/routes.ts:13251 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/trips/:tripId/participants/bulk-invite | user-data | session-self | server/routes.ts:13278 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/phone-delivery/calendar | user-data | session-self | server/routes/phone-delivery.routes.ts:49 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/phone-delivery/home-screen | user-data | session-self | server/routes/phone-delivery.routes.ts:68 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/trips/:tripId/place-facts/:factId/confirm | user-data | session-self | server/routes/content-facts.routes.ts:61 | Not run: fresh unauthenticated endpoint evidence is absent. |
@@ -558,7 +558,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | POST /api/visa/requirements | other | public-or-system | server/routes/experts.routes.ts:673 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/waitlist | other | public-or-system | server/routes/launch-waitlist.routes.ts:58 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | POST /api/waitlist/unsubscribe | other | public-or-system | server/routes/launch-waitlist.routes.ts:111 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
-| POST /api/wallet/add-credits | payments | session-self | server/routes/payments.routes.ts:284 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| POST /api/wallet/add-credits | payments | session-self | server/routes/payments.routes.ts:286 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | POST /api/webhooks/persona | other | signature | server/routes/webhooks.routes.ts:168 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/webhooks/resend | other | signature | server/routes/webhooks.routes.ts:747 | Other-category endpoint is intentionally outside the strict tested set. |
 | POST /api/webhooks/stripe | payments | signature | server/routes/webhooks.routes.ts:743 | Not run: fresh unsigned-request endpoint evidence is absent. |
@@ -605,7 +605,7 @@ Untested endpoints below need endpoint-appropriate coverage. In particular, excl
 | PUT /api/expert/neighborhood-claims/:id/capture | user-data | session-self | server/routes/neighborhood-claims.routes.ts:103 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PUT /api/expert/vendors/:vendorId | user-data | session-self | server/routes/experts.routes.ts:408 | Explicitly excluded in expert-provider-mutation-auth.test.ts; handler-owned real fixture is required before authorization can be claimed. |
 | PUT /api/me/available-now | user-data | session-self | server/routes/live-help.routes.ts:62 | Not run: fresh unauthenticated endpoint evidence is absent. |
-| PUT /api/me/payout-setup | user-data | session-self | server/routes/payments.routes.ts:3218 | Not run: fresh unauthenticated endpoint evidence is absent. |
+| PUT /api/me/payout-setup | user-data | session-self | server/routes/payments.routes.ts:3246 | Not run: fresh unauthenticated endpoint evidence is absent. |
 | PUT /api/plan-share/:token/date-poll/votes | other | public-or-system | server/routes/plan-date-poll.routes.ts:194 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | PUT /api/plan-share/rsvps/mine | other | public-or-system | server/routes/plan-share.routes.ts:203 | Public-or-system boundary is intentionally outside the strict protected-endpoint test set. |
 | PUT /api/provider/booking-requests/:requestId/respond | user-data | resource-owner | server/routes/experts.routes.ts:566 | Resource-owner endpoint is not one of the 33 trip or two optimization real-fixture endpoints. |
