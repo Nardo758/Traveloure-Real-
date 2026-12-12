@@ -223,7 +223,8 @@ export function EventDetails({
     ...(ticketUrl ? { book: { kind: "link" as const, href: ticketUrl, label: "Get tickets" } } : {}),
     // Dec 10 2026: Save is drawn wherever the event names a row of ours (the allowlist now holds "event").
     save: saveItem,
-    share: { title: event.title, url: sourceId ? shareUrl(`/events/${encodeURIComponent(sourceId)}`) : "" },
+    // V31 2b: a partner row, or a row with no source id, names no page of ours, so it has nothing to share.
+    ...(sourceId && !partner ? { share: { title: event.title, url: shareUrl(`/events/${encodeURIComponent(sourceId)}`) } } : {}),
     // Dec 10, fix 4: the overflow menu is an EVENT's alone, and Official site is the only thing in it.
     officialUrl,
     // Approved Dec 8 and kept inside Details ("Plan around it stays inside Details"); the feed's own sheet never passes

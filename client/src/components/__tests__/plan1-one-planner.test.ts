@@ -31,6 +31,9 @@ const HOSTS: Record<string, { mounts: string[]; why: string }> = {
   "client/src/pages/itinerary-view.tsx": { mounts: ["MapControlCenter"], why: "the shared read-only itinerary link (canEdit: false)" },
   "client/src/pages/expert/workspace.tsx": { mounts: ["MapControlCenter"], why: "the expert's Workstation (LD 42 D16), not the traveler's planner" },
   "client/src/components/plan/WorkstationDays.tsx": { mounts: ["DayBlock"], why: "the expert's Workstation days (LD 42 D16)" },
+  "client/src/components/r3/VersionsPanel.tsx": { mounts: ["MapControlCenter"], why: "the V35 versions comparison map (canEdit: false), review only" },
+  "client/src/components/expert/ready-made-buyer-preview.tsx": { mounts: ["DayBlock"], why: "Preview as buyer: the bought plan's days in read mode, nothing editable" },
+  "client/src/dev/details-gallery.tsx": { mounts: ["DayBlock"], why: "the dev gallery's bought-plan fixture harness, read mode, never routed for travelers" },
 };
 
 function walk(dir: string, out: string[] = []): string[] {

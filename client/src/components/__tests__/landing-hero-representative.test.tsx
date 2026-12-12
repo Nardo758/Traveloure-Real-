@@ -11,6 +11,7 @@
  * B6 Start this plan opens a new plan with the tile's seeded occasion and market, as door "billboard".
  * B5 a byline-gated expert takes the tile: the initial appears, and only then.
  * P1 the pill set is exactly the old eight-tile set — no destination lost.
+ *    (LEGACY-1, Dec 8 2026: Destinations left the nav's BROWSE section, so the derived set is seven.)
  * W1 the Wanted strip still renders from the live payload, and is omitted when coverage is unknown.
  *
  * Run: npx tsx --test client/src/components/__tests__/landing-hero-representative.test.tsx
@@ -416,8 +417,8 @@ describe("hero pills", () => {
     assert.deepEqual(rows.map((r) => r.key), ["browse", "findHelp"]);
     assert.deepEqual(
       rows.flatMap((r) => r.items.map((i) => i.href)),
+      // LEGACY-1 (Dec 8 2026) retired Destinations from the nav's BROWSE section; the pills derive from it.
       [
-        "/destinations",
         "/events",
         "/ready-made",
         "/services",

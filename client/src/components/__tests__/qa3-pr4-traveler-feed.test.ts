@@ -34,7 +34,9 @@ describe("QA3 PR 4 — the traveler feed's recruit cards are gone", () => {
     // The composition layer is still called (it places the lead expert), with NO slots handed to it.
     assert.match(
       PAGE,
-      /composeDiscoverFeed\(\s*\n\s*withoutUnstockedNeighbourhoods\(feedItems\),\s*\n\s*discoverySlotResult\.candidates,\s*\n\s*\[\],/,
+      // P5-7b filters the candidates through realRecommendationCandidates (with its own comment line); the slot list
+      // handed over is still empty.
+      /composeDiscoverFeed\(\s*\n\s*withoutUnstockedNeighbourhoods\(feedItems\),\s*\n(\s*\/\/[^\n]*\n)?\s*(realRecommendationCandidates\()?discoverySlotResult\.candidates\)?,\s*\n\s*\[\],/,
       "composeDiscoverFeed receives an empty slot list",
     );
   });
@@ -62,9 +64,11 @@ describe("QA3 PR 4 — the traveler feed's recruit cards are gone", () => {
 
   it("P4 an unstocked neighbourhood is omitted, and no Wanted hero is minted", () => {
     assert.doesNotMatch(PAGE, /placeUnstockedNeighbourhoods\(/, "nothing re-homes an unstocked neighbourhood");
+    // Batch 4 moved the section guard into the ONE group-preparation module the page calls, and Market Builder P3
+    // (Dec 6 2026) exempts the city's own "More in <city>" fallback area, which is not a neighborhood.
     assert.match(
-      PAGE,
-      /if \(neighbourhood && neighbourhoodIsUnstocked\(neighbourhood\)\) return null;/,
+      fs.readFileSync("client/src/lib/bento-group-prep.ts", "utf8"),
+      /if \(neighbourhood && neighbourhoodIsUnstocked\(neighbourhood\)( && neighbourhood\.slug !== fallbackSlug)?\) return null;/,
       "the section itself returns nothing for an unstocked neighbourhood",
     );
     // RULING 2: the hero is not produced at all — not for an empty neighbourhood and not for a

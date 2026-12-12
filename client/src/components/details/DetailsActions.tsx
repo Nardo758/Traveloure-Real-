@@ -58,7 +58,8 @@ export type DetailsActionInput = {
    */
   book?: DetailsBookAction | null;
   save?: SaveItemBody | null;
-  share: { title: string; url: string };
+  /** ABSENT or null means the item names no page of ours to share (a partner event): no Share is drawn anywhere. */
+  share?: { title: string; url: string } | null;
   /** Official site is the ONE thing the overflow menu may hold, and an event is the only kind that has one. */
   officialUrl?: string | null;
   /**
@@ -207,13 +208,17 @@ export function detailsActionSet(input: DetailsActionInput): DetailsActionSet {
           ),
         }
       : {}),
-    share: (
-      <DetailsShareButton
-        title={input.share.title}
-        url={input.share.url}
-        testId={id("share", `${prefix}-share`)}
-      />
-    ),
+    ...(input.share
+      ? {
+          share: (
+            <DetailsShareButton
+              title={input.share.title}
+              url={input.share.url}
+              testId={id("share", `${prefix}-share`)}
+            />
+          ),
+        }
+      : {}),
     ...(input.extra ?? {}),
     ...(input.officialUrl
       ? {
@@ -246,14 +251,18 @@ export function detailsActionSet(input: DetailsActionInput): DetailsActionSet {
           ),
         }
       : {}),
-    share: (
-      <DetailsShareButton
-        iconOnly
-        title={input.share.title}
-        url={input.share.url}
-        testId={id("share", `${prefix}-share`)}
-      />
-    ),
+    ...(input.share
+      ? {
+          share: (
+            <DetailsShareButton
+              iconOnly
+              title={input.share.title}
+              url={input.share.url}
+              testId={id("share", `${prefix}-share`)}
+            />
+          ),
+        }
+      : {}),
   };
 
   return { actions, icons };
