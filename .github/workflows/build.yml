@@ -583,6 +583,11 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Share-card brand rule
         run: node scripts/check-share-brand.cjs
+      # Migration 491's Content Studio store and B1-2's 48-hour auto-decline: the value sets, the
+      # pick-based bodies, the schedule rule, the window predicate and the rails' structure.
+      - if: ${{ !cancelled() }}
+        name: Studio CRUD and the 48-hour window (migration 491, B1-2)
+        run: npx tsx --test shared/__tests__/expert-content.test.ts shared/__tests__/unanswered-accept.test.ts server/__tests__/studio-crud-and-window-rails.test.ts
       # N1-1: the back-office activity email kinds and their wording.
       - if: ${{ !cancelled() }}
         name: Earner activity email copy (N1-1)

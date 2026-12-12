@@ -11025,6 +11025,48 @@ export const weekendDigestSends = pgTable("weekend_digest_sends", {
 ]);
 export type WeekendDigestSend = typeof weekendDigestSends.$inferSelect;
 
+/**
+ * P0-11 (migration 491, approved Dec 12 2026): the Content Studio's content library.
+ *
+ * DECLARED HERE because the deploy push drops any object `shared/schema.ts` does not declare, and
+ * the stamped migration never recreates it (the `sb_idempotency_key_idx` lesson in CLAUDE.md).
+ * Both indexes are declared for the same reason.
+ *
+ * The value sets are APP-enforced with NO DB CHECK (the publish-trap posture), so a new content
+ * type is a code change and not a failed publish. There is deliberately NO view or like counter:
+ * nothing measures them, and a column reading 0 would claim nothing was viewed rather than that
+ * nothing was counted (CLAUDE.md 13) - the Studio's stat cards say "Not measured" instead.
+ */
+export const expertContentItems = pgTable("expert_content_items", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  expertUserId: varchar("expert_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** One of EXPERT_CONTENT_TYPES (shared/expert-content.ts). App-enforced, no CHECK. */
+  contentType: varchar("content_type", { length: 40 }).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  /** Free text as the expert typed it. No city is derived from it in this lane. */
+  destination: varchar("destination", { length: 255 }),
+  coverImageUrl: text("cover_image_url"),
+  /** The expert's own tags, as given. No taxonomy is implied and none is enforced. */
+  tags: jsonb("tags"),
+  instagramCaption: text("instagram_caption"),
+  instagramHashtags: text("instagram_hashtags"),
+  /** draft | scheduled | published. App-enforced, no CHECK, no DEFAULT: a row says what it is. */
+  status: varchar("status", { length: 16 }).notNull(),
+  /** When the expert asked for it to go out. NULL = not scheduled, which is not "now". */
+  scheduledFor: timestamp("scheduled_for"),
+  /** Stamped only when something was published. NULL = never published. */
+  publishedAt: timestamp("published_at"),
+  /** The Instagram post this became, where the existing publish rail returned one. */
+  instagramPostId: varchar("instagram_post_id", { length: 64 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_expert_content_items_expert").on(table.expertUserId),
+  index("idx_expert_content_items_expert_status").on(table.expertUserId, table.status),
+]);
+export type ExpertContentItem = typeof expertContentItems.$inferSelect;
+
 // H2 (2026-12-05): one authored, approved hook line per tile subject. Keys are stable names/source
 // ids (shared/tile-hook.ts), never row ids; the row is the hook's own table, never a gem/event column.
 export const tileHooks = pgTable("tile_hooks", {

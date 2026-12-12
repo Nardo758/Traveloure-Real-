@@ -2419,4 +2419,8 @@ export const MIGRATION_FILES = [
   // 489: weekend digest send ledger. The weekend_digest_sends table (born empty), unique on account and week.
   // 488 is Planning's number.
   "489_weekend_digest.sql",
+  // 491: the Content Studio's content store. The expert_content_items table (born empty, two plain
+  // indexes, no CHECK, no backfill). No existing table is changed. 490 is the Plus lane's number.
+  // Approved by Leon Dec 12 2026.
+  "491_expert_content_studio.sql",
 ] as const;

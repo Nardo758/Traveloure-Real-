@@ -14,12 +14,12 @@ export function LocalEventQueue() {
   return (
     <div className="space-y-4" data-testid="local-event-queue">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-semibold text-[#1A1A18]">{COPY.heading}</h1>
-        <span className="text-[13px] font-semibold text-[#5F5F58]" data-testid="text-events-waiting">{waitingLine(events.length)}</span>
+        <h1 className="text-[22px] font-semibold text-foreground">{COPY.heading}</h1>
+        <span className="text-[13px] font-semibold text-muted-foreground" data-testid="text-events-waiting">{waitingLine(events.length)}</span>
       </div>
       {isLoading ? <Skeleton className="h-40 w-full" /> : null}
       {events.map((e) => (
-        <div key={e.id} className="rounded-xl border border-[#DAD9D1] bg-white p-4">
+        <div key={e.id} className="rounded-xl border border-border bg-card p-4">
           <LocalEventReviewPanel id={e.id} onDone={() => {}} />
         </div>
       ))}

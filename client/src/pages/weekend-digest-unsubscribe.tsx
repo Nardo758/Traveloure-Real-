@@ -15,9 +15,9 @@ import {
   type DigestUnsubscribeState,
 } from "@/lib/weekend-digest";
 
-const INK = "#1E3A5F";
-const MUTED = "#40505F";
-const LINE = "#E7E4DD";
+const INK = "var(--earn-navy)";
+const MUTED = "var(--earn-muted)";
+const LINE = "var(--earn-border)";
 
 export const DIGEST_UNSUBSCRIBE_LOADING = "Checking your link";
 export const DIGEST_UNSUBSCRIBE_ERROR = "That did not go through. Try again.";
@@ -84,7 +84,7 @@ export function WeekendDigestUnsubscribeView({
   } else {
     body = (
       <>
-        <p className="text-[14px]" style={{ color: "#B8403A" }} role="alert" data-testid="digest-unsubscribe-error">{DIGEST_UNSUBSCRIBE_ERROR}</p>
+        <p className="text-[14px]" style={{ color: "var(--coral-text)" }} role="alert" data-testid="digest-unsubscribe-error">{DIGEST_UNSUBSCRIBE_ERROR}</p>
         <button type="button" className={`${SECONDARY} mt-4`} style={{ borderColor: LINE, color: INK }} onClick={onRetry} data-testid="digest-unsubscribe-retry">{DIGEST_UNSUBSCRIBE_RETRY}</button>
       </>
     );

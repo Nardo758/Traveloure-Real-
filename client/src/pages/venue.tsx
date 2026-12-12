@@ -27,7 +27,7 @@ async function fetchVenuePage(city: string, slug: string): Promise<Loaded> {
 }
 
 const ADD_CLASS =
-  "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy,#1E3A5F)] px-3.5 text-[13px] font-semibold text-[color:var(--earn-navy,#1E3A5F)]";
+  "inline-flex min-h-9 items-center justify-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy)] px-3.5 text-[13px] font-semibold text-[color:var(--earn-navy)]";
 
 export default function VenuePage() {
   const params = useParams<{ city: string; slug: string }>();

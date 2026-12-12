@@ -1,11 +1,11 @@
 # Mounted mutation authorization inventory
 
-Generated from `server/routes.ts`. **803** raw mounted mutation registrations and **795** unique METHOD+normalizedPath pairs were found.
+Generated from `server/routes.ts`. **807** raw mounted mutation registrations and **799** unique METHOD+normalizedPath pairs were found.
 
-The unique-pair count is **+249** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
+The unique-pair count is **+253** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
 
-Category totals: payments 31; admin 238; user-data 263; other 263.
-Boundary totals: admin-role 238; session-self 378; resource-owner 106; signature 7; public-or-system 66; unknown 0.
+Category totals: payments 31; admin 238; user-data 267; other 263.
+Boundary totals: admin-role 238; session-self 382; resource-owner 106; signature 7; public-or-system 66; unknown 0.
 
 | Method | Normalized path | Risk | Boundary | Ownership applicable | Expected ownership | Registrations | Fixture | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -394,11 +394,15 @@ Boundary totals: admin-role 238; session-self 378; resource-owner 106; signature
 | POST | `/api/expert/city-knowledge/answer` | user-data | session-self | yes | unknown | `server/routes/city-knowledge.routes.ts:72` | unknown | unknown |
 | POST | `/api/expert/city-knowledge/part-b` | user-data | session-self | yes | unknown | `server/routes/city-knowledge.routes.ts:82` | unknown | unknown |
 | POST | `/api/expert/city-knowledge/start` | user-data | session-self | yes | unknown | `server/routes/city-knowledge.routes.ts:56` | unknown | unknown |
+| POST | `/api/expert/content-items` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:775` | unknown | unknown |
+| DELETE | `/api/expert/content-items/:id` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:857` | unknown | unknown |
+| PATCH | `/api/expert/content-items/:id` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:799` | unknown | unknown |
+| PATCH | `/api/expert/content-items/:id/status` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:836` | unknown | unknown |
 | POST | `/api/expert/inbox/questions/:id/answer` | user-data | session-self | yes | unknown | `server/routes/expert-inbox-questions.routes.ts:43` | unknown | unknown |
-| POST | `/api/expert/knowledge-nuggets` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:647` | unknown | unknown |
-| DELETE | `/api/expert/knowledge-nuggets/:id` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:710` | unknown | unknown |
-| PATCH | `/api/expert/knowledge-nuggets/:id` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:662` | unknown | unknown |
-| POST | `/api/expert/knowledge-nuggets/:id/propose-gem` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:686` | unknown | unknown |
+| POST | `/api/expert/knowledge-nuggets` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:665` | unknown | unknown |
+| DELETE | `/api/expert/knowledge-nuggets/:id` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:728` | unknown | unknown |
+| PATCH | `/api/expert/knowledge-nuggets/:id` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:680` | unknown | unknown |
+| POST | `/api/expert/knowledge-nuggets/:id/propose-gem` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:704` | unknown | unknown |
 | POST | `/api/expert/local-events` | user-data | session-self | yes | unknown | `server/routes/expert-local-events.routes.ts:64` | unknown | unknown |
 | PATCH | `/api/expert/local-events/:id` | user-data | session-self | yes | unknown | `server/routes/expert-local-events.routes.ts:91` | unknown | unknown |
 | POST | `/api/expert/local-events/:id/withdraw` | user-data | session-self | yes | unknown | `server/routes/expert-local-events.routes.ts:114` | unknown | unknown |
@@ -419,7 +423,7 @@ Boundary totals: admin-role 238; session-self 378; resource-owner 106; signature
 | PATCH | `/api/expert/ready-made/build/:tripId` | user-data | resource-owner | yes | verified | `server/routes/ready-made.routes.ts:310` | unknown | unknown |
 | POST | `/api/expert/ready-made/from-trip/:tripId` | user-data | resource-owner | yes | verified | `server/routes/ready-made.routes.ts:185` | unknown | unknown |
 | POST | `/api/expert/reviews/:id/respond` | user-data | session-self | yes | unknown | `server/routes.ts:8824` | unknown | unknown |
-| PATCH | `/api/expert/role` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:76` | unknown | unknown |
+| PATCH | `/api/expert/role` | user-data | session-self | yes | unknown | `server/routes/expert-console.routes.ts:94` | unknown | unknown |
 | POST | `/api/expert/selected-services` | user-data | session-self | yes | unknown | `server/routes.ts:6148` | unknown | unknown |
 | DELETE | `/api/expert/selected-services/:serviceOfferingId` | user-data | session-self | yes | unknown | `server/routes.ts:6156` | unknown | unknown |
 | POST | `/api/expert/service-listings` | user-data | session-self | yes | unknown | `server/routes.ts:6223` | unknown | unknown |
@@ -507,9 +511,9 @@ Boundary totals: admin-role 238; session-self 378; resource-owner 106; signature
 | POST | `/api/me/research-prefs` | user-data | session-self | no | self | `server/routes/demand.routes.ts:933` | unknown | unknown |
 | PATCH | `/api/me/reviews/:id/reply` | user-data | resource-owner | yes | verified | `server/routes/review-replies.routes.ts:116` | unknown | unknown |
 | POST | `/api/me/selection-profile/reset` | user-data | session-self | no | self | `server/routes/content.routes.ts:1690` | unknown | unknown |
-| POST | `/api/me/services/:serviceId/slots` | user-data | session-self | no | self | `server/routes/expert-console.routes.ts:256` | unknown | unknown |
-| POST | `/api/me/services/:serviceId/slots/range` | user-data | session-self | no | self | `server/routes/expert-console.routes.ts:347` | unknown | unknown |
-| DELETE | `/api/me/slots/:slotId` | user-data | resource-owner | no | verified | `server/routes/expert-console.routes.ts:290` | unknown | unknown |
+| POST | `/api/me/services/:serviceId/slots` | user-data | session-self | no | self | `server/routes/expert-console.routes.ts:274` | unknown | unknown |
+| POST | `/api/me/services/:serviceId/slots/range` | user-data | session-self | no | self | `server/routes/expert-console.routes.ts:365` | unknown | unknown |
+| DELETE | `/api/me/slots/:slotId` | user-data | resource-owner | no | verified | `server/routes/expert-console.routes.ts:308` | unknown | unknown |
 | PATCH | `/api/me/storefront` | user-data | session-self | no | self | `server/routes/storefront.routes.ts:354` | unknown | unknown |
 | PATCH | `/api/me/travel-preferences` | user-data | session-self | no | self | `server/routes/storefront.routes.ts:444` | unknown | unknown |
 | PATCH | `/api/me/traveler-profile` | user-data | session-self | no | self | `server/routes/traveler-profile.routes.ts:68` | unknown | unknown |

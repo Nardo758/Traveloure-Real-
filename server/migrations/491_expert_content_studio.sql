@@ -1,10 +1,9 @@
--- 491 (DRAFT, NOT APPLIED, NOT REGISTERED): the Content Studio's content store.
+-- 491: the Content Studio's content store (P0-11; approved by Leon, Dec 12 2026).
 --
--- P0-11. THIS FILE IS A PROPOSAL. It is deliberately NOT listed in
--- server/migrations/migration-files.ts, so `runMigrations` never sees it and no database is
--- touched. Registering it is a schema decision, and CLAUDE.md names the decision-maker for those.
--- Rename it to `491_expert_content_studio.sql` and add it to the registry only on an approval
--- recorded on the PR.
+-- One new table, born empty. No existing table is changed. No CHECK, no DEFAULT on `status` or
+-- `content_type`, no backfill, no data. Declared in shared/schema.ts. Both indexes are on the table
+-- this same migration creates, so they are born empty and cannot be violated. 490 is the Plus
+-- lane's number.
 --
 -- WHY A NEW TABLE, having checked for an existing home first (the finding, stated so nobody has to
 -- repeat the search):
@@ -22,8 +21,8 @@
 --     would make an expert's own draft look like a link to someone else's post.
 --   * `blog_posts` is the expert-signed editorial lane (LD 57), with its own byline gate, content
 --     hash and signature. A Studio draft is not a signed post and must not enter that lifecycle.
--- So there is no table and no endpoint behind the Studio's content library today. That is why the
--- page holds an empty list and says out loud that nothing is saved.
+-- So there was no table and no endpoint behind the Studio's content library, which is why the page
+-- held an empty list and said out loud that nothing was saved.
 --
 -- SHAPE RULES this follows, all of them the house posture:
 --   * ONE new table, born empty. No existing table is changed, so the deploy push has nothing to
@@ -33,8 +32,8 @@
 --     trap.
 --   * NO backfill and no data. There is nothing to carry over: nothing has ever been saved.
 --   * Two plain indexes, both on this same new table.
---   * It must be DECLARED in shared/schema.ts in the SAME change that registers it, or the deploy
---     push drops it and the stamped migration never recreates it.
+--   * It is DECLARED in shared/schema.ts in the SAME change that registers it, because the deploy
+--     push drops an object that file does not declare and the stamped migration never recreates it.
 --
 -- WHAT IS DELIBERATELY NOT IN IT, and each absence is a decision somebody has to take:
 --   * NO view or like counters. The Studio's stat cards read those today; a counter column with no

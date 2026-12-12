@@ -1,12 +1,20 @@
 /**
- * An unaccepted concierge booking past CONCIERGE_ACCEPT_HOURS declines through the
- * existing owner-decline path. A captured charge is refunded with that path's
- * existing keys. The traveler notice is the decline path's existing
- * booking_cancelled notification. No new copy.
+ * An unaccepted booking past its window declines through the existing owner-decline path. A
+ * captured charge is refunded with that path's existing keys. The traveler notice is the decline
+ * path's existing booking_cancelled notification. No new copy, and no second refund rail.
  *
- * The window is the env var and nothing else (CN-1 OPEN call E is Leon's): unset,
- * empty, 0 or not a positive number DISABLES the job. A pass then declines
- * nothing and logs one line. There is no default in code.
+ * TWO ARMS, TWO WINDOWS, AND THEY ARE INDEPENDENT ON PURPOSE:
+ *
+ *   1. THE CONCIERGE ARM. The window is the env var and nothing else (CN-1 OPEN call E is Leon's):
+ *      unset, empty, 0 or not a positive number DISABLES that arm. There is no default in code,
+ *      because R766/R791/R796 rule that there is not one.
+ *
+ *   2. B1-2, THE PAID NON-CONCIERGE ARM (Leon's ruling, Dec 12 2026): 48 HOURS. Batch 7 found that
+ *      these had no clock at all - money captured, nobody answered, nothing noticed - and counted
+ *      them without declining any, because the window was a money decision nobody had taken. It is
+ *      taken now, so this arm DECLINES, and its window is a ruled constant
+ *      (`shared/unanswered-accept.ts`) rather than an env var. It runs whether or not the concierge
+ *      arm is configured: a ruling does not wait on an unrelated env var.
  *
  * The one runner is POST /internal/jobs/concierge-accept-timeout (JOB_CADENCE,
  * hourly). There is no in-process timer.
@@ -16,6 +24,16 @@ import { db } from "../db";
 import { storage } from "../storage";
 import { logger } from "../infrastructure/logger";
 import { applyOwnerDecline } from "./booking-owner-decline.service";
+// B1-2: Leon's 48-hour window and its pure predicate.
+import {
+  UNANSWERED_ACCEPT_COPY,
+  isUnansweredPaidBooking,
+  unansweredPaidAcceptHours,
+  unansweredPaidCutoff,
+  unansweredWaitHours,
+} from "@shared/unanswered-accept";
+// The one definition of a payment on record.
+import { hasPaymentOnRecord } from "@shared/payment-on-record";
 
 /** The accept window in hours, or null when the job is disabled (unset, empty, 0 or invalid). */
 export function conciergeAcceptHours(env: NodeJS.ProcessEnv = process.env): number | null {
@@ -34,19 +52,19 @@ export async function runConciergeAcceptTimeout(
   declined: number;
   errors: number;
   disabled?: true;
-  /**
-   * B1-2: paid `pending` bookings OUTSIDE the concierge lane that are past the same window. The
-   * platform had no count of these at all. Reported, never declined by this job: see the comment
-   * at the count itself for why that decision is not this job's to take.
-   */
+  /** B1-2: paid `pending` bookings OUTSIDE the concierge lane found past the 48-hour window. */
   unansweredPaidNonConcierge?: number;
-  /** How long the oldest of them has been waiting, or null when there are none. Never 0 for none. */
+  /** How many of those this pass actually declined and refunded. */
+  unansweredDeclined?: number;
+  /** How long the oldest of them had been waiting, or null when there were none. Never 0 for none. */
   oldestUnansweredHours?: number | null;
 }> {
   const hours = conciergeAcceptHours(env);
   if (hours === null) {
-    logger.info("[concierge-accept-timeout] CONCIERGE_ACCEPT_HOURS is not set to a positive number; job disabled, nothing declined");
-    return { scanned: 0, declined: 0, errors: 0, disabled: true };
+    // The CONCIERGE arm is off. B1-2's arm is not: its window is a ruling, not this env var.
+    logger.info("[concierge-accept-timeout] CONCIERGE_ACCEPT_HOURS is not set to a positive number; concierge arm disabled, nothing declined there");
+    const unanswered = await runUnansweredPaidDeclines(now, env);
+    return { scanned: 0, declined: 0, errors: 0, disabled: true, ...unanswered };
   }
   const cut = new Date(now.getTime() - hours * 3_600_000);
   const found = await db.execute(sql`
@@ -80,32 +98,41 @@ export async function runConciergeAcceptTimeout(
     }
   }
 
-  // B1-2 (AUDIT-BACKOFFICE-OPS.md batch B1): THE SAME CLOCK, FOR EVERY OTHER PAID BOOKING, COUNTED
-  // AND NOT ACTED ON.
-  //
-  // The scan above is scoped to `service_type = 'concierge'`, so a paid `pending` booking of any
-  // other kind has no clock at all: the traveler's money is captured, the earner never answered,
-  // and nothing on the platform notices. The audit also read the legacy `booking-expiry` sweep as
-  // misdirected for querying `bookings`; it is not. That sweep OWNS the legacy table's rows
-  // (CLAUDE.md section 17: a rail that stops taking new rows still owns every row it already
-  // wrote), and the canonical table's `payment_pending` claims have their own TTL sweep
-  // (`checkout-sweep`). The hole is narrower and more specific than it looked: PAID, PENDING, NOT
-  // CONCIERGE.
-  //
-  // IT IS COUNTED HERE AND DECLINED NOWHERE, deliberately. Auto-declining a paid booking refunds a
-  // captured charge, and the shape of that for non-concierge work is a money ruling the
-  // decision-maker has not made: R766, R791 and R796 settle the concierge window in detail, down to
-  // there being no code default for it, and widening an auto-refund to every booking kind off the
-  // back of those rulings would be taking a decision in their name. So this pass says how much
-  // money is sitting still and for how long, and leaves the decision where it belongs.
-  //
-  // The count rides the window that is already set, so it reports nothing until an operator has
-  // chosen one, and it never queries unboundedly: same LIMIT shape as the scan above.
-  let unansweredPaidNonConcierge = 0;
-  let oldestUnansweredHours: number | null = null;
+  // B1-2: the paid non-concierge arm, declining on Leon's 48-hour window.
+  const unanswered = await runUnansweredPaidDeclines(now, env);
+
+  return {
+    scanned: (found.rows ?? []).length,
+    declined,
+    errors,
+    ...unanswered,
+  };
+}
+
+/**
+ * B1-2: decline and refund paid `pending` bookings outside the concierge lane past 48 hours.
+ *
+ * Selection is BOUNDED (the same LIMIT shape as the concierge scan) and the predicate is applied
+ * AGAIN per row against the freshly read booking, because the row may have been answered between
+ * the scan and the decline - the SQL narrows, the predicate decides
+ * (`shared/unanswered-accept.ts`, which the tests exercise directly).
+ *
+ * The decline is `applyOwnerDecline`, the EXISTING path: its refund keys, its Stripe handling and
+ * its `booking_cancelled` traveler notification. This arm adds no refund code of its own.
+ *
+ * Never throws: a failure here is logged and the pass reports it, because the concierge arm's
+ * declines are already committed by the time this runs.
+ */
+async function runUnansweredPaidDeclines(
+  now: Date,
+  env: NodeJS.ProcessEnv,
+): Promise<{ unansweredPaidNonConcierge: number; unansweredDeclined: number; oldestUnansweredHours: number | null }> {
+  const hours = unansweredPaidAcceptHours(env as { UNANSWERED_PAID_ACCEPT_HOURS?: string });
+  const cut = unansweredPaidCutoff(now, hours);
+  let found: { id: string; created_at: string | Date }[] = [];
   try {
     const stalled = await db.execute(sql`
-      SELECT sb.id, sb.created_at
+      SELECT sb.id, sb.created_at, ps.service_type
       FROM service_bookings sb
       JOIN provider_services ps ON ps.id = sb.service_id
       WHERE COALESCE(ps.service_type, '') <> 'concierge'
@@ -115,34 +142,55 @@ export async function runConciergeAcceptTimeout(
       ORDER BY sb.created_at ASC
       LIMIT 200
     `);
-    const rows = (stalled.rows ?? []) as { id: string; created_at: string | Date }[];
-    unansweredPaidNonConcierge = rows.length;
-    if (rows.length > 0) {
-      const oldest = new Date(rows[0].created_at);
-      if (!Number.isNaN(oldest.getTime())) {
-        oldestUnansweredHours = Math.floor((now.getTime() - oldest.getTime()) / 3_600_000);
-      }
-      logger.warn(
-        {
-          unansweredPaidNonConcierge,
-          oldestUnansweredHours,
-          windowHours: hours,
-          sample: rows.slice(0, 10).map((r) => r.id),
-        },
-        "[concierge-accept-timeout] paid pending bookings outside the concierge lane have no auto-decline clock; " +
-        "their money is captured and nobody has answered. Counted, not declined: the window for them is a money ruling.",
-      );
-    }
+    found = (stalled.rows ?? []) as { id: string; created_at: string | Date }[];
   } catch (err) {
-    // Never fails the pass: the declines above are the job's work, and this is a report.
-    logger.error({ err }, "[concierge-accept-timeout] unanswered-paid count failed (non-fatal)");
+    logger.error({ err }, "[concierge-accept-timeout] unanswered-paid scan failed (non-fatal)");
+    return { unansweredPaidNonConcierge: 0, unansweredDeclined: 0, oldestUnansweredHours: null };
   }
 
-  return {
-    scanned: (found.rows ?? []).length,
-    declined,
-    errors,
-    unansweredPaidNonConcierge,
-    oldestUnansweredHours,
-  };
+  const oldestUnansweredHours = found.length > 0 ? unansweredWaitHours(found[0].created_at, now) : null;
+  let unansweredDeclined = 0;
+  for (const row of found) {
+    try {
+      const booking = await storage.getServiceBooking(row.id);
+      if (!booking) continue;
+      const serviceType = booking.serviceId
+        ? (await storage.getProviderServiceById(booking.serviceId))?.serviceType ?? null
+        : null;
+      // The second layer: the row as it stands now, through the pure rule.
+      const eligible = isUnansweredPaidBooking(
+        {
+          status: booking.status,
+          serviceType,
+          // `booking_details` is an untyped jsonb on the row; `hasPaymentOnRecord` is the ONE
+          // definition of a payment on record and reads the `paidCharge` stamp off it.
+          hasPaidCharge: hasPaymentOnRecord(booking.bookingDetails as Parameters<typeof hasPaymentOnRecord>[0]),
+          createdAt: booking.createdAt,
+        },
+        now,
+        hours,
+      );
+      if (!eligible) continue;
+      const outcome = await applyOwnerDecline({
+        booking,
+        bookingId: booking.id,
+        reason: null,
+        actorUserId: booking.providerId ?? "",
+        role: "provider",
+      });
+      if (outcome.status === 200) {
+        unansweredDeclined += 1;
+        logger.warn(
+          { bookingId: booking.id, waitedHours: unansweredWaitHours(booking.createdAt, now), windowHours: hours },
+          `[concierge-accept-timeout] ${UNANSWERED_ACCEPT_COPY.declined}`,
+        );
+      } else {
+        logger.error({ bookingId: booking.id, status: outcome.status }, "[concierge-accept-timeout] unanswered-paid decline refused");
+      }
+    } catch (err) {
+      logger.error({ err, bookingId: row.id }, "[concierge-accept-timeout] unanswered-paid decline failed");
+    }
+  }
+
+  return { unansweredPaidNonConcierge: found.length, unansweredDeclined, oldestUnansweredHours };
 }

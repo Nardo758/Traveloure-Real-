@@ -32,12 +32,12 @@ export function LocalEventsBoard({ tiles = true }: { tiles?: boolean }) {
   return (
     <div className="space-y-4" data-testid="local-events-board">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-semibold text-[#1A1A18]">{COPY.myEvents}</h1>
+        <h1 className="text-[22px] font-semibold text-foreground">{COPY.myEvents}</h1>
         {cities.length > 0 ? (
-          <Button type="button" className="h-11 bg-[#1E3A5F] px-4 text-white hover:bg-[#16304F]" onClick={() => setOpen("new")} data-testid="button-post-event">{COPY.post}</Button>
+          <Button type="button" className="h-11 bg-[color:var(--earn-navy)] px-4 text-white hover:opacity-90" onClick={() => setOpen("new")} data-testid="button-post-event">{COPY.post}</Button>
         ) : null}
       </div>
-      <p className="text-[13px] leading-snug text-[#5F5F58]">{data && cities.length === 0 ? EVENT_COPY.notApproved : EVENT_COPY.statusNote}</p>
+      <p className="text-[13px] leading-snug text-muted-foreground">{data && cities.length === 0 ? EVENT_COPY.notApproved : EVENT_COPY.statusNote}</p>
       <LocalEventList onEdit={(e) => setOpen(e)} />
     </div>
   );

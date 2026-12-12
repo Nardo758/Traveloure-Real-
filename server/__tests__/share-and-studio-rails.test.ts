@@ -26,7 +26,7 @@ const codeOf = (p: string) =>
     .join("\n");
 
 const STUDIO = "client/src/pages/expert/content-studio.tsx";
-const DRAFT_MIGRATION = "server/migrations/491_expert_content_studio.DRAFT.sql";
+const MIGRATION = "server/migrations/491_expert_content_studio.sql";
 const REGISTRY = "server/migrations/migration-files.ts";
 const SHARE_TOOLS = "client/src/components/backoffice/share-tools.tsx";
 const DISTRIBUTE = "client/src/pages/provider/distribute.tsx";
@@ -34,46 +34,27 @@ const ITINERARY_VIEW = "client/src/pages/itinerary-view.tsx";
 
 // -- P0-11: the Content Studio's store ----------------------------------------------------------
 
-test("P0-11: the draft migration exists and is NOT registered", () => {
-  assert.ok(existsSync(join(REPO, DRAFT_MIGRATION)), "the proposal is written down");
-  const registry = read(REGISTRY);
-  assert.doesNotMatch(registry, /491_expert_content_studio/, "an unapproved migration never runs");
-  assert.doesNotMatch(registry, /\.DRAFT\.sql/, "no draft is in the registry at all");
+test("P0-11: the migration is promoted and registered (Leon approved it Dec 12 2026)", () => {
+  // Batch 13 landed this as an unregistered DRAFT and these four tests pinned that. The approval
+  // moved the facts: the file is promoted, the registry names it, and no draft is left behind.
+  // 491's own shape, declaration and owner scoping are pinned in studio-crud-and-window-rails.
+  assert.ok(existsSync(join(REPO, MIGRATION)));
+  assert.ok(!existsSync(join(REPO, "server/migrations/491_expert_content_studio.DRAFT.sql")));
+  assert.match(read(REGISTRY), /"491_expert_content_studio\.sql"/);
 });
 
-test("P0-11: the draft creates ONE new table and changes no existing one", () => {
-  const sql = read(DRAFT_MIGRATION);
-  assert.match(sql, /CREATE TABLE IF NOT EXISTS expert_content_items/);
-  assert.doesNotMatch(sql, /\bALTER TABLE\b/, "no existing table is touched");
-  assert.doesNotMatch(sql, /\bDROP\b/);
-  assert.doesNotMatch(sql, /\bCHECK\s*\(/, "value sets are app-enforced (the publish-trap posture)");
-  assert.doesNotMatch(sql, /\bINSERT\b/, "born empty, no backfill");
-  // Every index it creates is on the table it creates, so none can be violated on apply.
-  for (const m of sql.matchAll(/CREATE (?:UNIQUE )?INDEX IF NOT EXISTS \S+\s*\n?\s*ON (\w+)/g)) {
-    assert.equal(m[1], "expert_content_items", `index on ${m[1]}`);
-  }
-});
-
-test("P0-11: the draft states why no existing table was reused", () => {
-  const sql = read(DRAFT_MIGRATION);
+test("P0-11: the migration still states why no existing table was reused", () => {
+  const sql = read(MIGRATION);
   for (const table of ["local_knowledge_nuggets", "content_registry", "influencer_curated_content", "blog_posts"]) {
     assert.ok(sql.includes(table), `${table} was considered and ruled out in writing`);
   }
 });
 
-test("P0-11: the draft invents no engagement counter and no money column", () => {
-  const sql = read(DRAFT_MIGRATION);
-  // A counter with no writer reads as zero engagement rather than as "not measured".
-  assert.doesNotMatch(sql, /view_count|like_count|likes\s+integer|views\s+integer/);
-  // Comments stripped: the header NAMES these as the things it leaves out, on purpose.
-  const columns = sql.replace(/^\s*--.*$/gm, "");
-  assert.doesNotMatch(columns, /\bfee\b|\brate\b|commission|payout|price_cents/, "no money column");
-});
-
-test("P0-11: the page no longer calls its empty list a mock", () => {
+test("P0-11: the page reads its library from the store, not a constant", () => {
   const code = codeOf(STUDIO);
   assert.doesNotMatch(code, /mockContent/, "the name read as if real content were stubbed out");
-  assert.match(code, /const savedContent: ContentItem\[\] = \[\];/);
+  assert.doesNotMatch(code, /const savedContent: ContentItem\[\] = \[\];/, "and the empty constant is gone");
+  assert.match(code, /queryKey: \["\/api\/expert\/content-items"\]/);
 });
 
 test("P0-11: the engagement cards say not measured rather than zero", () => {
@@ -84,9 +65,12 @@ test("P0-11: the engagement cards say not measured rather than zero", () => {
   assert.match(read(STUDIO), /Not measured/);
 });
 
-test("P0-11: the honest refusal on save is still there", () => {
-  // Nothing persists yet, so the form must keep saying so rather than claiming a draft exists.
-  assert.match(read(STUDIO), /Nothing was saved/);
+test("P0-11: the refusal on save is GONE, because the save works", () => {
+  // Batch 13 pinned this sentence as the honest state while there was no store. There is one now,
+  // so the same sentence would be the lie it used to prevent.
+  // Comment-stripped: the comments here record what the sentence used to be, which is the point.
+  assert.doesNotMatch(codeOf(STUDIO), /Nothing was saved/);
+  assert.doesNotMatch(codeOf(STUDIO), /Drafts aren't stored yet/);
 });
 
 // -- P0-12: a share link says whether it is tracked ---------------------------------------------
