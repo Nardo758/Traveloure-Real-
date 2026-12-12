@@ -12,12 +12,38 @@
  */
 import { escHtml } from "./email-escape";
 
+/**
+ * N1-1 (AUDIT-BACKOFFICE-OPS.md batch N1): the five kinds below the line were the whole set, and
+ * that was the CEILING on back-office notification work, not a list of what had been considered.
+ * Nine other findings in that audit are events an earner is never told about, and most of them
+ * could not be emailed at all without a kind here: the fix was one ticket, not twenty. The kinds
+ * added below are exactly the events that audit named, and nothing else.
+ *
+ * NOTHING IS SENT BY ADDING A KIND. A kind is the vocabulary plus the wording; the send sites are
+ * the separate findings (N1-2 the local-event review decisions, N1-3 the ready-made review lane,
+ * N1-4 quote accepted, N1-5 the two unnotified settlement paths). So this half is deliberately
+ * inert, and a reader must not take a kind's presence as evidence that its event now notifies.
+ *
+ * ONE LIMIT, STATED: `sendActivityEmail` sends to EARNERS only, by its own rule. A quote being
+ * ISSUED reaches a traveler, so it is NOT a kind here and cannot be served by this sender; only
+ * the quote being ACCEPTED, which reaches the earner, is.
+ */
 export type ActivityEmailKind =
   | "new_message"
   | "advisor_invite"
   | "quote_request"
   | "booking_cancelled"
-  | "review_received";
+  | "review_received"
+  // Our team's decision on something the earner submitted (N1-2 local events, N1-3 ready-mades).
+  | "listing_approved"
+  | "listing_changes_approved"
+  | "listing_sent_back"
+  | "listing_rejected"
+  | "listing_paused"
+  // The traveler accepted the price the earner sent (N1-4).
+  | "quote_accepted"
+  // Money left the platform towards the earner (N1-5).
+  | "payout_paid";
 
 export interface ActivityEmailInput {
   kind: ActivityEmailKind;
@@ -72,6 +98,48 @@ export function buildActivityEmail(input: ActivityEmailInput): ActivityEmail {
       // Reviews are born `pending` (moderated): say it was left, never that it is live.
       line = `${who} left a review${about ? ` for ${about}` : ""}. It appears on your listing once it has been checked.`;
       cta = "See your listings";
+      break;
+    // N1-1, the review lane. `who` is our team here, never a traveler, so these four do not use
+    // it; the wording says what was decided and what the earner can do next, and claims nothing
+    // about the reason, which lives in the console where the reviewer wrote it.
+    case "listing_approved":
+      subject = about ? `Approved: ${about}` : "Your submission was approved";
+      line = `${about ?? "What you submitted"} was approved and is live.`;
+      cta = "See it in your console";
+      break;
+    case "listing_changes_approved":
+      // An edit to an already-live listing: it was live throughout, so never say "is now live".
+      subject = about ? `Your changes to ${about} were approved` : "Your changes were approved";
+      line = `Your changes to ${about ?? "your listing"} were approved and are now the live version.`;
+      cta = "See it in your console";
+      break;
+    case "listing_sent_back":
+      subject = about ? `${about} needs a change` : "Your submission needs a change";
+      line = `${about ?? "What you submitted"} was sent back for a change. The note explaining what is needed is in your console.`;
+      cta = "Read the note";
+      break;
+    case "listing_rejected":
+      subject = about ? `Not approved: ${about}` : "Your submission was not approved";
+      line = `${about ?? "What you submitted"} was not approved. The reason is in your console.`;
+      cta = "Read the reason";
+      break;
+    case "listing_paused":
+      // Paused is reversible and is not a rejection: say what is true, and what ends it.
+      subject = about ? `Paused: ${about}` : "One of your listings was paused";
+      line = `${about ?? "Your listing"} was paused, so it is not on sale at the moment. Your console says what it needs before it goes back on.`;
+      cta = "See what it needs";
+      break;
+    case "quote_accepted":
+      // A quote accepted is not a payment: the booking still has to be paid for.
+      subject = about ? `Quote accepted: ${about}` : "A traveler accepted your quote";
+      line = `${who} accepted your quote${about ? ` for ${about}` : ""}. Your console shows whether it has been paid for yet.`;
+      cta = "See the booking";
+      break;
+    case "payout_paid":
+      // Sent is not arrived: never promise a date a bank has not given us.
+      subject = about ? `Payout sent: ${about}` : "Your payout was sent";
+      line = `Your payout${about ? ` of ${about}` : ""} was sent to your payout account. How long it takes to arrive is up to your bank.`;
+      cta = "See your earnings";
       break;
   }
   const html =

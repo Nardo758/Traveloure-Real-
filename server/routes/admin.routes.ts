@@ -184,6 +184,9 @@ import {
 import { calculateCommission, BookingType } from "../utils/commissionCalculator";
 import { revertPurchasedItemsForBooking } from "../services/item-routing.service";
 import { RoleTransitionError } from "../services/role-transition";
+// M1-3: the recipient's own stored role decides which ledger an admin payout is funded from.
+import { EARNER_LEDGER_COPY, earnerLedgerMismatch } from "@shared/earner-ledger";
+import { readEarnerLedger } from "../services/earner-ledger.service";
 import {
   getAdminRole, getFullAdminUser, insertAccessAuditLog, recordAdminAudit, getAllUsersBasic, getUserCommissionOverrides,
   updateUserRole, assertUserRoleTransitionAllowed, getUserVerificationStatus, getUserCommissionOverride,
@@ -6662,7 +6665,33 @@ router.post("/api/admin/payouts", isAuthenticated, async (req, res) => {
         return res.status(400).json({ error: "requesterType must be 'expert' or 'provider'" });
       }
       const earnerType = requesterType as "expert" | "provider";
-      // The earner is the named requester, read from the users row. A body flag is not consulted.
+      // M1-3: THE LEDGER IS THE RECIPIENT'S, NOT THE BODY'S (AUDIT-BACKOFFICE-OPS.md batch M1).
+      //
+      // `requesterType` decides which ledger this payout is funded from, and it was taken from the
+      // request body and checked only against the two-value enum: never against the recipient's own
+      // role. Paired with the completion mint's double write, that let one set of earnings fund a
+      // payout in each ledger. The recipient's stored role is now the authority, through the ONE
+      // rule in `shared/earner-ledger.ts` (section 18 rule 1).
+      //
+      // An account whose role places it in NEITHER ledger is refused on its own ground: there is no
+      // ledger to draw from, and `earnerLedgerMismatch` deliberately does not call that a mismatch,
+      // because "this person earns in the other ledger" is not what was found (section 13).
+      const recipient = await readEarnerLedger(db, requesterId);
+      if (recipient.ledger === null) {
+        return res.status(400).json({
+          error: "earner_ledger_unknown",
+          message: EARNER_LEDGER_COPY.notAnEarner,
+          recipientRole: recipient.role,
+        });
+      }
+      if (earnerLedgerMismatch(recipient.role, earnerType)) {
+        return res.status(400).json({
+          error: "earner_ledger_mismatch",
+          message: EARNER_LEDGER_COPY.mismatch,
+          requestedLedger: earnerType,
+          actualLedger: recipient.ledger,
+        });
+      }
       if (await payoutEmailVerificationDenial(db, requesterId)) {
         return res.status(403).json(PAYOUT_EMAIL_VERIFICATION_BODY);
       }
@@ -6744,7 +6773,29 @@ router.post("/api/admin/payouts", isAuthenticated, async (req, res) => {
         throw createErr;
       }
 
-      res.status(201).json({ ...payout, requesterType });
+      // M1-3, second half: this route created a real payable and wrote no audit row, so an
+      // admin-created payout was the one money action on the platform with no record of who made
+      // it. The audit is written AFTER the row exists, so it never claims a payout that was not
+      // created; `recordAdminAudit` returns a warning instead of throwing, and that warning is
+      // carried on the response rather than swallowed.
+      const auditWarning = await recordAdminAudit({
+        actorId: user.id,
+        actorRole: user.role,
+        action: "payout_created",
+        resourceType: earnerType === "expert" ? "expert_payout" : "provider_payout",
+        resourceId: String((payout as any)?.id ?? ""),
+        targetUserId: requesterId,
+        metadata: {
+          ledger: earnerType,
+          recipientRole: recipient.role,
+          amount,
+          amountCents: payoutAmountCents,
+          amountSource: amountCents == null ? "available_earnings" : "admin_entered",
+          note: payoutNotes,
+        },
+      } as any);
+
+      res.status(201).json({ ...payout, requesterType, ...(auditWarning ? { auditWarning } : {}) });
     } catch (error: any) {
       console.error("Error creating admin payout:", error);
       res.status(500).json({ message: "Failed to create payout", error: error.message });

@@ -39,6 +39,8 @@ import { OUT_OF_BAND_REFUND_KEY, outOfBandRefundOf } from "@shared/out-of-band-r
 import { paymentOnRecordSql } from "./services/payment-on-record";
 import { hasPaymentOnRecord, NO_PAYMENT_ON_RECORD } from "@shared/payment-on-record";
 import { isProviderRole, isAdminRole } from "@shared/roles";
+import { mintLedgerForRole } from "@shared/earner-ledger";
+import { crossLedgerUnspentSql, readEarnerLedger } from "./services/earner-ledger.service";
 import { externalPayoutMethod, type PayoutStatusUpdateOptions } from "./config/payout.config";
 import { lockStripeTransferDecision } from "./services/payout-setup.service";
 import { payoutEmailVerificationDenial } from "./services/verified-email-action-gate";
@@ -4259,42 +4261,71 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (providerEarningsAmount > 0) {
-      const insertedProvider = await tx.insert(providerEarnings).values({
-        providerId,
-        type: 'service_booking',
-        amount: String(providerEarningsAmount),
-        sourceType: 'booking',
-        sourceId: booking.id,
-        trackingNumber: booking.trackingNumber || undefined,
-        description: `Earnings from booking ${booking.trackingNumber || booking.id}${mintBasis}`,
-        status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
-        availableAt,
-      }).onConflictDoNothing({
-        target: [providerEarnings.sourceId],
-        where: sql`source_type = 'booking' and amount >= 0`,
-      }).returning({ id: providerEarnings.id });
-      if (insertedProvider.length > 0) {
+      // M1-1: ONE EARNING, ONE LEDGER (AUDIT-BACKOFFICE-OPS.md batch M1).
+      //
+      // This block used to insert the SAME amount for the SAME user id into `provider_earnings`
+      // and then, unconditionally, into `expert_earnings` as well, under the comment "provider may
+      // be an expert". It was not a belt-and-braces write: both rows are real payables, both are
+      // enumerated by the admin Owed list, and each one funds a payout whose reservation and
+      // paid-out flips are single-table, so one completed booking could be drawn twice in full
+      // with every guard passing. The ledger is now chosen by the owner's own stored role, through
+      // the ONE rule in `shared/earner-ledger.ts` (section 18 rule 1; shared/roles.ts is the role
+      // authority and is never restated here).
+      //
+      // A role that places the owner in NEITHER ledger (the platform Booking Concierge account, a
+      // staff-owned or legacy row) mints to the PROVIDER ledger, because that is the table this
+      // booking's own `provider_earnings` figure and the listing's `total_revenue` already belong
+      // to, and it says so on the row and in a warning line. Refusing instead would roll back the
+      // completion flip for a listing that is otherwise fine (section 13: an explicit, named
+      // fallback, never a silent guess).
+      //
+      // The listing revenue rollup is NOT part of the ledger choice: it is a statistic about the
+      // listing, so it is applied by whichever insert won.
+      const owner = await readEarnerLedger(tx, providerId);
+      const { ledger, placedByRole, basis: ledgerBasis } = mintLedgerForRole(owner.role);
+      if (!placedByRole) {
+        console.warn(
+          `[mintCompletionEarnings] booking ${booking.id}: owner ${providerId} has role ` +
+          `${owner.role ?? 'null'}, which places them in neither earnings ledger; minting to ` +
+          `provider_earnings and saying so on the row`,
+        );
+      }
+
+      const insertedId = ledger === 'expert'
+        ? (await tx.insert(expertEarnings).values({
+            expertId: providerId,
+            type: 'consulting',
+            amount: String(providerEarningsAmount),
+            referenceId: booking.id,
+            referenceType: 'service_booking',
+            description: `Service booking earnings from ${booking.trackingNumber || booking.id}${mintBasis}${ledgerBasis}`,
+            status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
+            availableAt,
+          }).onConflictDoNothing({
+            target: [expertEarnings.referenceId],
+            where: sql`reference_type = 'service_booking' and amount >= 0`,
+          }).returning({ id: expertEarnings.id }))
+        : (await tx.insert(providerEarnings).values({
+            providerId,
+            type: 'service_booking',
+            amount: String(providerEarningsAmount),
+            sourceType: 'booking',
+            sourceId: booking.id,
+            trackingNumber: booking.trackingNumber || undefined,
+            description: `Earnings from booking ${booking.trackingNumber || booking.id}${mintBasis}${ledgerBasis}`,
+            status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
+            availableAt,
+          }).onConflictDoNothing({
+            target: [providerEarnings.sourceId],
+            where: sql`source_type = 'booking' and amount >= 0`,
+          }).returning({ id: providerEarnings.id }));
+
+      if (insertedId.length > 0) {
         await tx.update(providerServices)
           .set({ totalRevenue: sql`${providerServices.totalRevenue} + ${providerEarningsAmount}` })
           .where(eq(providerServices.id, serviceId));
         applied = true;
       }
-
-      // Also record in expert earnings ledger (provider may be an expert)
-      const insertedExpert = await tx.insert(expertEarnings).values({
-        expertId: providerId,
-        type: 'consulting',
-        amount: String(providerEarningsAmount),
-        referenceId: booking.id,
-        referenceType: 'service_booking',
-        description: `Service booking earnings from ${booking.trackingNumber || booking.id}${mintBasis}`,
-        status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
-        availableAt,
-      }).onConflictDoNothing({
-        target: [expertEarnings.referenceId],
-        where: sql`reference_type = 'service_booking' and amount >= 0`,
-      }).returning({ id: expertEarnings.id });
-      if (insertedExpert.length > 0) applied = true;
     }
 
     return applied;
@@ -7087,6 +7118,10 @@ export class DatabaseStorage implements IStorage {
       const earningsTable = earnerType === 'expert' ? expertEarnings : providerEarnings;
       const ownerColumn = earnerType === 'expert' ? expertEarnings.expertId : providerEarnings.providerId;
       const ownerId = earnerType === 'expert' ? (row as any).expertId : (row as any).providerId;
+      // M1-2: the same booking is never reserved out of both ledgers. The in-ledger guard is the
+      // atomic conditional UPDATE below; this is the CROSS-ledger half, for the rows the old
+      // double-mint already wrote (server/services/earner-ledger.service.ts states why a
+      // reservation counts as settled). A non-booking earning is never filtered.
       const candidates = await tx.select({
         id: earningsTable.id,
         amount: earningsTable.amount,
@@ -7095,6 +7130,7 @@ export class DatabaseStorage implements IStorage {
         eq(earningsTable.status, 'releasable'),
         sqlOp`${earningsTable.disputeState} IS DISTINCT FROM 'open'`,
         isNull(earningsTable.payoutId),
+        crossLedgerUnspentSql(earnerType, ownerId),
       )).orderBy(asc(earningsTable.createdAt));
 
       let running = 0;
@@ -7280,14 +7316,18 @@ export class DatabaseStorage implements IStorage {
           .where(and(eq(providerEarnings.providerId, earnerId), eq(providerEarnings.payoutId, payoutId),
             sqlOp`${providerEarnings.status} IN ('held','releasable')`))
           .orderBy(asc(providerEarnings.createdAt));
+    // M1-2: an unreserved legacy payout picks its own rows here, so the cross-ledger guard applies
+    // to this walk too. A reserved payout came through the claim, which already applied it.
     const candidates = hasReservation ? reserved : (earnerType === 'expert'
       ? await tx.select({ id: expertEarnings.id, amount: expertEarnings.amount })
           .from(expertEarnings)
-          .where(and(eq(expertEarnings.expertId, earnerId), eq(expertEarnings.status, 'releasable'), isNull(expertEarnings.payoutId)))
+          .where(and(eq(expertEarnings.expertId, earnerId), eq(expertEarnings.status, 'releasable'), isNull(expertEarnings.payoutId),
+            crossLedgerUnspentSql('expert', earnerId)))
           .orderBy(asc(expertEarnings.createdAt))
       : await tx.select({ id: providerEarnings.id, amount: providerEarnings.amount })
           .from(providerEarnings)
-          .where(and(eq(providerEarnings.providerId, earnerId), eq(providerEarnings.status, 'releasable'), isNull(providerEarnings.payoutId)))
+          .where(and(eq(providerEarnings.providerId, earnerId), eq(providerEarnings.status, 'releasable'), isNull(providerEarnings.payoutId),
+            crossLedgerUnspentSql('provider', earnerId)))
           .orderBy(asc(providerEarnings.createdAt)));
 
     // If this payout has a reservation, never fall back to unrelated rows: a dispute may have

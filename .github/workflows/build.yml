@@ -531,6 +531,16 @@ jobs:
       - if: ${{ !cancelled() }}
         name: City-knowledge scoring
         run: npx tsx --test shared/__tests__/city-knowledge-scoring.test.ts
+      # Batch M1 (AUDIT-BACKOFFICE-OPS.md): one earning, one ledger. The pure role rule, the
+      # rendered cross-ledger predicate, and the source shape of the mint and the admin payout
+      # route (no second insert, no body-trusted ledger, an audit row). No database.
+      - if: ${{ !cancelled() }}
+        name: Earner ledger is single (batch M1)
+        run: npx tsx --test shared/__tests__/earner-ledger.test.ts server/__tests__/earner-ledger-rails.test.ts
+      # N1-1: the back-office activity email kinds and their wording.
+      - if: ${{ !cancelled() }}
+        name: Earner activity email copy (N1-1)
+        run: npx tsx --test server/utils/__tests__/activity-email-copy.test.ts
       # CP-2: the /earn and /become-provider "keep N%" lines are built from the live bands only.
       - if: ${{ !cancelled() }}
         name: Fee keep copy pin (CP-2)
