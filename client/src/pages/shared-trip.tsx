@@ -1,3 +1,5 @@
+// P1-8: the brand cover, named once.
+import { BRAND_OG_IMAGE_PATH } from "@shared/share-brand";
 import { useParams, Link } from "wouter";
 import { TraveloureLogo } from "@/components/ui/traveloure-logo";
 import { useQuery } from "@tanstack/react-query";
@@ -104,9 +106,13 @@ export default function SharedTripPage() {
     <div className="min-h-screen bg-background pb-20">
       {/* Hero */}
       <div className="relative h-[40vh] min-h-[280px]">
+        {/* P1-8: this hero drew a seeded stock photo of nowhere and labelled it with the real
+            destination, on the page a traveler shares. A shared plan has no credited photo of its
+            own to offer, so it shows the brand cover (shared/share-brand.ts) instead of a photo of
+            somewhere else (CLAUDE.md 13). */}
         <img
-          src={`https://picsum.photos/seed/${encodeURIComponent(trip.destination)}/1600/900`}
-          alt={trip.destination}
+          src={BRAND_OG_IMAGE_PATH}
+          alt="Traveloure"
           className="w-full h-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/20" />

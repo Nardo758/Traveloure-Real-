@@ -188,12 +188,22 @@ type ContentItem = {
   updatedAt: string;
 };
 
-// §13: the social "Content" library has no backend yet (no content-store endpoint),
-// so this is empty rather than seeded with fabricated posts + invented view/like
-// counts. The stat cards and grid below now honestly read 0 / show the empty state.
-// The real half of this page — Knowledge Nuggets (/api/expert/knowledge-nuggets) —
-// is untouched. Filed: a real content-library backend to populate this.
-const mockContent: ContentItem[] = [];
+/**
+ * P0-11: the content library's store, which does not exist yet.
+ *
+ * Searched before concluding that (so nobody repeats it): `local_knowledge_nuggets` is this
+ * page's OTHER half and already works end to end; `content_registry` is a registry ABOUT rows in
+ * other tables (`content_id` NOT NULL, "ID in the source table"); `influencer_curated_content` is
+ * keyed on an influencer and describes content published elsewhere, with a beta seed as its only
+ * writer; `blog_posts` is the signed editorial lane with its own byline gate. None of them is a
+ * home for an expert's own draft guide, and no endpoint serves one.
+ *
+ * So the list is EMPTY rather than seeded with invented posts and invented engagement, and the
+ * proposed store is written down as a draft migration that is deliberately not applied:
+ * `server/migrations/491_expert_content_studio.DRAFT.sql`. The variable is named for what it is;
+ * it was called `savedContent`, which read as if real content were being stubbed out.
+ */
+const savedContent: ContentItem[] = [];
 
 function generateHashtags(destination: string, contentType: string): string {
   const baseHashtags = ["#travel", "#wanderlust", "#travelgram", "#instatravel", "#traveloure"];
@@ -469,7 +479,7 @@ export default function ContentStudio() {
     }
   };
 
-  const filteredContent = mockContent.filter(item => {
+  const filteredContent = savedContent.filter(item => {
     const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
                          item.destination.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesTab = activeTab === "all" || item.status === activeTab || item.contentType === activeTab;
@@ -925,7 +935,7 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Content</p>
-                  <p className="text-2xl font-bold">{mockContent.length}</p>
+                  <p className="text-2xl font-bold">{savedContent.length}</p>
                 </div>
                 <FileText className="w-8 h-8 text-muted-foreground/50" />
               </div>
@@ -936,7 +946,7 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Published</p>
-                  <p className="text-2xl font-bold text-green-600">{mockContent.filter(c => c.status === "published").length}</p>
+                  <p className="text-2xl font-bold text-green-600">{savedContent.filter(c => c.status === "published").length}</p>
                 </div>
                 <CheckCircle className="w-8 h-8 text-green-500/50" />
               </div>
@@ -947,7 +957,9 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Views</p>
-                  <p className="text-2xl font-bold">{mockContent.reduce((acc, c) => acc + c.views, 0).toLocaleString()}</p>
+                  {/* P0-11: nothing measures views for this library, so "0" would be a claim that
+                      nothing was viewed rather than that nothing was counted (CLAUDE.md 13). */}
+                  <p className="text-2xl font-bold text-muted-foreground" data-testid="text-content-views">Not measured</p>
                 </div>
                 <Eye className="w-8 h-8 text-muted-foreground/50" />
               </div>
@@ -958,7 +970,8 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Likes</p>
-                  <p className="text-2xl font-bold text-rose-600">{mockContent.reduce((acc, c) => acc + c.likes, 0).toLocaleString()}</p>
+                  {/* P0-11: same, and for the same reason. */}
+                  <p className="text-2xl font-bold text-muted-foreground" data-testid="text-content-likes">Not measured</p>
                 </div>
                 <Heart className="w-8 h-8 text-rose-500/50" />
               </div>

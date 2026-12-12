@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+// P0-14 / P1-8: the brand OG cover, named once (shared/share-brand.ts).
+import { BRAND_OG_IMAGE_PATH } from "@shared/share-brand";
 import { TraveloureLogo } from "@/components/ui/traveloure-logo";
 import { useParams, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -252,8 +254,12 @@ export default function ItineraryViewPage() {
     setMetaTag("og:description", description);
     setMetaName("description", description);
 
-    const coverImageUrl = "https://picsum.photos/seed/travel-cover/1200/630";
-    setMetaTag("og:image", coverImageUrl);
+    // P0-14: this was a seeded stock-generator URL - a photo of nowhere, served as the cover of
+    // somebody's actual itinerary everywhere that link was pasted. The brand cover
+    // is the one compliant fallback (`shared/share-brand.ts`, the same `/og-cover.png` that
+    // index.html, SEOHead and the four storefront routes already use). The itinerary has no
+    // credited photo of its own to offer, so the brand image is what it shows.
+    setMetaTag("og:image", `${window.location.origin}${BRAND_OG_IMAGE_PATH}`);
     setMetaTag("og:type", "website");
 
     return () => {

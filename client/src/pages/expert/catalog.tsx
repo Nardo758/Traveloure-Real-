@@ -22,7 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useExpertVerificationStatus } from "@/hooks/use-expert-verification-status";
 import { ExpertLayout } from "@/components/expert/expert-layout";
 import { MyOfferingsTable } from "@/components/backoffice/my-offerings-table";
-import { PostingOpportunitiesCard, StorefrontShareTools, ensureShortLink } from "@/components/backoffice/share-tools";
+import { PostingOpportunitiesCard, SHORT_LINK_COPY, StorefrontShareTools, ensureShortLink } from "@/components/backoffice/share-tools";
 import { PageHeader, EmptyState, StatusBadge, type StatusBadgeEntry } from "@/components/backoffice/primitives";
 // ledger `2026-09-17-surfaces-quotes-settlement`: LD 49's owner rails, on the module that owns
 // "what I sell". Same component as the provider Catalog — one surface, not two.
@@ -211,10 +211,16 @@ function StorefrontHeader() {
 
   async function copyLink() {
     if (!publicUrl || !publicPath) return;
-    // Same tracked short-link rail the share tools use, full-URL fallback on any error.
-    const link = await ensureShortLink({ targetType: "storefront" }, publicPath);
-    await navigator.clipboard.writeText(link);
-    toast({ title: "Link copied", description: link });
+    // P0-12: the same tracked short-link rail the share tools use. A failure still yields a
+    // usable plain link, and now SAYS it is untracked rather than letting the owner believe the
+    // share will show up in their link stats.
+    const outcome = await ensureShortLink({ targetType: "storefront" }, publicPath);
+    await navigator.clipboard.writeText(outcome.url);
+    toast(
+      outcome.tracked
+        ? { title: "Link copied", description: outcome.url }
+        : { title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" },
+    );
   }
 
   return (

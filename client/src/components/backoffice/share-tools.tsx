@@ -90,13 +90,49 @@ export function buildOfferingCaption(offering: OfferingShareOption): string {
   return `${offering.name}${location} — book it on Traveloure. Book direct through my link.`;
 }
 
+/**
+ * P0-12: what a share link IS, said out loud.
+ *
+ * A `/t/` short link is the tracked one: it is what `GET /api/me/link-analytics` counts, and it is
+ * what every surface offering this button promises. The plain public URL works for sharing and is
+ * counted by nothing.
+ *
+ * This function used to return a bare string and swallow every failure, handing back the untracked
+ * public URL as though it were the tracked one. A caller could not tell the two apart - the
+ * distribute page even wrapped it in a try/catch that could never fire, stored the untracked URL
+ * as its "minted" link, and went on showing the owner an attribution promise beside it. The owner
+ * shared a link, the stats stayed at zero, and nothing anywhere said why.
+ *
+ * So the outcome is returned, not hidden. The fallback URL is still handed back, because a plain
+ * page link is better than no link at all - what changes is that the caller now knows, and says so.
+ */
+export interface ShortLinkOutcome {
+  /** The URL to share. Always usable. */
+  url: string;
+  /** true = the server minted the tracked `/t/` link. false = the plain public URL. */
+  tracked: boolean;
+  /** Why it is untracked, for the caller's own message. null when tracked. */
+  reason: string | null;
+}
+
+export const SHORT_LINK_COPY = {
+  /** Said whenever an untracked link is handed over, so the stats are never a surprise. */
+  untracked: "This is the plain page link. Your tracked link could not be created, so this share will not appear in your link stats.",
+  untrackedTitle: "Link copied, but not tracked",
+} as const;
+
 export async function ensureShortLink(
   // D4 (migration 193): optional `frame` — omit for the historical untagged link (unchanged
   // behavior). Passing a frame gets its OWN short link (server-side dedupe keys on it too), so a
   // frame-tagged link never collides with — or gets served instead of — the generic one.
   body: { targetType: string; targetId?: string; frame?: ShareFrame },
   fallbackHref: string,
-): Promise<string> {
+): Promise<ShortLinkOutcome> {
+  const fallback = (reason: string): ShortLinkOutcome => ({
+    url: `${window.location.origin}${fallbackHref}`,
+    tracked: false,
+    reason,
+  });
   try {
     const res = await fetch("/api/short-links", {
       method: "POST",
@@ -104,12 +140,14 @@ export async function ensureShortLink(
       credentials: "include",
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`Failed (${res.status})`);
-    const data = (await res.json()) as { url: string };
-    return `${window.location.origin}${data.url}`;
-  } catch {
-    // Graceful fallback to the existing full public URL (same pattern as MyOfferingsTable's share()).
-    return `${window.location.origin}${fallbackHref}`;
+    if (!res.ok) return fallback(`short_link_${res.status}`);
+    const data = (await res.json()) as { url?: unknown };
+    // A 200 with no url is not a tracked link either, and silently concatenating `undefined` onto
+    // the origin would hand over a broken address while reporting success.
+    if (typeof data?.url !== "string" || data.url.length === 0) return fallback("short_link_no_url");
+    return { url: `${window.location.origin}${data.url}`, tracked: true, reason: null };
+  } catch (err) {
+    return fallback(err instanceof Error && err.name === "TypeError" ? "short_link_offline" : "short_link_error");
   }
 }
 
@@ -251,7 +289,7 @@ export function ShareActions({
   idPrefix,
 }: {
   caption: string;
-  onGetLink: () => Promise<string>;
+  onGetLink: () => Promise<ShortLinkOutcome>;
   idPrefix: string;
 }) {
   const { toast } = useToast();
@@ -260,10 +298,17 @@ export function ShareActions({
   async function run(kind: "copy" | "whatsapp" | "x") {
     setBusy(kind);
     try {
-      const link = await onGetLink();
+      // P0-12: the outcome, not a bare string. An untracked link is still shared - the owner is
+      // just told, so the empty stats are never a mystery.
+      const outcome = await onGetLink();
+      const link = outcome.url;
       if (kind === "copy") {
         await navigator.clipboard.writeText(`${caption}\n\n${link}`);
-        toast({ title: "Copied", description: "Caption + link copied to your clipboard." });
+        toast(
+          outcome.tracked
+            ? { title: "Copied", description: "Caption + link copied to your clipboard." }
+            : { title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" },
+        );
       } else if (kind === "whatsapp") {
         window.open(
           `https://wa.me/?text=${encodeURIComponent(`${caption}\n\n${link}`)}`,
@@ -276,6 +321,11 @@ export function ShareActions({
           "_blank",
           "noopener,noreferrer",
         );
+      }
+      // P0-12: an untracked link opened into WhatsApp or X is told too, after the window opens -
+      // the share still happens, and the owner learns it will not be counted.
+      if (!outcome.tracked && kind !== "copy") {
+        toast({ title: "Shared, but not tracked", description: SHORT_LINK_COPY.untracked, variant: "destructive" });
       }
     } catch {
       toast({ title: "Something went wrong", description: "Please try again.", variant: "destructive" });

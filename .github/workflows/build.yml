@@ -571,6 +571,18 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Console truth rails (batches 10, 11, 12)
         run: npx tsx --test shared/__tests__/availability-window.test.ts shared/__tests__/deposit-config.test.ts client/src/lib/__tests__/property-neighborhood-catalog.test.ts server/__tests__/console-truth-rails.test.ts
+      # Batches 13 and 14: the Content Studio's unregistered draft store, the share link that
+      # promised attribution it was not giving, and the share-card brand rule. No database.
+      - if: ${{ !cancelled() }}
+        name: Share and studio rails (batches 13, 14)
+        run: npx tsx --test shared/__tests__/share-brand.test.ts server/__tests__/share-and-studio-rails.test.ts
+      # P1-8: the brand rule's own guard. Fixtures first (CLAUDE.md 18d), then the lint.
+      - if: ${{ !cancelled() }}
+        name: Share-card brand rule self-test
+        run: node scripts/check-share-brand.cjs --self-test
+      - if: ${{ !cancelled() }}
+        name: Share-card brand rule
+        run: node scripts/check-share-brand.cjs
       # N1-1: the back-office activity email kinds and their wording.
       - if: ${{ !cancelled() }}
         name: Earner activity email copy (N1-1)
