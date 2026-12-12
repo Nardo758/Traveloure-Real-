@@ -21,6 +21,7 @@ export function BentoArea({
   count,
   placements,
   actionsFor,
+  signalFor,
   photoFor,
   city,
   cityTimeZone,
@@ -35,6 +36,8 @@ export function BentoArea({
   count: number;
   placements: BentoPlacement[];
   actionsFor: (item: any, kind: string) => ReactNode;
+  /** An extra line under a tile's meta (an event's Interested control). Null draws nothing. */
+  signalFor?: (item: any, kind: string) => ReactNode;
   /** Page-level photo answer (already deduped across every area). Absent ⇒ the item's own photo. */
   photoFor?: (item: any) => string | null;
   /** The feed's city, for an event date that must use the event city's own zone. */
@@ -143,13 +146,19 @@ export function BentoArea({
           : undefined;
         const actions = actionsFor(p.item, kind);
         const front = bentoFront(p.item, { shownPhotoUrl: imageUrl, purchasesAllowed, city, timeZone: cityTimeZone });
-        // An event a local expert shared carries their credit on its own line under the meta line (E125).
-        const meta = front.meta.length > 0 || front.sharedBy ? (
-          <>
-            <BentoMeta parts={front.meta} />
-            {front.sharedBy ? <BentoMeta parts={[front.sharedBy]} testId="bento-shared-by" /> : null}
-          </>
-        ) : undefined;
+        // An event a local expert shared carries their credit on its own line under the meta line (E125), and the
+        // Interested signal sits under both. Any one of the three is enough to draw the block; none leaves it out.
+        const metaLine = front.meta.length > 0 ? <BentoMeta parts={front.meta} /> : undefined;
+        const sharedByLine = front.sharedBy ? <BentoMeta parts={[front.sharedBy]} testId="bento-shared-by" /> : null;
+        const signal = signalFor ? signalFor(p.item, kind) : null;
+        const meta =
+          metaLine || sharedByLine || signal ? (
+            <>
+              {metaLine}
+              {sharedByLine}
+              {signal}
+            </>
+          ) : undefined;
         const style = {
           "--bento-col": String(p.col),
           "--bento-row": String(p.row),

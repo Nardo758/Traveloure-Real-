@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { authFailureMessage, readAuthResponse } from "@/lib/auth-response";
 import { getRoleHomePath } from "@/lib/role-utils";
+import { fetchTravelerHomePath, isTravelerEntryPath } from "@/lib/traveler-home";
 import { sanitizeReturnTo } from "@/lib/safe-return-to";
 import { TRAVELER_WAITLIST, type SignupIntent } from "@shared/launch-signup";
 import { socialSignInHref, supplySourceTag } from "@/lib/social-sign-in";
@@ -201,7 +202,14 @@ export function SignInModal({
       // can never navigate off-site, regardless of where the value came from.
       const safeDest =
         sanitizeReturnTo(returnTo) ?? sanitizeReturnTo(sessionReturnTo);
-      window.location.href = claimLandingPath(claimedIds) ?? safeDest ?? getRoleHomePath(role);
+      let destination = claimLandingPath(claimedIds) ?? safeDest ?? null;
+      // A traveler who signed in at "/" or a sign-in page goes to travelerHome(); any other page
+      // keeps the page they were on. A claimed guest plan still wins. No new storage: travelerHome
+      // reads the existing /api/trips list and the tab's last bound plan.
+      if ((role === "user" || role === "traveler") && (destination === null || isTravelerEntryPath(destination))) {
+        destination = await fetchTravelerHomePath();
+      }
+      window.location.href = destination ?? getRoleHomePath(role);
     } catch (error: any) {
       const msg = error.message || t("signupPage.genericError");
       // TEST 10 — set in-DOM error for aria-live announcement; also toast for visual users

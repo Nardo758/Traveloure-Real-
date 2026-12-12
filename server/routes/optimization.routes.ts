@@ -35,7 +35,8 @@ import {
   type OptimizationPreviewResult,
 } from "../services/optimization-preview.service";
 import { authorizeTripLogistics } from "../utils/trip-logistics-auth";
-import { getFee, isEventOptimizer } from "../services/optimization-fee.service";
+import { AI_PLANNER_AREA_NOT_IN_CITY_MESSAGE, AI_PLANNER_DATES_NEEDED_MESSAGE, AI_PLANNER_NOTHING_TO_DO_MESSAGE, AI_PLANNER_OWNER_ONLY_MESSAGE, AI_PLANNER_UNDO_EXPIRED_MESSAGE } from "@shared/ai-planner-run";
+import { getOptimizeRunFee, isEventOptimizer } from "../services/optimization-fee.service";
 import { revenueTrackingService } from "../services/revenue-tracking.service";
 import { stripePaymentService } from "../services/stripe-payment.service";
 import { loadTripOptimizerInputs } from "../services/optimizer-baseline.service";
@@ -46,6 +47,7 @@ import type { CustomPinPlacement, ResolvedCustomPin } from "@shared/custom-locat
 import { loadLegCoverage, loadOptimizerFindings } from "../services/optimizer-lead.service";
 import { buildTripPreviewResponse } from "../services/optimization-preview-trip.service";
 import { readyMadeOptimizeRefusal } from "../services/ready-made-optimize-refusal";
+import { loadAiPlannerPreview } from "../services/ai-planner-preview.service";
 import Stripe from "stripe";
 import { getStripeSecretKey } from "../utils/stripe-key";
 import { waitlistPurchaseDecisionFor } from "../services/waitlist-purchase-gate";
@@ -127,7 +129,7 @@ router.post("/api/optimization-preview", isAuthenticated, async (req, res) => {
     }
     const metrics = preview.metrics;
     const tier = complexityTier(eventType);
-    const { priceCents, currency, isDisabled, creditTowardCoordination } = await getFee(eventType, tier);
+    const { priceCents, currency, isDisabled, creditTowardCoordination } = await getOptimizeRunFee(eventType, tier);
 
     // The three EXTRAPOLATED numbers this endpoint has always returned (a flat percentage of the
     // score gap — not a measured saving). Segregated in the service so the boundary is visible;
@@ -161,6 +163,146 @@ router.post("/api/optimization-preview", isAuthenticated, async (req, res) => {
   } catch (err: any) {
     console.error("[optimization-preview] error:", err);
     return res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /api/trips/:tripId/ai-planner/preview
+ *
+ * The adaptive AI planner's free pre-pay preview (Leon, Dec 11 2026). A read: no model call, no paid lookup, no
+ * charge, no Stripe object. It returns the plan's state, what a run keeps, adds and checks, where added stops come
+ * from, and the one flat price from the admin fee config (0 under a Trip Pass). The plan is read from the record;
+ * nothing is taken from the caller but the id. A bought ready-made plan is 409.
+ *
+ * Gate: the people who may rewrite the plan's stops (owner or a write-status advisor), since that is what a run does.
+ */
+router.get("/api/trips/:tripId/ai-planner/preview", isAuthenticated, async (req, res) => {
+  try {
+    const tripId = String(req.params.tripId ?? "").trim();
+    const userId = getUserId(req);
+    const denied = await authorizeTripLogistics(tripId, userId, "GET /api/trips/:tripId/ai-planner/preview", { requireWriteAccess: true });
+    if (denied) return res.status(denied.status).json({ error: denied.message });
+    const result = await loadAiPlannerPreview(tripId);
+    if (!result.ok) {
+      if (result.reason === "ready_made") return res.status(409).json({ error: "ready_made_plan" });
+      return res.status(404).json({ error: "not_found" });
+    }
+    return res.json(result.preview);
+  } catch (err) {
+    console.error("[ai-planner-preview] error:", err);
+    return res.status(500).json({ error: "preview_failed" });
+  }
+});
+
+/** The run and undo bodies name a run and nothing else. No amount, price or user is ever read from a request. */
+const aiPlannerRunBody = z.object({ runId: z.string().min(1).max(64).optional() }).strict();
+const aiPlannerUndoBody = z.object({ runId: z.string().min(1).max(64) }).strict();
+const aiPlannerAreaBody = z.object({ neighborhoodId: z.string().min(1).max(64).nullable() }).strict();
+
+/** The plan's owner. A run is paid for, so only the person who owns the plan starts or undoes one. */
+async function aiPlannerOwnerGate(tripId: string, userId: string | undefined | null, route: string): Promise<{ status: number; body: Record<string, unknown> } | null> {
+  const denied = await authorizeTripLogistics(tripId, userId, route, { requireWriteAccess: true });
+  if (denied) return { status: denied.status, body: { error: denied.message } };
+  const [owner] = await db.select({ userId: trips.userId }).from(trips).where(eq(trips.id, tripId)).limit(1);
+  if (!owner) return { status: 404, body: { error: "not_found" } };
+  if (owner.userId !== userId) return { status: 403, body: { error: "owner_only", message: AI_PLANNER_OWNER_ONLY_MESSAGE } };
+  return null;
+}
+
+/**
+ * POST /api/trips/:tripId/ai-planner/run
+ *
+ * The adaptive AI planner's paid run (Leon, Dec 11 2026). One flat price from the admin fee config
+ * (`concierge:ai_task`) at every level; nothing to pay under a Trip Pass or inside the 24 hours after a paid run.
+ * The plan, the level and the price are read from the record. The body may name a run this plan already started
+ * paying for, and nothing else.
+ *
+ *   200  the run applied: `{ runId, level, basis, chargedCents, diff: { added, moved, removed, kept }, undo }`
+ *   402  payment needed: `{ runId, amountCents, clientSecret, paymentIntentId }`. Pay, then call again with `runId`.
+ *   409  a bought ready-made plan, nothing to do, or dates not set.
+ */
+router.post("/api/trips/:tripId/ai-planner/run", isAuthenticated, requireVerifiedEmail("checkout"), async (req, res) => {
+  try {
+    const tripId = String(req.params.tripId ?? "").trim();
+    const userId = getUserId(req)!;
+    const gate = await aiPlannerOwnerGate(tripId, userId, "POST /api/trips/:tripId/ai-planner/run");
+    if (gate) return res.status(gate.status).json(gate.body);
+    const waitlistGate = await waitlistPurchaseDecisionFor(userId);
+    if (!waitlistGate.allowed) return res.status(403).json({ code: TRAVELER_WAITLIST, message: TRAVELER_WAITLIST_MESSAGE });
+    const parsed = aiPlannerRunBody.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: "invalid_body" });
+    const { runAiPlanner } = await import("../services/ai-planner-run.service");
+    const out = await runAiPlanner({ tripId, userId, runId: parsed.data.runId ?? null });
+    if (out.ok) return res.json(out);
+    switch (out.reason) {
+      case "payment_required":
+        return res.status(402).json({ error: "payment_required", runId: out.runId, amountCents: out.amountCents, clientSecret: out.clientSecret, paymentIntentId: out.paymentIntentId });
+      case "ready_made":
+        return res.status(409).json({ error: "ready_made_plan" });
+      case "nothing_to_do":
+        return res.status(409).json({ error: "nothing_to_do", message: AI_PLANNER_NOTHING_TO_DO_MESSAGE });
+      case "dates_needed":
+        return res.status(409).json({ error: "dates_needed", message: AI_PLANNER_DATES_NEEDED_MESSAGE });
+      case "no_level":
+        return res.status(409).json({ error: "nothing_to_do", message: AI_PLANNER_NOTHING_TO_DO_MESSAGE });
+      default:
+        return res.status(404).json({ error: out.reason });
+    }
+  } catch (err) {
+    console.error("[ai-planner-run] error:", err);
+    return res.status(500).json({ error: "run_failed" });
+  }
+});
+
+/**
+ * POST /api/trips/:tripId/ai-planner/undo
+ *
+ * Puts the board back as it was before a run, for 10 seconds after it. No refund is made and the 24 hour free
+ * re-run stays open. After 10 seconds: 409 with a plain message. A bought ready-made plan: 409.
+ */
+router.post("/api/trips/:tripId/ai-planner/undo", isAuthenticated, async (req, res) => {
+  try {
+    const tripId = String(req.params.tripId ?? "").trim();
+    const userId = getUserId(req);
+    const gate = await aiPlannerOwnerGate(tripId, userId, "POST /api/trips/:tripId/ai-planner/undo");
+    if (gate) return res.status(gate.status).json(gate.body);
+    const parsed = aiPlannerUndoBody.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: "invalid_body" });
+    const { undoAiPlannerRun } = await import("../services/ai-planner-run.service");
+    const out = await undoAiPlannerRun({ tripId, runId: parsed.data.runId });
+    if (out.ok) return res.json(out);
+    if (out.reason === "ready_made") return res.status(409).json({ error: "ready_made_plan" });
+    if (out.reason === "expired") return res.status(409).json({ error: "undo_expired", message: AI_PLANNER_UNDO_EXPIRED_MESSAGE });
+    return res.status(404).json({ error: out.reason });
+  } catch (err) {
+    console.error("[ai-planner-undo] error:", err);
+    return res.status(500).json({ error: "undo_failed" });
+  }
+});
+
+/**
+ * PUT /api/trips/:tripId/ai-planner/area-anchor
+ *
+ * Sets or clears the neighborhood a plan is built around. The id must be a neighborhood in the plan's own city;
+ * anything else is refused. The one way `trips.anchor_neighborhood_id` is written.
+ */
+router.put("/api/trips/:tripId/ai-planner/area-anchor", isAuthenticated, async (req, res) => {
+  try {
+    const tripId = String(req.params.tripId ?? "").trim();
+    const userId = getUserId(req);
+    const gate = await aiPlannerOwnerGate(tripId, userId, "PUT /api/trips/:tripId/ai-planner/area-anchor");
+    if (gate) return res.status(gate.status).json(gate.body);
+    const parsed = aiPlannerAreaBody.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ error: "invalid_body" });
+    const { setTripAreaAnchor } = await import("../services/ai-planner-run.service");
+    const out = await setTripAreaAnchor({ tripId, neighborhoodId: parsed.data.neighborhoodId });
+    if (out.ok) return res.json(out);
+    if (out.reason === "ready_made") return res.status(409).json({ error: "ready_made_plan" });
+    if (out.reason === "not_found") return res.status(404).json({ error: "not_found" });
+    return res.status(400).json({ error: out.reason, message: AI_PLANNER_AREA_NOT_IN_CITY_MESSAGE });
+  } catch (err) {
+    console.error("[ai-planner-area-anchor] error:", err);
+    return res.status(500).json({ error: "area_anchor_failed" });
   }
 });
 
@@ -240,7 +382,7 @@ router.get("/api/optimization-fee", isAuthenticated, async (req, res) => {
     }
 
     const tier = complexityTier(dbEventType);
-    const fee = await getFee(dbEventType, tier);
+    const fee = await getOptimizeRunFee(dbEventType, tier);
 
     // Ruling `2026-08-29-trip-pass`, read-side (ledger `2026-09-05-optimize-preview-on-slip`):
     // coverage is SERVER truth, decided by the SAME `coversAction` predicate the charge path
@@ -383,7 +525,7 @@ router.post("/api/optimization-payments", isAuthenticated, requireVerifiedEmail(
     }
 
     const tier = complexityTier(dbEventType);
-    const { priceCents, currency, isDisabled, creditTowardCoordination } = await getFee(dbEventType, tier);
+    const { priceCents, currency, isDisabled, creditTowardCoordination } = await getOptimizeRunFee(dbEventType, tier);
 
     if (isDisabled) {
       return res.status(400).json({

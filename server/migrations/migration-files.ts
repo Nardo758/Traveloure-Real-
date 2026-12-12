@@ -2397,6 +2397,11 @@ export const MIGRATION_FILES = [
   "473_content_field_provenance.sql",
   // 474 - city event official site URL, separate from the ticket link. Approved Dec 9 2026.
   "474_city_events_official_url.sql",
+  // 475 - shareable plan link, whole-plan and per-event RSVPs, and anonymous hearts. Four NEW tables, born
+  // empty: additive only, no CHECK, no backfill, no default rows. Idempotent per AUTHORING.md. SQL approved
+  // by Leon Dec 8 2026; ledger 2026-12-08-plan-share-rsvp. All four tables and every index are declared in
+  // shared/schema.ts in the same commit (deploy-push durability rule).
+  "475_plan_share_rsvp.sql",
   // 481 - card photos: the proposal queue, the event and expert photo lists, the item-level "no licensed photo"
   // verdict, and the credit links/approval columns the shared credit line needs. Additive, born empty, no backfill.
   // Owner-approved Dec 10 2026 for local use; shared/schema.ts declares every object (deploy-push durability).
@@ -2409,13 +2414,27 @@ export const MIGRATION_FILES = [
   // outcome on the purchase row, and pets welcome. Eleven additive, nullable columns: no default, no CHECK, no index,
   // no backfill. Value sets are enforced in shared/schema.ts. Owner-approved Dec 11 2026 for local use.
   "483_ready_made_live_copy.sql",
+  // 484 - adaptive AI planner fields: trips.anchor_neighborhood_id, itinerary_items.source_kind and
+  // itinerary_items.source_label. Three additive nullable columns: no DEFAULT, no CHECK, no index, no FK, no
+  // backfill. Idempotent. All three are declared in shared/schema.ts in the same commit. Authored on the
+  // Planning lane; 476 to 480 were never used.
+  "484_adaptive_ai_fields.sql",
   // 485 - local events posted by local experts: the expert_event_submissions table (born empty, two plain indexes) and
   // four nullable columns on city_events (venue_address, price_kind, price_cents, price_currency). No CHECK, no
   // backfill. 484 is the Planning lane's number. Owner-approved Dec 11 2026 for local use.
   "485_expert_event_submissions.sql",
+  // 486 - group date polls: plan_date_polls, plan_date_poll_options, plan_date_poll_voters and
+  // plan_date_poll_votes. Four NEW tables, born empty: additive only, no CHECK, no backfill. Idempotent. SQL
+  // approved by Leon Dec 11 2026. All four tables and every index are declared in shared/schema.ts in the same
+  // commit. Authored on the Planning lane; 485 is the Details lane's number.
+  "486_group_date_polls.sql",
   // 487: venue "what's on" pages. The event_venues table (born empty) and the nullable city_events.venue_id.
   // 486 is Planning's number.
   "487_venue_whats_on.sql",
+  // 488 - "Interested" on feed events: content_interests. One NEW table, born empty: additive only, no CHECK, no
+  // backfill. Idempotent. SQL approved by Leon Dec 11 2026. The table and both indexes are declared in
+  // shared/schema.ts in the same commit. Authored on the Planning lane; 487 is the Details lane's number.
+  "488_interested_popular.sql",
   // 489: weekend digest send ledger. The weekend_digest_sends table (born empty), unique on account and week.
   // 488 is Planning's number.
   "489_weekend_digest.sql",

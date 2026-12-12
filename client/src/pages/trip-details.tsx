@@ -143,12 +143,19 @@ export default function TripDetails() {
 
   const shareMutation = useMutation({
     mutationFn: async (tripId: string) => {
-      const res = await apiRequest("POST", `/api/trips/${tripId}/share`);
-      return res.json() as Promise<{ success: boolean; shareToken: string }>;
+      // Ledger `2026-12-08-plan-share-rsvp` (D1): new shares use the owner share-link rail.
+      const res = await apiRequest("POST", `/api/trips/${tripId}/share-link`);
+      return res.json() as Promise<{ active: boolean; url: string | null }>;
     },
     onSuccess: (data) => {
       // S10: ONE builder of the token link, shared with the slip's Share card (§18 rule 1).
-      const link = slipShareUrl(window.location.origin, data.shareToken);
+      const path = typeof data.url === "string" ? data.url : "";
+      const token = path ? path.slice(path.lastIndexOf("/") + 1) : "";
+      if (!token) {
+        toast({ title: "Could not create share link", variant: "destructive" });
+        return;
+      }
+      const link = slipShareUrl(window.location.origin, token);
       setShareLink(link);
       setShareOpen(true);
     },

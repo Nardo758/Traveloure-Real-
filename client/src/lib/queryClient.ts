@@ -18,7 +18,7 @@ export function guestCookieHeaders(cookieEnabled: boolean | undefined): Record<s
   return cookieEnabled === false ? { "X-Guest-Cookies": "off" } : {};
 }
 
-function buildHeaders(base: Record<string, string> = {}): Record<string, string> {
+export function buildHeaders(base: Record<string, string> = {}): Record<string, string> {
   const withCookieFlag = {
     ...base,
     ...guestCookieHeaders(typeof navigator !== "undefined" ? navigator.cookieEnabled : undefined),

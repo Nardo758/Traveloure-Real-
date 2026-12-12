@@ -54,6 +54,7 @@ import { db } from "../db";
 import { storage } from "../storage";
 import { providerServices, serviceBookings, tripExpertAdvisors, tripTransactions } from "@shared/schema";
 import { rideServiceIdsAmong } from "./ride-listings";
+import { loadStopSourceDetails } from "./stop-source-details.service";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { contentOriginFor } from "@shared/content-origin";
 import { plancardPartyCount } from "@shared/plan-vocabulary";
@@ -853,6 +854,10 @@ export async function assembleTripPlan(
   const vendorPhoneById: Record<string, string | null> = {};
   for (const vc of vendorContractRows) vendorPhoneById[vc.id] = vc.vendorPhone ?? null;
 
+  // Dec 11 2026: each stop's live source details (cover photo and credit, description, duration, price, transport,
+  // our Details path), resolved for the whole plan in one batched lookup. Never copied onto the item; never fails the read.
+  const sourceDetailsByItemId = await loadStopSourceDetails(items as any, { city: trip.destination });
+
   // §3 `meetingPoint`: real value from the linked platform service; null for free-text items.
   const meetingPointByServiceId = await resolveMeetingPoints(
     Array.from(
@@ -998,6 +1003,8 @@ export async function assembleTripPlan(
       ...((item as any).coordSource && item.latitude && item.longitude && rowCoordinatesTrusted(item as any)
         ? { coordSource: String((item as any).coordSource) }
         : {}),
+      // Migration 484: where a stop the AI planner added came from. Present only when the server stamped it.
+      ...((item as any).sourceKind ? { sourceKind: String((item as any).sourceKind), ...((item as any).sourceLabel ? { sourceLabel: String((item as any).sourceLabel) } : {}) } : {}),
       mapsUrl: placeMapsUrl(item.googlePlaceId),
       meetingPoint: item.providerServiceId
         ? (meetingPointByServiceId[item.providerServiceId] ?? null)
@@ -1040,6 +1047,10 @@ export async function assembleTripPlan(
       // ONLY one with the column (the variant snapshot adapter below never sets this key). READ-only
       // pass-through; nothing here writes routing_status (contract §2).
       routingStatus: item.routingStatus,
+
+      // The row's own length, straight through: the board's overlap check needs the whole window, not
+      // just the start minute. NULL stays NULL (a duration nobody stated is not a number to invent).
+      durationMinutes: item.durationMinutes ?? null,
 
       // BP-1: present only when resolved (§13).
       ...(bookingPaths.has(item.id) ? { bookingPath: bookingPaths.get(item.id)! } : {}),
@@ -1113,6 +1124,8 @@ export async function assembleTripPlan(
       ...((item as any).contentType && (item as any).contentId
         ? { contentType: (item as any).contentType as string, contentId: (item as any).contentId as string }
         : {}),
+      // Present only for a stop that names a source row we show.
+      ...(sourceDetailsByItemId[item.id] ? { sourceDetails: sourceDetailsByItemId[item.id] } : {}),
 
       // Item 2 Phase 2: the affiliate agent-booking CTA — PRESENT ONLY when the item was grounded
       // to an affiliate_bookable product and a token was minted above (§16/§13, present-only-when-

@@ -37,7 +37,7 @@ describe("Lane 5 copy and guards", () => {
     assert.ok(SITE_NEVER_SAY.some((e) => e.words === "perfect"));
     assert.deepEqual(siteNeverSayHits("Find Your Perfect Local Expert"), ["perfect"]);
     const experts = read("client/src/pages/experts.tsx");
-    assert.match(experts, /`Find a local expert in \$\{launchMarket\.cityName\}`/);
+    assert.match(experts, /<StandalonePageTitle>Experts<\/StandalonePageTitle>/);
     assert.doesNotMatch(experts, /Perfect/);
     const matched = read("client/src/components/ai-matched-experts-section.tsx");
     assert.doesNotMatch(matched, /Perfect|best expert/);
@@ -51,7 +51,7 @@ describe("Lane 5 copy and guards", () => {
     const app = read("client/src/App.tsx");
     assert.match(app, /<Route path="\/architecture">\s*\{process\.env\.NODE_ENV === "development" \? <ArchitectureDiagram \/> : <Redirect to="\/" \/>\}/);
     assert.match(app, /<Route path="\/landing-mockups">\s*\{process\.env\.NODE_ENV === "development" \? <LandingMockups \/> : <Redirect to="\/" \/>\}/);
-    assert.match(app, /<Route path="\/ai-assistant">\s*\{\(\) => <DashboardLayout><ProtectedRoute component=\{AIAssistant\} \/><\/DashboardLayout>\}/);
+    assert.match(app, /<Route path="\/ai-assistant">\s*\{\(\) => <CityFeedShell><ProtectedRoute component=\{AIAssistant\} \/><\/CityFeedShell>\}/);
     // The ruled line (:293); the rest of this development-only page never reaches production.
     assert.doesNotMatch(read("client/src/pages/landing-mockups.tsx"), /<span className="font-medium">Plan with AI<\/span>/);
   });

@@ -12,13 +12,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { PlanAddFeedbackHost } from "@/components/plan/PlanAddFeedbackHost";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { BrowseShell } from "@/components/browse-shell";
+import { CityFeedShell } from "@/components/city-feed-shell";
 import { ExpertLayout } from "@/components/expert/expert-layout";
 import { ProviderLayout } from "@/components/provider/provider-layout";
 import { EALayout } from "@/components/ea-layout";
 import { PlanPageShell } from "@/components/plan-page-shell";
 import { useAuth } from "@/hooks/use-auth";
+import { useTravelerHomePath } from "@/hooks/use-traveler-home";
 import { claimGuestPlans } from "@/lib/waitlist-guest-plan";
 import { claimLandingPath } from "@/lib/plan-landing";
 import { syncActiveTripToContext, type TripIdentitySource } from "@/lib/trip-selection";
@@ -41,7 +43,7 @@ const R3SettingsPage = lazy(() => import("@/pages/r3-settings").then((m) => ({ d
 const R3PastPlansPage = lazy(() => import("@/pages/r3/PastPlans").then((m) => ({ default: m.PastPlansPage })));
 const R3PaymentMethodsPage = lazy(() => import("@/pages/r3-payment-methods").then((m) => ({ default: m.R3PaymentMethodsPage })));
 import { R3NoPlanSwitch } from "@/pages/r3-no-plan";
-import { r3MyTripsGoesHome, r3PastPlansRoute } from "@/lib/r3-home";
+import { r3PastPlansRoute } from "@/lib/r3-home";
 import { r3SurfaceParam } from "@/lib/r3-surface";
 const LandingMockups = lazy(() => import("@/pages/landing-mockups"));
 // Capture-only page (ledger `2026-11-29-momentum-commons`): UNLINKED, noindex, and it renders in every build
@@ -50,7 +52,6 @@ const CaptureMomentumTiles = lazy(() => import("@/pages/capture-momentum-tiles")
 const Dashboard = lazy(() => import("@/pages/dashboard"));
 const DashboardListing = lazy(() => import("@/pages/dashboard-listing"));
 const TripDetails = lazy(() => import("@/pages/trip-details"));
-const MyTrips = lazy(() => import("@/pages/my-trips"));
 const Profile = lazy(() => import("@/pages/profile"));
 const Notifications = lazy(() => import("@/pages/notifications"));
 const Chat = lazy(() => import("@/pages/chat"));
@@ -209,6 +210,7 @@ const ExpertLocalEvents = lazy(() => import("@/pages/expert/local-events"));
 const ReadyMadeDetailPage = lazy(() => import("@/pages/ready-made-detail"));
 const ReadyMadePreviewPage = lazy(() => import("@/pages/ready-made-preview"));
 const StorefrontPage = lazy(() => import("@/pages/storefront"));
+const ExpertProfilePage = lazy(() => import("@/pages/expert-profile"));
 const ProvidersDirectoryPage = lazy(() => import("@/pages/providers-directory"));
 const ExpertSettings = lazy(() => import("@/pages/expert/settings"));
 const ExpertServiceForm = lazy(() => import("@/pages/expert/service-form"));
@@ -277,6 +279,7 @@ const HelpPage = lazy(() => import("@/pages/help"));
 const HelpArticlePage = lazy(() => import("@/pages/help").then((m) => ({ default: m.HelpArticlePage })));
 const ItineraryViewPage = lazy(() => import("@/pages/itinerary-view"));
 const SharedTripPage = lazy(() => import("@/pages/shared-trip"));
+const PlanSharePage = lazy(() => import("@/pages/plan-share"));
 const SharedSavedPlacesPage = lazy(() => import("@/pages/shared-saved-places"));
 const GuestInvitePage = lazy(() => import("@/pages/GuestInvitePage").then((m) => ({ default: m.GuestInvitePage })));
 const VisaHelpPage = lazy(() => import("@/pages/visa-help"));
@@ -294,7 +297,6 @@ import { accessDeniedCopy, type ApplicationPhase } from "@shared/application-sta
 import { EMAIL_SIGN_IN_REQUIRED_MESSAGE } from "@shared/email-sign-in-required";
 import { destinationsRedirectTarget, placesFeedRedirectTarget } from "@shared/places-path";
 import { useDefaultCityPath } from "@/lib/signup-mode";
-import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 
 // Fallback shown while a lazily-loaded route chunk is being fetched.
 // Routes are code-split (React.lazy) so the browser and the Vite dev server
@@ -516,7 +518,7 @@ function ChatWithRoleLayout() {
 // /discover link meaningful: ?tab= maps onto the surface route, everything else is
 // forwarded verbatim. Unknown/absent tab → Destinations (the old default tab).
 const DISCOVER_TAB_ROUTES: Record<string, string> = {
-  travelpulse: "/destinations",
+  travelpulse: "/",
   packages: "/ready-made",
   events: "/events",
   services: "/services",
@@ -545,7 +547,7 @@ function DiscoverRedirect() {
   const params = new URLSearchParams(search);
   const tab = params.get("tab") ?? "";
   params.delete("tab");
-  const base = DISCOVER_TAB_ROUTES[tab] ?? "/destinations";
+  const base = DISCOVER_TAB_ROUTES[tab] ?? "/";
   const qs = params.toString();
   return <Redirect to={`${base}${qs ? `?${qs}` : ""}`} />;
 }
@@ -562,19 +564,18 @@ function MyBookingsRedirect() {
   return <Redirect to={"/bookings" + qs} />;
 }
 
-/** `/my-trips` redirects home for a traveler. `?surface=legacy` keeps the list. */
-function R3MyTripsEntry() {
-  const search = useSearch();
-  const legacyOptOut = r3SurfaceParam(search) === "legacy";
+/** The old credits door now lands on travelerHome(); /dashboard is deliberately left in place. */
+function TravelerHomeRedirect() {
+  const home = useTravelerHomePath();
+  if (!home) return <PageLoader />;
+  return <Redirect to={home} replace />;
+}
+
+/** A traveler's /dashboard goes through travelerHome; expert, provider and admin /dashboard stay unchanged. */
+function DashboardEntry() {
   const { user, isLoading } = useAuth();
-  const where = r3MyTripsGoesHome({
-    role: user?.role ?? null,
-    legacyOptOut,
-    authLoading: isLoading,
-  });
-  if (where === "pending") return <div className="min-h-screen" data-testid="r3-shell-pending" />;
-  if (where === "home") return <Redirect to="/" replace />;
-  return <ProtectedRoute component={MyTrips} />;
+  if (!isLoading && user && (user.role === "user" || user.role === "traveler")) return <TravelerHomeRedirect />;
+  return <ProtectedRoute component={Dashboard} />;
 }
 
 /** `/plans/past` is the R3 list. `?surface=legacy` goes to the plan list. */
@@ -651,13 +652,12 @@ function Router() {
         <VerifyEmailPage />
       </Route>
       <Route path="/experts">
-        {/* L1 / LD 45 (7): inside the console shell for a signed-in traveler;
-            public Layout chrome for a guest (one chooser — BrowseShell). */}
-        <BrowseShell><ExpertsPage /></BrowseShell>
+        {/* Lane 6: V24 bar + Trip Strip for a signed-in traveler; public Layout for a guest. */}
+        <CityFeedShell><ExpertsPage /></CityFeedShell>
       </Route>
       <Route path="/experts/:id">
         <PageErrorBoundary fallbackHeading="Expert Not Found">
-          <StorefrontPage />
+          <ExpertProfilePage />
         </PageErrorBoundary>
       </Route>
       {/* Marketplace Phase B2: public package detail + purchase (content-gated server-side) */}
@@ -755,9 +755,9 @@ function Router() {
         </PageErrorBoundary>
       </Route>
       <Route path="/cart">
-        {/* L1 / LD 45 (7): checkout inside the console shell when signed in;
+        {/* Lane 5: checkout inside the V24 bar + Trip Strip when signed in;
             guests keep the public chrome — /cart stays the guest fallback (LD 45 (4)). */}
-        <BrowseShell><CartPage /></BrowseShell>
+        <CityFeedShell><CartPage /></CityFeedShell>
       </Route>
 
       <Route path="/itinerary-view/:token">
@@ -767,6 +767,11 @@ function Router() {
       </Route>
       <Route path="/trips/shared/:token">
         <SharedTripPage />
+      </Route>
+      {/* The new read-only share rail (ledger 2026-12-08-plan-share-rsvp, D13). The old
+          /trips/shared/:token page stays live so links already sent keep working (D1). */}
+      <Route path="/plan-share/:token">
+        <PlanSharePage />
       </Route>
       {/* Board #329 — one city's saved places, public and read-only by unguessable token. */}
       <Route path="/saved/shared/:token">
@@ -963,7 +968,7 @@ function Router() {
       <Route path="/trip/:id">
         {() => (
           <PageErrorBoundary fallbackHeading="Trip Not Found">
-            <DashboardLayout><ProtectedRoute component={TripDetails} /></DashboardLayout>
+            <CityFeedShell><ProtectedRoute component={TripDetails} /></CityFeedShell>
           </PageErrorBoundary>
         )}
       </Route>
@@ -977,7 +982,7 @@ function Router() {
         {({ id }) => <Redirect to={`/trip/${id}`} />}
       </Route>
       <Route path="/itinerary-comparison/:id">
-        {() => <DashboardLayout><ProtectedRoute component={ItineraryComparisonPage} /></DashboardLayout>}
+        {() => <CityFeedShell><ProtectedRoute component={ItineraryComparisonPage} /></CityFeedShell>}
       </Route>
       {/* Slip (Spec A/B) — the ONE canonical slip address; messages/My Plans rows link here.
           Auth is the session (server-side plancard gate) — the URL grants nothing. */}
@@ -988,14 +993,14 @@ function Router() {
       <Route path="/plans/:tripId/stays/:itemId/booked">
         {() => (
           <PageErrorBoundary fallbackHeading="Booking Not Found">
-            <DashboardLayout><ProtectedRoute component={StayBookedPage} /></DashboardLayout>
+            <CityFeedShell><ProtectedRoute component={StayBookedPage} /></CityFeedShell>
           </PageErrorBoundary>
         )}
       </Route>
       <Route path="/plans/:tripId/guests">
         {() => (
           <PageErrorBoundary fallbackHeading="Guest List Not Found">
-            <DashboardLayout><ProtectedRoute component={PlanGuestsPage} /></DashboardLayout>
+            <CityFeedShell><ProtectedRoute component={PlanGuestsPage} /></CityFeedShell>
           </PageErrorBoundary>
         )}
       </Route>
@@ -1004,7 +1009,7 @@ function Router() {
       <Route path="/plans/:tripId/compare/:setId">
         {() => (
           <PageErrorBoundary fallbackHeading="Comparison Not Found">
-            <DashboardLayout><ProtectedRoute component={PlanComparePage} /></DashboardLayout>
+            <PlanPageShell><ProtectedRoute component={PlanComparePage} /></PlanPageShell>
           </PageErrorBoundary>
         )}
       </Route>
@@ -1039,13 +1044,13 @@ function Router() {
         {() => <ProtectedRoute component={DashboardListing} />}
       </Route>
       <Route path="/dashboard">
-        {() => <ProtectedRoute component={Dashboard} />}
+        <DashboardEntry />
       </Route>
       <Route path="/my-trips">
-        <R3MyTripsEntry />
+        <TravelerHomeRedirect />
       </Route>
       <Route path="/profile">
-        {() => <DashboardLayout><ProtectedRoute component={Profile} /></DashboardLayout>}
+        {() => <AccountShell><ProtectedRoute component={Profile} /></AccountShell>}
       </Route>
       <Route path="/settings">
         <Suspense fallback={<PageLoader />}>
@@ -1061,7 +1066,7 @@ function Router() {
       {/* FP-3: credits system retired (per-use fee funnel + one-click saved-card is the
           monetization model; credits had zero real consumers). Old links redirect home. */}
       <Route path="/credits">
-        <Redirect to="/dashboard" />
+        <TravelerHomeRedirect />
       </Route>
 
       {/* R-G (Console Realign, Lane E4): retired — Notifications now redirects to the Inbox's
@@ -1693,7 +1698,7 @@ function Router() {
           (uses /api/conversations). Serves traveler role. Distinct from /chat (human
           expert-to-traveler messaging) and from role-specific expert/ea AI tool pages. */}
       <Route path="/ai-assistant">
-        {() => <DashboardLayout><ProtectedRoute component={AIAssistant} /></DashboardLayout>}
+        {() => <CityFeedShell><ProtectedRoute component={AIAssistant} /></CityFeedShell>}
       </Route>
       <Route path="/vendors">
         {() => <Layout><ProtectedRoute component={Vendors} /></Layout>}
@@ -1834,7 +1839,6 @@ function App() {
                   <EmailVerificationHoldRedirect />
                   {/* Row 149: the one site-wide reminder for an unverified email. */}
                   <VerifyEmailReminderBanner />
-                  <PaymentMethodSetupGate />
                   <MaintenanceGate>
                     <Router />
                   </MaintenanceGate>

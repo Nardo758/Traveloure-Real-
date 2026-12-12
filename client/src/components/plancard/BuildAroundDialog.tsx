@@ -222,6 +222,7 @@ export function BuildAroundDialog({
   refusal = null,
   initialPin,
   hidePayLine = false,
+  stackAboveSheet = false,
   onOpenChange,
   onConfirm,
 }: {
@@ -238,6 +239,8 @@ export function BuildAroundDialog({
   initialPin?: ComparisonPinnedAnchor;
   /** A re-run on a comparison's recorded payment charges nothing — no pay line. */
   hidePayLine?: boolean;
+  /** Stacking layer only (the reservation sheet is z-101); content is untouched. */
+  stackAboveSheet?: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: (pinnedAnchor?: ComparisonPinnedAnchor) => void;
 }) {
@@ -355,6 +358,7 @@ export function BuildAroundDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="h-[100dvh] max-h-none w-full max-w-none gap-0 overflow-y-auto overflow-x-hidden rounded-none border-0 border-[color:var(--earn-border)] bg-[var(--earn-card)] grid-rows-[auto_1fr_auto] p-0 min-[430px]:grid-rows-none min-[430px]:h-auto min-[430px]:max-h-[88dvh] min-[430px]:w-[calc(100%-1.5rem)] min-[430px]:max-w-[560px] min-[430px]:gap-4 min-[430px]:rounded-lg min-[430px]:border"
+        style={stackAboveSheet ? { zIndex: 120 } : undefined}
         data-testid="build-around-dialog"
       >
         <BuildAroundPanel

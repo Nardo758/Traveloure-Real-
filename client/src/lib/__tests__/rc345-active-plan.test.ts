@@ -108,9 +108,8 @@ describe("RC-3 — the ONE binder mounts above every shell", () => {
     const layout = read("client/src/components/layout.tsx");
     assert.equal(layout.includes("useTripContextSync("), false);
     assert.equal(layout.includes('from "@/lib/trip-context"'), false);
-    // BrowseShell still renders DashboardLayout for a signed-in traveler — the case RC-3 is about.
-    // QA round 4 R4-4 (a) (sanctioned edit): the console shell carries the Trip Strip in its subheader slot.
-    assert.match(read("client/src/components/browse-shell.tsx"), /<DashboardLayout subheader=\{<SignedInTripStrip \/>\}>\{children\}<\/DashboardLayout>/);
+    // The new city-feed shell carries the Trip Strip for a signed-in traveler — the RC-3 case.
+    assert.match(read("client/src/components/browse-shell.tsx"), /<CityFeedShell>\{children\}<\/CityFeedShell>/);
   });
 
   it("B3: the bind announces itself synchronously, before the hand-off and hydrate it awaits", async () => {

@@ -1,5 +1,8 @@
 import { useDebouncedValue, DISCOVER_THEME_DEBOUNCE_MS } from "@/hooks/use-debounced-value";
 import { SPINE_CHIPS, effectiveSpineFilter, shownSpineChips } from "@/lib/spine-chips";
+import { EMPTY_PLAIN_FILTERS, removePlainChip, setPlainCategory, type AreaFilter, type PlainFilters, type Relaxation } from "@shared/plain-language-search";
+import { PLS_COPY, buildPlainItems, feedStarters, plainSearchShown, type PlainFeedItem } from "@/lib/plain-search";
+import { PlainActiveBar, PlainQuickFilters, PlainResults, PlainSearchBox, usePlainSearch } from "@/components/plain-search/PlainSearch";
 import { DISCOVER_HEADLINE_COPY } from "@shared/copy-2026-10-31";
 import { neighbourhoodHomeKey } from "@/lib/wanted-slot-link";
 import { FALLBACK_AREA, fallbackAreaFor, feedItemAreaKey, normalizeAreaKey } from "@/lib/feed-area";
@@ -21,7 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { NAV_LEAF_ICONS } from "@/components/layout";
 // L1 / LD 45 (7): the page's chrome is the console shell for a signed-in
 // traveler, the public Layout for a guest — one chooser, never per-page.
-import { BrowseShell } from "@/components/browse-shell";
+import { CityFeedShell } from "@/components/city-feed-shell";
 import { buildServicesBrowseHref, SERVICES_BROWSE_THEME_PARAM } from "@/lib/services-browse";
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
 import { parseDiscoverThemeParam } from "@shared/experience-themes";
@@ -105,7 +108,10 @@ const MONTH_NAMES = ["January","February","March","April","May","June","July","A
 // ─── Earn-grammar header tokens (per-page pattern) ─────────────────────────────
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
 import { BentoArea } from "@/components/bento/BentoArea";
-import { BentoCardActions } from "@/components/bento/BentoCardActions";
+import { BentoCardActions, addPayloadForItem } from "@/components/bento/BentoCardActions";
+import { EventInterest } from "@/components/interests/InterestSignal";
+import { interestRefForAddPayload, interestRefForFeedItem } from "@/lib/content-interests";
+import { bentoDisplayTitle } from "@/lib/bento-photos";
 import { layoutBento } from "@/lib/bento-spans";
 import { oneExpertPerSection, prepareBentoGroup, stableExpertOrder, type BentoGroupModel } from "@/lib/bento-group-prep";
 import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
@@ -114,12 +120,6 @@ import { WeekendDigestPrompt } from "@/components/weekend-digest/WeekendDigestPr
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
-const MARKETPLACE_RAIL: { key: string; label: string; url: string }[] = [
-  { key: "travelpulse", label: "Destinations", url: "/destinations" },
-  { key: "packages", label: "Ready-Made", url: "/ready-made" },
-  { key: "events", label: "Events", url: "/events" },
-  { key: "services", label: "Services", url: "/services" },
-];
 
 function toTitleCase(str: string): string {
   return str
@@ -167,6 +167,7 @@ function HeroBand({
   // D1/D3: the Marketplace rail's Destinations tab lands on the default city feed. The city grid is gone, so the
   // header's small link opens the default city feed too.
   const defaultCityPath = useDefaultCityPath();
+
 
   const Tile = NAV_LEAF_ICONS["Destinations"] ?? Palmtree;
 
@@ -241,37 +242,6 @@ function HeroBand({
               )}
             </div>
           </div>
-          <nav className="md:text-right" aria-label="Marketplace surfaces">
-            <p
-              className="text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--earn-muted)] mb-2"
-              style={{ fontFamily: EARN_MONO }}
-            >
-              Marketplace
-            </p>
-            <div className="flex flex-wrap md:justify-end gap-1.5" style={{ fontFamily: EARN_MONO }}>
-              {MARKETPLACE_RAIL.map(({ key, label, url }) => {
-                const active = key === "travelpulse";
-                // D1: the Destinations tab opens the default city feed; the grid keeps /destinations.
-                const href = key === "travelpulse" ? defaultCityPath : url;
-                return (
-                  <Link
-                    key={key}
-                    href={href}
-                    className={cn(
-                      "text-[12px] font-medium px-2.5 py-1 rounded-md transition-colors",
-                      active
-                        ? "bg-[var(--earn-navy)] text-white font-semibold"
-                        : "text-[color:var(--earn-muted)] hover:text-[color:var(--earn-ink)] hover:bg-[var(--earn-chip)]",
-                    )}
-                    aria-current={active ? "page" : undefined}
-                    data-testid={`marketplace-route-${key}`}
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
         </div>
       </div>
     </section>
@@ -544,6 +514,19 @@ function BentoGroup({
       onDetails={openDetails}
     />
   );
+  // Events only: a place, a stay or an expert has no interest ref, so nothing is drawn on its tile.
+  const signalFor = (item: any, kind: string) => {
+    const eventRef = interestRefForFeedItem(item, kind);
+    if (!eventRef) return null;
+    const feedCity = city || areaName;
+    return (
+      <EventInterest
+        eventRef={eventRef}
+        city={toTitleCase(feedCity)}
+        onAddToPlan={onAdd ? () => onAdd(addPayloadForItem(item, bentoDisplayTitle(item), feedCity, true)) : undefined}
+      />
+    );
+  };
   return (
     <>
       <BentoArea
@@ -553,6 +536,7 @@ function BentoGroup({
         count={placements.filter((p) => p.container !== "A").length}
         placements={placements}
         actionsFor={actionsFor}
+        signalFor={signalFor}
         photoFor={photoFor}
         city={city}
         cityTimeZone={cityTimeZone}
@@ -1250,7 +1234,25 @@ export default function DiscoverLocationPage() {
     navigate(buildNeighbourhoodHref(slug));
   };
 
-  const [activeFilter, setActiveFilter] = useState("all");
+  const [activeFilter, setActiveFilterOnly] = useState("all");
+  // Plain-language search: ONE filter state. The category pill is `plain.category`, mirrored into the page's
+  // `activeFilter` by the two setters below and by nothing else, so a search chip and a pill cannot disagree.
+  const [plain, setPlainOnly] = useState<PlainFilters>(EMPTY_PLAIN_FILTERS);
+  const [plainTyped, setPlainTyped] = useState<string | null>(null);
+  const [plainRestoreArea, setPlainRestoreArea] = useState<AreaFilter | null>(null);
+  // The clock a search is read against, taken when the page opens (the city's zone turns it into city time).
+  const [plainNow] = useState(() => new Date());
+  const setPlain = (next: PlainFilters, dropped?: Relaxation) => {
+    setPlainRestoreArea(dropped?.kind === "area" ? plain.area : null);
+    setPlainOnly(next);
+    setActiveFilterOnly(next.category?.id ?? "all");
+  };
+  const setActiveFilter = (id: string) => {
+    const chip = SPINE_CHIPS.find((c) => c.id === id);
+    setPlainRestoreArea(null);
+    setPlainOnly((current) => setPlainCategory(current, id === "all" || !chip ? null : { id: chip.id, label: chip.label }));
+    setActiveFilterOnly(id);
+  };
   // Popover filters (Phase 2c): price band + sort. Defaults are pass-throughs.
   const [priceFilter, setPriceFilter] = useState("any");
   const [sortMode, setSortMode] = useState("recommended");
@@ -1487,6 +1489,19 @@ export default function DiscoverLocationPage() {
   // rail draws — a hidden (zero) chip never filters the feed.
   const spineFilter = effectiveSpineFilter(activeFilter, chipCounts);
 
+  // Plain-language search reads the same feed payload the page already holds: no second fetch, no model call.
+  const plainTimeZone = typeof data?.cityTimeZone === "string" && data.cityTimeZone ? data.cityTimeZone : null;
+  const plainSource = useMemo(
+    () => buildPlainItems({ neighborhoods, gems: allGems, events, services: platformServices }, displayCity),
+    // The four lists come off `data`; `displayCity` names the payloads' city.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, displayCity],
+  );
+  const plainParseContext = useMemo(() => ({ areas: plainSource.areas, timeZoneKnown: plainTimeZone !== null }), [plainSource, plainTimeZone]);
+  const plainState = usePlainSearch(plainSource.items, plain, plainTimeZone, displayCity, plainNow);
+  const plainShown = plainSearchShown(plain);
+  const addPlainItem = (item: PlainFeedItem) => handleAdd({ ...item.addPayload, scheduledDate });
+
   // FP-1 / B4 (docs/testing/PROVIDER_BATCH_EXERCISE.md, P1): the mixed "all" feed keeps its
   // 4-service balance cap; a spine chip is a deliberate search and must show EVERY matching
   // approved listing, not a sample of four (that cap is why a whole approved Kyoto catalog was
@@ -1591,14 +1606,14 @@ export default function DiscoverLocationPage() {
 
   if (!city) {
     return (
-      <BrowseShell>
+      <CityFeedShell>
         <div className="container mx-auto px-4 py-12 max-w-3xl">
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>No city specified.</AlertDescription>
           </Alert>
         </div>
-      </BrowseShell>
+      </CityFeedShell>
     );
   }
 
@@ -1608,14 +1623,14 @@ export default function DiscoverLocationPage() {
   if (data && cityFeedGate(data) === "waitlist" && data.market) {
     const closedCity = OPERATING_MARKETS.find((m) => m.marketKey === data.market)?.cityName ?? data.city;
     return (
-      <BrowseShell>
+      <CityFeedShell>
         <ClosedMarketCityView market={data.market} cityName={closedCity} settings={marketStatusSettings} />
-      </BrowseShell>
+      </CityFeedShell>
     );
   }
 
   return (
-    <BrowseShell>
+    <CityFeedShell>
       {sharedGemId ? (
         <SharedGemDetails city={city} gemId={sharedGemId} onClose={closeSharedGem} onAdd={handleAdd} />
       ) : null}
@@ -1683,6 +1698,30 @@ export default function DiscoverLocationPage() {
               />
             )}
 
+            {/* Plain-language search (board-plain-language-search): the box sits above the quick filters. */}
+            <div className="max-w-4xl space-y-2" data-testid="pls-feed">
+              <PlainSearchBox
+                placeholder={PLS_COPY.placeholder(displayCity)}
+                starters={feedStarters(city)}
+                parseContext={plainParseContext}
+                showStarters={!plainShown}
+                onSearch={(next, typed) => {
+                  setPlainTyped(typed);
+                  setPlain(next);
+                }}
+              />
+              <PlainActiveBar
+                filters={plain}
+                count={plainShown ? plainState.results.length : null}
+                timeLines={plainState.timeLines}
+                onRemove={(id) => setPlain(removePlainChip(plain, id))}
+                onClear={() => {
+                  setPlainTyped(null);
+                  setPlain(EMPTY_PLAIN_FILTERS);
+                }}
+              />
+            </div>
+
             {/* ── Two-field search + Filters popover ────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_auto] gap-2 max-w-4xl">
               <div className="relative">
@@ -1739,6 +1778,7 @@ export default function DiscoverLocationPage() {
             <CatalogueSearchResults city={displayCity} query={searchQuery} onAdd={handleAdd} />
 
             {/* ── Spine chip rail (Phase 2c — the visible gem-type filter) ── */}
+            <PlainQuickFilters filters={plain} onChange={(next) => setPlain(next)} timeZoneKnown={plainTimeZone !== null} />
             <SpineChipRail active={spineFilter} counts={chipCounts} onSelect={setActiveFilter} />
 
             {/* TB2.7: any selected type with no listings here says so (the concierge line, generalised). */}
@@ -1779,8 +1819,30 @@ export default function DiscoverLocationPage() {
                 when there are none. */}
             {/* #7: the weekend digest prompt. Draws nothing unless the traveler is signed in, verified, has it off
                 and has not dismissed it for this city. */}
-            {spineFilter === "all" && <WeekendDigestPrompt city={city} />}
-            {spineFilter === "all" && <VenuesWithEventsRow city={city} neighborhood={neighbourhoodFilter} />}
+            {/* Both are browse-feed furniture, so they step aside for a plain-language search exactly as
+                TripComplementsStrip below already does. #5 replaces the feed; it does not sit under these rows. */}
+            {spineFilter === "all" && !plainShown && <WeekendDigestPrompt city={city} />}
+            {spineFilter === "all" && !plainShown && (
+              <VenuesWithEventsRow city={city} neighborhood={neighbourhoodFilter} />
+            )}
+            {plainShown ? (
+              <PlainResults
+                filters={plain}
+                state={plainState}
+                city={displayCity}
+                typed={plainTyped}
+                restoreArea={plainRestoreArea}
+                onFilters={setPlain}
+                onRestoreArea={() => {
+                  if (plainRestoreArea) setPlain({ ...plain, area: plainRestoreArea });
+                }}
+                onAdd={addPlainItem}
+                extraFor={(item) => {
+                  const eventRef = interestRefForAddPayload(item.addPayload);
+                  return eventRef ? <EventInterest eventRef={eventRef} city={displayCity} variant="row" /> : null;
+                }}
+              />
+            ) : (
             <FeedRenderer
               items={visibleItems}
               city={city}
@@ -1802,7 +1864,8 @@ export default function DiscoverLocationPage() {
                 affiliateLabel: feedConfig.affiliateLabel,
               }}
             />
-            {spineFilter === "all" && !neighbourhoodFilter && (
+            )}
+            {spineFilter === "all" && !neighbourhoodFilter && !plainShown && (
               <TripComplementsStrip city={city} highlight={null} />
             )}
 
@@ -1816,6 +1879,6 @@ export default function DiscoverLocationPage() {
           onOpenChange={setAddToExperienceOpen}
         />
       </div>
-    </BrowseShell>
+    </CityFeedShell>
   );
 }

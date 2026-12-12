@@ -31,6 +31,7 @@ import { invalidatePlatformConciergeCache, PLATFORM_CONCIERGE_USER_ID_SETTING_KE
 const RUN = crypto.randomUUID().slice(0, 8);
 const id = (k: string) => `poolpub-${RUN}-${k}`;
 const CITY = `Pooltown${RUN}`;
+const LIVE_CITY = `PoolLive${RUN}`;
 const POOL_NAME = `Booking Concierge ${RUN}`;
 let priorPool: string | null = null;
 let priorDemo: string | undefined;
@@ -66,6 +67,12 @@ before(async () => {
       VALUES (${id(svc)}, ${id(owner)}, ${name}, 'fixture', '35.00', 'active', 'approved', 'in_person', ${CITY})
     `);
   }
+  // `directoryExperts` now also requires one live offering. Give the ordinary expert a listing in a
+  // different city so the PL1–PL3 city reads stay unchanged.
+  await db.execute(sql`
+    INSERT INTO provider_services (id, user_id, service_name, description, price, status, approval_status, delivery_method, city)
+    VALUES (${id("ok-svc")}, ${id("ok")}, ${`Live offering ${RUN}`}, 'fixture', '35.00', 'active', 'approved', 'in_person', ${LIVE_CITY})
+  `);
   await setPool(id("pool"));
 });
 

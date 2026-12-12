@@ -118,11 +118,17 @@ export function MoveStopSheet({ itemId, stopName, currentDay, time, timeEditable
 export function useMoveStop({ tripId, itemId, onDone }: { tripId: string; itemId: string; onDone: () => void }) {
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async (body: { dayNumber: number; startTime?: string }) => (await apiRequest("PATCH", SLIP_ITEM_ENDPOINTS.edit(tripId, itemId), body)).json(),
+    // A board that moves many stops through one hook names the stop per call (`body.itemId`); the sheet's own caller
+    // keeps passing it once, up front.
+    mutationFn: async (body: { dayNumber: number; startTime?: string; itemId?: string }) => {
+      const { itemId: forItem, ...patch } = body;
+      return (await apiRequest("PATCH", SLIP_ITEM_ENDPOINTS.edit(tripId, forItem ?? itemId), patch)).json();
+    },
     onSuccess: () => {
       invalidatePlan(tripId);
       onDone();
     },
-    onError: (err: any) => toast({ title: MOVE_STOP_COPY.failed, description: err?.message || "Please try again.", variant: "destructive" }),
+    // REVIEW FIX: the toast states the sentence, never the server's raw text (a status line is not wording).
+    onError: () => toast({ title: MOVE_STOP_COPY.failed, variant: "destructive" }),
   });
 }

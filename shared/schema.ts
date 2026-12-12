@@ -276,6 +276,11 @@ export const trips = pgTable("trips", {
   // computedAt, tier, changed }; shape and reader in `shared/stay-pick.ts`). NULL = never picked, never
   // "no stay fits" (§13). Written ONLY by `server/services/stay-pick.service.ts`; never client-settable.
   stayPick: jsonb("stay_pick"),
+  // Migration 484 (adaptive AI planner, board D2): the AREA a plan is built around - a `city_neighborhoods.id`.
+  // Additive nullable, no DEFAULT, no CHECK, no FK (a new column on an existing table); the app checks the row
+  // exists and belongs to the plan's city when it sets it. NULL = no area anchor. SERVER-SET ONLY:
+  // `insertTripSchema` omits it and no pick re-admits it.
+  anchorNeighborhoodId: varchar("anchor_neighborhood_id"),
   // ── DID ANYBODY CHOOSE THESE DATES? (migration 302, ledger `2026-09-15-d22-dates-confirmed`,
   // punchlist D-22 = yes.) Additive nullable timestamp, NO DEFAULT and NO DB CHECK (the
   // publish-trap posture — migrations 181/195/273/275/276/277/279/280/281/282/284/287/295/297/301),
@@ -3039,6 +3044,8 @@ export const insertTripSchema = createInsertSchema(trips).omit({
   // Ledger `2026-10-09-s1-one-stay`: the stay pick has ONE writer (`stay-pick.service.ts`) and no admission
   // rail at all — under this denylist a new column would otherwise be body-settable (§19).
   stayPick: true,
+  // Migration 484: the area anchor is server-set; under this denylist a new column would otherwise be body-settable.
+  anchorNeighborhoodId: true,
   // Ledger `2026-10-08-e1-zero-questions`: the pets pair has ONE admission rail, the pick-based
   // `tripOccasionBody`; under this denylist a new column would otherwise be body-settable (§19).
   petKind: true,
@@ -6193,6 +6200,13 @@ export const itineraryItems = pgTable("itinerary_items", {
   // new writes stamp 'places' or 'geocode_google' (shared/item-coord-source.ts). Server-written only (§19): the
   // insert schema omits it and storage strips it; the item rails admit only the Google values.
   coordSource: text("coord_source"),
+  // Migration 484 (adaptive AI planner, board D5): where a stop the AI planner added came from. `source_kind` is
+  // 'catalog' | 'indexed' | 'google' (`STOP_SOURCE_KIND_VALUES`, shared/stop-logistics.ts; app-enforced, no
+  // CHECK); `source_label` is the words shown beside it (`stopSourceLabel`), e.g. "Found on Google". Additive nullable, no DEFAULT,
+  // no backfill. NULL kind = not added by the planner (or added before the column), never read as a source.
+  // SERVER-STAMPED ONLY: `insertItineraryItemSchema` omits both and storage strips both from every generic write.
+  sourceKind: varchar("source_kind", { length: 20 }),
+  sourceLabel: varchar("source_label", { length: 120 }),
   googlePlaceId: varchar("google_place_id", { length: 255 }),
   
   // Travel to this item
@@ -6799,7 +6813,7 @@ export const insertTripTransactionSchema = createInsertSchema(tripTransactions).
 // projection module (`server/services/cart-projection.service.ts`), and `customVenueId` names a row
 // in ANOTHER table whose owner the server verifies, which is exactly the §14 class a generic body
 // parse would hand to the caller.
-export const insertItineraryItemSchema = createInsertSchema(itineraryItems).omit({ id: true, createdAt: true, updatedAt: true, origin: true, dmoExtractedPlaceId: true, affiliateProductId: true, routingStatus: true, bookingId: true, slotId: true, checkIn: true, checkOut: true, userExperienceId: true, customVenueId: true, contentType: true, contentId: true, quantity: true, lockedAt: true, sourceRunId: true, sourceVariantId: true, sourceClass: true, exitLatitude: true, exitLongitude: true, coordSource: true });
+export const insertItineraryItemSchema = createInsertSchema(itineraryItems).omit({ id: true, createdAt: true, updatedAt: true, origin: true, dmoExtractedPlaceId: true, affiliateProductId: true, routingStatus: true, bookingId: true, slotId: true, checkIn: true, checkOut: true, userExperienceId: true, customVenueId: true, contentType: true, contentId: true, quantity: true, lockedAt: true, sourceRunId: true, sourceVariantId: true, sourceClass: true, exitLatitude: true, exitLongitude: true, coordSource: true, sourceKind: true, sourceLabel: true });
 
 /**
  * ALLOWLIST (§19 / #PS18 shape) — the ONLY way a request body may reach the migration-275
@@ -14114,3 +14128,177 @@ export const planChecklistItems = pgTable("plan_checklist_items", {
   tripPositionIdx: index("plan_checklist_items_trip_position_idx").on(table.tripId, table.position),
 }));
 export type PlanChecklistItem = typeof planChecklistItems.$inferSelect;
+export type InsertPlanChecklistItem = typeof planChecklistItems.$inferInsert;
+
+/**
+ * Shareable plan link (migration 475, ledger `2026-12-08-plan-share-rsvp`). ONE live link per plan: the
+ * `uq_plan_share_links_live_trip` partial unique index enforces it in the DB, and a reset revokes the live row and
+ * inserts a new one in one transaction. `token` is the URL secret (32 random bytes, base64url), kept readable so the
+ * owner can copy it again (Decision D4); only friends' keys are hashed. Expiry is computed at read time from the
+ * plan's dates, never stored. Additive, no CHECK; the value sets live in shared/plan-share.ts.
+ */
+export const planShareLinks = pgTable("plan_share_links", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: "set null" }),
+  token: varchar("token", { length: 64 }).notNull(),
+  rsvpClosedAt: timestamp("rsvp_closed_at"),
+  revokedAt: timestamp("revoked_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  tokenUniq: uniqueIndex("uq_plan_share_links_token").on(table.token),
+  liveTripUniq: uniqueIndex("uq_plan_share_links_live_trip").on(table.tripId).where(sql`revoked_at IS NULL`),
+  tripIdx: index("idx_plan_share_links_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanShareLink = typeof planShareLinks.$inferSelect;
+export type InsertPlanShareLink = typeof planShareLinks.$inferInsert;
+
+/**
+ * One friend's reply to the whole plan (migration 475). It belongs to the PLAN (`trip_id`), not the link, so a reset
+ * keeps replies. `manage_token_sha256` is the friend's own edit/remove key, stored only as its hash; the raw key is
+ * returned once. No IP, user agent or session id is stored. `status` in ('going','maybe','declined') is
+ * app-enforced by shared/plan-share.ts, not a DB CHECK.
+ */
+export const planShareRsvps = pgTable("plan_share_rsvps", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  linkId: varchar("link_id").references(() => planShareLinks.id, { onDelete: "set null" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  status: varchar("status", { length: 16 }).notNull(),
+  partySize: integer("party_size").notNull().default(1),
+  dietaryNotes: varchar("dietary_notes", { length: 500 }),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  marketingOptInAt: timestamp("marketing_opt_in_at"),
+  consentCopyVersion: varchar("consent_copy_version", { length: 16 }),
+  manageTokenSha256: varchar("manage_token_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  manageUniq: uniqueIndex("uq_plan_share_rsvps_manage").on(table.manageTokenSha256),
+  tripIdx: index("idx_plan_share_rsvps_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanShareRsvp = typeof planShareRsvps.$inferSelect;
+export type InsertPlanShareRsvp = typeof planShareRsvps.$inferInsert;
+
+/** The same friend's answer to ONE event of the plan; absence of a row means no answer for that event (migration 475). */
+export const planShareRsvpEvents = pgTable("plan_share_rsvp_events", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  rsvpId: varchar("rsvp_id").notNull().references(() => planShareRsvps.id, { onDelete: "cascade" }),
+  experienceId: varchar("experience_id").notNull().references(() => userExperiences.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 16 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  rsvpExperienceUniq: uniqueIndex("uq_plan_share_rsvp_events_rsvp_experience").on(table.rsvpId, table.experienceId),
+  experienceIdx: index("idx_plan_share_rsvp_events_experience").on(table.experienceId),
+}));
+export type PlanShareRsvpEvent = typeof planShareRsvpEvents.$inferSelect;
+export type InsertPlanShareRsvpEvent = typeof planShareRsvpEvents.$inferInsert;
+
+/**
+ * An anonymous "I'd like this" on one plan item (migration 475, group-trip plans). The voter is only the SHA-256 of a
+ * random key the friend's browser holds: no name, email, IP or RSVP link. ONE heart per voter per item.
+ */
+export const planShareHearts = pgTable("plan_share_hearts", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  itemId: varchar("item_id").notNull().references(() => itineraryItems.id, { onDelete: "cascade" }),
+  voterSha256: varchar("voter_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  itemVoterUniq: uniqueIndex("uq_plan_share_hearts_item_voter").on(table.itemId, table.voterSha256),
+  tripIdx: index("idx_plan_share_hearts_trip").on(table.tripId, table.itemId),
+}));
+export type PlanShareHeart = typeof planShareHearts.$inferSelect;
+export type InsertPlanShareHeart = typeof planShareHearts.$inferInsert;
+
+/**
+ * Group date poll on a shared plan (migration 486, board-group-date-polls). The poll belongs to the PLAN, not the
+ * share link, so a link reset keeps it. ONE open poll per plan: the partial unique index enforces it. Open or
+ * closed is `closed_at`; "voting closed" is `closes_at` compared at read time; counts and the leading option are
+ * computed on read. No CHECK: the value sets live in shared/date-poll.ts.
+ */
+export const planDatePolls = pgTable("plan_date_polls", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: "set null" }),
+  closesAt: timestamp("closes_at"),
+  closedAt: timestamp("closed_at"),
+  /** The owner's pick. NULL = none (open, or closed without a pick). App-enforced link to an option row. */
+  pickedOptionId: varchar("picked_option_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  openTripUniq: uniqueIndex("uq_plan_date_polls_open_trip").on(table.tripId).where(sql`closed_at IS NULL`),
+  tripIdx: index("idx_plan_date_polls_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanDatePoll = typeof planDatePolls.$inferSelect;
+
+/** 2 to 6 options in the owner's order. A one-day occasion has start_date = end_date. `start_time` is "HH:MM" wall clock. */
+export const planDatePollOptions = pgTable("plan_date_poll_options", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  pollId: varchar("poll_id").notNull().references(() => planDatePolls.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  startTime: varchar("start_time", { length: 5 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  positionUniq: uniqueIndex("uq_plan_date_poll_options_position").on(table.pollId, table.position),
+}));
+export type PlanDatePollOption = typeof planDatePollOptions.$inferSelect;
+
+/**
+ * One guest on one poll. Same privacy shape as `plan_share_rsvps`: no IP, user agent or session id, and the guest's
+ * edit key is stored only as its hash.
+ */
+export const planDatePollVoters = pgTable("plan_date_poll_voters", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  pollId: varchar("poll_id").notNull().references(() => planDatePolls.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  marketingOptInAt: timestamp("marketing_opt_in_at"),
+  consentCopyVersion: varchar("consent_copy_version", { length: 16 }),
+  manageTokenSha256: varchar("manage_token_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  manageUniq: uniqueIndex("uq_plan_date_poll_voters_manage").on(table.manageTokenSha256),
+  pollIdx: index("idx_plan_date_poll_voters_poll").on(table.pollId, table.createdAt),
+}));
+export type PlanDatePollVoter = typeof planDatePollVoters.$inferSelect;
+
+/** One answer per guest per option (`yes` | `maybe` | `no`, app-enforced). No row = no answer for that option. */
+export const planDatePollVotes = pgTable("plan_date_poll_votes", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  voterId: varchar("voter_id").notNull().references(() => planDatePollVoters.id, { onDelete: "cascade" }),
+  optionId: varchar("option_id").notNull().references(() => planDatePollOptions.id, { onDelete: "cascade" }),
+  answer: varchar("answer", { length: 8 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  voterOptionUniq: uniqueIndex("uq_plan_date_poll_votes_voter_option").on(table.voterId, table.optionId),
+  optionIdx: index("idx_plan_date_poll_votes_option").on(table.optionId),
+}));
+export type PlanDatePollVote = typeof planDatePollVotes.$inferSelect;
+
+/**
+ * One person's "I'm interested" in one feed event (migration 488, board-interested-popular). `content_type` is
+ * 'city_event' (our own) or 'event' (a partner's); the set lives in shared/content-interests.ts, not a DB CHECK.
+ * A row is deleted when the mark is taken back. Written only by `server/services/content-interests.service.ts`:
+ * the owner is the session and no insert schema is exported, so no client body reaches it. Both indexes are declared
+ * here (deploy-push rule).
+ */
+export const contentInterests = pgTable("content_interests", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  contentType: varchar("content_type", { length: 20 }).notNull(),
+  contentId: varchar("content_id", { length: 255 }).notNull(),
+  cityKey: varchar("city_key", { length: 100 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  userContentUniq: uniqueIndex("uq_content_interests_user_content").on(table.userId, table.contentType, table.contentId),
+  contentIdx: index("idx_content_interests_content").on(table.contentType, table.contentId),
+}));
+export type ContentInterest = typeof contentInterests.$inferSelect;

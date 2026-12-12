@@ -58,45 +58,42 @@ describe("D2/D5/D6 destinations land on the default city feed", () => {
     assert.match(renderProbe({}), new RegExp(FEED), "before/without settings: kyoto, never empty");
   });
 
-  it("D6 the three config entries carry the flag and resolve to the feed", () => {
+  it("D6 the Destinations entry is retired from the header and footer", () => {
     const marketplace = navGroupsConfig.find((group) => group.name === "Marketplace")!;
-    assert.equal(marketplace.defaultCity, true, "group trigger");
-    const leaf = marketplace.sections!.flatMap((s) => s.items).find((item) => item.name === "Destinations")!;
-    assert.equal(leaf.defaultCity, true, "dropdown item");
-    const footer = footerSectionsConfig
-      .flatMap((section) => section.links)
-      .find((link) => "href" in link && link.href === "/destinations")!;
-    assert.equal("defaultCity" in footer && footer.defaultCity, true, "footer item");
-
-    for (const entry of [
-      { href: marketplace.href!, defaultCity: marketplace.defaultCity },
-      { href: leaf.href, defaultCity: leaf.defaultCity },
-      { href: "/destinations", defaultCity: "defaultCity" in footer ? footer.defaultCity : false },
-    ]) {
-      assert.equal(navEntryHref(entry.href, entry.defaultCity, FEED), FEED);
-    }
+    assert.equal(
+      marketplace.sections!.flatMap((s) => s.items).some((item) => item.name === "Destinations"),
+      false,
+      "no Destinations dropdown item",
+    );
+    assert.equal(
+      footerSectionsConfig.flatMap((section) => section.links).some((link) => "href" in link && link.href === "/destinations"),
+      false,
+      "no Destinations footer item",
+    );
     assert.equal(navEntryHref("/services", undefined, FEED), "/services", "an unflagged entry keeps its href");
   });
 
-  it("D6 the layout, both rail tabs and the feed header use the resolved path", () => {
-    const layout = read("client/src/components/layout.tsx");
-    assert.match(layout, /useDefaultCityPath\(\)/);
-    assert.match(layout, /navEntryHref\(/);
+  it("D6 the retired URL is a redirect, and the rail no longer links a Destinations tab", () => {
     const discover = read("client/src/pages/discover.tsx");
-    assert.match(discover, /const defaultCityPath = useDefaultCityPath\(\)/);
-    assert.match(discover, /key === "travelpulse" \? defaultCityPath : SURFACE_META\[key\]\.url/);
+    assert.doesNotMatch(discover, /\{ key: "travelpulse", label: "Destinations" \}/);
     const location = read("client/src/pages/discover-location.tsx");
     assert.match(location, /const defaultCityPath = useDefaultCityPath\(\)/);
-    assert.match(location, /key === "travelpulse" \? defaultCityPath : url/);
     assert.match(location, /data-testid="link-all-destinations-feed"/);
+    // The Marketplace rail was taken off this page by LEGACY-PAGES L9b, so its tab config is gone. The header's
+    // "All destinations" link is what still reaches the default city feed, and the two assertions above pin it.
+    assert.doesNotMatch(location, /\{ key: "travelpulse", label: "Destinations"/);
     // D3 as amended (2026-12-11): the city grid is gone; /destinations replaces to the default city feed.
     const app = read("client/src/App.tsx");
     assert.match(app, /<Route path="\/destinations">\s*<DestinationsRedirect \/>\s*<\/Route>/);
     assert.doesNotMatch(app, /surface="travelpulse"/);
+    // One DestinationsRedirect: the in-file component reading destinationsRedirectTarget. The lazy page twin is
+    // deleted, so a city-less /destinations answers the default city feed and never home.
+    assert.match(app, /function DestinationsRedirect\(\) \{/);
+    assert.doesNotMatch(app, /import\("@\/pages\/destinations-redirect"\)/);
   });
 
   it("D5 a city feed lights the Marketplace group", () => {
-    assert.equal(activeNavGroupName("/destinations"), "Marketplace");
+    assert.equal(activeNavGroupName("/destinations"), null, "the retired URL lights no nav entry");
     assert.equal(activeNavGroupName("/discover/location/kyoto"), "Marketplace");
     assert.equal(activeNavGroupName("/discover/location/porto?x=1"), "Marketplace");
     assert.equal(activeNavGroupName("/services"), "Marketplace");

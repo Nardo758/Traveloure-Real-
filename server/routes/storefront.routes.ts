@@ -249,6 +249,8 @@ const settingsPatchSchema = z.object({
   // Audit B-5: the Settings leaderboard toggle had a Save with no handler and no store —
   // now a real persisted preference (display opt-in only, no money/ranking semantics here).
   showOnLeaderboard: z.boolean().optional(),
+  // Board-interested-popular Q4: first names on "on your plans" lines show only after this is turned on. Absent = off.
+  showInterestsToPlans: z.boolean().optional(),
   // PLAN-1 Phase 2 (ruling 4): the traveler's last planner view on /plans/{id} — server-side, never localStorage.
   planView: z.enum(PLAN_VIEWS).optional(),
   // Migration 225: DB-backed column on users (not JSONB). Written to users.email_booking_alerts.
@@ -298,6 +300,7 @@ router.patch("/api/me/preferences", isAuthenticated, async (req: any, res) => {
         ...(patch.language !== undefined ? { language: patch.language } : {}),
         ...(patch.timezone !== undefined ? { timezone: patch.timezone } : {}),
         ...(patch.showOnLeaderboard !== undefined ? { showOnLeaderboard: patch.showOnLeaderboard } : {}),
+        ...(patch.showInterestsToPlans !== undefined ? { showInterestsToPlans: patch.showInterestsToPlans } : {}),
         ...(patch.planView !== undefined ? { planView: patch.planView } : {}),
         ...(patch.notifications
           ? { notifications: { ...(currentSettings.notifications ?? {}), ...patch.notifications } }
@@ -1270,7 +1273,7 @@ async function loadProviderStorefrontDirectory() {
   }));
 }
 
-router.get(["/experts/:id", "/local-experts/:id"], async (req, res, next) => {
+router.get(["/local-experts/:id"], async (req, res, next) => {
   try {
     const owner = await findStorefrontOwnerById(req.params.id);
     if (owner?.handle) {

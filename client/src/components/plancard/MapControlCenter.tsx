@@ -202,6 +202,14 @@ export interface MapControlCenterProps {
   planEmptyNote?: string | null;
   /** PLAN-1: guest or owner, with that mode's inputs. */
   mode: MapPlannerMode;
+  /** V35 panel: the panel owns the day tabs and version chip, so the map toolbar is hidden. */
+  hideToolbar?: boolean;
+  /** V35 panel: pins only, no sequence lines. */
+  hideConnectors?: boolean;
+  /** V35 panel: the map sits above the cards, shorter than the slip's canvas. */
+  mapHeightClass?: string;
+  /** V35 panel: only located stops are numbered; an unlocated stop is listed under Not on the map yet. */
+  listLocatedOnly?: boolean;
 }
 
 export function MapControlCenter({
@@ -217,6 +225,10 @@ export function MapControlCenter({
   layout = "stacked",
   planEmptyNote = null,
   mode,
+  hideToolbar = false,
+  hideConnectors = false,
+  mapHeightClass,
+  listLocatedOnly = false,
 }: MapControlCenterProps) {
   // PLAN-1: the mode's inputs, under the names the map has always read.
   const owner = mode.kind === "owner" ? mode : null;
@@ -416,6 +428,7 @@ export function MapControlCenter({
     time: a.time ?? null,
     lat: a.lat ?? null,
     lng: a.lng ?? null,
+    coordSource: (a as any).coordSource ?? null,
     expertNote: a.expertNote ?? null,
     supplySlot: !!(a as any).supplySlot,
   }));
@@ -428,6 +441,7 @@ export function MapControlCenter({
     showAreas,
     browse: browsePlaces,
     layers: { plan: planLayer, browse: browseOn || candidatesOn },
+    showConnectors: !hideConnectors,
   });
   const dayDiff = version && dayNumber != null ? version.days.find((d) => d.dayNumber === dayNumber) ?? null : null;
 
@@ -475,9 +489,10 @@ export function MapControlCenter({
   const board = usePlanRowLook() === "board";
   if (!day) return null;
   const movedCount = scene.list.filter((st) => st.state === "moved").length;
+  const listedStops = listLocatedOnly ? scene.list.filter((s) => s.located) : scene.list;
   const versionLabel = versionKey === "draft" ? "Draft" : versions?.find((v) => v.key === versionKey)?.label ? `Version ${versions!.find((v) => v.key === versionKey)!.label}` : null;
 
-  const canvasHeight = compact ? "h-[360px]" : "h-[420px]";
+  const canvasHeight = mapHeightClass ?? (compact ? "h-[360px]" : "h-[420px]");
   const split = layout === "split";
   // Item 13: in the split layout the rail FOLLOWS THE SHOWN LAYER — Browse while it is on, the day's
   // "Your plan" stops otherwise. The stacked layout keeps both, exactly as before.
@@ -532,7 +547,7 @@ export function MapControlCenter({
         </div>
       )}
       {/* ── Day chips · version toggle · layers ─────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border" data-testid={`map-toolbar-${tripId}`}>
+      <div className={hideToolbar ? "hidden" : "flex flex-wrap items-center gap-2 px-3 py-2 border-b border-border"} data-testid={`map-toolbar-${tripId}`}>
         <div className="flex flex-wrap gap-1" data-testid={`map-day-selector-${tripId}`}>
           {/* Step 8d: a guest has no plan, so no days (the board's `showDayChips: member`). */}
           {guest && !guest.withPlan ? null : days.map((d, i) => (
@@ -710,7 +725,7 @@ export function MapControlCenter({
           </p>
         ) : null}
         <ol className="space-y-1">
-          {scene.list.map((s) => (
+          {listedStops.map((s) => (
             <li key={s.id}>
               <button
                 type="button"

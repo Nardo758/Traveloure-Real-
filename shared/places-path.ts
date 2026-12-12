@@ -56,7 +56,14 @@ export function placesFeedRedirectTarget(
  * The /destinations city grid is gone (2026-12-11): the address now replaces to a city feed. `?city=` picks the named
  * city's feed (the old hand-off), every other query parameter is carried over, and no city means the caller's default
  * city feed. Pure: the SPA redirect and its test read the same rule.
+ *
+ * LEGACY-1's `?location=` and `?destination=` are read as aliases of `?city=`, and a "City, Country" value keeps its
+ * country as `?country=`. The two lanes carried the same legacy address and this is the union of what each accepted.
+ * A city-less address still answers the default city feed and never home: landing on a city feed is the whole point of
+ * the retirement.
  */
+const DESTINATIONS_CITY_PARAMS = ["city", "location", "destination"] as const;
+
 export function destinationsRedirectTarget(search: string | null | undefined, defaultCityPath: string): string {
   let params: URLSearchParams;
   try {
@@ -64,8 +71,21 @@ export function destinationsRedirectTarget(search: string | null | undefined, de
   } catch {
     params = new URLSearchParams();
   }
-  const base = placesFeedRedirectTarget(params.get("city"), defaultCityPath);
-  params.delete("city");
+
+  // The first alias that carries a value wins; the rest are dropped so they cannot reappear in the target.
+  let named = "";
+  for (const key of DESTINATIONS_CITY_PARAMS) {
+    const value = (params.get(key) ?? "").trim();
+    if (!named && value) named = value;
+    params.delete(key);
+  }
+
+  // "Kyoto, Japan" names a city and a country. The country is not part of the feed path, so it rides as a parameter.
+  const [cityPart, ...countryParts] = named.split(",");
+  const country = countryParts.join(",").trim();
+  if (country && !params.has("country")) params.set("country", country);
+
+  const base = placesFeedRedirectTarget(cityPart.trim(), defaultCityPath);
   const qs = params.toString();
   return `${base}${qs ? `?${qs}` : ""}`;
 }

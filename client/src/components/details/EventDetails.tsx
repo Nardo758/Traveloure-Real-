@@ -12,6 +12,9 @@
  * Official site.
  * There is no Details button inside Details.
  */
+import { EventInterest } from "@/components/interests/InterestSignal";
+import { interestRefForEvent } from "@/lib/content-interests";
+import type { InterestRef } from "@shared/content-interests";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DetailsView } from "./DetailsView";
@@ -64,6 +67,7 @@ export function EventDetails({
   onClose,
   onPlanAround,
   extraFacts = null,
+  interestRef: givenInterestRef,
 }: {
   event: EventLike | CalendarEvent | null;
   open?: boolean;
@@ -72,6 +76,8 @@ export function EventDetails({
   onPlanAround?: () => void;
   /** B5 (2026-12-05): the partner-commission note also appears in Details. */
   extraFacts?: DetailsFact[] | null;
+  /** The event to mark, when the surface already knows it (the feed does, for a partner's event). */
+  interestRef?: InterestRef | null;
 }) {
   const [sent, setSent] = useState(false);
   const { user } = useAuth();
@@ -138,6 +144,7 @@ export function EventDetails({
   const area = event.outsideCity === true ? venueCityLabel(event) : ((event.neighbourhood ?? "").trim() || null);
   const expertAvailable = useExpertAvailability({ city: event.city });
   const detail = event as EventLike;
+  const interestRef = givenInterestRef !== undefined ? givenInterestRef : interestRefForEvent(event as any);
   // Dec 10 2026 (owner-approved): "event" is in the saved-content allowlist, so an event that names a row of ours gets
   // Save. It is named by its SOURCE id — the same key the add control places with — so the save and the plan reference
   // point at one row. A partner event names none, and draws no save (a control that could not resolve is not drawn).
@@ -238,6 +245,8 @@ export function EventDetails({
       : undefined,
   });
 
+  // When and Area are carried by the board-5 content builder above (its chips and its Location rows), so the
+  // Interested control is the only thing this view adds under the facts.
   return (
     <DetailsView
       open={open}
@@ -251,6 +260,7 @@ export function EventDetails({
       facts={extraFacts}
       actions={actions}
       topIcons={icons}
+      belowFacts={interestRef ? <EventInterest eventRef={interestRef} city={event.city} variant="details" /> : null}
     />
   );
 }

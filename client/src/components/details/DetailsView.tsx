@@ -149,6 +149,7 @@ export function DetailsView({
   reviewedAt,
   curator,
   organizer,
+  belowFacts = null,
   fullPage = false,
   galleryFirst = false,
 }: {
@@ -192,6 +193,11 @@ export function DetailsView({
   /** A profile's one slim grey line under its chips (an expert who is away, or not taking requests yet). */
   notice?: ReactNode;
   facts?: readonly DetailsFact[] | null;
+  /**
+   * A block drawn under the facts and above the action row (an event's Interested control). Absent draws nothing, so
+   * a view that passes none reads exactly as it did before the prop existed.
+   */
+  belowFacts?: ReactNode;
   /** One control per action the type actually has; drawn in V27's order. */
   actions: Partial<Record<DetailsActionKey, ReactNode>>;
   /**
@@ -391,6 +397,7 @@ export function DetailsView({
               {notice}
             </p>
           ) : null}
+          {belowFacts}
           {rowKeys.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5 pt-1" data-testid="details-actions-desktop">
               {rowKeys.map((key) => (
@@ -497,6 +504,7 @@ export function DetailsView({
               </div>
             ) : null}
             {photosSlot ? <div data-testid="details-photos-slot">{photosSlot}</div> : null}
+            {belowFacts}
             <div className="flex flex-wrap items-center gap-1.5" data-testid="details-actions-desktop">
               {rowKeys.map((key) => (
                 <div key={key} className="shrink-0" data-testid={`details-action-slot-${key}`}>
@@ -686,6 +694,8 @@ export function DetailsView({
                     ))}
                   </ul>
                 ) : null}
+
+                {belowFacts}
 
                 {sectionList.map((section) => (
                   <DetailsSectionBlock key={section.testId ?? section.title} section={section} />

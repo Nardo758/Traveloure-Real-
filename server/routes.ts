@@ -28,6 +28,7 @@ import { grantConciergeAdvisorOnAccept } from "./services/concierge-engagement.s
 // acceptance window or a dispute deadline on the client (§18 rule 1). No rail, no write, no column.
 import { describeCompletionDeclaration } from "@shared/declared-completion-window";
 import { tripDateRangeRefusal } from "@shared/trip-date-range";
+import { blockedChangeSentence, datesShrinkConsequence } from "@shared/dates-shrink";
 import { bannedCopyPromptLine } from "@shared/banned-copy";
 import { declaredCompletionWindowDays } from "./config/completion-windows.config";
 import { describeAcceptance } from "./services/booking-acceptance.service";
@@ -66,6 +67,7 @@ import { AVAILABILITY_WINDOW_COPY, availabilityWindowValid } from "@shared/avail
 // P0-10: a deposit that is on must be one a checkout can actually read.
 import { DEPOSIT_CONFIG_COPY, DEPOSIT_CONFIG_REFUSAL, depositConfigProblem } from "@shared/deposit-config";
 import { withOccasionLabels } from "./services/occasion-label.service";
+import { withToBookCounts } from "./services/plan-to-book-counts.service";
 import { claimFreeDraft, promoteFreeDraft, releaseFreeDraft, freeDraftRefusalBody, FREE_DRAFT_REFUSAL_STATUS } from "./services/free-draft-cap.service";
 import { isFreeDraftEligible } from "@shared/content-tiers";
 import { freeDraftGemContext } from "@shared/share-projection";
@@ -158,6 +160,7 @@ import {
   isBookingModeChosen,
   convertCartToItinerarySchema,
 } from "@shared/schema";
+import { notifyPlanChangeMovedStops } from "./services/plan-change-notice.service";
 import {
   TAB_CONTENT_TYPE_MAP,
   TAB_AFFILIATE_CATEGORIES,
@@ -224,7 +227,7 @@ import { logBannedCopyDrops, newBannedCopyDrops, reduceUncoveredEventActivities,
 import { coveringEventsForTrip } from "./services/content-facts/covering-events";
 import { seasonPromptLineForTrip } from "./services/content-facts/season-facts";
 import { AI_MEAL_PROMPT_LINE, aiEventPromptLine } from "@shared/ai-place-text";
-import { getFee, resolveCoordinationFee, getAvailableCoordinationCreditCents, claimCoordinationCredit, releaseCoordinationCredit } from "./services/optimization-fee.service";
+import { getOptimizeRunFee, resolveCoordinationFee, getAvailableCoordinationCreditCents, claimCoordinationCredit, releaseCoordinationCredit } from "./services/optimization-fee.service";
 import { ensureTripAdvisorRow } from "./services/booking-actions.service";
 import { authorizeExpertBookingRequest } from "./services/expert-booking-request-guard.service";
 import { buildEventTimeline, getEventVendorGaps } from "./services/event-coordination.service";
@@ -339,6 +342,9 @@ import statementsRoutes from "./routes/statements.routes";
 import launchWaitlistRoutes from "./routes/launch-waitlist.routes";
 import tickerRoutes from "./routes/ticker.routes";
 import phoneDeliveryRoutes from "./routes/phone-delivery.routes";
+import planShareRoutes from "./routes/plan-share.routes";
+import planDatePollRoutes from "./routes/plan-date-poll.routes";
+import contentInterestsRoutes from "./routes/content-interests.routes";
 import shortLinksRoutes from "./routes/short-links.routes";
 import launchPublicRoutes from "./routes/launch-public.routes";
 import discoverRedirectRoutes from "./routes/discover-redirect.routes";
@@ -730,7 +736,7 @@ async function resolveOptimizationFeeForTarget(target: {
     ? ((await storage.getTripEventType(target.tripId)) ?? undefined)
     : ((await storage.getExperienceTypeSlugByExperienceId(target.userExperienceId!)) ?? undefined);
   const tier = complexityTier(eventType);
-  const { priceCents, isDisabled } = await getFee(eventType, tier);
+  const { priceCents, isDisabled } = await getOptimizeRunFee(eventType, tier);
   return { eventType: eventType ?? null, tier, priceCents, isDisabled };
 }
 
@@ -1330,6 +1336,15 @@ export async function registerRoutes(
   // §8 phone delivery (ledger 2026-10-17-phone-delivery-calendar): the chooser rails and the /cal/<token>.ics feed.
   app.use(phoneDeliveryRoutes);
 
+  // Shareable plan link (ledger `2026-12-08-plan-share-rsvp`): the owner's link on/off/reset rail and, in
+  // Batch 1 item A3, the public read-only `GET /api/plan-share/:token`. Mounted with the other trip routers
+  // and before every SPA fallback, so an unknown token answers the route's own JSON 404, not index.html.
+  app.use(planShareRoutes);
+  // Group date polls on the same share link (migration 486).
+  app.use(planDatePollRoutes);
+  // "Interested" on feed events (migration 488).
+  app.use(contentInterestsRoutes);
+
   // Short-link + click store (backoffice S3) — POST /api/short-links + GET /r/:code. Mounted per §9.
   app.use(shortLinksRoutes);
 
@@ -1475,7 +1490,8 @@ export async function registerRoutes(
     const status = req.query.status as string | undefined;
     const trips = await storage.getTrips(userId, status);
     // R3-23: the ONE occasion label from `occasion_slug` (null stays null, A-8).
-    res.json(await withOccasionLabels(trips as any[]));
+    // Idea 15: each row carries its booking count (left off when the read fails).
+    res.json(await withToBookCounts(await withOccasionLabels(trips as any[])));
   });
 
   // GET /api/trips/:id — handled by tripsRoutes (trips.routes.ts), which owns the canonical
@@ -1707,12 +1723,65 @@ export async function registerRoutes(
       const refusal = tripDateRangeRefusal(nextStart, nextEnd);
       if (refusal) return res.status(400).json(refusal);
 
+      // ── SHRINKING THE DATES MOVES STOPS TO IDEAS (board-planning-facts, ruling 1; no migration) ──
+      // Two optional keys beside the dates, read RAW (they are not trip columns, so the insert schema never sees
+      // them): `moveStopsToIdeas` performs the consequence the sheet just showed, and `restoreStops` is the change
+      // line's Undo putting each stop back on its day. Nothing is deleted either way.
+      const rawPatchBody = (req.body ?? {}) as Record<string, unknown>;
+      const moveStopsToIdeas = rawPatchBody.moveStopsToIdeas === true;
+      const restoreStops = Array.isArray(rawPatchBody.restoreStops)
+        ? (rawPatchBody.restoreStops as Array<{ id?: unknown; dayNumber?: unknown }>)
+        : null;
+
+      let movedStops: Array<{ id: string; title: string; dayNumber: number | null }> = [];
+      if (moveStopsToIdeas) {
+        const items = await storage.getItineraryItems(req.params.id);
+        const consequence = datesShrinkConsequence({
+          oldStart: trip.startDate as any,
+          oldEnd: trip.endDate as any,
+          newStart: nextStart as any,
+          newEnd: nextEnd as any,
+          stops: items.map((i: any) => ({
+            id: String(i.id),
+            title: String(i.title ?? i.name ?? ""),
+            dayNumber: i.dayNumber ?? null,
+            booked: !!i.bookingId,
+          })),
+        });
+        // A booked stop on a removed day refuses the whole change, and says which stop and which day (§13).
+        const blocked = consequence.blocked[0];
+        if (blocked) {
+          return res.status(409).json({
+            message: blockedChangeSentence(blocked),
+            blocked: consequence.blocked.map((b) => ({ id: b.stop.id, title: b.stop.title, dateKey: b.dateKey })),
+          });
+        }
+        movedStops = consequence.movedStops.map((s) => ({ id: s.id, title: s.title, dayNumber: s.dayNumber }));
+      }
+
       const updatedTrip = await storage.updateTrip(req.params.id, sanitizedInput);
+      // The one request performs the move, after the trip's own writer has accepted the dates.
+      for (const stop of movedStops) {
+        await storage.updateItineraryItem(stop.id, { dayNumber: null } as any);
+      }
+      if (restoreStops) {
+        for (const entry of restoreStops) {
+          const id = String(entry?.id ?? "");
+          const day = Number(entry?.dayNumber);
+          if (!id || !Number.isInteger(day) || day < 1) continue;
+          await storage.updateItineraryItem(id, { dayNumber: day } as any);
+        }
+      }
+      // THE CHANGE SENTENCE ON A SHARED PLAN (ruled): the owner and the co-planners see it in the updates panel, a
+      // guest does not. ONE implementation in the service; best-effort, so it may never fail the move.
+      if (movedStops.length > 0) {
+        await notifyPlanChangeMovedStops({ tripId: req.params.id, ownerId: trip.userId, movedCount: movedStops.length });
+      }
       // Ledger `2026-10-08-e1-zero-questions`: leg compute skips a plan whose dates are unconfirmed, so a
       // re-date (the ONE rail that stamps `dates_confirmed_at`) runs it again. Idempotent and gated by the
       // engine's own qualifier, so a free plan still computes nothing.
       if (sanitizedInput.startDate || sanitizedInput.endDate) enqueuePlanLegRecompute(req.params.id);
-      res.json(updatedTrip);
+      res.json({ ...updatedTrip, movedStops });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json(zodErrorBody(err));
@@ -9495,7 +9564,13 @@ app.get("/api/place-photos/:key", async (req, res) => {
     const userId = getUserId(req)!;
     const rawSlug = req.query.experience as string | undefined;
     const experienceSlug = rawSlug ? resolveSlug(rawSlug) : undefined;
-    const items = await storage.getCartItems(userId, experienceSlug);
+    const scopedTripId = typeof req.query.tripId === "string" && req.query.tripId ? req.query.tripId : null;
+    const cartItems = await storage.getCartItems(userId, experienceSlug);
+    // The plan band reads only this plan's projected lines. Existing callers send no tripId and get
+    // the whole cart exactly as before.
+    const items = scopedTripId
+      ? cartItems.filter((item: any) => String(item.tripId ?? "") === scopedTripId)
+      : cartItems;
 
     // Per-item commission lookup — matches the logic in /api/checkout so the
     // quoted fee never diverges from the charged fee.

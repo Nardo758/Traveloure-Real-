@@ -7,7 +7,12 @@
  *
  * Phone only (<1024). Tokens only - no hex in this file. Every string is listed as DRAFT in the PR body.
  */
-import { useEffect, useRef, useState } from "react";
+import { GroupHeartsLine } from "@/components/interests/InterestSignal";
+import { popularWithGroupItemIds } from "@shared/content-interests";
+import { stopCoverPhoto } from "@/lib/r3-stop-source";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { LegLine, TightNote } from "@/components/r3/LegLine";
+import { r3LegRows } from "@/lib/r3-logistics";
 import { ArrowLeft, GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { BreakableText } from "@/components/BreakableText";
 import { BOARD_CELL, BOARD_CTA, BOARD_FILL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
@@ -19,7 +24,11 @@ import { MoveStopSheet } from "@/components/plan/MoveStopSheet";
 import { StopMenu } from "@/components/r3/StopMenu";
 import { weekdayOf } from "@/components/r3/DaysBoard";
 import { stopStateFor, stopStateTagLabel } from "@/lib/r3-stop-state";
+import { READINESS_COPY } from "@/lib/r3-readiness";
+import { ToBookCta } from "@/components/r3/ToBookCta";
 
+import { AI_PLANNER_COPY, daySlotChips, stopSourceBadge, type AddSlot, type AiPlannerPreview } from "@/lib/ai-planner";
+import { orderDayColumns } from "@/lib/r3-landing";
 export const PHONE_HINT = "Tap a day to see it. Hold a stop to drag it onto a day above.";
 export const PHONE_ADD = "+ Add to this day";
 
@@ -112,7 +121,7 @@ export function PhoneDayStrip({
   return (
     <div className={fill ? "mt-3 flex items-stretch gap-2 pb-1" : "mt-3 flex items-stretch gap-2 overflow-x-auto pb-1"} data-testid="r3-phone-day-strip">
       {chip(0, "Ideas", ideas)}
-        {columns.map((c) =>
+        {orderDayColumns(columns, todayDay).map((c) =>
           c.day === todayDay
             ? chip(c.day, `Today · ${c.shortLabel}`, c.stops.length)
             : chip(c.day, c.shortLabel, c.stops.length),
@@ -128,11 +137,24 @@ export function PhoneDayBody({
   role,
   quotes,
   hiddenIds,
+  groupHearts = null,
   onDetails,
   onRemove,
   onMoveRequested,
   hasDates = true,
+  isOwner = false,
+  onBookStop,
+  onAdd,
+  daySlots = null,
 }: {
+  /** Only the owner has quotes to read, so only the owner is told a stop is still to book. */
+  isOwner?: boolean;
+  /** Opens the booking step for one stop. Absent when the viewer cannot book from here. */
+  onBookStop?: (stop: any) => void;
+  /** Opens the add picker for the open day (0 is Ideas). Absent when the viewer cannot edit: no Add is drawn. */
+  onAdd?: (day: number, slot?: AddSlot) => void;
+  /** Each day's open slots, from the AI planner preview. Absent: no slot chips are drawn. */
+  daySlots?: AiPlannerPreview["slots"] | null;
   data: SlipData;
   openDay: number;
   onMoveRequested: (stop: any) => void;
@@ -140,6 +162,8 @@ export function PhoneDayBody({
   role?: string | null;
   quotes?: readonly { itineraryItemId?: string | null; lifecycle?: string | null }[];
   hiddenIds?: ReadonlySet<string>;
+  /** Anonymous share-link hearts per stop (owner only). Null draws nothing. */
+  groupHearts?: Readonly<Record<string, number>> | null;
   onDetails?: (stop: any, dayLabel: string, trigger?: HTMLElement | null) => void;
   onRemove?: (stop: any, dayLabel: string) => void;
 }) {
@@ -148,15 +172,31 @@ export function PhoneDayBody({
   const stops = (openDay === 0 ? ideas : columns.find((c) => c.day === openDay)?.stops ?? []).filter((s: any) => !hiddenIds?.has(String(s?.id ?? "")));
   const [sheetFor, setSheetFor] = useState<any | null>(null);
   const days = columns.map((c) => ({ dayNumber: c.day, label: c.label, count: c.stops.length }));
+  // The phone shows one day at a time, so it is always the day view: a leg line sits between two stops.
+  const legRows = useMemo(() => r3LegRows(data, columns), [data]);
+  const popularStops = useMemo(() => new Set(popularWithGroupItemIds(groupHearts)), [groupHearts]);
 
   return (
     <div className="mt-2 space-y-2" data-testid="r3-phone-day-body" data-day={openDay}>
       {stops.map((stop: any, i: number) => {
         const id = String(stop?.id ?? `${openDay}-${i}`);
+        const legRow = openDay >= 1 ? legRows.get(String(stop?.id ?? "")) : undefined;
         return (
-          <article key={id} className="relative rounded-xl border bg-card p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-stop-card">
+          <Fragment key={id}>
+          {legRow ? <LegLine row={legRow} /> : null}
+          <article className="relative rounded-xl border bg-card p-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-phone-stop-card" data-stop-id={String(stop?.id ?? "")}>
             <div className="flex items-start gap-2">
               <GripVertical className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+              {(() => {
+                const cover = stopCoverPhoto(stop);
+                // Licensed photos only; a stop with none keeps the row it had.
+                return cover ? (
+                        // The thumbnail opens the stop's sheet, where the photo, its credit and the full-size view live.
+                        <button type="button" aria-label={String(stop?.name ?? stop?.title ?? "")} className="h-11 w-11 shrink-0 overflow-hidden rounded-lg" onClick={(e) => onDetails?.(stop, weekdayOf(columns.find((c) => c.day === openDay) ?? {}), e.currentTarget)} data-testid="r3-phone-stop-thumb">
+                          <img src={cover.url} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                        </button>
+                      ) : null;
+              })()}
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] text-muted-foreground" data-testid="r3-phone-stop-time">{String(stop?.startTime ?? "").slice(0, 5)}</p>
                 <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
@@ -167,6 +207,11 @@ export function PhoneDayBody({
                     </span>
                   ) : null}
                 </div>
+                {stopSourceBadge(stop) ? (
+                  <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid="r3-stop-source-badge" data-source-kind={String(stop?.sourceKind ?? "")}>{stopSourceBadge(stop)}</p>
+                ) : null}
+                <GroupHeartsLine hearts={groupHearts?.[String(stop?.id ?? "")]} popular={popularStops.has(String(stop?.id ?? ""))} />
+                <TightNote row={legRow} />
               </div>
                 <StopMenu
                   role={role}
@@ -179,6 +224,14 @@ export function PhoneDayBody({
                   }}
                 />
               </div>
+              {openDay === 0 && role === "owner" ? (
+                <button type="button" className="mt-1 min-h-11 text-[13px] font-semibold underline underline-offset-2" style={{ color: BOARD_INK }} onClick={() => setSheetFor(stop)} data-testid="r3-phone-idea-move">
+                  {READINESS_COPY.moveToDay}
+                </button>
+              ) : null}
+              {openDay !== 0 ? (
+                <ToBookCta stop={stop} quotes={quotes} isOwner={isOwner} hasDates={hasDates} onBookStop={onBookStop} variant="phone" testId="r3-phone-stop" />
+              ) : null}
               {!hasDates && r3StopIsBookable(stop) ? (
                 <div className="mt-2">
                   <button
@@ -197,6 +250,7 @@ export function PhoneDayBody({
                 </div>
               ) : null}
             </article>
+          </Fragment>
         );
       })}
       {sheetFor ? (
@@ -206,24 +260,46 @@ export function PhoneDayBody({
           currentDay={Number(sheetFor.dayNumber ?? openDay)}
           time={String(sheetFor.startTime ?? "") || null}
           timeEditable={false}
-          booked={false}
+          booked={!!sheetFor.booking}
           days={days as any}
           pending={false}
           onMove={(body) => {
-            onMoveRequested({ ...sheetFor, dayNumber: body.dayNumber, startTime: body.startTime ?? sheetFor.startTime });
+            onMoveRequested({ ...sheetFor, dayNumber: body.dayNumber, pickedStartTime: body.startTime });
             setSheetFor(null);
           }}
           onClose={() => setSheetFor(null)}
         />
       ) : null}
+      {onAdd && openDay >= 1 && daySlotChips(daySlots, openDay).length > 0 ? (
+        <div data-testid="r3-day-slots">
+          <p className="text-[12px] text-muted-foreground">{AI_PLANNER_COPY.openSlot}</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            {daySlotChips(daySlots, openDay).map((chip) => (
+              <button
+                key={chip.slot}
+                type="button"
+                className="min-h-11 rounded-lg border border-dashed px-3 text-[13px] text-muted-foreground"
+                style={{ borderColor: BOARD_LINE }}
+                onClick={() => onAdd(openDay, chip.slot)}
+                data-testid={`r3-day-slot-${chip.slot}`}
+              >
+                {chip.meal ? chip.label : `+ ${chip.label}`}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {onAdd ? (
       <button
         type="button"
         className="flex w-full items-center justify-center rounded-xl border border-dashed py-3 text-[13px] font-medium"
         style={{ borderColor: BOARD_LINE }}
+        onClick={() => onAdd(openDay)}
         data-testid="r3-phone-add"
       >
         {openDay === 0 || !hasDates ? "+ Add" : PHONE_ADD}
       </button>
+      ) : null}
     </div>
   );
 }
@@ -239,7 +315,8 @@ export function PhoneHint({ show }: { show: boolean }) {
 }
 
 /** Board V25 panel 1: the day's next stop, at the top of Today. Nothing renders when the day has none left. */
-export function PhoneNextCard({ stops, nowClock }: { stops: readonly any[]; nowClock?: string }) {
+/** `idPrefix` names the mount: the phone's card keeps `r3-phone-next`, the desktop board's is `r3-next`. */
+export function PhoneNextCard({ stops, nowClock, idPrefix = "r3-phone-next", className = "mt-3" }: { stops: readonly any[]; nowClock?: string; idPrefix?: string; className?: string }) {
   const now = nowClock ?? `${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`;
   const upcoming = (stops ?? [])
     .filter((s: any) => typeof s?.startTime === "string" && s.startTime.length >= 5)
@@ -248,11 +325,11 @@ export function PhoneNextCard({ stops, nowClock }: { stops: readonly any[]; nowC
     .sort((a, b) => a.time.localeCompare(b.time))[0];
   if (!upcoming) return null;
   return (
-    <section className="mt-3 rounded-xl p-4 text-white" style={{ backgroundColor: BOARD_CTA }} data-testid="r3-phone-next">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-80" data-testid="r3-phone-next-label">
+    <section className={`${className} rounded-xl p-4 text-white`} style={{ backgroundColor: BOARD_CTA }} data-testid={idPrefix}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-80" data-testid={`${idPrefix}-label`}>
         NEXT
       </p>
-      <p className="mt-1 text-[16px] font-semibold" data-testid="r3-phone-next-name">
+      <p className="mt-1 text-[16px] font-semibold" data-testid={`${idPrefix}-name`}>
         <BreakableText text={String(upcoming.stop?.name ?? upcoming.stop?.title ?? "")} /> · {upcoming.time.slice(0, 5)}
       </p>
     </section>

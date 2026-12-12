@@ -15,7 +15,7 @@ import { and, eq, ilike } from "drizzle-orm";
 import { db } from "../db";
 import { eventPackages } from "@shared/schema";
 import { complexityTier } from "./smart-sequencing.service";
-import { getFee, getOptimizerBranch } from "./optimization-fee.service";
+import { getOptimizeRunFee, getOptimizerBranch } from "./optimization-fee.service";
 import { getExpertAvailability } from "./expert-availability.service";
 import { resolveCommissionRates } from "./commission";
 
@@ -95,7 +95,7 @@ export async function routeConcierge(input: {
   const branch = getOptimizerBranch(eventType);
 
   // Phase 3: AI Concierge fee (optimizer + per-task) resolves through getFee.
-  const aiFee = await getFee(eventType, tier);
+  const aiFee = await getOptimizeRunFee(eventType, tier);
 
   // Phase 3: Expert Concierge commission resolves through resolveCommissionRates.
   // Expert offerings are commission-split, not flat fees. The displayed "price"

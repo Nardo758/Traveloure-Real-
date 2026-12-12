@@ -183,6 +183,7 @@ test("M7: the workspace Text Search — eight fields, no photos, no photo URL on
   ]);
   assert.equal(WORKSPACE_TEXT_SEARCH_FIELDS.some((f) => f.includes("photo")), false);
   assert.deepEqual(workspaceSearchBody("ramen in Kyoto", "restaurant"), { textQuery: "ramen in Kyoto", maxResultCount: 15, languageCode: "en", includedType: "restaurant" });
+  assert.equal(workspaceSearchBody("ramen in Kyoto", "restaurant", 20).maxResultCount, 20, "the add picker asks Google for 20");
   assert.equal("includedType" in workspaceSearchBody("x", null), false);
   const row = workspaceResultFrom({
     id: "ChIJ-r",

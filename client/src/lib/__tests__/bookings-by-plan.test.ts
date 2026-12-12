@@ -80,7 +80,7 @@ test("T3 a ready-made purchase joins its plan's group; an unmatched one is repor
 });
 
 test("T4 planGroupLabel names the plan honestly and invents nothing", () => {
-  assert.equal(planGroupLabel(null), "Not linked to a plan");
+  assert.equal(planGroupLabel(null), "Not on a plan");
   assert.equal(planGroupLabel(kyoto), "Kyoto");
   assert.equal(planGroupLabel({ id: "t", destination: "  ", title: "Anniversary" }), "Anniversary");
   assert.equal(planGroupLabel({ id: "t", destination: null, title: null }), "Plan");
@@ -144,4 +144,13 @@ test("T7 the projector maps an absent row to null, never to an empty object", as
     toBookingProvider({ firstName: "Mika", lastName: "Tanaka", handle: "mika", email: "x@y.z" }).email,
     undefined,
   );
+});
+
+test("L9b: bookings page is one grouped list with the plan eyebrow and the shared empty card", () => {
+  const page = read("client/src/pages/my-bookings.tsx");
+  assert.ok(!page.includes("tabs-booking-status"));
+  assert.ok(page.includes("booking-plan-groups"));
+  assert.ok(page.includes('variant="outline" asChild data-testid={bookingCity ? "button-explore-city" : "button-start-plan"}'));
+  assert.ok(!page.includes("Browse our services and make your first booking"));
+  assert.ok(!page.includes(">Browse Services<"));
 });

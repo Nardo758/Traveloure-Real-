@@ -202,6 +202,7 @@ export const CLIENT_ROUTES: readonly string[] = [
   "/payment",
   "/places",
   "/places/:city",
+  "/plan-share/:token",
   "/plans",
   "/plans/:tripId",
   "/plans/:tripId/compare/:setId",

@@ -125,6 +125,8 @@ export function buildMapScene(input: {
   showAreas?: boolean;
   browse?: readonly BrowsePlace[] | null;
   layers: { plan: boolean; browse: boolean };
+  /** V35: pins only, no sequence lines. */
+  showConnectors?: boolean;
 }): MapScene {
   const v = input.version ?? null;
   let ordered: Array<{ id: string; name: string; time: string | null; lat: unknown; lng: unknown; state: PinState }>;
@@ -160,7 +162,9 @@ export function buildMapScene(input: {
         ...ghosts,
       ]
     : [];
-  const connector = pins.filter((p) => p.state !== "ghost").map((p) => ({ lat: p.lat, lng: p.lng }));
+  const connector = input.showConnectors === false
+    ? []
+    : pins.filter((p) => p.state !== "ghost").map((p) => ({ lat: p.lat, lng: p.lng }));
   const anchorSrc = (v ? v.anchor ?? null : null) ?? input.planAnchor ?? null;
   const anchor = anchorSrc && located(anchorSrc.lat, anchorSrc.lng) ? { ...anchorSrc, lat: anchorSrc.lat as number, lng: anchorSrc.lng as number } : null;
   return {
@@ -280,9 +284,9 @@ export function markGoogleDerivedAnchors<V extends { anchor?: MapAnchor | null }
  * Leaflet map mounts only when the anchor is non-Google too; otherwise the day shows as a list.
  */
 export function leafletMountPoints(
-  stops: ReadonlyArray<{ located: boolean; coordSource: string | null | undefined }>,
+  stops: ReadonlyArray<{ located: boolean; coordSource: string | null | undefined; sourceKind?: string | null; catalogRef?: boolean }>,
   anchor: MapAnchor | null | undefined,
-): Array<{ located: boolean; coordSource: string | null | undefined }> {
+): Array<{ located: boolean; coordSource: string | null | undefined; sourceKind?: string | null; catalogRef?: boolean }> {
   const anchorHere = !!anchor && typeof anchor.lat === "number" && typeof anchor.lng === "number";
   return [
     ...stops,

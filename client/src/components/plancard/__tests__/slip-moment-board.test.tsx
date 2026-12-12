@@ -23,6 +23,10 @@ import { OptimizerLead, findingBadge, LEAD_ZERO_NO_STAY } from "@/components/pla
 import { ToolsTray } from "@/components/plan/ToolsTray";
 import type { ToolKey } from "@shared/group-manifest";
 import { SlipHeaderMeta } from "../SlipHeaderMeta";
+import { ReservationSheet, hourOptions, planDays, splitAnchor } from "@/components/r3/ReservationSheet";
+import { HourBoard } from "@/components/r3/HourBoard";
+import { ADD_PICKER_GOOGLE_MAX_RESULTS, ADD_PICKER_MAX_RESULTS, addTargetLine } from "@/components/r3/AddItemPicker";
+import { paymentBandCents } from "@/components/r3/PaymentBand";
 
 (globalThis as any).React = React;
 const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ").trim();
@@ -107,5 +111,123 @@ describe("Moment board", () => {
     );
     assert.match(html, /data-testid="tool-chip-the_reservation"[^>]*data-tool-done="true"[^>]*>The reservation<!-- --> ✓/);
     assert.doesNotMatch(html, /data-testid="tool-chip-timing_check"[^>]*data-tool-done/);
+  });
+});
+
+describe("Reservation sheet", () => {
+  const trip = { title: "Kyoto", destination: "Kyoto", startDate: "2026-12-09", endDate: "2026-12-11", datesConfirmed: true };
+  const sheet = (isOwner: boolean, anchors: unknown[] = [], builtAroundName: string | null = null) => {
+    const client = new QueryClient({ defaultOptions: { queries: { queryFn: async () => ({}) } } });
+    client.setQueryData(["/api/trips/t/anchors"], anchors);
+    return text(renderToString(
+      React.createElement(QueryClientProvider, { client }, React.createElement(ReservationSheet, {
+        tripId: "t", trip, isOwner, builtAroundName,
+      })),
+    ));
+  };
+
+  it("R1 day/hour helpers use the plan's own calendar", () => {
+    assert.deepEqual(planDays(trip), ["2026-12-09", "2026-12-10", "2026-12-11"]);
+    assert.deepEqual(planDays({ ...trip, datesConfirmed: false }), []);
+    assert.deepEqual(splitAnchor("2026-12-09T15:00:00"), { day: "2026-12-09", hour: "15:00" });
+    assert.equal(hourOptions().length, 24);
+  });
+
+  it("R2 a guest sees rows and no controls, and no anchor/temporal wording", () => {
+    const out = sheet(false);
+    assert.match(out, /Arrival and departure/);
+    assert.match(out, /Nothing fixed yet\./);
+    assert.doesNotMatch(out, /Build around a location|Add a reservation|Change|Remove/);
+    assert.doesNotMatch(out, /anchor|temporal/i);
+  });
+
+  it("R3 an owner sees Part A and the filled rows", () => {
+    const out = sheet(true, [
+      { id: "a1", tripId: "t", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00", location: "Kyoto Station", description: null },
+      { id: "c1", tripId: "t", anchorType: "dinner_reservation", anchorDatetime: "2026-12-09T19:00:00", location: "Kikunoi", description: "Dinner at Kikunoi" },
+    ], "Kodai-ji");
+    assert.match(out, /Built around Kodai-ji/);
+    assert.match(out, /Arrival/);
+    assert.match(out, /Wed 9 Dec, 3 PM/);
+    assert.match(out, /Dinner at Kikunoi/);
+    assert.ok(out.includes("Add a reservation"));
+  });
+
+  it("R4 the fixed row has no drag handle and no overflow menu", () => {
+    const hour = readFileSync("client/src/components/r3/HourBoard.tsx", "utf8");
+    assert.match(hour, /r3-hour-fixed/);
+    assert.doesNotMatch(hour, /GripVertical|StopMenu|draggable/);
+    assert.match(hour, /onFixedTime/);
+  });
+
+  it("R5 an empty hour list still renders, with both Add controls and the Ideas count", () => {
+    const html = renderToString(
+      React.createElement(HourBoard, {
+        lines: [],
+        mode: "hours",
+        hasStops: false,
+        ideas: [],
+        onAdd: () => {},
+        onAddIdea: () => {},
+      }),
+    );
+    assert.match(html, /data-testid="r3-hour-empty"/);
+    assert.match(html, /data-testid="r3-hour-add"/);
+    assert.match(html, /data-testid="r3-hour-ideas-add"/);
+    assert.match(text(html), /0 · no time yet/);
+  });
+
+  it("R6 the picker target line follows the chosen day or Ideas", () => {
+    assert.equal(addTargetLine({ dayNumber: 1, label: "Tue 8 Dec" }), "Adding to: Tue 8 Dec");
+    assert.equal(addTargetLine({ dayNumber: null, label: "Ideas" }), "Adding to: Ideas");
+  });
+
+  it("QA-036: the payment band reads this plan's cart, and both Finalize buttons run the finalize flow", () => {
+    const band = readFileSync("client/src/components/r3/PaymentBand.tsx", "utf8");
+    assert.match(band, /\/api\/cart\?tripId=/);
+    assert.equal(paymentBandCents({ itemCount: 0, amountDue: "85.00" }), null);
+    assert.equal(paymentBandCents({ itemCount: 1, amountDue: "85.00" }), 8500);
+    assert.match(band, /paymentBandCents\(data\)/);
+    assert.match(band, /data-testid="r3-payment-band"/);
+    const surface = readFileSync("client/src/pages/r3/PlanningSurface.tsx", "utf8");
+    assert.match(surface, /useFinalizeMutation/);
+    assert.equal((surface.match(/onClick=\{runFinalize\}/g) ?? []).length, 2);
+    const detail = readFileSync("client/src/pages/service-detail.tsx", "utf8");
+    assert.match(detail, /for \(let attempt = 0; attempt < 2; attempt\+\+\)/);
+    assert.match(detail, /lastError instanceof Error \? lastError\.message/);
+    assert.match(detail, /showRefusal\(lastError, "Couldn't open checkout"/);
+  });
+
+  it("CT-3/CT-5/CT-6: picker default time, Home colon copy, and Ideas never re-render as stops", () => {
+    const picker = readFileSync("client/src/components/r3/AddItemPicker.tsx", "utf8");
+    assert.match(picker, /<option value="">No time<\/option>/);
+    assert.match(picker, /aria-label="Time"/);
+    assert.match(picker, /overflow-y-auto pt-2/);
+    assert.equal(ADD_PICKER_MAX_RESULTS, 20);
+    assert.equal(ADD_PICKER_GOOGLE_MAX_RESULTS, 5);
+    assert.match(picker, /params.set\("limit", String\(ADD_PICKER_MAX_RESULTS\)\)/);
+    assert.match(picker, /\.slice\(0, ADD_PICKER_MAX_RESULTS\)/);
+    assert.match(picker, /\.slice\(0, ADD_PICKER_GOOGLE_MAX_RESULTS\)/);
+    // No Places call until the traveler taps "Search Google for more": the picker starts and
+    // resets on open at source=platform, and only that button's press flips it to all.
+    assert.match(picker, /useState<"platform" \| "all">\("platform"\)/);
+    assert.match(picker, /setSource\("platform"\)/);
+    assert.match(picker, /setSource\("all"\)/);
+    assert.match(picker, /params\.set\("sources", source === "platform" \? "platform" : "all"\)/);
+    const route = readFileSync("server/routes/content.routes.ts", "utf8");
+    assert.match(route, /requestedLimit/);
+    assert.match(route, /const googleLimit = requestedLimit \? Math\.min\(5, requestedLimit\) : 15/);
+    assert.match(route, /searchWorkspacePlaces\(searchQuery, includedType, googleLimit\)/);
+    assert.match(route, /results\.slice\(0, requestedLimit\)/);
+    const platformArm = route.slice(route.indexOf("if (includePlatform)"), route.indexOf("if (includeGoogle)"));
+    assert.doesNotMatch(platformArm, /searchWorkspacePlaces/);
+    const googleArm = route.slice(route.indexOf("if (includeGoogle)"));
+    assert.match(googleArm, /searchWorkspacePlaces/);
+    const comingUp = readFileSync("client/src/components/dashboard/ComingUp.tsx", "utf8");
+    assert.match(comingUp, /something has a date: a plan start, an event, a payment cutoff\./);
+    assert.doesNotMatch(comingUp, /has a date —/);
+    const surface = readFileSync("client/src/pages/r3/PlanningSurface.tsx", "utf8");
+    assert.match(surface, /const dayItems: any\[\]/);
+    assert.match(surface, /items: dayItems/);
   });
 });

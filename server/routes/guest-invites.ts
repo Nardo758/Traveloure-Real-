@@ -8,6 +8,7 @@ import crypto from "crypto";
 import { buildInviteLink, sendExperienceInvites } from "../services/guest-invite-send.service";
 import { loadInviteSendStates } from "../services/invite-send-state";
 import { loadPlanGuestRoster } from "../services/plan-guest-roster.service";
+import { loadPlanShareRsvpsForRoster } from "../services/plan-share-rsvp.service";
 import { authorizeTripOwnerTier } from "../utils/trip-logistics-auth";
 import { buildGuestLanding, projectInviteForGuest } from "../services/guest-invite-landing";
 import { rsvpSchema, rsvpUpdateValues } from "../services/guest-rsvp-body";
@@ -237,7 +238,8 @@ router.get("/api/trips/:tripId/guests", isAuthenticated, async (req: Request, re
     );
     if (denied) return res.status(denied.status).json({ error: denied.message });
 
-    return res.json(await loadPlanGuestRoster(tripId));
+    const linkRsvps = await loadPlanShareRsvpsForRoster(tripId);
+    return res.json(await loadPlanGuestRoster(tripId, linkRsvps));
   } catch (error: any) {
     console.error("Error building plan guest roster:", error);
     return res.status(500).json({ error: "Failed to load the guest list" });

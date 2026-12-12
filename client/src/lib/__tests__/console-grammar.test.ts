@@ -22,10 +22,9 @@
  *   T4  BrowseShell is the ONE chrome chooser (§18 rule 1): it reads the session
  *       (useAuth) and renders DashboardLayout for a signed-in traveler, the
  *       public Layout for a guest — never per-route improvisation.
- *   T5  The three ruled routes use it: App.tsx wraps `/experts` and `/cart` in
- *       BrowseShell (guests keep the public chrome — `/cart` is the ruled guest
- *       fallback, LD 45 (4)), and discover-location renders BrowseShell for its
- *       own chrome instead of importing Layout.
+ *   T5  `/experts`, `/cart` and discover-location use CityFeedShell (Lane 6 /
+ *       Lane 5 / Lane 3), which preserves the V24 bar + Trip Strip and draws no
+ *       console sidebar. Guests keep the public chrome.
  *
  * Pure static pins: no DOM, no DB, no fetch — every pin reads the shipped source
  * as text with comments stripped (a removal explained in a comment must not
@@ -79,12 +78,55 @@ describe("console grammar — one scope, tokens only", () => {
     assert.match(scope, /--console-brand:\s*#E85D55/, "the raw console-brand token must exist for inline styles");
   });
 
-  it("T4 BrowseShell is the one chrome chooser: session in, DashboardLayout or Layout out", () => {
+  it("T4 BrowseShell delegates to the CityFeedShell chrome chooser", () => {
     const shell = codeClient("components/browse-shell.tsx");
-    assert.ok(shell.includes("useAuth"), "BrowseShell must read the session");
-    // QA round 4 R4-4 (a) (sanctioned edit): the console shell now carries the Trip Strip in its subheader slot.
-    assert.ok(/<DashboardLayout( subheader=\{<SignedInTripStrip \/>\})?>/.test(shell), "BrowseShell must render DashboardLayout for a signed-in traveler");
-    assert.ok(shell.includes("<Layout>"), "BrowseShell must render the public Layout for a guest");
+    assert.ok(shell.includes("CityFeedShell"), "BrowseShell must use the new city feed shell");
+    assert.ok(!shell.includes("DashboardLayout"), "BrowseShell must not import the old sidebar shell");
+    const city = codeClient("components/city-feed-shell.tsx");
+    assert.ok(city.includes("useAuth"), "CityFeedShell reads the session");
+    assert.ok(city.includes("<Layout>"), "CityFeedShell keeps the public Layout for a guest");
+  });
+
+  it("L10 traveler routes no longer import the old sidebar shell", () => {
+    const travelers = [
+      "App.tsx",
+      "components/browse-shell.tsx",
+      "components/plan-page-shell.tsx",
+      "components/console-aware-layout.tsx",
+      "pages/my-bookings.tsx",
+      "pages/inbox.tsx",
+      "pages/my-events.tsx",
+      "pages/my-trips.tsx",
+      "pages/dashboard.tsx",
+      "pages/dashboard-listing.tsx",
+      "pages/profile.tsx",
+      "pages/cart.tsx",
+    ];
+    for (const rel of travelers) {
+      assert.doesNotMatch(codeClient(rel), /DashboardLayout|dashboard-layout/, rel);
+    }
+    for (const rel of [
+      "pages/expert-status.tsx",
+      "pages/provider-status.tsx",
+      "pages/expert/city-knowledge-test.tsx",
+      "pages/admin/message-moderation.tsx",
+    ]) {
+      assert.match(codeClient(rel), /DashboardLayout/, `${rel} stays on the shared console shell`);
+    }
+  });
+
+  it("CT-2 traveler pages use the top bar's 1152px container", () => {
+    const frame = codeClient("components/standalone-page-frame.tsx");
+    assert.match(frame, /max-w-\[1152px\] px-3/);
+    const home = codeClient("pages/dashboard.tsx");
+    assert.match(home, /max-w-\[1152px\]/);
+  });
+
+  it("CT-1 the plan page keeps the V24 top bar", () => {
+    const planShell = codeClient("components/plan-page-shell.tsx");
+    assert.match(planShell, /R3TopBar/);
+    assert.match(planShell, /PaymentMethodSetupGate/);
+    assert.doesNotMatch(planShell, /DashboardLayout/);
   });
 
   it("T5 the three ruled routes render inside the shell", () => {
@@ -94,13 +136,15 @@ describe("console grammar — one scope, tokens only", () => {
       assert.ok(i !== -1, `App.tsx must route ${path}`);
       return app.slice(i, app.indexOf("</Route>", i));
     };
-    for (const path of ["/experts", "/cart"]) {
-      const block = routeBlock(path);
-      assert.ok(block.includes("<BrowseShell>"), `${path} must render inside BrowseShell`);
-      assert.ok(!block.includes("<Layout>"), `${path} must not hard-wrap the public Layout`);
-    }
+    const experts = routeBlock("/experts");
+    assert.ok(experts.includes("<CityFeedShell>"), "/experts must render inside CityFeedShell after Lane 6");
+    assert.ok(!experts.includes("<Layout>"), "/experts must not hard-wrap the public Layout");
+    const cart = routeBlock("/cart");
+    assert.ok(cart.includes("<CityFeedShell>"), "/cart must render inside CityFeedShell after Lane 5");
+    assert.ok(!cart.includes("<Layout>"), "/cart must not hard-wrap the public Layout");
     const dl = codeClient("pages/discover-location.tsx");
-    assert.ok(dl.includes("<BrowseShell>"), "discover-location must render its chrome through BrowseShell");
+    assert.ok(dl.includes("<CityFeedShell>"), "discover-location must render its chrome through CityFeedShell");
+    assert.ok(!dl.includes("<BrowseShell>"), "discover-location must not use the old browse shell");
     assert.ok(!/import\s*\{[^}]*\bLayout\b[^}]*\}\s*from\s*"@\/components\/layout"/.test(dl),
       "discover-location must not import the public Layout directly");
   });

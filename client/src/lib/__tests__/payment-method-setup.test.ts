@@ -199,14 +199,20 @@ test("a recorded supply sign-up skips the prompt; a missing tag does not", () =>
   );
 });
 
-test("the gate reuses AddCardDialog and is mounted once from App", () => {
+test("the gate reuses AddCardDialog; the shells mount band, the old shell keeps fixed", () => {
   const gate = read("client", "src", "components", "payment", "PaymentMethodSetupGate.tsx");
   assert.match(gate, /import \{ AddCardDialog \}/);
   assert.equal(/import[^;]*SavePaymentMethodPrompt/.test(gate), false);
   assert.match(gate, /payment-method-setup-prompt/);
   assert.equal(gate.includes("payment-method-setup-required"), false);
   const app = read("client", "src", "App.tsx");
-  assert.match(app, /<PaymentMethodSetupGate\s*\/>/);
+  assert.equal(app.includes("<PaymentMethodSetupGate"), false, "the App-level mount is gone");
+  assert.match(read("client", "src", "components", "city-feed-shell.tsx"), /placement="band"/);
+  assert.match(read("client", "src", "components", "layout.tsx"), /placement="band"/);
+  assert.match(read("client", "src", "pages", "r3-no-plan.tsx"), /placement="band"/);
+  const dashboard = read("client", "src", "components", "dashboard-layout.tsx");
+  assert.match(dashboard, /placement="band"/);
+  assert.match(dashboard, /placement="fixed"/);
   const logout = read("client", "src", "hooks", "use-auth.ts");
   assert.match(logout, /clearPaymentMethodPromptDismissed\(\)/);
 });

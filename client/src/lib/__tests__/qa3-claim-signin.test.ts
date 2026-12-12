@@ -192,8 +192,10 @@ describe("QA round 3 PR 3 — the sign-in claim", () => {
     // The modal runs the claim before its full page load and goes to the claimed plan first.
     const modal = read("client/src/components/SignInModal.tsx");
     assert.match(modal, /const claimedIds = await claimGuestPlans\(/);
-    assert.match(modal, /window\.location\.href = claimLandingPath\(claimedIds\) \?\? safeDest \?\? getRoleHomePath\(role\);/);
-    assert.ok(modal.indexOf("const claimedIds = await claimGuestPlans(") < modal.indexOf("window.location.href = claimLandingPath(claimedIds)"));
+    assert.match(modal, /let destination = claimLandingPath\(claimedIds\) \?\? safeDest \?\? null;/);
+    assert.match(modal, /destination = await fetchTravelerHomePath\(\);/);
+    assert.match(modal, /window\.location\.href = destination \?\? getRoleHomePath\(role\);/);
+    assert.ok(modal.indexOf("const claimedIds = await claimGuestPlans(") < modal.indexOf("let destination = claimLandingPath(claimedIds)"));
   });
 
   it("C7 a 400 guest_session_required is nothing to claim: empty, memo stamped, no toast, not asked again", async () => {

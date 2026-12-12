@@ -46,6 +46,12 @@ describe("QA3 PR 4 — the traveler feed's recruit cards are gone", () => {
     assert.doesNotMatch(PAGE, /fetch\(`\/api\/services\/demand/, "…and no fetch of it remains");
   });
 
+  it("L9b the feed header carries no MARKETPLACE block", () => {
+    assert.doesNotMatch(PAGE, /marketplace-route-/);
+    assert.doesNotMatch(PAGE, /MARKETPLACE_RAIL/);
+    assert.doesNotMatch(PAGE, />Marketplace</);
+  });
+
   it("P3 the empty-market recruitment section is gone, copy included", () => {
     assert.doesNotMatch(PAGE, /section-expert-recruitment-generic/, "the section is retired");
     assert.doesNotMatch(PAGE, /link-expert-recruitment-earn/, "its link is retired");

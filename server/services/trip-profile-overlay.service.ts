@@ -8,6 +8,7 @@
  * trip rails can neither forge nor wipe it (§19 layer 2).
  */
 import { PLAN_OPENS_ON_KEY } from "@shared/plan-view";
+import { PLAN_SHARE_SHOW_GOING_KEY } from "@shared/plan-share";
 import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { trips } from "@shared/schema";
@@ -62,7 +63,7 @@ export async function addSkippedCorridor(tripId: string, corridorKey: string): P
  * (inert since the slip-first hotfix, ledger `2026-11-07-slip-first-landing`: nothing stamps or reads it, and it stays
  * guarded so a client can never set it). A client-sent `preferences` never carries them, and a client update never erases them.
  */
-export const SERVER_OWNED_TRIP_PREFERENCE_KEYS = [TRIP_PROFILE_OVERLAY_KEY, PLAN_OPENS_ON_KEY] as const;
+export const SERVER_OWNED_TRIP_PREFERENCE_KEYS = [TRIP_PROFILE_OVERLAY_KEY, PLAN_OPENS_ON_KEY, PLAN_SHARE_SHOW_GOING_KEY] as const;
 
 export function stripClientProfileOverlay<T extends Record<string, unknown> | null | undefined>(preferences: T): T {
   if (!preferences || typeof preferences !== "object") return preferences;

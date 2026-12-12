@@ -142,14 +142,13 @@ export const navGroupsConfig: NavGroupConfig[] = [
     i18nKey: "groups.marketplace",
     // OCC-1 (ledger `2026-11-04-occ1-occasion-entries`; Leon, Nov 3: "/marketplace gets fixed or removed from the nav"):
     // the trigger is a real link to the default browse surface; the dropdown keeps its children.
-    href: "/destinations",
+    href: "/discover",
     defaultCity: true,
     sections: [
       {
         title: "BROWSE",
         i18nKey: "sections.browse",
         items: [
-          { name: "Destinations", i18nKey: "links.byLocation", href: "/destinations", defaultCity: true, description: "Explore destinations and cities" },
           { name: "Events", i18nKey: "links.byDate", href: "/events", description: "Upcoming events & activities" },
           { name: "Ready-Made Trips", i18nKey: "links.readyMadeTrips", href: "/ready-made", description: "Expert-built trips, ready to buy" },
           { name: "Services", i18nKey: "links.browseServices", href: "/services", description: "Book tours, photography, transport & more" },
@@ -309,7 +308,6 @@ export const footerSectionsConfig: FooterSectionConfig[] = [
       // Same target as the hero CTA: the planning modal, occasion step first.
       { label: 'Start a plan', i18nKey: 'footer.links.startAPlan', action: 'startPlan' },
       { label: 'Occasions', i18nKey: 'footer.links.occasions',       href: '/experiences' },
-      { label: 'Destinations', i18nKey: 'footer.links.destinations', href: '/destinations', defaultCity: true },
       { label: 'How it works', i18nKey: 'footer.links.howItWorks',   href: '/how-it-works' },
       { label: 'Pricing', i18nKey: 'footer.links.pricing',           href: '/pricing' },
     ],

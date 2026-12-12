@@ -8,6 +8,7 @@
  */
 import { GemDetails } from "@/components/details/GemDetails";
 import { EventDetails } from "@/components/details/EventDetails";
+import { interestRefForFeedItem } from "@/lib/content-interests";
 import { ServiceDetails } from "@/components/details/ServiceDetails";
 import { SupplyDetails } from "@/components/details/SupplyDetails";
 import { RecommendationDetails } from "@/components/details/RecommendationDetails";
@@ -74,7 +75,7 @@ export function BentoDetails({
       neighbourhood: data.neighbourhood ?? data.areaName ?? null,
       imagePath: data.imagePath ?? data.imageUrl ?? null,
     };
-    return <EventDetails event={eventForDetails} open={open} onClose={onClose} extraFacts={commission} />;
+    return <EventDetails event={eventForDetails} open={open} onClose={onClose} extraFacts={commission} interestRef={interestRefForFeedItem(item, "event")} />;
   }
 
   if (item.kind === "vendor-service") {

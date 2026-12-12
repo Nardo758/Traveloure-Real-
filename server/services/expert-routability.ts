@@ -154,8 +154,17 @@ export async function routableUserIds(userIds: readonly string[]): Promise<Set<s
  * server-side, and never published.
  */
 export async function directoryExperts<T extends { id?: unknown }>(experts: readonly T[]): Promise<T[]> {
-  const ok = await routableUserIds(experts.map((e) => String(e.id ?? "")).filter(Boolean));
-  return experts.filter((e) => ok.has(String(e.id ?? "")));
+  const ids = experts.map((e) => String(e.id ?? "")).filter(Boolean);
+  const ok = await routableUserIds(ids);
+  if (ok.size === 0) return [];
+  const { db } = await import("../db");
+  const live = await db.execute(sql`
+    SELECT DISTINCT ps.user_id AS id FROM provider_services ps
+    WHERE ps.user_id IN (${sql.join(Array.from(ok).map((id) => sql`${id}`), sql`, `)})
+      AND ps.approval_status = 'approved' AND ps.status = 'active'
+  `);
+  const liveIds = new Set((live.rows ?? []).map((row: any) => String(row.id)));
+  return experts.filter((e) => ok.has(String(e.id ?? "")) && liveIds.has(String(e.id ?? "")));
 }
 
 /** The routing filter, resolved: `routableExpertSql` over the CURRENT pool-account id. */
@@ -288,7 +297,12 @@ export async function isPublicExpertProfileId(userId: string | null | undefined)
   const { db } = await import("../db");
   const r = await db.execute(sql`
     SELECT lef.status, u.email, u.is_test FROM users u LEFT JOIN local_expert_forms lef ON lef.user_id = u.id
-    WHERE u.id = ${userId} LIMIT 1
+    WHERE u.id = ${userId}
+      AND EXISTS (
+        SELECT 1 FROM provider_services ps
+        WHERE ps.user_id = u.id AND ps.approval_status = 'approved' AND ps.status = 'active'
+      )
+    LIMIT 1
   `);
   const f = (r.rows?.[0] ?? null) as any;
   if (!f) return false;

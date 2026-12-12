@@ -75,6 +75,7 @@ import { UserMenu } from "@/components/user-menu";
 import { NotificationBell } from "@/components/notification-bell";
 import { navGroupsConfig, authNavConfig, visibleFooterSections, activeNavGroupName, navEntryHref } from "@/lib/nav-config";
 import { TripStrip } from "@/components/trip/trip-strip";
+import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 // Cut-list #1 slice A: the ribbon still mounts on the MARKETING pages. It left the TRAVELER path
 // only, by dropping /experiences from TICKER_MARKETING_PATHS — not by unmounting it everywhere.
 import { CityTickerTape } from "@/components/CityTickerTape";
@@ -1190,6 +1191,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       <KyotoMarketNotice />
+
+      <PaymentMethodSetupGate placement="band" tone="site" />
 
       {/* Global trip strip — THE plan surface (header fix v2): sticky under the nav, fed the one plan state. */}
       <TripStrip planState={headerState} datesTarget={headerDates} signedIn={!!user} />

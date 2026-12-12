@@ -44,7 +44,7 @@ import { useOccasionSwitches } from "@/hooks/use-occasion-switches";
 import { useTrip } from "@/hooks/use-trips";
 import { parseTripDate } from "@/lib/calendar-date";
 
-type PlanGuestRsvp = "attending" | "declined" | "pending" | "not_invited";
+type PlanGuestRsvp = "attending" | "maybe" | "declined" | "pending" | "not_invited";
 
 interface RosterEvent {
   id: string;
@@ -59,6 +59,8 @@ interface RosterGuest {
   from?: string;
   dietary: string[];
   rsvp: Record<string, PlanGuestRsvp>;
+  fromLink?: boolean;
+  planRsvp?: PlanGuestRsvp;
 }
 
 interface PlanGuestRoster {
@@ -67,14 +69,17 @@ interface PlanGuestRoster {
   totals: {
     invited: number;
     attending: number;
-    /** ABSENT when no guest states an origin country — the tile is then not rendered at all. */
+    /** ABSENT when no guest states an origin country, or when no link reply joined the roster. */
     countries?: number;
-    perEvent: Record<string, { invited: number; attending: number }>;
+    linkReplies?: number;
+    linkGoingHeadcount?: number;
+    perEvent: Record<string, { invited: number; attending: number; headcount?: number }>;
   };
 }
 
 const RSVP_LABEL: Record<PlanGuestRsvp, string> = {
   attending: "Attending",
+  maybe: "Maybe",
   declined: "Declined",
   pending: "No reply",
   not_invited: "Not invited",
@@ -97,6 +102,12 @@ function RsvpMark({ rsvp }: { rsvp: PlanGuestRsvp }) {
           <path d="M6 6l12 12M18 6L6 18" />
         </svg>
       )}
+      {rsvp === "maybe" && (
+        <svg {...common} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" className="text-amber-600 dark:text-amber-400" aria-hidden="true">
+          <path d="M9.5 9a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8" />
+          <path d="M12 17h.01" />
+        </svg>
+      )}
       {rsvp === "pending" && (
         <svg {...common} stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-muted-foreground/70" aria-hidden="true">
           <circle cx="12" cy="12" r="8" />
@@ -117,6 +128,11 @@ function RsvpMark({ rsvp }: { rsvp: PlanGuestRsvp }) {
  * otherwise the guest has not replied.
  */
 function overallRsvp(guest: RosterGuest): string {
+  if (guest.planRsvp) {
+    if (guest.planRsvp === "attending") return "Going";
+    if (guest.planRsvp === "maybe") return "Maybe";
+    if (guest.planRsvp === "declined") return "Can't make it";
+  }
   const answers = Object.values(guest.rsvp);
   if (answers.includes("attending")) return "Yes";
   if (answers.includes("declined")) return "Declined";
@@ -259,6 +275,9 @@ export default function PlanGuestsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatTile value={totals.invited} label="Invited" testId="stat-invited" />
         <StatTile value={totals.attending} label="Attending" testId="stat-attending" />
+        {typeof totals.linkReplies === "number" && totals.linkReplies > 0 ? (
+          <StatTile value={totals.linkReplies} label="From link" testId="stat-from-link" />
+        ) : null}
         {/* OMITTED, NOT ZERO (§13): the server sends `countries` only when a guest has stated an
             origin country. "0 countries of origin" would read as a fact about the guests. */}
         {typeof totals.countries === "number" && (
@@ -294,6 +313,9 @@ export default function PlanGuestsPage() {
                       <span data-testid={`column-event-${event.id}`}>{eventLabel(event, index)}</span>
                       <span className="normal-case tracking-normal text-[10.5px] text-muted-foreground/80">
                         {totals.perEvent[event.id]?.attending ?? 0} of {totals.perEvent[event.id]?.invited ?? 0} attending
+                        {typeof totals.perEvent[event.id]?.headcount === "number" && (totals.perEvent[event.id]?.headcount ?? 0) > 0
+                          ? ` \u00b7 ${totals.perEvent[event.id]?.headcount} going`
+                          : ""}
                       </span>
                       {/* The ONE invite writer is GuestInviteManager, opened for THIS event — no
                           second invite rail is built here. */}
@@ -324,6 +346,14 @@ export default function PlanGuestsPage() {
                   <tr key={guest.key} className="border-t border-border" data-testid={`row-guest-${guest.key}`}>
                     <td className="px-3 py-2.5">
                       <span className="font-medium text-foreground">{guest.name}</span>
+                      {guest.fromLink ? (
+                        <span
+                          className="ml-1.5 whitespace-nowrap rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.04em] text-muted-foreground"
+                          data-testid="badge-from-link"
+                        >
+                          From link
+                        </span>
+                      ) : null}
                       {guest.email && guest.email !== guest.name && (
                         <span className="block text-xs text-muted-foreground">{guest.email}</span>
                       )}
