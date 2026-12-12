@@ -1,11 +1,11 @@
 # Mounted mutation authorization inventory
 
-Generated from `server/routes.ts`. **802** raw mounted mutation registrations and **794** unique METHOD+normalizedPath pairs were found.
+Generated from `server/routes.ts`. **803** raw mounted mutation registrations and **795** unique METHOD+normalizedPath pairs were found.
 
-The unique-pair count is **+248** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
+The unique-pair count is **+249** from the historical 546 comparison clue. The generator does not read that clue: it follows the current source mount graph. Raw registrations retain currently mounted, later-shadowed registrations; duplicate registrations are listed in the JSON manifest. A changed count indicates current route additions/removals or mount-graph changes, not an automatic regression.
 
-Category totals: payments 31; admin 238; user-data 262; other 263.
-Boundary totals: admin-role 238; session-self 378; resource-owner 105; signature 7; public-or-system 66; unknown 0.
+Category totals: payments 31; admin 238; user-data 263; other 263.
+Boundary totals: admin-role 238; session-self 378; resource-owner 106; signature 7; public-or-system 66; unknown 0.
 
 | Method | Normalized path | Risk | Boundary | Ownership applicable | Expected ownership | Registrations | Fixture | Test |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -458,8 +458,9 @@ Boundary totals: admin-role 238; session-self 378; resource-owner 105; signature
 | POST | `/api/handoffs/:id/on-trip-support` | other | session-self | no | unknown | `server/routes/handoff.routes.ts:294` | unknown | unknown |
 | POST | `/api/handoffs/:id/on-trip-support/confirm` | other | session-self | no | unknown | `server/routes/handoff.routes.ts:314` | unknown | unknown |
 | POST | `/api/handoffs/:id/withdraw` | other | session-self | no | unknown | `server/routes/handoff.routes.ts:280` | unknown | unknown |
-| POST | `/api/identity/business/create-inquiry` | user-data | public-or-system | no | unknown | `server/routes/identity.routes.ts:64` (/business/create-inquiry) | unknown | unknown |
-| POST | `/api/identity/create-session` | user-data | session-self | no | unknown | `server/routes/identity.routes.ts:18` (/create-session) | unknown | unknown |
+| POST | `/api/identity/business/create-inquiry` | user-data | public-or-system | no | unknown | `server/routes/identity.routes.ts:183` (/business/create-inquiry) | unknown | unknown |
+| POST | `/api/identity/create-session` | user-data | session-self | no | unknown | `server/routes/identity.routes.ts:24` (/create-session) | unknown | unknown |
+| POST | `/api/identity/recheck` | user-data | resource-owner | no | verified | `server/routes/identity.routes.ts:107` (/recheck) | unknown | unknown |
 | POST | `/api/instagram/data-deletion` | other | public-or-system | no | unknown | `server/routes/instagram.ts:636` (/data-deletion) | unknown | unknown |
 | POST | `/api/instagram/deauthorize` | other | public-or-system | no | unknown | `server/routes/instagram.ts:598` (/deauthorize) | unknown | unknown |
 | POST | `/api/instagram/disconnect` | other | session-self | no | unknown | `server/routes/instagram.ts:533` (/disconnect) | unknown | unknown |
@@ -768,10 +769,10 @@ Boundary totals: admin-role 238; session-self 378; resource-owner 105; signature
 | POST | `/api/waitlist` | other | public-or-system | no | unknown | `server/routes/launch-waitlist.routes.ts:58` | unknown | unknown |
 | POST | `/api/waitlist/unsubscribe` | other | public-or-system | no | unknown | `server/routes/launch-waitlist.routes.ts:111` | unknown | unknown |
 | POST | `/api/wallet/add-credits` | payments | session-self | no | self | `server/routes/payments.routes.ts:282` | unknown | unknown |
-| POST | `/api/webhooks/persona` | other | signature | no | unknown | `server/routes/webhooks.routes.ts:113` (/persona) | unknown | unknown |
-| POST | `/api/webhooks/resend` | other | signature | no | unknown | `server/routes/webhooks.routes.ts:692` (/resend) | unknown | unknown |
-| POST | `/api/webhooks/stripe` | payments | signature | no | unknown | `server/routes/webhooks.routes.ts:688` (/stripe) | unknown | unknown |
-| POST | `/api/webhooks/stripe-identity` | other | signature | no | unknown | `server/routes/webhooks.routes.ts:47` (/stripe-identity) | unknown | unknown |
+| POST | `/api/webhooks/persona` | other | signature | no | unknown | `server/routes/webhooks.routes.ts:168` (/persona) | unknown | unknown |
+| POST | `/api/webhooks/resend` | other | signature | no | unknown | `server/routes/webhooks.routes.ts:747` (/resend) | unknown | unknown |
+| POST | `/api/webhooks/stripe` | payments | signature | no | unknown | `server/routes/webhooks.routes.ts:743` (/stripe) | unknown | unknown |
+| POST | `/api/webhooks/stripe-identity` | other | signature | no | verified | `server/routes/webhooks.routes.ts:50` (/stripe-identity) | unknown | unknown |
 | POST | `/api/weekend-digest/unsubscribe` | other | public-or-system | no | unknown | `server/routes/weekend-digest.routes.ts:70` | unknown | unknown |
 | POST | `/email-preferences` | other | session-self | no | unknown | `server/routes/itinerary-email-preferences.routes.ts:78` | unknown | unknown |
 | POST | `/email-preferences/unsubscribe/:token` | other | resource-owner | no | verified | `server/routes/itinerary-email-preferences.routes.ts:110` | unknown | unknown |

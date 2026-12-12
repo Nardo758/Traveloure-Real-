@@ -40,6 +40,8 @@ import { paymentOnRecordSql } from "./services/payment-on-record";
 import { hasPaymentOnRecord, NO_PAYMENT_ON_RECORD } from "@shared/payment-on-record";
 import { isProviderRole, isAdminRole } from "@shared/roles";
 import { mintLedgerForRole } from "@shared/earner-ledger";
+import type { IdentityStatus } from "@shared/identity-verification";
+import { writeIdentityStatus } from "./services/identity-verification.service";
 import { crossLedgerUnspentSql, readEarnerLedger } from "./services/earner-ledger.service";
 import { externalPayoutMethod, type PayoutStatusUpdateOptions } from "./config/payout.config";
 import { lockStripeTransferDecision } from "./services/payout-setup.service";
@@ -8989,18 +8991,38 @@ export class DatabaseStorage implements IStorage {
 
   // ── Identity verification ─────────────────────────────────────────────────
 
+  /**
+   * L1-2 (AUDIT-BACKOFFICE-OPS.md batch L1): this was a bare `UPDATE ... WHERE user_id` with no
+   * row-count check, so a call for an account holding no form row of that type wrote nothing and
+   * told its caller nothing. The identity webhook then ACKed the delivery, and the person sat in
+   * `processing` with no way out.
+   *
+   * It is now a thin DELEGATE to `writeIdentityStatus`, which reports how many rows it touched, so
+   * there is ONE implementation of this write (section 18 rule 1) and a future caller cannot reach
+   * the unchecked version. The signature is unchanged and it still returns void, because its
+   * callers were written against that: a caller that needs the count calls the writer directly, as
+   * the webhook and the re-check route both now do. It stays a sanctioned writer (see the
+   * `stripFormVerificationFields` note above); what changed is what it is built on.
+   */
   async updateFormIdentityVerification(
     formType: 'expert' | 'provider',
     userId: string,
     status: string,
     verifiedAt?: Date,
   ): Promise<void> {
-    const updates: any = { identityVerificationStatus: status };
-    if (verifiedAt) updates.identityVerifiedAt = verifiedAt;
-    if (formType === 'expert') {
-      await db.update(localExpertForms).set(updates).where(eq(localExpertForms.userId, userId));
-    } else {
-      await db.update(serviceProviderForms).set(updates).where(eq(serviceProviderForms.userId, userId));
+    const written = await writeIdentityStatus({
+      formType,
+      userId,
+      status: status as IdentityStatus,
+      verifiedAt: verifiedAt ?? null,
+    });
+    if (written === 0) {
+      // Not thrown: this signature promises nothing to its caller, and a throw here would change
+      // the behaviour of every existing call site. Said out loud so it is never silent again.
+      console.error(
+        `[updateFormIdentityVerification] ${formType} form status write for user ${userId} matched ` +
+        `ZERO rows; nothing recorded the status "${status}"`,
+      );
     }
   }
 

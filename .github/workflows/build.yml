@@ -543,6 +543,12 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Money leaves a trace (batches M2, M3)
         run: npx tsx --test shared/__tests__/payout-reconciliation.test.ts server/__tests__/money-trace-rails.test.ts
+      # Batch L1 (AUDIT-BACKOFFICE-OPS.md): the identity status mapping as a pure rule, and the
+      # rails that make a lost verification event recoverable (webhook 5xx, row counts, the owner's
+      # re-check, held-listing promotion). No database, no Stripe key.
+      - if: ${{ !cancelled() }}
+        name: Identity verification is recoverable (batch L1)
+        run: npx tsx --test shared/__tests__/identity-verification.test.ts server/__tests__/identity-recovery-rails.test.ts
       # N1-1: the back-office activity email kinds and their wording.
       - if: ${{ !cancelled() }}
         name: Earner activity email copy (N1-1)
