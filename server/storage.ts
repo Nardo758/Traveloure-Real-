@@ -38,6 +38,8 @@ import { pendingPlanItemMarker } from "@shared/pending-plan-items";
 import { OUT_OF_BAND_REFUND_KEY, outOfBandRefundOf } from "@shared/out-of-band-refund";
 import { paymentOnRecordSql } from "./services/payment-on-record";
 import { hasPaymentOnRecord, NO_PAYMENT_ON_RECORD } from "@shared/payment-on-record";
+// P0-1: the one definition of what a cover value is, and of the derived path that is never one.
+import { coverProxyPath, coverProxyServiceId, coverValueIsServerDerived, isManagedCoverRef } from "@shared/listing-cover";
 import { isProviderRole, isAdminRole } from "@shared/roles";
 import { mintLedgerForRole } from "@shared/earner-ledger";
 import type { IdentityStatus } from "@shared/identity-verification";
@@ -271,6 +273,31 @@ export type BookingStatusInTransaction = (
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   updated: ServiceBooking,
 ) => Promise<void>;
+
+/**
+ * B2-1: how a caller that is ALREADY inside a transaction mints a booking INSIDE it.
+ *
+ * `createServiceBookingAtomic` opens its own `db.transaction` by default, and a `db.transaction`
+ * started from inside another one runs on a SEPARATE POOL CONNECTION: it commits on its own and
+ * survives the outer rollback. `acceptQuote` (service-quotes.service.ts) is such a caller, and its
+ * own header rule 3 states that the claim, the mint and the booking_id stamp commit together. They
+ * did not. A failure after the mint rolled the quote back to `quoted` with the booking already
+ * committed and unstamped, and the next accept minted a SECOND booking from the one quote.
+ *
+ * Both fields are REQUIRED together, which is why this is a single object and not two optional
+ * parameters: `tx` without `afterCommit` would leave the post-commit content registration firing
+ * inside someone else's open transaction, registering a booking that may still roll back. tsc
+ * refuses that shape rather than this file having to state a fallback for it.
+ *
+ * The same posture `mintCompletionEarningsForBooking`'s `outerTx` already takes in this file.
+ */
+export interface BookingBirthOuterTransaction {
+  /** The caller's open transaction. The insert and the counter run ON it, never beside it. */
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0];
+  /** Takes the writer's post-commit effects; the CALLER runs them once its transaction commits. */
+  afterCommit: (effect: () => Promise<void>) => void;
+}
+
 
 export interface BookingStatusNotification {
   userId: string;
@@ -584,8 +611,11 @@ export interface IStorage {
    * DB transaction.  If either step fails the whole transaction rolls back — no phantom booking
    * row is ever left committed without a matching 201 response.  Use this instead of calling
    * createServiceBooking + incrementServiceBookings separately from a route handler.
+   *
+   * B2-1: a caller already inside a transaction passes `outer` so the insert and the counter run
+   * ON that transaction instead of on a second connection that commits independently of it.
    */
-  createServiceBookingAtomic(booking: InsertServiceBooking): Promise<ServiceBooking>;
+  createServiceBookingAtomic(booking: InsertServiceBooking, outer?: BookingBirthOuterTransaction): Promise<ServiceBooking>;
 
   updateServiceBookingStatus(id: string, status: string, reason?: string, expectedFromStatuses?: readonly string[], notify?: BookingStatusNotification | BookingStatusNotification[], payoutSnapshot?: Record<string, unknown> | null, inTransaction?: BookingStatusInTransaction): Promise<ServiceBooking | undefined>;
 
@@ -2556,8 +2586,10 @@ export class DatabaseStorage implements IStorage {
   static normalizeServiceImage<T extends { id: string; serviceImage?: string | null }>(svc: T): T {
     // CS-1 item 1: a listing whose place is under a no_photos block shows no cover or gallery, on every read.
     const visible = hideBlockedListingImages(svc as any) as T;
-    if (visible.serviceImage?.startsWith("covers:")) {
-      return { ...visible, serviceImage: `/api/services/${visible.id}/cover-image` };
+    // P0-1: the prefix and the path are spelled ONCE, in shared/listing-cover.ts, because the
+    // write-side guard has to recognise exactly what this projection produces.
+    if (isManagedCoverRef(visible.serviceImage)) {
+      return { ...visible, serviceImage: coverProxyPath(visible.id) };
     }
     return visible;
   }
@@ -3133,6 +3165,27 @@ export class DatabaseStorage implements IStorage {
       staffApprovedAt: _sta, staffApprovedBy: _stb,
       ...safeUpdates
     } = updates as Record<string, unknown>;
+    // P0-1 layer 2, the NEVER-CLOBBER guard, placed in STORAGE for the same reason as the strips
+    // above: every caller is covered, including the internal `as any` ones. A `serviceImage` that
+    // is the cover PROXY PATH is not a cover value at all (shared/listing-cover.ts) - it is what
+    // the normalized read hands a client, so handing it back says "unchanged". Stored, it would
+    // overwrite the `covers:<key>` reference with a string neither the proxy route nor any
+    // renderer can resolve, orphaning the uploaded bytes and 404ing the listing's cover. The key
+    // is DROPPED, so the stored value survives; a real URL is not this shape and still replaces it.
+    if (
+      Object.prototype.hasOwnProperty.call(safeUpdates, 'serviceImage') &&
+      coverValueIsServerDerived((safeUpdates as Record<string, unknown>).serviceImage)
+    ) {
+      const named = coverProxyServiceId((safeUpdates as Record<string, unknown>).serviceImage);
+      // Two different mistakes, said apart (CLAUDE.md 13): a form round trip, or a path naming
+      // some OTHER listing. Both are refused; only the first is routine.
+      console.warn(
+        named === id
+          ? `[P0-1] updateProviderService(${id}): dropped a serviceImage that was this listing's own cover proxy path - the stored cover is kept unchanged.`
+          : `[P0-1] updateProviderService(${id}): dropped a serviceImage that was the cover proxy path of listing ${named} - a proxy path is never a storable cover value.`,
+      );
+      delete (safeUpdates as Record<string, unknown>).serviceImage;
+    }
     let patch: Partial<InsertProviderService> = safeUpdates as Partial<InsertProviderService>;
     // Derive: stamp the delivery clock only when the deliverable value CHANGES to a non-empty
     // one. Re-saving the same value on an unrelated listing edit must not restamp (that would
@@ -3701,8 +3754,12 @@ export class DatabaseStorage implements IStorage {
    * - PI fields are stripped before the transaction so the predicate is never violated.
    * - registerContent is called AFTER the transaction commits (best-effort; failure there
    *   is logged but must not roll back the already-committed booking).
+   *
+   * B2-1: when `outer` is supplied the insert and the counter run on the CALLER's transaction and
+   * the content registration is handed to the caller to run after ITS commit. See
+   * `BookingBirthOuterTransaction` for why a nested `db.transaction` was not atomic at all.
    */
-  async createServiceBookingAtomic(booking: InsertServiceBooking): Promise<ServiceBooking> {
+  async createServiceBookingAtomic(booking: InsertServiceBooking, outer?: BookingBirthOuterTransaction): Promise<ServiceBooking> {
     // ── PS15 layer 2 strip (same as createServiceBooking) ───────────────────
     // D-6 (ledger `2026-09-15-d24-d26-acceptance-columns`): the acceptance/delivery columns are
     // stripped on BOTH writers — unlike V-10's `booking_details` strip below, no server composer
@@ -3784,7 +3841,7 @@ export class DatabaseStorage implements IStorage {
     // If the counter UPDATE throws (e.g. the service row was deleted mid-flight) the
     // transaction rolls back and no booking row is committed, so the route returns 500
     // without having created a phantom booking that the user would then duplicate on retry.
-    const newBooking = await db.transaction(async (tx) => {
+    const mint = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
       const [row] = await tx
         .insert(serviceBookings)
         .values({
@@ -3798,20 +3855,33 @@ export class DatabaseStorage implements IStorage {
         .set({ bookingsCount: sql`${providerServices.bookingsCount} + 1`, updatedAt: new Date() })
         .where(eq(providerServices.id, safeBooking.serviceId as string));
       return row;
-    });
+    };
+    // B2-1: the SAME shape mintCompletionEarningsForBooking's outerTx takes. A caller's own
+    // transaction is a WIDER guarantee than this writer's, not a weaker one: the insert and the
+    // counter still commit or roll back together, and now they do so with the caller's own writes.
+    const newBooking = outer ? await mint(outer.tx) : await db.transaction(mint);
 
     // ── Best-effort content registration (non-fatal after commit) ────────────
-    this.registerContent({
-      trackingNumber,
-      contentType: 'booking',
-      contentId: newBooking.id,
-      ownerId: newBooking.travelerId,
-      title: `Booking ${trackingNumber}`,
-      status: newBooking.status === 'pending' ? 'pending_review' : 'published',
-      metadata: { serviceId: newBooking.serviceId, providerId: newBooking.providerId },
-    }).catch((err: unknown) =>
-      console.error('[booking] registerContent failed after atomic create (non-fatal):', err),
-    );
+    const register = async () => {
+      await this.registerContent({
+        trackingNumber,
+        contentType: 'booking',
+        contentId: newBooking.id,
+        ownerId: newBooking.travelerId,
+        title: `Booking ${trackingNumber}`,
+        status: newBooking.status === 'pending' ? 'pending_review' : 'published',
+        metadata: { serviceId: newBooking.serviceId, providerId: newBooking.providerId },
+      });
+    };
+    if (outer) {
+      // Inside a caller's transaction there is no "after commit" HERE to run this at, and firing it
+      // now would register a booking the caller may still roll back. The caller runs it.
+      outer.afterCommit(register);
+    } else {
+      register().catch((err: unknown) =>
+        console.error('[booking] registerContent failed after atomic create (non-fatal):', err),
+      );
+    }
 
     return newBooking;
   }
@@ -5973,7 +6043,13 @@ export class DatabaseStorage implements IStorage {
     }
     if ((updates as any).cancellationPolicy !== undefined) patch.cancellationPolicy = (updates as any).cancellationPolicy;
     if ((updates as any).leadTime !== undefined) patch.leadTime = (updates as any).leadTime;
-    if ((updates as any).imageUrl !== undefined) patch.serviceImage = (updates as any).imageUrl;
+    // P0-1: the second door onto the same column. Same rule, same reason (shared/listing-cover.ts):
+    // the proxy path is a derived read value, so a caller handing it back means "unchanged".
+    if ((updates as any).imageUrl !== undefined && !coverValueIsServerDerived((updates as any).imageUrl)) {
+      patch.serviceImage = (updates as any).imageUrl;
+    } else if (coverValueIsServerDerived((updates as any).imageUrl)) {
+      console.warn(`[P0-1] updateProviderServiceListing(${id}): dropped an imageUrl that was a cover proxy path - the stored cover is kept unchanged.`);
+    }
     if ((updates as any).galleryImages !== undefined) patch.galleryImages = (updates as any).galleryImages;
     if ((updates as any).experienceTypes !== undefined) patch.experienceTypes = (updates as any).experienceTypes;
 

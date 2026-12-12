@@ -530,7 +530,13 @@ function OneOffSlotsRail({ serviceId, presetDate }: { serviceId: string; presetD
   const [newStart, setNewStart] = useState("09:00");
   const [newEnd, setNewEnd] = useState("17:00");
   const [newSeats, setNewSeats] = useState(1);
-  const [note, setNote] = useState("");
+  // P0-16: there was a "Note (optional)" input here. Nothing sent it, `POST /api/provider/
+  // availability` has no field for it, and `vendor_availability_slots` has no column to hold it -
+  // so a provider typed a note about the slot and it was discarded on Add, silently. Deleted
+  // rather than left as a field that looks like it works (CLAUDE.md 18c: a control with no
+  // consumer is deleted, never kept as a future maybe). Giving a slot a real note is a schema
+  // change AND a product decision about who reads it (the traveler? ops? the provider alone?),
+  // and neither is this batch's to take.
 
   const addMutation = useMutation({
     mutationFn: async () => {
@@ -542,7 +548,7 @@ function OneOffSlotsRail({ serviceId, presetDate }: { serviceId: string; presetD
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["/api/provider/availability"] });
       toast({ title: "One-off slot added" });
-      setShowAdd(false); setNewDate(""); setNewStart("09:00"); setNewEnd("17:00"); setNewSeats(1); setNote("");
+      setShowAdd(false); setNewDate(""); setNewStart("09:00"); setNewEnd("17:00"); setNewSeats(1);
     },
     onError: (e: any) => toast({ title: "Could not add slot", description: e?.message, variant: "destructive" }),
   });
@@ -585,7 +591,6 @@ function OneOffSlotsRail({ serviceId, presetDate }: { serviceId: string; presetD
               placeholder="Seats"
               style={fieldStyle}
             />
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" style={fieldStyle} />
             <div style={{ display: "flex", gap: 7 }}>
               <GhostBtn onClick={() => addMutation.mutate()} style={{ background: ACC, color: PAP, borderColor: ACC }}>
                 {addMutation.isPending ? "Adding…" : "Add slot"}

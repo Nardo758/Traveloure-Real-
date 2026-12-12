@@ -32,6 +32,8 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ListingThemePicker, type ListingThemeOption } from "@/components/listing-theme-picker";
 import { suggestThemeSlug, THEME_REQUIRED_MESSAGE } from "@shared/experience-themes";
+// P0-1: the one rule for what a cover value is. The proxy path is a derived read, never stored.
+import { coverValueIsServerDerived, LISTING_COVER_COPY } from "@shared/listing-cover";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
@@ -1658,7 +1660,17 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
             ? formData.depositFlatAmount
             : null,
         leadTime: formData.leadTime || null,
-        serviceImage: formData.serviceImage || null,
+        // P0-1 NEVER-CLOBBER, the SAME posture this file already takes for the deliverable file
+        // below: the owner read normalizes a managed cover to its proxy path, and the upload
+        // response IS that path, so what this form holds after either is a value the server
+        // derived - never a cover value. Sending it back overwrote the stored `covers:<key>`,
+        // orphaned the uploaded bytes and 404ed the cover on the next save. Omitted entirely, so
+        // the stored value survives; pasting a real URL still replaces it, because a real URL is
+        // not this shape. The server drops it too (shared/listing-cover.ts), for the rails that
+        // never read this file.
+        ...(coverValueIsServerDerived(formData.serviceImage)
+          ? {}
+          : { serviceImage: formData.serviceImage || null }),
         galleryImages: formData.galleryImages,
         // D3: the deliverable file only means something for pdf delivery — never send a
         // stale value up for a listing that has since switched to a different delivery
@@ -5134,6 +5146,11 @@ export function ServiceForm({ role, id, onSuccess, draftOnly = false }: ServiceF
               className="mt-2"
               data-testid="input-service-image"
             />
+            {coverValueIsServerDerived(formData.serviceImage) && (
+              <p className="mt-2 text-xs text-muted-foreground" data-testid="text-managed-cover-hint">
+                {LISTING_COVER_COPY.managedCoverHint}
+              </p>
+            )}
             {formData.serviceImage && (
               <img
                 src={formData.serviceImage}

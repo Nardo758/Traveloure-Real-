@@ -31,6 +31,8 @@ import { Button } from "@/components/ui/button";
 import { X, Plus } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+// P0-16: the cover rail's one client caller, so the photos this form collects are actually sent.
+import { COVER_UPLOAD_COPY, COVER_UPLOAD_TYPES, coverFileAccepted, uploadListingCover } from "@/lib/listing-cover-upload";
 import { Link } from "wouter";
 import {
   CANCELLATION_POLICY_TYPES,
@@ -132,8 +134,12 @@ export default function PropertyCreate() {
   const [propHouseRules, setPropHouseRules] = useState("");
   const [amenities, setAmenities] = useState<string[]>(["Wi-Fi", "Kitchen", "Air conditioning"]);
   const [amenityDraft, setAmenityDraft] = useState("");
-  const [propertyPhotos, setPropertyPhotos] = useState<{ name: string; url: string }[]>([]);
-  const [roomPhotos, setRoomPhotos] = useState<Record<string, { name: string; url: string }[]>>({});
+  // P0-16: the FILE is kept, not just its preview URL. Before this, the provider picked photos,
+  // saw them, submitted, and they were gone: nothing sent them, nothing stored them (the local
+  // draft below never held them either, and a blob URL does not survive a reload). They are now
+  // uploaded through the EXISTING owner-gated cover rail once the rows they belong to exist.
+  const [propertyPhotos, setPropertyPhotos] = useState<{ name: string; url: string; file: File }[]>([]);
+  const [roomPhotos, setRoomPhotos] = useState<Record<string, { name: string; url: string; file: File }[]>>({});
   const [draftStatus, setDraftStatus] = useState<"loading" | "saved" | "saving">("loading");
   const draftHydrated = useRef(false);
   const draftKey = "provider-property-create-draft";
@@ -185,10 +191,59 @@ export default function PropertyCreate() {
 
   function addPhotos(files: FileList | null, roomKey?: string) {
     if (!files) return;
-    const photos = Array.from(files).filter((f) => f.type.startsWith("image/")).slice(0, 6)
-      .map((file) => ({ name: file.name, url: URL.createObjectURL(file) }));
+    // P0-16: filtered by what the cover rail ACCEPTS (JPEG/PNG, magic-byte gated server-side),
+    // not by "any image". Accepting a webp here only to have the upload refuse it later is the
+    // kind of promise CLAUDE.md 13 refuses: the picker now matches the rail.
+    const all = Array.from(files);
+    const usable = all.filter((f) => coverFileAccepted(f)).slice(0, 6);
+    if (usable.length < all.length) {
+      toast({
+        title: "Some files were not added",
+        description: COVER_UPLOAD_COPY.wrongType,
+        variant: "destructive",
+      });
+    }
+    const photos = usable.map((file) => ({ name: file.name, url: URL.createObjectURL(file), file }));
+    if (photos.length === 0) return;
     if (roomKey) setRoomPhotos((prev) => ({ ...prev, [roomKey]: [...(prev[roomKey] ?? []), ...photos] }));
     else setPropertyPhotos((prev) => [...prev, ...photos]);
+  }
+
+  /**
+   * P0-16: send the staged photos once the rows exist.
+   *
+   * The property and every room are `provider_services` rows, so the cover rail they need already
+   * exists and no new endpoint is invented for this. ONE cover per row is what that rail holds, so
+   * the FIRST staged photo of each is uploaded and the screen says so; the rest are named as not
+   * sent, with where to add them, rather than disappearing.
+   *
+   * Non-fatal by construction (CLAUDE.md 15b): the property is already created and approved-pending
+   * by the time this runs, so a failed photo reports itself and never undoes the creation.
+   */
+  async function uploadStagedPhotos(
+    propertyId: string | undefined,
+    createdRooms: Array<{ id?: string; serviceName?: string }>,
+  ): Promise<{ sent: number; failed: number; notSent: number }> {
+    const jobs: Array<{ serviceId: string; file: File }> = [];
+    if (propertyId && propertyPhotos[0]) jobs.push({ serviceId: propertyId, file: propertyPhotos[0].file });
+    roomDrafts.forEach((draft, idx) => {
+      const staged = roomPhotos[draft.key]?.[0];
+      const room = createdRooms[idx];
+      if (!staged || !room?.id) return;
+      // The rooms come back in the order they were sent (one multi-row insert), so index is the
+      // pairing. It is CHECKED against the name rather than trusted: a photo on the wrong room is
+      // worse than a photo the provider has to add again, so a mismatch sends nothing for it.
+      const sentName = draft.roomName.trim();
+      if (room.serviceName && sentName && room.serviceName !== sentName) return;
+      jobs.push({ serviceId: room.id, file: staged.file });
+    });
+    const extras =
+      Math.max(0, propertyPhotos.length - 1) +
+      roomDrafts.reduce((n, d) => n + Math.max(0, (roomPhotos[d.key]?.length ?? 0) - 1), 0);
+    if (jobs.length === 0) return { sent: 0, failed: 0, notSent: extras };
+    const results = await Promise.all(jobs.map((job) => uploadListingCover(job.serviceId, job.file)));
+    const failed = results.filter((r) => !r.ok).length;
+    return { sent: results.length - failed, failed, notSent: extras };
   }
 
   /* ── validation ── */
@@ -268,13 +323,27 @@ export default function PropertyCreate() {
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/provider/properties"] });
       queryClient.invalidateQueries({ queryKey: ["/api/provider/services"] });
+      // P0-16: the staged photos go now, to the rows that now exist. Awaited before the toast so
+      // what the provider is told about their photos is what actually happened, never a guess.
+      // The route answers `{ ...property, rooms }`, so the property's own id is at the top level.
+      const photos = await uploadStagedPhotos(
+        typeof (data as { id?: unknown })?.id === "string" ? (data as { id: string }).id : undefined,
+        Array.isArray((data as { rooms?: unknown })?.rooms)
+          ? ((data as { rooms: Array<{ id?: string; serviceName?: string }> }).rooms)
+          : [],
+      );
+      const photoNote = [
+        photos.sent > 0 ? `${photos.sent} ${photos.sent === 1 ? "photo" : "photos"} uploaded.` : "",
+        photos.failed > 0 ? `${photos.failed} could not be uploaded - add them from the listing's Photos panel.` : "",
+        photos.notSent > 0 ? `Only the first photo of each becomes its cover; add the other ${photos.notSent} from the listing's Photos panel.` : "",
+      ].filter(Boolean).join(" ");
       toast({
         title: "Property submitted for review",
         description:
-          "It appears in your Catalog and goes live once approved. Publish night availability on each room next.",
+          `It appears in your Catalog and goes live once approved. Publish night availability on each room next.${photoNote ? ` ${photoNote}` : ""}`,
       });
        try { window.localStorage.removeItem(draftKey); } catch { /* ignore storage failures */ }
        const firstRoomId = Array.isArray(data?.rooms) ? data.rooms[0]?.id : undefined;
@@ -415,7 +484,7 @@ export default function PropertyCreate() {
                   >
                      <label style={{ cursor: "pointer", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
                        + Add
-                       <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
+                       <input type="file" accept={COVER_UPLOAD_TYPES.join(",")} multiple hidden
                          onChange={(e) => { addPhotos(e.target.files); e.target.value = ""; }}
                          data-testid="input-property-photos" />
                      </label>
@@ -423,7 +492,9 @@ export default function PropertyCreate() {
                 </div>
                 <div style={help()}>
                   Property photos are the building and the shared spaces. Each room carries its own photo on the next step.
-                   Previews are saved only in this browser until submission; the current create API does not accept image uploads.
+                   JPEG or PNG. The first photo becomes this property's cover when you submit; add the rest from the
+                   listing's Photos panel afterwards. Photos are not kept in the saved draft, so pick them again if you
+                   come back to this form later.
                 </div>
               </div>
 
@@ -664,7 +735,7 @@ export default function PropertyCreate() {
                   >
                     <label style={{ width: 56, height: 42, flex: "0 0 56px", borderRadius: 5, background: "#EDEBE3", border: `1px dashed ${HAIR}`, display: "flex", alignItems: "center", justifyContent: "center", color: MUT, cursor: "pointer", overflow: "hidden" }}>
                       {roomPhotos[draft.key]?.[0] ? <img src={roomPhotos[draft.key][0].url} alt="Room preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : "+ Photo"}
-                      <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { addPhotos(e.target.files, draft.key); e.target.value = ""; }} data-testid={`input-room-photo-${idx}`} />
+                      <input type="file" accept={COVER_UPLOAD_TYPES.join(",")} hidden onChange={(e) => { addPhotos(e.target.files, draft.key); e.target.value = ""; }} data-testid={`input-room-photo-${idx}`} />
                     </label>
 
                     <div style={{ flex: 1, minWidth: 200, display: "flex", flexDirection: "column", gap: 6 }}>

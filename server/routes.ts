@@ -57,6 +57,10 @@ import fs from "fs";
 import path from "path";
 import { REORDER_BODY_ERROR, reorderDayNumber, reorderRefused } from "@shared/itinerary-reorder";
 import { storage, ExpertApplicationExistsError, stampItemSourceClass, type BookingStatusNotification, type BookingStatusInTransaction } from "./storage";
+// P0-1: the cover photo's stored prefix and its derived proxy path, spelled once.
+import { coverProxyPath, MANAGED_COVER_PREFIX } from "@shared/listing-cover";
+// P0-2: the staged-for-review envelope a route-stops save returns, composed once.
+import { routeStopsReviewEnvelope } from "@shared/listing-route-stops";
 import { withOccasionLabels } from "./services/occasion-label.service";
 import { claimFreeDraft, promoteFreeDraft, releaseFreeDraft, freeDraftRefusalBody, FREE_DRAFT_REFUSAL_STATUS } from "./services/free-draft-cap.service";
 import { isFreeDraftEligible } from "@shared/content-tiers";
@@ -3648,7 +3652,9 @@ ${bannedCopyPromptLine()}`;
           const staged = await storage.stagePendingChanges(service.id, { __routePoints: stops });
           return res.json({
             routePoints: [],
-            editReview: { status: "pending", stagedKeys: ["routePoints"] },
+            // P0-2: the envelope the authoring surface reads to tell STAGED from APPLIED, composed
+            // once (shared/listing-route-stops.ts) so the two sides cannot drift.
+            editReview: routeStopsReviewEnvelope(),
             message: "Adding a route to an approved listing goes through review — your live listing is unchanged meanwhile.",
             editReviewStatus: (staged as any)?.editReviewStatus ?? "pending",
           });
@@ -7268,7 +7274,8 @@ app.get("/api/place-photos/:key", async (req, res) => {
   //
   // Owner-gated write. Accepts JPEG/PNG only, validated by magic bytes. No multipart —
   // `express.raw()` scoped to this route only (same as deliverable-file above).
-  const COVER_OBJSTORE_PREFIX = "covers:";
+  // P0-1: one spelling, shared with the normalizer and the write-side guard (shared/listing-cover.ts).
+  const COVER_OBJSTORE_PREFIX = MANAGED_COVER_PREFIX;
   const COVER_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
   const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
   const PNG_MAGIC  = Buffer.from([0x89, 0x50, 0x4e, 0x47]); // \x89PNG
@@ -7351,7 +7358,7 @@ app.get("/api/place-photos/:key", async (req, res) => {
         // Return the proxy URL — the GCS URL is never disclosed (bucket is private).
         res.json({
           message: "Cover photo uploaded",
-          imageUrl: `/api/services/${service.id}/cover-image`,
+          imageUrl: coverProxyPath(service.id),
           contentType,
         });
       } catch (err) {

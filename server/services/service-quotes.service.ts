@@ -25,6 +25,14 @@
  *     call mints exactly ONE booking. If the mint throws, the claim rolls back and the quote is
  *     still `quoted` — nothing accepted, nothing minted, retry allowed — rather than an "accepted"
  *     row with no booking behind it.
+ *     B2-1: this rule was STATED here and not true in the code. The mint called
+ *     `createServiceBookingAtomic`, which opened its OWN `db.transaction`; started from inside one,
+ *     that takes a separate pool connection and commits independently, so the booking survived
+ *     every rollback this rule promises and the next accept minted a second booking from the one
+ *     quote. The writer now takes the caller's transaction (`BookingBirthOuterTransaction`), and
+ *     every refusal raised AFTER the claim throws rather than returns, because a `return` from
+ *     inside the transaction callback commits the claim it was refusing. Do not re-nest a
+ *     `db.transaction` under this one, and do not turn a post-claim throw back into a return.
  *  4. §18 rule 1 — NO SECOND BOOKING-BIRTH RAIL. The mint is `storage.createServiceBookingAtomic`,
  *     the writer the client-facing birth rail (`POST /api/bookings`) already uses, with §19d's
  *     layer-2 strips on it; the rate is `resolveServiceOwnerShareRate` (the ONE call into
@@ -784,6 +792,10 @@ export async function acceptQuote(input: {
   // `syncItemProjection` reads through the plain `db`, so it must run only after the routing flip
   // and the booking link actually COMMIT, never against a row still mid-transaction).
   let linkedItemToSync: string | null = null;
+  // B2-1: the booking writer's own post-commit effect (its content registration), handed here
+  // instead of fired from inside this transaction, where a rollback would leave it registering a
+  // booking that never existed. Drained below, next to the projection sync, on a COMMITTED accept.
+  const afterCommitEffects: Array<() => Promise<void>> = [];
 
   const result: AcceptQuoteResult | QuoteRefusal = await db.transaction(async (tx): Promise<AcceptQuoteResult | QuoteRefusal> => {
     const locked = await tx.execute(sql`
@@ -835,12 +847,18 @@ export async function acceptQuote(input: {
     }
     if (quote.amountCents === null || quote.amountCents === undefined) {
       // Cannot happen for a `quoted` row by construction; stated rather than minted at $0 (§13).
-      return refuse(409, "not_yet_quoted", "This quote carries no amount and cannot be accepted.");
+      // B2-1: THROWN, not returned. The claim above has already run on this transaction, and a
+      // `return` here COMMITS it: the quote would be left `accepted` with no booking behind it,
+      // which is the split state header rule 3 forbids. A throw rolls the claim back.
+      throw new QuoteAcceptRefusal(409, "not_yet_quoted", "This quote carries no amount and cannot be accepted.");
     }
 
     // 2 · THE MINT, through the EXISTING writer (§18 rule 1). Amount from the ROW (§14).
     const service = await storage.getProviderServiceById(quote.serviceId);
-    if (!service) return refuse(404, "listing_not_found", "Listing not found.");
+    // B2-1: thrown for the same reason as the amount refusal directly above - a bare `return` after
+    // the claim commits an `accepted` quote with no booking. Rolling back leaves it `quoted`, which
+    // is the honest state: nobody accepted anything.
+    if (!service) throw new QuoteAcceptRefusal(404, "listing_not_found", "Listing not found.");
     const totalAmount = centsToAmount(quote.amountCents);
     const amountNum = quote.amountCents / 100;
     const owner = service.userId ? await storage.getUser(service.userId) : undefined;
@@ -904,7 +922,19 @@ export async function acceptQuote(input: {
           }
         : {}),
       ...(quote.requestNote ? { bookingDetails: { notes: quote.requestNote } } : {}),
-    } as Parameters<typeof storage.createServiceBookingAtomic>[0]);
+    } as Parameters<typeof storage.createServiceBookingAtomic>[0],
+    // B2-1: THE MINT RUNS ON *THIS* TRANSACTION. Without this the writer opened its own
+    // `db.transaction`, which from inside one takes a SEPARATE POOL CONNECTION and commits on its
+    // own: every rollback below (the stamp, the item flip, a refusal after the claim) left the
+    // booking committed and unstamped while the quote went back to `quoted`, and the next accept
+    // minted a second booking from the one quote. Header rule 3 said the claim, the mint and the
+    // stamp commit together; this is what makes that sentence true.
+    {
+      tx,
+      afterCommit: (effect) => {
+        afterCommitEffects.push(effect);
+      },
+    });
 
     // Ledger `2026-09-19-quote-plan-link`: copy `itinerary_item_id` onto the booking's
     // `booking_details` (the SAME spelling the cart rail uses, payments.routes.ts:1997) and route
@@ -960,6 +990,22 @@ export async function acceptQuote(input: {
     if (err instanceof QuoteAcceptRefusal) return refuse(err.status, err.code, err.message);
     throw err;
   });
+
+  // B2-1: post-commit effects run ONLY on a committed accept. A refusal that threw rolled the
+  // transaction back, so neither the booking nor the routing flip exists to follow up on, and
+  // `linkedItemToSync` may still be set from a flip that was undone. Both are drained under the
+  // same gate for that reason.
+  if (!result.ok) return result;
+
+  // B2-1: the booking writer's content registration, now that its row is actually committed.
+  // Best effort, never allowed to fail the accept (§15b), exactly as the projection sync below.
+  for (const effect of afterCommitEffects) {
+    try {
+      await effect();
+    } catch (err) {
+      logger.error({ err, quoteId: input.quoteId }, "accept-quote: post-commit effect failed (re-runnable)");
+    }
+  }
 
   // Ledger `2026-09-19-quote-plan-link`: the cart's derived view, reconciled AFTER commit — best
   // effort, never allowed to fail the (already-committed) accept (§15b).

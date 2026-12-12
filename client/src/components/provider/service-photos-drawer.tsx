@@ -29,10 +29,12 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseApiErrorMessage } from "@/lib/api-error";
+// P0-16: the cover rail's one client caller, shared with the property builder.
+import { COVER_UPLOAD_COPY, COVER_UPLOAD_TYPES, coverFileAccepted, uploadListingCover } from "@/lib/listing-cover-upload";
 import { Loader2, ImageIcon, UploadCloud } from "lucide-react";
 
 // The workspace cover rail (POST .../cover-photo) accepts JPEG/PNG, magic-byte gated server-side.
-const ACCEPTED_TYPES = ["image/jpeg", "image/png"];
+const ACCEPTED_TYPES = COVER_UPLOAD_TYPES;
 
 interface ServicePhotosDrawerProps {
   open: boolean;
@@ -61,40 +63,32 @@ export function ServicePhotosDrawer({
   const [dragOver, setDragOver] = useState(false);
 
   const uploadPhoto = async (file: File) => {
-    if (!ACCEPTED_TYPES.includes(file.type)) {
+    if (!coverFileAccepted(file)) {
       toast({
         title: "That file isn't a photo we can take",
-        description: "JPEG or PNG images only.",
+        description: COVER_UPLOAD_COPY.wrongType,
         variant: "destructive",
       });
       return;
     }
     setUploading(true);
     try {
-      // The workspace's canonical cover rail: covers:-discriminator storage, private-bucket
-      // proxy serve; the response's imageUrl is the proxy URL every card renders.
-      const res = await fetch(`/api/provider/services/${serviceId}/cover-photo`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "content-type": file.type },
-        body: file,
-      });
-      const body = await res.json().catch(() => null);
-      if (!res.ok) {
-        // The server's own sentence (not an image, too large, storage unavailable) — never a
-        // generic failure and never a fake success.
-        throw new Error(body?.message ?? `Upload failed (${res.status})`);
+      // P0-16: the rail's ONE client caller (lib/listing-cover-upload.ts). It was written out by
+      // hand here, and the property builder needed the same call; a second copy of a raw-body
+      // upload is the drift class CLAUDE.md 18 rule 1 names.
+      const result = await uploadListingCover(serviceId, file);
+      if (!result.ok) {
+        toast({ title: "Upload failed", description: result.message, variant: "destructive" });
+        return;
       }
       // The server has already written provider_services.serviceImage; mirror the proxy URL locally.
-      if (typeof body?.imageUrl === "string") onCoverChange(body.imageUrl);
+      if (result.imageUrl) onCoverChange(result.imageUrl);
       queryClient.invalidateQueries({ queryKey: ["/api/provider/services"] });
       queryClient.invalidateQueries({ queryKey: ["/api/provider/services/health"] });
       toast({
         title: "Cover photo uploaded",
         description: "Stored by us and served from our domain — it can't be hot-linked away or changed by a third party.",
       });
-    } catch (err: any) {
-      toast({ title: "Upload failed", description: err?.message ?? "Please try again.", variant: "destructive" });
     } finally {
       setUploading(false);
     }
