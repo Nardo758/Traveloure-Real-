@@ -7,11 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { READY_MADE_BADGE_VALUES } from "@shared/ready-made-badges";
-import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle2, XCircle } from "lucide-react";
-import { PHOTO_RIGHTS_CONFIRMED_LABEL } from "@/lib/cms-console-copy";
+import { ReadyMadeMinScoreSetting, ReadyMadeReviewPanel } from "@/components/admin/ready-made-review-panel";
+import { LIVE_EDIT_COPY } from "@shared/ready-made-live-edit";
 
 /** A live (approved + active) store listing, as returned by the public feed. */
 interface LiveReadyMade {
@@ -38,6 +37,7 @@ interface PendingReadyMade {
   author_role: string | null;
   item_count: number;
   days_with_items: number;
+  is_live_edit?: boolean;
 }
 
 // Admin approval + curation surface for the Ready Made Trips store lane.
@@ -48,48 +48,16 @@ export default function TemplateApprovals() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // ── Ready-made STORE LISTINGS (cloneable trips).
-  const [rmReasons, setRmReasons] = useState<Record<string, string>>({});
+  // ── Ready-made STORE LISTINGS (cloneable trips) and edits to live ones. Each card's checklist, notes and actions
+  //    are `ReadyMadeReviewPanel`, which reads the server's own evaluation of that listing.
   const { data: rmPendingData, isLoading: rmLoading } = useQuery<{ pending: PendingReadyMade[] }>({
     queryKey: ["/api/admin/ready-made/pending"],
   });
   const rmPending = rmPendingData?.pending ?? [];
-  const rmInvalidate = () =>
+  const rmInvalidate = () => {
     queryClient.invalidateQueries({ queryKey: ["/api/admin/ready-made/pending"] });
-
-  // CMS-1 (ledger `2026-11-04-cms1-launch-screens`): the server screens the listing's text and requires the admin's
-  // photo-rights tick; a refusal's words are shown on the card they belong to.
-  const [rmTicks, setRmTicks] = useState<Record<string, boolean>>({});
-  const [rmRefusals, setRmRefusals] = useState<Record<string, { message: string; hits?: string[] }>>({});
-  const rmApproveMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await fetch(`/api/admin/ready-made/${id}/approve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ photoRightsTicked: rmTicks[id] === true }),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (res.status === 422) {
-        setRmRefusals((r) => ({ ...r, [id]: { message: String(body?.message ?? ""), hits: Array.isArray(body?.hits) ? body.hits : undefined } }));
-        throw new Error(String(body?.message ?? "Refused"));
-      }
-      if (!res.ok) throw new Error(String(body?.message ?? `Failed (${res.status})`));
-      setRmRefusals((r) => {
-        const { [id]: _drop, ...rest } = r;
-        return rest;
-      });
-      return body;
-    },
-    onSuccess: () => { toast({ title: "Store listing approved" }); rmInvalidate(); },
-    onError: (e: any) => toast({ title: "Approve failed", description: e.message, variant: "destructive" }),
-  });
-  const rmRejectMutation = useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      apiRequest("POST", `/api/admin/ready-made/${id}/reject`, { reason }),
-    onSuccess: () => { toast({ title: "Store listing rejected" }); rmInvalidate(); },
-    onError: (e: any) => toast({ title: "Reject failed", description: e.message, variant: "destructive" }),
-  });
+    queryClient.invalidateQueries({ queryKey: ["/api/ready-made"] });
+  };
 
   // ── CURATION (MP-3): editorial badges on the APPROVED store shelf.
   // Reuses the PUBLIC feed as its list — /api/ready-made already returns exactly the
@@ -130,6 +98,8 @@ export default function TemplateApprovals() {
           </p>
         </div>
 
+        <ReadyMadeMinScoreSetting />
+
         {rmLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : rmPending.length === 0 ? (
@@ -148,6 +118,7 @@ export default function TemplateApprovals() {
                   )}
                   <div className="min-w-0">
                     <CardTitle className="truncate">{l.title}</CardTitle>
+                    {l.is_live_edit ? <Badge variant="outline" data-testid={`badge-rm-live-edit-${l.id}`}>{LIVE_EDIT_COPY.editFlag}</Badge> : null}
                     <div className="text-sm text-muted-foreground truncate">
                       {l.plan_type ?? "No plan type"} · {l.market} · {l.duration_days} days ·{" "}
                       {[l.author_first_name, l.author_last_name].filter(Boolean).join(" ") || "Expert"}{" "}
@@ -163,44 +134,7 @@ export default function TemplateApprovals() {
                 </Badge>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Textarea
-                  placeholder="Rejection reason (required to reject)"
-                  value={rmReasons[l.id] ?? ""}
-                  onChange={(e) => setRmReasons((r) => ({ ...r, [l.id]: e.target.value }))}
-                  data-testid={`rm-reject-reason-${l.id}`}
-                />
-                <label className="flex items-center gap-2 text-sm" htmlFor={`rm-photo-rights-${l.id}`}>
-                  <input
-                    id={`rm-photo-rights-${l.id}`}
-                    type="checkbox"
-                    checked={rmTicks[l.id] === true}
-                    onChange={(e) => setRmTicks((t) => ({ ...t, [l.id]: e.target.checked }))}
-                    data-testid={`checkbox-rm-photo-rights-${l.id}`}
-                  />
-                  {PHOTO_RIGHTS_CONFIRMED_LABEL}
-                </label>
-                {rmRefusals[l.id] ? (
-                  <p className="text-sm text-destructive" data-testid={`rm-refusal-${l.id}`}>
-                    {rmRefusals[l.id].message}
-                  </p>
-                ) : null}
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => rmApproveMutation.mutate(l.id)}
-                    disabled={rmApproveMutation.isPending}
-                    data-testid={`button-rm-approve-${l.id}`}
-                  >
-                    <CheckCircle2 className="w-4 h-4 mr-2" /> Approve
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    onClick={() => rmRejectMutation.mutate({ id: l.id, reason: rmReasons[l.id] ?? "" })}
-                    disabled={rmRejectMutation.isPending || !(rmReasons[l.id] ?? "").trim()}
-                    data-testid={`button-rm-reject-${l.id}`}
-                  >
-                    <XCircle className="w-4 h-4 mr-2" /> Reject
-                  </Button>
-                </div>
+                <ReadyMadeReviewPanel id={l.id} onDone={rmInvalidate} />
               </CardContent>
             </Card>
           ))

@@ -285,6 +285,12 @@ test("L17 the editorial account never appears in the expert directory or lead sc
   await insertRoutableExpertForm(id);
   await insertRoutableExpertForm(OTHER);
   await db.execute(sql`UPDATE local_expert_forms SET destinations = '["Kyoto"]'::jsonb WHERE user_id IN (${id}, ${OTHER})`);
+  // The directory now requires a live offering; the control needs one, the editorial account must still be excluded.
+  await db.execute(sql`
+    INSERT INTO provider_services (id, user_id, service_name, description, price, status, approval_status, delivery_method, city)
+    VALUES (${`blog-${RUN}-other-svc`}, ${OTHER}, 'Blog control offering', 'fixture', '35.00', 'active', 'approved', 'in_person', 'Kyoto')
+    ON CONFLICT (id) DO NOTHING
+  `);
   try {
     const routable = await routableUserIds([id, OTHER]);
     assert.equal(routable.has(OTHER), true, "control is routable");
@@ -297,6 +303,7 @@ test("L17 the editorial account never appears in the expert directory or lead sc
       assert.equal(scored.some((s: any) => s.expertId === id), false, `editorial never scored (requireRoutable=${requireRoutable})`);
     }
   } finally {
+    await db.execute(sql`DELETE FROM provider_services WHERE id = ${`blog-${RUN}-other-svc`}`);
     await db.execute(sql`DELETE FROM local_expert_forms WHERE user_id IN (${id}, ${OTHER})`);
   }
 });

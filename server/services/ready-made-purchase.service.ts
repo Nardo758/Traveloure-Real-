@@ -22,6 +22,7 @@ import { getBand, getExpertSplitRates, PROCESSING_FEE_RATE } from "./commission"
 import { READY_MADE_TRIP_BAND } from "./fee-band-requirements";
 import { availableAtFor, holdWindowDays } from "../config/earnings-hold.config";
 import { resolveTripTimezone } from "./trip-timezone";
+import { buyerBuildTripId } from "./ready-made-live-copy.service";
 import { buildClonedItineraryItem, previousItemIds, travelFromOpenCoordinates } from "./itinerary-item-clone";
 import { buildClonedAnchor, buildClonedLeg, isCarriedLeg, legFromOpenCoordinates } from "./ready-made-clone-legs";
 import { openPointsForItems } from "./routing/plan-legs-engine.service";
@@ -219,6 +220,9 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
     .where(eq(readyMadeTrips.id, purchase.readyMadeTripId))
     .limit(1);
   if (!listing) throw new Error(`listing ${purchase.readyMadeTripId} not found for purchase ${purchaseId}`);
+  // The buyer gets the APPROVED build: the frozen copy made at approval (migration 483 part A), never the author's
+  // working build, which may hold an edit still waiting for review. No frozen copy = approved before it existed.
+  const buildTripId = buyerBuildTripId(listing);
 
   // ── Build the clone FIRST (trip + items), then claim. If the claim loses, the orphan is
   //    deleted — safer than claiming first and risking a 'cloned' row with no trip on a crash.
@@ -233,7 +237,7 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
   const [sourceTrip] = await db
     .select({ expertTravelerNote: trips.expertTravelerNote, startDate: trips.startDate })
     .from(trips)
-    .where(eq(trips.id, listing.sourceTripId))
+    .where(eq(trips.id, buildTripId))
     .limit(1);
 
   // Lane S ruling 17: every trip mints its identity at birth — one scheme, no exceptions.
@@ -292,7 +296,7 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
   const sourceItems = await db
     .select()
     .from(itineraryItems)
-    .where(eq(itineraryItems.tripId, listing.sourceTripId));
+    .where(eq(itineraryItems.tripId, buildTripId));
   if (sourceItems.length > 0) {
     // WHAT A CLONE CARRIES IS AN ALLOWLIST, AND IT LIVES IN ONE PLACE (punchlist V-14 + V-15,
     // ledger `2026-09-13-clone-carries-content-not-state`; §19). This used to be a SPREAD minus
@@ -307,7 +311,7 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
     // them (source id → clone id). The item SHAPE is still `buildClonedItineraryItem`'s alone.
     // Ledger `2026-10-18-google-writers-open-coords`: an item's travel minutes ride with the copy only when they were
     // routed between OPEN coordinates (the engine's one resolver, `openPointsForItems`).
-    const openItemIds = new Set((await openPointsForItems(listing.sourceTripId, sourceItems)).keys());
+    const openItemIds = new Set((await openPointsForItems(buildTripId, sourceItems)).keys());
     const previous = previousItemIds(sourceItems);
     await db.insert(itineraryItems).values(
       sourceItems.map((item) => {
@@ -323,11 +327,11 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
   // ── L1-3 (R-ba / R-bg): the author's confirmed legs and the build's anchors ride with the copy,
   //    inside this same pre-claim step, so a lost claim's orphan delete cascades them too.
   const sourceLegs = (
-    await db.select().from(transportLegs).where(and(eq(transportLegs.tripId, listing.sourceTripId), isNull(transportLegs.variantId)))
+    await db.select().from(transportLegs).where(and(eq(transportLegs.tripId, buildTripId), isNull(transportLegs.variantId)))
   ).filter(isCarriedLeg);
   // Ledger `2026-10-18-google-writers-open-coords`: only a leg routed between OPEN coordinates carries its routed
   // numbers into the copy; every other carried leg becomes the labelled estimate.
-  const openPoints = sourceLegs.length ? await openPointsForItems(listing.sourceTripId, sourceItems) : new Map();
+  const openPoints = sourceLegs.length ? await openPointsForItems(buildTripId, sourceItems) : new Map();
   const clonedLegs = sourceLegs
     .map((leg) => buildClonedLeg(leg, cloneTrip.id, itemIdMap, legFromOpenCoordinates(leg, openPoints)))
     .filter((leg): leg is NonNullable<typeof leg> => leg !== null);
@@ -335,11 +339,21 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
   // A Ready Made copy is a routed plan (R-e): pairs the author's confirmed legs do not cover are routed. // step 9a ruling 10 (ledger 2026-10-07-step9a-routing-engine)
   enqueuePlanLegRecompute(cloneTrip.id);
 
-  const sourceAnchors = await db.select().from(temporalAnchors).where(eq(temporalAnchors.tripId, listing.sourceTripId));
+  const sourceAnchors = await db.select().from(temporalAnchors).where(eq(temporalAnchors.tripId, buildTripId));
   if (sourceAnchors.length > 0 && sourceTrip?.startDate) {
     await db.insert(temporalAnchors).values(
       sourceAnchors.map((a) => buildClonedAnchor(a, cloneTrip.id, String(sourceTrip.startDate), fmt(start), itemIdMap, cloneTrip.createdAt)),
     );
+  }
+
+  // The stop facts the expert confirmed ride with the copy, with their own dates. A failed copy never fails the
+  // purchase (§15b): the buyer still gets the plan, and the miss is logged.
+  let copiedFacts = 0;
+  try {
+    const { copyConfirmedFactsForClone } = await import("./content-facts/place-facts.service");
+    copiedFacts = await copyConfirmedFactsForClone({ fromTripId: buildTripId, toTripId: cloneTrip.id, itemIdMap });
+  } catch (err) {
+    logger.error({ err, purchaseId, cloneTripId: cloneTrip.id }, "[ready-made] confirmed facts were not copied");
   }
 
   // §15: the paid→cloned transition is the concurrency guard.
@@ -352,6 +366,11 @@ export async function fulfillReadyMadePurchase(purchaseId: string): Promise<Fulf
   if (!claimed) {
     // Lost the race — another fulfill already cloned. Remove our orphan (items cascade).
     await db.delete(trips).where(eq(trips.id, cloneTrip.id));
+    // The facts table has no foreign key to the plan, so the orphan's copied facts are removed by name.
+    if (copiedFacts > 0) {
+      const { removeCopiedFactsForPlan } = await import("./content-facts/place-facts.service");
+      await removeCopiedFactsForPlan(cloneTrip.id).catch((err) => logger.error({ err, cloneTripId: cloneTrip.id }, "[ready-made] orphan facts were not removed"));
+    }
     const [winner] = await db
       .select()
       .from(readyMadePurchases)

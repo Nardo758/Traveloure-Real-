@@ -404,6 +404,27 @@ export default function ProviderEarnings() {
     queryKey: ["/api/provider/earnings/summary"],
   });
 
+  // M3-1 (AUDIT-BACKOFFICE-OPS.md batch M3): THE PAYABLE BALANCE IS THE SERVER'S, NOT THE
+  // BROWSER'S.
+  //
+  // This page carried two different answers to "how much can I draw", 190 lines apart. The
+  // headline tile and the Request Payout button read `stats.available`, summed in the browser from
+  // booking rows whose status is `completed`. That sum knows nothing about the escrow hold, an open
+  // dispute, a reversal, or a payout already taken, so it only ever GROWS: a provider who had been
+  // paid in full still saw their whole lifetime of completed work offered as an available balance.
+  // The true figure was already on the same page, in the Earnings Ledger card, from
+  // `/api/provider/earnings/summary`, which derives it from the ledger rows.
+  //
+  // `null` means NOT YET KNOWN, and it is never rendered as $0.00 or as a drawable balance
+  // (section 13). A figure that has not arrived and a balance of zero are different facts, and the
+  // button stays off for both -- which is also what the payout-minimum gate below already does.
+  const payableBalance: number | null =
+    typeof earningsSummary?.available === "number" ? earningsSummary.available : null;
+  const payableBalanceLabel =
+    payableBalance === null
+      ? "--"
+      : `$${payableBalance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
   // Self-service payout REQUEST. The amount is server-derived from the cleared
   // (releasable) balance — this button only submits the request; the actual amount +
   // Stripe transfer happen server-side under admin processing. The client `available`
@@ -438,7 +459,14 @@ export default function ProviderEarnings() {
   });
 
   const stats = useMemo(() => {
-    if (!bookings) return { total: 0, thisMonth: 0, pending: 0, available: 0 };
+    // M3-1: `available` is NO LONGER COMPUTED HERE. It was summed from completed booking rows and
+    // read by the headline balance and the Request Payout button, and it could not be right: it
+    // ignored the escrow hold, open disputes, reversals and every payout already taken. The payable
+    // figure now comes from the server (`payableBalance` above). Leaving the accumulator in place
+    // with no reader is how the wrong number gets picked back up by the next edit, so it is gone
+    // rather than deprecated. The three buckets below are booking-derived activity figures and are
+    // labelled as such; they are not balances and nothing draws money against them.
+    if (!bookings) return { total: 0, thisMonth: 0, pending: 0 };
 
     const now = new Date();
     const thisMonth = now.getMonth();
@@ -447,7 +475,6 @@ export default function ProviderEarnings() {
     let total = 0;
     let monthly = 0;
     let pending = 0;
-    let available = 0;
 
     bookings.forEach((b) => {
       // Ledger 90 (FP-5, M1): a row that is not money-bearing contributes to NOTHING here.
@@ -459,7 +486,6 @@ export default function ProviderEarnings() {
 
       if (b.status === "completed") {
         total += earnings;
-        available += earnings;
         if (bookingDate.getMonth() === thisMonth && bookingDate.getFullYear() === thisYear) {
           monthly += earnings;
         }
@@ -469,7 +495,7 @@ export default function ProviderEarnings() {
       }
     });
 
-    return { total, thisMonth: monthly, pending, available };
+    return { total, thisMonth: monthly, pending };
   }, [bookings]);
 
   // Ledger 90 (FP-5, M1): unauthorized §15b claims are DISCLOSED, never banked. Customers wrote
@@ -536,8 +562,13 @@ export default function ProviderEarnings() {
   const payoutMinimumDollars = (effectiveMinimumCents ?? 0) / 100;
   const platformFloorDollars = (platformFloorCents ?? 0) / 100;
   const payoutMinimumIsOwnSetting = earningsSummary?.payoutMinimum?.source === "provider_setting";
+  // M3-1: the gate reads the SERVER's payable balance. Both halves of this condition are now
+  // server-derived, so the button is offered only when the server would actually accept the
+  // request; `payableBalance === null` keeps it off while the figure is still in flight.
   const meetsPayoutMinimum =
-    effectiveMinimumCents !== null && Math.round(stats.available * 100) >= effectiveMinimumCents;
+    effectiveMinimumCents !== null &&
+    payableBalance !== null &&
+    Math.round(payableBalance * 100) >= effectiveMinimumCents;
 
   const revenueBreakdown = useMemo(() => {
     // §8/§13: no client-side rate literal, no fabricated split. With zero gross there is no
@@ -576,7 +607,8 @@ export default function ProviderEarnings() {
     { label: "Total Earnings", value: `$${stats.total.toFixed(2)}`, icon: DollarSign, color: "text-green-600" },
     { label: "This Month", value: `$${stats.thisMonth.toFixed(2)}`, icon: TrendingUp, color: "text-blue-600" },
     { label: "Pending", value: `$${stats.pending.toFixed(2)}`, icon: Clock, color: "text-amber-600" },
-    { label: "Available", value: `$${stats.available.toFixed(2)}`, icon: CheckCircle, color: "text-green-600" },
+    // M3-1: the server's payable balance, the same figure the Earnings Ledger card shows.
+    { label: "Available", value: payableBalanceLabel, icon: CheckCircle, color: "text-green-600" },
   ];
 
   return (
@@ -661,7 +693,9 @@ export default function ProviderEarnings() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-sm text-green-700 dark:text-green-400">Available Balance</p>
-                    <p className="text-xl font-bold text-green-800 dark:text-green-300">${stats.available.toFixed(2)}</p>
+                    {/* M3-1: the server's own payable figure. A dash while it is in flight, never
+                        a zero and never the browser's booking sum. */}
+                    <p className="text-xl font-bold text-green-800 dark:text-green-300" data-testid="text-available-balance">{payableBalanceLabel}</p>
                   </div>
                   <CheckCircle className="w-6 h-6 text-green-600" />
                 </div>

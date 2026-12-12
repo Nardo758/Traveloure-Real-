@@ -204,22 +204,22 @@ export function slipExpertRailState(advisor: SlipRailAdvisor | null | undefined)
 // ── Share ─────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * THE SHARE LINK, IN ONE PLACE (S10).
+ * THE SHARE LINK, IN ONE PLACE (S10; repointed by ledger `2026-12-08-plan-share-rsvp`).
  *
  * The slip used to copy `${origin}/itinerary/${trip.id}`, which `App.tsx` redirects to
  * `/trip/:id` — a ProtectedRoute. Every recipient who was not already signed in as the owner met
- * a login wall, so the button "worked" and the link never did. This is the TOKEN link the
- * platform's own share rail already mints: `POST /api/trips/:id/share` (owner-gated, idempotent
- * retrieve-or-create) answers with the token, and `/trips/shared/:token` is the public,
- * trip-shaped read that renders it.
+ * a login wall, so the button "worked" and the link never did. The rail now mints a token through
+ * `POST /api/trips/:tripId/share-link` (owner-gated, idempotent) and this builder points at the
+ * public, read-only `/plan-share/:token` page. The old `/trips/shared/:token` page stays live so
+ * links already sent keep working (Decision D1); new shares never use it.
  *
- * ONE builder, so the slip and `trip-details.tsx` (the rail's other caller) can never point at
- * two different URLs for the same token (§18 rule 1). The trip id is deliberately NOT part of
- * this URL: the token IS the address, and appending an internal id would put back exactly the
- * thing the token exists to replace.
+ * ONE builder, so the slip, its party sheet and `trip-details.tsx` (the rail's other caller) can
+ * never point at two different URLs for the same token (§18 rule 1). The trip id is deliberately
+ * NOT part of this URL: the token IS the address, and appending an internal id would put back
+ * exactly the thing the token exists to replace.
  */
 export function slipShareUrl(origin: string, shareToken: string): string {
-  return `${origin}/trips/shared/${encodeURIComponent(shareToken)}`;
+  return `${origin}/plan-share/${encodeURIComponent(shareToken)}`;
 }
 
 /**

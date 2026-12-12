@@ -1,3 +1,5 @@
+import { isBannedPhotoUrl } from "@shared/banned-photos";
+
 /**
  * V31 - one Details view for every content type. These are the rules the board draws; the component reads only from here
  * so the surfaces cannot drift.
@@ -12,16 +14,80 @@ export type DetailsPhoto = {
   author?: string | null;
   source?: string | null;
   licence?: string | null;
+  /** The photo/file page the author links to (P5-7a), when the credit stores one. */
+  sourceUrl?: string | null;
+  /** The licence page the licence name links to (P5-7a). */
+  licenceUrl?: string | null;
+  /** An exact stored display line (one credit is stored in the "Photo: … via …" form); it wins. */
+  display?: string | null;
   checkedAt?: string | Date | null;
   creditRequired?: boolean;
 };
 
 export type DetailsFact = { label: string; value: string; source: string };
 
-export type DetailsActionKey = "add" | "ask" | "book" | "save" | "share" | "officialSite";
+/** Q2 (2026-12-05): the `/api/place-photos` row names the credit `attribution`; DetailsPhoto says `author`. */
+export type PlacePhotoRow = {
+  url: string;
+  author?: string | null;
+  attribution?: string | null;
+  source?: string | null;
+  licence?: string | null;
+  sourceUrl?: string | null;
+  /** An exact stored display line, when a row carries one; it wins, as on every other photo. */
+  display?: string | null;
+  checkedAt?: string | Date | null;
+  creditRequired?: boolean;
+};
+
+/** Map ONE place-photos row to the Details gallery shape. An explicit `author` wins; nothing is invented. */
+export function placePhotoToDetails(photo: PlacePhotoRow): DetailsPhoto {
+  // P5-4 (2026-12-05): the place-photos attribution may arrive already labelled "Photo: …"; strip that
+  // label so the credit line cannot read "Photo: Photo: …". Only the attribution is touched.
+  const attribution = (photo.attribution ?? "").replace(/^Photo:\s*/i, "").trim();
+  return {
+    url: photo.url,
+    author: photo.author ?? (attribution || null),
+    source: photo.source ?? null,
+    licence: photo.licence ?? null,
+    sourceUrl: photo.sourceUrl ?? null,
+    licenceUrl: licenceUrlFor(photo.licence),
+    checkedAt: photo.checkedAt ?? null,
+    ...(typeof photo.display === "string" && photo.display.trim() ? { display: photo.display.trim() } : {}),
+    ...(photo.creditRequired === undefined ? {} : { creditRequired: photo.creditRequired }),
+  };
+}
+
+/** P5-7a: the licence page for the licence names we store, or null (no link when no URL is known). */
+const LICENCE_URLS: Record<string, string> = {
+  "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "CC BY-SA 3.0": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "CC BY-SA 2.5": "https://creativecommons.org/licenses/by-sa/2.5/",
+  "CC BY-SA 2.0": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+  "CC BY 3.0": "https://creativecommons.org/licenses/by/3.0/",
+  "CC BY 2.5": "https://creativecommons.org/licenses/by/2.5/",
+  "CC BY 2.0": "https://creativecommons.org/licenses/by/2.0/",
+  CC0: "https://creativecommons.org/publicdomain/zero/1.0/",
+  "Public Domain Mark": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "Unsplash License": "https://unsplash.com/license",
+};
+
+export function licenceUrlFor(licence: string | null | undefined): string | null {
+  const key = (licence ?? "").trim();
+  return key ? (LICENCE_URLS[key] ?? null) : null;
+}
+
+export type DetailsActionKey = "add" | "ask" | "book" | "tickets" | "plan" | "save" | "share" | "officialSite";
+
+/** The one Book look in Details: navy outline for no own link, teal fill for an own link. */
+export const DETAILS_BOOK_CLASS =
+  "inline-flex h-11 items-center whitespace-nowrap rounded-lg border border-[color:var(--earn-navy)] bg-white px-4 text-[13px] font-semibold text-[color:var(--earn-navy)] md:h-9";
+export const DETAILS_BOOK_LIVE_CLASS =
+  "inline-flex h-11 items-center whitespace-nowrap rounded-lg bg-[var(--earn-teal)] px-4 text-[13px] font-semibold text-white md:h-9";
 
 /** V27's action order, once. A surface passes only the actions its type actually has. */
-export const DETAILS_ACTION_ORDER: DetailsActionKey[] = ["add", "ask", "book", "save", "share", "officialSite"];
+export const DETAILS_ACTION_ORDER: DetailsActionKey[] = ["add", "ask", "book", "tickets", "plan", "save", "share", "officialSite"];
 
 export const DETAILS_MAX_PHOTOS = 8;
 
@@ -30,6 +96,7 @@ const looksLikeUrl = (value: string) => /^https?:\/\//i.test(value.trim()) || /h
 /** A credit is an author AND a licence; ours needs neither. A raw URL is never a credit. */
 export function isPhotoUsable(photo: DetailsPhoto | null | undefined): boolean {
   if (!photo?.url) return false;
+  if (isBannedPhotoUrl(photo.url)) return false;
   if (photo.creditRequired === false) return true;
   const author = (photo.author ?? "").trim();
   const licence = (photo.licence ?? "").trim();
@@ -66,16 +133,38 @@ export function photoCounter(index: number, total: number): string {
   return `${index + 1} of ${total}`;
 }
 
-/** "Photo: {author} / {source} · {licence} · checked {date}" - only the parts the row carries, never a URL. */
+/**
+ * The credit line, one format per source (board 1's table, restated on board 5 and again on the Dec 10 modals board).
+ *
+ *   Commons   "Photo: {author} / {licence}, via Wikimedia Commons"   — exact, no checked-date suffix
+ *   Unsplash  "Photo by {name} on Unsplash"                          — exact
+ *   partner   "Image: {partner}"                                     — the caller passes it as `display`
+ *   anything else  the older generic form, kept for rows that store neither source
+ *
+ * A stored `display` line always wins, and the checked date rides only with the generic form: the two approved sourced
+ * forms are the words a traveler reads, and they do not grow a suffix.
+ */
 export function photoCreditLine(photo: DetailsPhoto | null | undefined): string {
   if (!photo) return "";
+  // A stored credit may already be the full display line ("Photo: … via …"); it is shown as stored.
+  const display = (photo.display ?? "").trim();
+  if (display) return display;
   const author = cleanCreditPart(photo.author);
   const source = cleanCreditPart(photo.source);
   const licence = cleanCreditPart(photo.licence);
+  const sourceUrl = (photo.sourceUrl ?? "").trim();
+  if ((/wikimedia|commons/i.test(source) || /wikimedia|commons/i.test(sourceUrl)) && author && licence) {
+    return `Photo: ${author} / ${licence}, via Wikimedia Commons`;
+  }
+  if ((/unsplash/i.test(source) || /unsplash/i.test(sourceUrl)) && author) {
+    return `Photo by ${author} on Unsplash`;
+  }
   const byline = [author, source].filter(Boolean).join(" / ");
   const parts = [byline, licence].filter(Boolean);
   const checked = photo.checkedAt ? formatChecked(photo.checkedAt) : "";
   if (checked) parts.push(`checked ${checked}`);
+  // A source that is NOT Wikimedia Commons / Unsplash is named as it stands, with no Commons suffix (owner ruling,
+  // Dec 10 2026): a fixture row says "test fixture" and nothing more.
   return parts.length ? `Photo: ${parts.join(" \u00b7 ")}` : "";
 }
 
@@ -99,7 +188,8 @@ export function detailsPlaceLine(
   city?: string | null,
 ): string {
   const kind = (type ?? "").trim();
-  const area = [(neighbourhood ?? "").trim(), (city ?? "").trim()].filter(Boolean).join(", ");
+  // P3 (2026-12-05): the place line reads "Do · Arashiyama · Kyoto" — one dot separator throughout.
+  const area = [(neighbourhood ?? "").trim(), (city ?? "").trim()].filter(Boolean).join(" \u00b7 ");
   return [kind, area].filter(Boolean).join(" \u00b7 ");
 }
 
@@ -151,7 +241,14 @@ function parseStampedCredit(raw: string | null | undefined): { name: string; url
 }
 
 /** A stored credit string's stamped shape, with human labels instead of the URLs it carries. */
-export type ParsedCredit = { author: string; source: string; licence: string };
+export type ParsedCredit = {
+  author: string;
+  source: string;
+  licence: string;
+  sourceUrl: string;
+  licenceUrl?: string;
+  display?: string;
+};
 
 const SOURCE_LABELS: Array<[RegExp, string]> = [
   [/commons\.wikimedia\.org|wikimedia\.org/i, "Wikimedia Commons"],
@@ -191,12 +288,17 @@ function licenceLabel(url: string | null | undefined): string {
 export function parseStoredCredit(raw: string | null | undefined): ParsedCredit | null {
   const stamped = parseStampedCredit(raw);
   if (!stamped) return null;
+  // One row (Pontocho, Leon 2026-12-05) stores its credit as the exact display line, led by "Photo:".
+  // Keep that line for the view; parse the author from the words after the prefix.
+  const display = /^Photo:\s*/i.test(stamped.name) ? stamped.name.trim() : undefined;
+  const name = stamped.name.replace(/^Photo:\s*/i, "").trim();
   // The stored name can already carry "/ Source, Licence": the author stops at the first " / ".
-  const author = stamped.name.split(" / ")[0].trim();
+  const author = name.split(" / ")[0].trim();
   const source = sourceLabel(stamped.url);
-  const licence = licenceLabel((stamped as { licenseUrl?: string }).licenseUrl);
+  const licenceUrl = (stamped as { licenseUrl?: string }).licenseUrl;
+  const licence = licenceLabel(licenceUrl);
   if (!author || !source || !licence || looksLikeUrl(author)) return null;
-  return { author, source, licence };
+  return { author, source, licence, sourceUrl: stamped.url, ...(licenceUrl ? { licenceUrl } : {}), ...(display ? { display } : {}) };
 }
 
 /** V31 panel 3: the host's FULL description first; the short one only when the full is empty. */

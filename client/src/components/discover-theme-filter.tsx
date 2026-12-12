@@ -3,6 +3,7 @@
  * With nothing selected, the idle line says untagged services stay in the list.
  */
 import React from "react";
+import { themeIcon } from "@/lib/theme-icons";
 import {
   THEME_FILTER_CLEAR,
   THEME_FILTER_HEADING,
@@ -42,6 +43,7 @@ export function DiscoverThemeFilter({
       <div className="flex flex-wrap gap-2">
         {themes.map((theme) => {
           const pressed = selectedSet.has(theme.slug);
+          const Icon = themeIcon(theme.slug);
           return (
             <button
               key={theme.slug}
@@ -55,7 +57,10 @@ export function DiscoverThemeFilter({
                   : "px-3 py-1.5 rounded-full text-[13px] font-medium border bg-[var(--earn-chip)] text-[color:var(--earn-ink)] border-[color:var(--earn-border)]"
               }
             >
-              {theme.label}
+              <span className="inline-flex items-center gap-1.5">
+                {Icon ? <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : null}
+                {theme.label}
+              </span>
             </button>
           );
         })}

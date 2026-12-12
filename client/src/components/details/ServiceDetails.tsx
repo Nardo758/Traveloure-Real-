@@ -1,20 +1,23 @@
 /**
- * V31 part 2a - the Details view for a vendor-service listing, drawn through the same DetailsView the gem uses.
- * No new data path: every field below is the one the card already carries, and the fee/booking rail is untouched.
+ * Board 5 C and the Dec 10 modals board — the Details view for a vendor-service listing, through the shared DetailsView.
+ *
+ * The board's own shape: chips carry the length as "1h 30m", the area and the price; no Duration row (Dec 10, fix 9);
+ * What's included, Meeting point and Booking read as sentence lines, not a dotted list. No overflow menu (fix 4), so the
+ * official-site link is not drawn here at all.
+ *
+ * No new data path: every field below is one the card already carries, and the fee/booking rail is untouched.
  */
-import { useState, type ReactNode } from "react";
 import { DetailsView } from "./DetailsView";
-import { PLAN_ACTIONS_COPY, bookLabel } from "@/lib/plan-actions";
-import { AskExpertButton } from "@/components/ask-expert-button";
-import { hostLine, serviceDescription, transportFact } from "@/lib/details";
-import { formatTransportProvision } from "@/lib/service-good-to-know";
+import { DetailsMap } from "./DetailsMap";
+import { detailsMapPoint } from "@/lib/details-map";
+import { detailsActionSet, shareUrl } from "./DetailsActions";
+import { serviceDescription, type DetailsFact } from "@/lib/details";
+import { serviceDetailsContent, type TransportInput } from "@/lib/details-sections";
+import { formatMinutes, formatTransportProvision } from "@/lib/service-good-to-know";
 import { buildSaveItem } from "@/lib/saved-items";
-import { SaveToggle } from "@/components/SaveToggle";
-import { PlanActions } from "@/components/plan/PlanActions";
-import type { DetailsActionKey } from "@/lib/details";
-
-const BOOK_BTN_STYLE = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
-const ADD_BTN_STYLE = { backgroundColor: "var(--earn-ink, #1F2937)", color: "#fff" } as const;
+import { useExpertAvailability } from "@/lib/expert-availability";
+import { bentoBookingUrl } from "@/lib/bento-links";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
 export function ServiceDetails({
   service,
@@ -23,6 +26,7 @@ export function ServiceDetails({
   scheduledDate,
   onAdd,
   onClose,
+  extraFacts = null,
 }: {
   service: any;
   city: string;
@@ -30,13 +34,23 @@ export function ServiceDetails({
   scheduledDate?: string | null;
   onAdd?: (item: any) => void;
   onClose: () => void;
+  /** B5 (2026-12-05): the card's Price fact. Duration is a CHIP now, so its row is not drawn (Dec 10). */
+  extraFacts?: DetailsFact[] | null;
+  /** The plan's stops, when the surface has them: the map resolves "From your last stop" against these. */
 }) {
-  const [copied, setCopied] = useState(false);
+  const expertAvailable = useExpertAvailability({ city });
   if (!service) return null;
 
-  const externalUrl: string | null = service.vendorBookingLink || service.vendorWebsite || null;
+  const detail = service as any;
   const photo = service.serviceImage || service.vendorPhoto || null;
-  const photos = photo ? [{ url: String(photo), creditRequired: false }] : [];
+  const gallery = Array.isArray(service.galleryImages)
+    ? service.galleryImages.filter((url: unknown): url is string => typeof url === "string" && !!url.trim() && url !== photo)
+    : [];
+  // The provider's own photos: no credit is needed, and none is invented.
+  const photos = [
+    ...(photo ? [{ url: String(photo), creditRequired: false }] : []),
+    ...gallery.map((url: string) => ({ url, creditRequired: false })),
+  ];
   const typeLabel = service.categoryName || service.serviceType || "Service";
   const saveItem = buildSaveItem({
     contentType: "service",
@@ -46,123 +60,93 @@ export function ServiceDetails({
     city,
   });
 
-  // Board ruling (Nov 29 2026): a PRICED listing pins Add + Check availability at 390 and parks Ask too; an unpriced
-  // listing keeps Add + Ask. Save, Share and Official site always live under "...".
-  const priceNum = parseFloat(String(service.price ?? ""));
-  const priced = Number.isFinite(priceNum) && priceNum > 0;
-  const pinnedKeys: DetailsActionKey[] = priced ? ["add", "book"] : ["add", "ask"];
-  // At 1280 the row is Add / Ask / Check availability / "...", so Ask stays in the row; at 390 the pinned pair takes over and
-  // Ask falls into the menu with Save, Share and Official site.
-  const menuKeysOverride: DetailsActionKey[] = ["save", "share", "officialSite"];
+  const bookingUrl = bentoBookingUrl({ kind: "vendor-service", data: service });
+  // The three-state transport field does not exist yet; the shipped `transportProvision` enum is the only stored signal,
+  // and it maps onto the same three states without inventing one.
+  const transport: TransportInput | null = detail.transport
+    ? (detail.transport as TransportInput)
+    : transportFromProvision(detail.transportProvision, detail.pickupAddress || detail.meetingPoint || detail.meetingPointName);
+  const factValue = (label: string): string | null =>
+    (extraFacts ?? []).find((f) => f.label.toLowerCase() === label.toLowerCase())?.value ?? null;
+  const duration = detail.durationMinutes
+    ? formatMinutes(Number(detail.durationMinutes))
+    : (detail.durationLabel ?? null);
 
-  const transport = transportFact(service, formatTransportProvision);
-  const facts = transport
-    ? [{ label: "Transport", value: transport.value, source: transport.note }]
-    : null;
+  const content = serviceDetailsContent({
+    duration,
+    area: service.neighborhoodName ?? null,
+    priceNote: factValue("Price") ?? detail.priceLabel ?? (detail.price ? "By quote" : null),
+    overview: serviceDescription(service),
+    transport,
+    included: detail.whatIncluded ?? null,
+    meetingPoint: detail.meetingPoint ?? null,
+    station: detail.station ? { station: detail.station, walkMinutes: detail.stationWalkMinutes ?? null } : null,
+    addressAfterBooking: detail.addressAfterBooking === true,
+    providerName: service.providerName ?? service.provider_name ?? null,
+    price: factValue("Price") ?? detail.priceLabel ?? null,
+    priceConfirmedBeforePay: detail.quoteOnly === true || (!detail.price && !bookingUrl),
+  });
 
-  const actions: Partial<Record<DetailsActionKey, ReactNode>> = {
-    add: (
-      <button
-        type="button"
-        data-testid={`btn-svc-details-add-${service.id}`}
-        className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px] font-semibold text-white"
-        style={ADD_BTN_STYLE}
-        onClick={() =>
-          onAdd?.({
-            title: service.serviceName,
-            description: service.shortDescription,
-            city,
-            type: "service",
-            scheduledDate: scheduledDate ?? null,
-            sourceContentId: String(service.id),
-          })
-        }
-      >
-        {PLAN_ACTIONS_COPY.saveToPlan}
-      </button>
-    ),
-    ask: (
-      <AskExpertButton
-        testId={`btn-svc-details-ask-${service.id}`}
-        city={city}
-        subject={service.serviceName}
-        className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
-      />
-    ),
-    book: (
-      // The same control the card draws (same words, same destination); the sheet renders it as a link so the row's
-      // heights match. Nothing is charged here — /services/:id owns the booking rail.
-      <a
-        href={`/services/${service.id}`}
-        data-testid={`btn-svc-details-book-${service.id}`}
-        className="inline-flex h-9 items-center whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
-        style={{ borderColor: "var(--earn-border, #DAD9D1)", color: "var(--earn-ink, #111)" }}
-      >
-        {bookLabel("availability")}
-      </a>
-    ),
-    save: saveItem ? (
-      <SaveToggle
-        item={saveItem}
-        showLabel
-        testId={`btn-svc-details-save-${service.id}`}
-        className="h-9 whitespace-nowrap rounded-lg px-4 text-[13px]"
-      />
-    ) : null,
-    share: (
-      <button
-        type="button"
-        data-testid={`btn-svc-details-share-${service.id}`}
-        className="h-9 whitespace-nowrap rounded-lg border px-4 text-[13px] font-medium"
-        style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
-        onClick={() => {
-          const url = `${window.location.origin}/services/${service.id}`;
-          if (typeof navigator !== "undefined" && "share" in navigator) {
-            void ((navigator as any)).share({ title: service.serviceName, url }).catch(() => {});
-          } else if (typeof navigator !== "undefined" && (navigator as any).clipboard) {
-            void (navigator as any).clipboard.writeText(url).then(() => {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 2000);
-            }).catch(() => {});
-          }
-        }}
-      >
-        {copied ? "Link copied" : "Share"}
-      </button>
-    ),
-    ...(externalUrl
+  // The map block (owner ruling, Dec 10 2026): the listing's confirmed point, or nothing. A blurred point is not one.
+  const mapPoint = detailsMapPoint(detail as unknown as Record<string, unknown>, String(service.id), service.serviceName);
+  const locationSection = content.sections.find((s) => s.testId === "section-location" || s.testId === "section-meeting-point");
+  if (locationSection) {
+    locationSection.footer = <DetailsMap item={mapPoint} testId="details-map-service" />;
+  }
+
+  const { actions, icons } = detailsActionSet({
+    testIdPrefix: `btn-svc-details-${service.id}`,
+    testIds: {
+      add: `btn-svc-details-add-${service.id}`,
+      ask: `btn-svc-details-ask-${service.id}`,
+      book: `btn-svc-details-book-${service.id}`,
+      save: `btn-svc-details-save-${service.id}`,
+      share: `btn-svc-details-share-${service.id}`,
+    },
+    add: onAdd
       ? {
-          officialSite: (
-            <a
-              href={String(externalUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid={`btn-svc-details-official-${service.id}`}
-              className="block h-9 w-full whitespace-nowrap rounded-lg border px-4 text-left text-[13px] font-medium leading-9"
-              style={{ borderColor: "var(--earn-border, #DAD9D1)" }}
-            >
-              Official site
-            </a>
-          ),
+          onClick: () =>
+            onAdd({
+              title: service.serviceName,
+              description: service.shortDescription,
+              city,
+              type: "service",
+              scheduledDate: scheduledDate ?? null,
+              sourceContentId: String(service.id),
+            }),
         }
-      : {}),
-  };
+      : null,
+    // An eligible expert only: the ask is never a dead control.
+    ask: expertAvailable ? { city, subject: service.serviceName } : null,
+    // No booking link, no Book: Book never opens the expert request.
+    book: bookingUrl ? { kind: "link", href: bookingUrl, label: PLAN_ACTIONS_COPY.book } : null,
+    save: saveItem,
+    share: { title: service.serviceName, url: shareUrl(`/services/${service.id}`) },
+  });
 
   return (
     <DetailsView
       open={open}
       onClose={onClose}
       title={service.serviceName}
-      type={typeLabel}
-      neighbourhood={service.neighborhoodName ?? null}
-      city={service.city ?? city}
-      host={service.providerName ?? service.provider_name ?? null}
-      text={serviceDescription(service)}
+      kind={typeLabel}
+      chips={content.chips}
+      sections={content.sections}
       photos={photos}
-      facts={facts}
-      pinnedKeys={pinnedKeys}
-      menuKeysOverride={menuKeysOverride}
       actions={actions}
+      topIcons={icons}
     />
   );
+}
+
+/** The shipped enum → the board's three states. `not_applicable` and an absent value say NOTHING, so no row draws. */
+function transportFromProvision(provision: unknown, detail: unknown): TransportInput | null {
+  const words = formatTransportProvision(typeof provision === "string" ? provision : null);
+  if (!words) return null;
+  const note = typeof detail === "string" ? detail.trim() : "";
+  if (provision === "pickup_included" || provision === "pickup_available") {
+    return { state: "included", detail: note || null };
+  }
+  if (provision === "meet_at_point") return { state: "not_included", where: "meeting_point" };
+  return null;
 }

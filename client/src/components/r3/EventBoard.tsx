@@ -8,6 +8,8 @@
  */
 import { BOARD_COLUMN, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { R3_EVENT_ADD, type R3EventColumn, type R3EventLine } from "@/lib/r3-occasion-columns";
+import type { QuoteForState } from "@/lib/r3-stop-state";
+import { ToBookCta } from "@/components/r3/ToBookCta";
 
 const COLUMN = { width: 240 } as const;
 
@@ -16,7 +18,20 @@ function statusLabel(line: R3EventLine): string {
   return line.status ?? "";
 }
 
-export function EventBoard({ columns }: { columns: readonly R3EventColumn[] }) {
+export function EventBoard({
+  columns,
+  quotes,
+  isOwner = false,
+  hasDates = true,
+  onBookStop,
+}: {
+  columns: readonly R3EventColumn[];
+  /** The plan's live quotes, the owner read and the dated fact: the booking CTA's three gates. */
+  quotes?: readonly QuoteForState[];
+  isOwner?: boolean;
+  hasDates?: boolean;
+  onBookStop?: (stop: any) => void;
+}) {
   if (columns.length === 0) return null;
   return (
     <div className="mt-4 flex items-start gap-3 overflow-x-auto pb-1" data-testid="r3-event-board">
@@ -54,6 +69,7 @@ export function EventBoard({ columns }: { columns: readonly R3EventColumn[] }) {
                 style={{ borderColor: BOARD_LINE }}
                 data-testid="r3-event-line"
                 data-line-id={line.id}
+                data-stop-id={line.stop?.id != null ? String(line.stop.id) : undefined}
               >
                 <div className="flex items-baseline gap-1.5">
                   {line.time ? (
@@ -80,6 +96,15 @@ export function EventBoard({ columns }: { columns: readonly R3EventColumn[] }) {
                     {line.role}
                   </p>
                 ) : null}
+                {/* An event row is a plan row, so it books here too. */}
+                <ToBookCta
+                  stop={line.stop}
+                  quotes={quotes}
+                  isOwner={isOwner}
+                  hasDates={hasDates}
+                  onBookStop={onBookStop}
+                  testId="r3-event"
+                />
               </article>
             ))}
             {/* `+ Add to this event` belongs to an event; the Unassigned column is not one. */}

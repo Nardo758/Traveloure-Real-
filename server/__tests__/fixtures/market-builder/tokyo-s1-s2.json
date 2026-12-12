@@ -1,0 +1,15 @@
+{
+  "centroids": [
+    { "slug": "shibuya", "osmNodeId": "1", "lat": 35.0, "lng": 139.0 },
+    { "slug": "shinjuku", "osmNodeId": "2", "lat": 35.7, "lng": 139.7 }
+  ],
+  "points": [
+    { "entityId": "near", "lat": 35.0, "lng": 139.0 },
+    { "entityId": "none", "lat": null, "lng": null },
+    { "entityId": "tie", "lat": 35.35, "lng": 139.35 }
+  ],
+  "suggestions": [
+    { "url": "https://example.gov/park", "sourceType": "official" },
+    { "url": "https://www.tripadvisor.com/x", "sourceType": "official" }
+  ]
+}

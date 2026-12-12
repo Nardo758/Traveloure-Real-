@@ -1,4 +1,4 @@
-﻿/**
+/**
  * LL-1 — the plan row's Details action goes to the stop's OWN in-app page, and nowhere else.
  *
  * The rule (Leon, Nov 13): a Details press may open the content's page inside the app; it may NOT become an

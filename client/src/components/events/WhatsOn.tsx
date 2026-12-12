@@ -11,6 +11,7 @@
 import { useState } from "react";
 import { splitBandsBySeason } from "@/lib/season-band";
 import { Link } from "wouter";
+import { useDefaultCityPath } from "@/lib/signup-mode";
 import { cityEventPhoto, countdownLabel } from "@shared/city-events";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
 import {
@@ -27,6 +28,7 @@ import type { PlanningSource } from "@/contexts/PlanningContext";
 import { MONO } from "./MonthGrid";
 import { EventRow } from "./EventRow";
 import { EventAddButton } from "./EventAddButton";
+import { EventGetTicketsButton } from "./EventGetTicketsButton";
 import { EventDetails } from "@/components/details/EventDetails";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
@@ -34,23 +36,6 @@ import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 const EVENT_ADD_CLASS = "inline-flex min-h-[36px] items-center self-start rounded-[8px] border border-border px-3 text-[13px] font-semibold";
 
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
-function PlanButton({ event, filled, onPlanAround }: { event: CalendarEvent; filled: boolean; onPlanAround: (s: PlanningSource) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onPlanAround(planAroundSource(event, "events_page"))}
-      className={
-        filled
-          ? "inline-flex min-h-[36px] items-center self-start rounded-[8px] bg-primary px-3 text-[13px] font-semibold text-primary-foreground"
-          : "inline-flex min-h-[36px] items-center self-start rounded-[8px] border px-3 text-[13px] font-semibold"
-      }
-      style={filled ? undefined : { borderColor: "var(--earn-coral-ink)", color: "var(--earn-coral-ink)" }}
-      data-testid={`events-plan-${event.id}`}
-    >
-      Plan around it
-    </button>
-  );
-}
 
 function DetailsButton({ event, onOpen }: { event: CalendarEvent; onOpen: () => void }) {
   return (
@@ -88,9 +73,12 @@ function WhatsOnRow({ event, isNext, onPlanAround, onDetails }: { event: Calenda
       ]}
       actions={
         <>
-          <PlanButton event={event} filled={isNext} onPlanAround={onPlanAround} />
-          {/* F2 (Leon, Nov 19): the event's own add, beside the start-a-plan door. A partner row names no row of ours. */}
           {event.partner ? null : <EventAddButton event={event} testIdPrefix="events-add" className={EVENT_ADD_CLASS} />}
+          <EventGetTicketsButton
+            event={event}
+            testIdPrefix="events-tickets"
+            className={EVENT_ADD_CLASS}
+          />
           <DetailsButton event={event} onOpen={() => onDetails(event)} />
         </>
       }
@@ -127,6 +115,8 @@ export function WhatsOn({
   onPlanAround: (s: PlanningSource) => void;
 }) {
   const [detailsEvent, setDetailsEvent] = useState<CalendarEvent | null>(null);
+  // The city grid is gone: "Browse destinations" opens the default city feed.
+  const defaultCityPath = useDefaultCityPath();
   // SH-1 item 4: an event outside its market city counts toward its venue city, never the market city.
   const cities = new Set(rows.map(countedCityKey)).size;
   const sub = rows.length === 0 ? "No dated events" : `${rows.length} ${rows.length === 1 ? "event" : "events"} · ${cities} ${cities === 1 ? "city" : "cities"}`;
@@ -168,8 +158,9 @@ export function WhatsOn({
             <span className="text-[12px]" style={{ color: "var(--earn-muted)" }}>
               {b.place} · {b.span} · no fixed dates published
             </span>
-            {/* Ruling E9: the band's link goes to the destinations browse. */}
-            <Link href="/destinations" className="text-[12.5px] font-semibold underline-offset-2 hover:underline" style={{ color: "var(--earn-teal-ink)" }}>
+            {/* Ruling E9, as amended when the city grid was removed: the band's link opens its own city's feed, or the
+                default city feed when the band names no city we run. */}
+            <Link href={b.marketKeys[0] ? `/discover/location/${encodeURIComponent(b.marketKeys[0])}` : defaultCityPath} className="text-[12.5px] font-semibold underline-offset-2 hover:underline" style={{ color: "var(--earn-teal-ink)" }}>
               {`See ${cityNamesOf(b) || b.place} in ${monthName}`}
             </Link>
           </div>
@@ -207,7 +198,7 @@ export function WhatsOn({
                 {jump.label}
               </button>
             )}
-            <Link href="/destinations" className="rounded-[8px] border px-3 py-1.5 text-[13px] font-semibold" style={{ borderColor: "var(--earn-border)", color: "var(--earn-ink)" }}>
+            <Link href={defaultCityPath} className="rounded-[8px] border px-3 py-1.5 text-[13px] font-semibold" style={{ borderColor: "var(--earn-border)", color: "var(--earn-ink)" }}>
               Browse destinations
             </Link>
           </div>

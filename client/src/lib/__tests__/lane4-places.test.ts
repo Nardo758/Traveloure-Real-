@@ -15,7 +15,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { PLACES_CHIP_LABELS, placesChips, placesMarketFor, placesRedirectTarget } from "@shared/places-path";
+import { PLACES_CHIP_LABELS, placesChips, placesFeedRedirectTarget, placesMarketFor, placesRedirectTarget } from "@shared/places-path";
 import { nextTabKey } from "../roving-tabs";
 import { PLANS_NEW_START_COPY, startCityOptions, startForCity } from "../plans-new-start";
 
@@ -30,6 +30,19 @@ describe("Lane 4 places and plans/new", () => {
     assert.equal(placesRedirectTarget("Atlantis", "kyoto"), "/places/atlantis");
     assert.equal(placesMarketFor("atlantis"), null);
     assert.equal(placesMarketFor("KYOTO")?.marketKey, "kyoto");
+  });
+
+  it("P4 /places?city=x keeps the hand-off, now to the city feed", () => {
+    const fallback = "/discover/location/kyoto";
+    assert.equal(placesFeedRedirectTarget(null, fallback), fallback, "no city: the default feed");
+    assert.equal(placesFeedRedirectTarget("  ", fallback), fallback, "blank city: the default feed");
+    assert.equal(placesFeedRedirectTarget("Kyoto", fallback), "/discover/location/kyoto", "a city name resolves to its key");
+    assert.equal(placesFeedRedirectTarget("kyoto, japan", fallback), "/discover/location/kyoto", "country form too");
+    assert.equal(placesFeedRedirectTarget("Atlantis", fallback), "/discover/location/atlantis", "an unknown city keeps its segment");
+    // The App route calls the ONE helper, so the hand-off cannot drift from this table.
+    const app = read("client/src/App.tsx");
+    assert.match(app, /placesFeedRedirectTarget\(city, fallback\)/);
+    assert.match(app, /new URLSearchParams\(window\.location\.search\)\.get\("city"\)/);
   });
 
   it("P2 the approved chips, in order, only where there are items", () => {
@@ -67,18 +80,13 @@ describe("Lane 4 places and plans/new", () => {
     assert.equal("startDate" in s, false, "no invented dates");
   });
 
-  it("P5 the routes, the page and the empty states", () => {
+  it("P5 the routes and the empty states", () => {
     const app = read("client/src/App.tsx");
-    assert.match(app, /<Route path="\/places\/:city">\s*\{\(params: any\) => <Layout><HiddenGemsPage city=\{params\.city\} \/><\/Layout>\}/);
-    assert.match(app, /<Route path="\/places">\s*<PlacesRedirect \/>/);
-    assert.match(app, /<Route path="\/hidden-gems">\s*<PlacesRedirect \/>/);
-    const page = read("client/src/pages/places.tsx");
-    assert.doesNotMatch(page, /"Local Picks"/);
-    assert.doesNotMatch(page, /rarely find/);
-    assert.match(page, /if \(!market\) return <NotFound \/>;/);
-    // FU-R3-1 (sanctioned edit): the page reads the city page's gems at /api/places/:city; ai_discovered_gems never.
-    assert.match(page, /\/api\/places\//);
-    assert.doesNotMatch(page, /\/api\/discovery\//);
+    // G1 (design pass 2026-12-05): /places lost its page; the old addresses replace to the feed.
+    assert.match(app, /<Route path="\/places\/:city">\s*\{\(params: any\) => <Redirect to=\{`\/discover\/location\/\$\{params\.city\}`\} replace \/>\}/);
+    assert.match(app, /<Route path="\/places">\s*<PlacesCityRedirect \/>/);
+    assert.match(app, /<Route path="\/hidden-gems">\s*<PlacesCityRedirect \/>/);
+    assert.equal(app.includes('import("@/pages/places")'), false, "the page file is deleted");
     const mcc = read("client/src/components/plancard/MapControlCenter.tsx");
     assert.match(mcc, /const next = nextTabKey\(shownTabs\.map\(\(x\) => x\.key\), tab, e\.key\);/);
     const guest = read("client/src/pages/guest-plan-map.tsx");

@@ -15,6 +15,7 @@ import {
   submitClaim,
 } from "../services/neighborhood-claims.service";
 import type { ClaimCaptureSubmit } from "@shared/neighborhood-claims";
+import { isEntryPoint } from "../utils/entry-point";
 
 const DEMO_SERVICE_IMAGES = [
   "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=1200&q=80",
@@ -377,7 +378,7 @@ export async function seedLandingHeroDemo(): Promise<{ markets: number; services
   return { markets: seededMarkets, services: seededMarkets, skipped };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedLandingHeroDemo()
     .then((result) => {

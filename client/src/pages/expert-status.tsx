@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ExternalLink,
   Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -28,6 +29,9 @@ import { useEffect } from "react";
 import { helpArticlePath } from "@shared/help-article-slugs";
 import { applicationStatusQuery } from "@/lib/application-status-query";
 import type { ApplicationPhase } from "@shared/application-status";
+// L1-3: the re-check's wording, stated once and shared with the provider screen.
+import { IDENTITY_COPY } from "@shared/identity-verification";
+import { parseApiErrorMessage } from "@/lib/api-error";
 
 interface ApplicationStep {
   id: number;
@@ -124,6 +128,44 @@ export default function ExpertStatusPage() {
     },
     onError: (err: any) => {
       toast({ title: "Verification unavailable", description: err.message || "Please try again later.", variant: "destructive" });
+    },
+  });
+
+  // L1-3 (AUDIT-BACKOFFICE-OPS.md batch L1): THE WAY OUT OF "PROCESSING".
+  //
+  // In `processing` this card rendered a static badge and nothing else, and the webhook was the only
+  // thing that could ever move the status. A lost delivery therefore left the person with an
+  // account that could not publish and nothing to click. This asks Stripe for the latest result on
+  // their own session, and a verified answer also promotes any listing stranded approved-but-draft.
+  const recheckVerificationMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/identity/recheck");
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/expert/application-status"] });
+      if (data?.status === "verified") {
+        toast({
+          title: IDENTITY_COPY.recheckVerified,
+          // Say what it unblocked only when it unblocked something (section 13).
+          description: data.activatedListings > 0
+            ? `${data.activatedListings} listing${data.activatedListings === 1 ? "" : "s"} went live.`
+            : undefined,
+        });
+      } else if (data?.status === "processing") {
+        toast({ title: "Still processing", description: IDENTITY_COPY.stillProcessing });
+      } else {
+        // failed or pending: the card itself now re-renders with the right action, so the toast
+        // does not restate it.
+        toast({ title: "Verification updated", description: "Your status has changed. See the card for what to do next." });
+      }
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Could not check your verification",
+        description: parseApiErrorMessage(err, "Please try again shortly."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -256,7 +298,21 @@ export default function ExpertStatusPage() {
             }
             actions={
               identityStatus === "processing" ? (
-                <Badge className="bg-amber-100 text-amber-700 self-start"><Clock className="w-3 h-3 mr-1" />Processing</Badge>
+                // L1-3: the badge keeps saying what is true, and now has an action beside it.
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-amber-100 text-amber-700 self-start"><Clock className="w-3 h-3 mr-1" />Processing</Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => recheckVerificationMutation.mutate()}
+                    disabled={recheckVerificationMutation.isPending}
+                    data-testid="button-recheck-identity"
+                  >
+                    {recheckVerificationMutation.isPending
+                      ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{IDENTITY_COPY.recheckBusy}</>
+                      : <><RefreshCw className="w-4 h-4 mr-2" />{IDENTITY_COPY.recheckAction}</>}
+                  </Button>
+                </div>
               ) : (
                 <Button
                   className={statusActionButtonClass(
@@ -278,7 +334,7 @@ export default function ExpertStatusPage() {
               <p className="text-muted-foreground">Verify your government-issued ID and take a quick selfie. Takes about 2 minutes and supports passports, national IDs, and driver's licenses from 100+ countries.</p>
             )}
             {identityStatus === "processing" && (
-              <p className="text-amber-600 flex items-center gap-2"><Clock className="w-4 h-4 shrink-0" />Your verification is being processed. Usually takes a few minutes.</p>
+              <p className="text-amber-600 flex items-center gap-2"><Clock className="w-4 h-4 shrink-0" />Your verification is being processed. Usually takes a few minutes. {IDENTITY_COPY.recheckHint}</p>
             )}
             {identityStatus === "failed" && (
               <p className="text-red-600 flex items-start gap-2"><AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />Verification was unsuccessful. Please try again with a clear photo of your ID.</p>

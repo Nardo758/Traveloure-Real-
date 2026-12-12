@@ -410,8 +410,9 @@ test("S2 — the settlement end to end: ONE reduced mint, ONE Stripe refund at t
   assert.equal(l.providerEarnings.length, 1);
   assert.equal(l.providerEarnings[0].amount, "60.00");
   assert.equal(l.providerEarnings[0].status, "held", "never reversed");
-  assert.equal(l.expertEarnings.length, 1);
-  assert.equal(l.expertEarnings[0].amount, "60.00");
+  // One earning, one ledger (Batch M1, Dec 11 2026): the owner here is a provider, so the mint writes
+  // provider_earnings only and no expert_earnings twin of the same dollars.
+  assert.equal(l.expertEarnings.length, 0);
 
   // The mint NAMED its basis.
   const desc = await db.execute(sql`SELECT description FROM platform_revenue WHERE source_id = ${id}`);
@@ -441,7 +442,8 @@ test("S3 — retry: the same settlement again is alreadySettled — still one St
   assert.equal(String(s[0].settled_at), String(s1.settled_at), "settled_at never moves");
   assert.equal((await refundRows(id)).length, 1);
   const l = await ledger(id);
-  assert.equal(l.providerEarnings.length + l.platformRevenue.length + l.expertEarnings.length, 3);
+  // One platform-revenue row and one earning in the owner's single ledger (Batch M1).
+  assert.equal(l.providerEarnings.length + l.platformRevenue.length + l.expertEarnings.length, 2);
   // The whole-row flip is also refused a second time, as before.
   const flip = await settleBundlePartialCompletion({ bookingId: id, actor });
   assert.equal(flip.settled, false);

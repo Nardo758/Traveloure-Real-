@@ -1,4 +1,4 @@
-﻿/**
+/**
  * TRAVELER ACTION ENGINE — rev 3 (Nov 13, 2026).
  *
  * One pure function answers which traveler actions draw, which ONE is primary, and which approved string key

@@ -35,6 +35,11 @@ export interface NavLeafConfig {
   descriptionI18nKey?: string;
   requiresAuth?: boolean;
   featured?: NavLeafFeaturedConfig;
+  /**
+   * D2 (design pass 2026-12-05): the config href stays "/destinations" as the entry's identity;
+   * the renderer swaps in `useDefaultCityPath()` for entries carrying this flag.
+   */
+  defaultCity?: boolean;
 }
 
 /**
@@ -89,6 +94,8 @@ export interface NavGroupConfig {
    */
   shortName?: string;
   shortI18nKey?: string;
+  /** D2: the group trigger renders the default city feed instead of this href. */
+  defaultCity?: boolean;
   sections?: NavSectionConfig[];
   /**
    * A group-level FOOTER leaf, rendered once beneath the dropdown's sections (ledger
@@ -135,13 +142,13 @@ export const navGroupsConfig: NavGroupConfig[] = [
     i18nKey: "groups.marketplace",
     // OCC-1 (ledger `2026-11-04-occ1-occasion-entries`; Leon, Nov 3: "/marketplace gets fixed or removed from the nav"):
     // the trigger is a real link to the default browse surface; the dropdown keeps its children.
-    href: "/destinations",
+    href: "/discover",
+    defaultCity: true,
     sections: [
       {
         title: "BROWSE",
         i18nKey: "sections.browse",
         items: [
-          { name: "Destinations", i18nKey: "links.byLocation", href: "/destinations", description: "Explore destinations and cities" },
           { name: "Events", i18nKey: "links.byDate", href: "/events", description: "Upcoming events & activities" },
           { name: "Ready-Made Trips", i18nKey: "links.readyMadeTrips", href: "/ready-made", description: "Expert-built trips, ready to buy" },
           { name: "Services", i18nKey: "links.browseServices", href: "/services", description: "Book tours, photography, transport & more" },
@@ -269,7 +276,7 @@ export type FooterLinkConfig = {
   /** Ruling 60 Phase A — see the NavLeafConfig note above; `label` remains the fallback. */
   i18nKey?: string;
 } & (
-  | { href: string; action?: never }
+  | { href: string; action?: never; /** D2: render the default city feed instead. */ defaultCity?: boolean }
   | { action: "startPlan"; href?: never }
 );
 
@@ -301,7 +308,6 @@ export const footerSectionsConfig: FooterSectionConfig[] = [
       // Same target as the hero CTA: the planning modal, occasion step first.
       { label: 'Start a plan', i18nKey: 'footer.links.startAPlan', action: 'startPlan' },
       { label: 'Occasions', i18nKey: 'footer.links.occasions',       href: '/experiences' },
-      { label: 'Destinations', i18nKey: 'footer.links.destinations', href: '/destinations' },
       { label: 'How it works', i18nKey: 'footer.links.howItWorks',   href: '/how-it-works' },
       { label: 'Pricing', i18nKey: 'footer.links.pricing',           href: '/pricing' },
     ],
@@ -436,6 +442,15 @@ export function getAllHrefs(): string[] {
 }
 
 /**
+ * D2 (design pass 2026-12-05): the href a nav/footer entry renders. The config keeps
+ * "/destinations" as the entry's identity; an entry flagged `defaultCity` renders the live
+ * default-city feed path instead.
+ */
+export function navEntryHref(href: string, defaultCity: boolean | undefined, defaultCityPath: string): string {
+  return defaultCity ? defaultCityPath : href;
+}
+
+/**
  * Which header group the current page belongs to, so a page reached through a DROPDOWN lights up
  * its parent item the way a top-level link already does (footer-pages ruling, Sep 28, 2026 —
  * the header used to highlight only the top-level links, so Destinations, Local Experts, Service
@@ -448,6 +463,12 @@ export function getAllHrefs(): string[] {
 export function activeNavGroupName(location: string, groups: NavGroupConfig[] = navGroupsConfig): string | null {
   const path = location.split("?")[0].split("#")[0].replace(/\/+$/, "") || "/";
   if (path === "/") return null;
+  // D5 (design pass 2026-12-05): a city feed is a Destinations surface, so it lights Marketplace
+  // even though the entry's own href stays "/destinations" (D2).
+  if (path === "/discover/location" || path.startsWith("/discover/location/")) {
+    const marketplace = groups.find((group) => group.name === "Marketplace");
+    if (marketplace) return marketplace.name;
+  }
   for (const group of groups) {
     const hrefs = [
       ...(group.href ? [group.href] : []),

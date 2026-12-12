@@ -394,7 +394,12 @@ jobs:
           # Deleting the nine dead itinerary files removed 1 error (my-itinerary.tsx). Locked in, same PR.
           # 102 measured 2026-11-28 (ledger `2026-11-28-photo-rule-a-b-d`): deleting the retired Pexels/stock
           # pipeline removed one type error. Locked in, same PR (the ratchet only moves down).
-          TSC_BASELINE: '102'
+          # 89 measured 2026-12-12 (P0-6, batch 10): provider/profile.tsx read businessName,
+          # businessType, address, phone, website, amenities, capacities and photos off the ACCOUNT,
+          # where none of them is a column, and then mapped the resulting `any[]`s. Those 13 errors
+          # were 13 per cent of this baseline, from one block. Reading the five real fields off the
+          # application row the page already fetches removed every one. Locked in, same PR.
+          TSC_BASELINE: '89'
           TSC_TIMEOUT_S: '900'
           NODE_OPTIONS: '--max-old-space-size=5120'
         run: |
@@ -531,6 +536,74 @@ jobs:
       - if: ${{ !cancelled() }}
         name: City-knowledge scoring
         run: npx tsx --test shared/__tests__/city-knowledge-scoring.test.ts
+      # Batch M1 (AUDIT-BACKOFFICE-OPS.md): one earning, one ledger. The pure role rule, the
+      # rendered cross-ledger predicate, and the source shape of the mint and the admin payout
+      # route (no second insert, no body-trusted ledger, an audit row). No database.
+      - if: ${{ !cancelled() }}
+        name: Earner ledger is single (batch M1)
+        run: npx tsx --test shared/__tests__/earner-ledger.test.ts server/__tests__/earner-ledger-rails.test.ts
+      # Batches M2 and M3 (AUDIT-BACKOFFICE-OPS.md): the stuck-payout verdict as a pure rule, and
+      # the rails for the coordination refund's record, the payout reconciliation rail and the
+      # provider payable balance. No database, no Stripe key.
+      - if: ${{ !cancelled() }}
+        name: Money leaves a trace (batches M2, M3)
+        run: npx tsx --test shared/__tests__/payout-reconciliation.test.ts server/__tests__/money-trace-rails.test.ts
+      # Batch L1 (AUDIT-BACKOFFICE-OPS.md): the identity status mapping as a pure rule, and the
+      # rails that make a lost verification event recoverable (webhook 5xx, row counts, the owner's
+      # re-check, held-listing promotion). No database, no Stripe key.
+      - if: ${{ !cancelled() }}
+        name: Identity verification is recoverable (batch L1)
+        run: npx tsx --test shared/__tests__/identity-verification.test.ts server/__tests__/identity-recovery-rails.test.ts
+      # Batches L2 and B1 (AUDIT-BACKOFFICE-OPS.md): the suspension predicate rendered through
+      # PgDialect, the Accept rule as a pure rule, and the rails for both. No database, no Stripe.
+      - if: ${{ !cancelled() }}
+        name: Suspension and accept rails (batches L2, B1)
+        run: npx tsx --test shared/__tests__/booking-accept.test.ts server/__tests__/suspension-and-accept-rails.test.ts
+      # Batch 8 (B2-1) and batch 9 (P0-1, P0-2, P0-9, P0-16): the quote accept's one transaction,
+      # the cover photo that a save used to destroy, the staged route stops that a save used to
+      # erase, and the photos the property builder collected and never sent. No database.
+      - if: ${{ !cancelled() }}
+        name: Quote accept atomicity and listing-save rails (batches 8, 9)
+        run: npx tsx --test shared/__tests__/listing-cover.test.ts shared/__tests__/listing-route-stops.test.ts server/__tests__/quote-accept-and-listing-save-rails.test.ts
+      # Batches 10, 11 and 12: the provider profile's real fields, the neighborhood dead end, the
+      # missing End time control, the deposit that collected nothing, and the paused ready-mades
+      # the catalog called live. No database.
+      - if: ${{ !cancelled() }}
+        name: Console truth rails (batches 10, 11, 12)
+        run: npx tsx --test shared/__tests__/availability-window.test.ts shared/__tests__/deposit-config.test.ts client/src/lib/__tests__/property-neighborhood-catalog.test.ts server/__tests__/console-truth-rails.test.ts
+      # Batches 13 and 14: the Content Studio's unregistered draft store, the share link that
+      # promised attribution it was not giving, and the share-card brand rule. No database.
+      - if: ${{ !cancelled() }}
+        name: Share and studio rails (batches 13, 14)
+        run: npx tsx --test shared/__tests__/share-brand.test.ts server/__tests__/share-and-studio-rails.test.ts
+      # P1-8: the brand rule's own guard. Fixtures first (CLAUDE.md 18d), then the lint.
+      - if: ${{ !cancelled() }}
+        name: Share-card brand rule self-test
+        run: node scripts/check-share-brand.cjs --self-test
+      - if: ${{ !cancelled() }}
+        name: Share-card brand rule
+        run: node scripts/check-share-brand.cjs
+      # The main-module test that is always false on Windows, so a CLI entry point silently no-ops.
+      # Fifteen files carried it; `npm run seed:dev-fixtures` reported success while seeding nothing.
+      # Fixtures first (CLAUDE.md 18d), then the lint.
+      - if: ${{ !cancelled() }}
+        name: Entry-point guard self-test
+        run: node scripts/check-entry-point-guard.cjs --self-test
+      - if: ${{ !cancelled() }}
+        name: Entry-point guard
+        run: node scripts/check-entry-point-guard.cjs
+      - if: ${{ !cancelled() }}
+        name: Entry-point helper and the seeds that guard with it
+        run: npx tsx --test server/__tests__/entry-point.test.ts
+      # Migration 491's Content Studio store and B1-2's 48-hour auto-decline: the value sets, the
+      # pick-based bodies, the schedule rule, the window predicate and the rails' structure.
+      - if: ${{ !cancelled() }}
+        name: Studio CRUD and the 48-hour window (migration 491, B1-2)
+        run: npx tsx --test shared/__tests__/expert-content.test.ts shared/__tests__/unanswered-accept.test.ts server/__tests__/studio-crud-and-window-rails.test.ts
+      # N1-1: the back-office activity email kinds and their wording.
+      - if: ${{ !cancelled() }}
+        name: Earner activity email copy (N1-1)
+        run: npx tsx --test server/utils/__tests__/activity-email-copy.test.ts
       # CP-2: the /earn and /become-provider "keep N%" lines are built from the live bands only.
       - if: ${{ !cancelled() }}
         name: Fee keep copy pin (CP-2)
@@ -870,6 +943,10 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Moments planning-callout pin
         run: npx tsx --test client/src/components/__tests__/moments-callout.test.tsx
+      # Bento board: the area render, the blueprint and the details-panel parity (pure, no app).
+      - if: ${{ !cancelled() }}
+        name: Bento area render, blueprint and details parity (node:test, pure)
+        run: npx tsx --test client/src/components/bento/__tests__/bento-area-render.test.tsx client/src/components/bento/__tests__/bento-blueprint.test.tsx client/src/components/bento/__tests__/bento-details-parity.test.tsx
       # 2026-09-04-guests-per-event: an invite belongs to ONE event and a plan holds many, so the
       # plan's roster is DERIVED — one row per person, one column per event. R1-R6 pin the rules a
       # plausible-looking implementation gets wrong: dedupe by normalised email only (no name
@@ -2582,6 +2659,11 @@ jobs:
       # REQUESTED). Ruling 46's suite had no CI job of its own until this lane; it does now.
       - name: Booking-birth provenance (B1–B9)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/booking-birth-provenance.db.test.ts
+      # A listing that is not on sale may not be bought: the predicate, and the four rails that
+      # consult it (both cart adds, the checkout pre-flight, the booking birth read). Found in live
+      # QA, Dec 12 2026 - an unapproved listing was carted, charged and minted a PaymentIntent.
+      - name: Listing-sellable gate (G1-G8)
+        run: npx tsx --test server/__tests__/listing-sellable-gate.test.ts
 
   transport-payment-intent:
     needs: [changes]
@@ -3245,10 +3327,14 @@ jobs:
       # already use, which keeps the components under test unmodified.
       - name: client/src/components/__tests__ (all)
         run: npx tsx --test client/src/components/__tests__/*.test.ts*
+      # DETAILS-VIEWS-1 (board 5, 2026-12-09): the seven Details views, their sections and the three logistics rows.
+      # A whole-directory glob, so a new Details test is reached the day it is added.
+      - name: client/src/components/details/__tests__ (all)
+        run: npx tsx --test client/src/components/details/__tests__/*.test.ts*
       # Landing hero is an API/client lockstep contract. Keep these exact paths named so
       # neither the server composer nor representative-card proof can disappear behind globs.
       - name: landing-hero-contract (server composer + representative component)
-        run: npx tsx --test server/services/__tests__/landing-hero.test.ts client/src/components/__tests__/landing-hero-representative.test.tsx client/src/components/__tests__/landing-events-strip.test.tsx client/src/hooks/__tests__/use-rotation.test.ts
+        run: npx tsx --test server/services/__tests__/landing-hero.test.ts client/src/components/__tests__/landing-hero-representative.test.tsx client/src/components/__tests__/landing-events-strip.test.tsx client/src/components/events/__tests__/EventPhotoCredit.test.tsx client/src/components/events/__tests__/EventRow.row-snapshot.test.tsx client/src/lib/__tests__/event-expert-request.test.ts client/src/hooks/__tests__/use-rotation.test.ts
       - name: client/src/components/plancard/__tests__ (all)
         run: npx tsx --test client/src/components/plancard/__tests__/*.test.ts*
       # HO-1: expert-page render tests (react-dom/server, no jsdom), same harness as above.
@@ -3736,3 +3822,4 @@ jobs:
       - name: tests-after-top-level-await-guard · No server test registers tests after a top-level await
         if: ${{ !cancelled() }}
         run: node scripts/check-tests-after-top-level-await.cjs
+

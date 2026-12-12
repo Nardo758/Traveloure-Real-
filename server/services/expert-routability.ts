@@ -32,6 +32,8 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import { isTestAccount, testAccountSql } from "./test-account";
+// L2-1: a suspended account is never routable. One predicate, shared with the public read paths.
+import { accountIsSuspended, notSuspendedSql } from "./account-standing";
 
 /** Email domains only seed files and fixtures use. */
 export const SEED_EXPERT_EMAIL_DOMAINS: readonly string[] = ["example.com", "example.org", "traveloure.test", "traveloure-qa.test"];
@@ -79,13 +81,21 @@ export function isRoutableExpert(input: {
   email: string | null | undefined;
   /** SH-1 item 12: `users.is_test`. A test account is never routable; SHOW_DEMO_EXPERTS never relaxes it. */
   isTest?: boolean | null;
+  /**
+   * L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): `users.is_suspended`. A suspended account is never
+   * routable, and nothing relaxes that either. OPTIONAL so every existing caller still compiles:
+   * absent reads as not suspended, which is what those callers meant before the column was
+   * consulted at all, and the SQL twin is the one the scorer and the directory actually read.
+   */
+  isSuspended?: boolean | null;
 }): boolean {
   return (
     input.applicationStatus === "approved" &&
     input.identityVerificationStatus === "verified" &&
     input.stripeConnectStatus === "complete" &&
     (showDemoExperts() || !isSeedExpertEmail(input.email)) &&
-    !isTestAccount({ isTest: input.isTest, email: input.email })
+    !isTestAccount({ isTest: input.isTest, email: input.email }) &&
+    !accountIsSuspended({ isSuspended: input.isSuspended })
   );
 }
 
@@ -105,7 +115,12 @@ export function routableExpertSql(conciergePoolUserId: string | null, editorialU
   const seedClause = showDemoExperts() ? sql`` : sql` AND NOT ${seedEmailSql(sql`u.email`)}`;
   // SH-1 item 12: a test account is never routable — its own clause, which SHOW_DEMO_EXPERTS does not relax.
   const testClause = sql` AND NOT ${testAccountSql(sql`u.is_test`, sql`u.email`)}`;
-  const routable = sql`(lef.status = 'approved' AND lef.identity_verification_status = 'verified' AND lef.stripe_connect_status = 'complete'${seedClause}${testClause})`;
+  // L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): a SUSPENDED account is never routable either, and like
+  // the test clause nothing relaxes it. Suspension appeared nowhere in this predicate, so a
+  // suspended expert kept being scored, matched to leads and treated as payout-routable while being
+  // unable to sign in and answer any of it.
+  const suspendedClause = sql` AND ${notSuspendedSql(sql`u.is_suspended`)}`;
+  const routable = sql`(lef.status = 'approved' AND lef.identity_verification_status = 'verified' AND lef.stripe_connect_status = 'complete'${seedClause}${testClause}${suspendedClause})`;
   // ED-1b: the Traveloure Editorial house account is never a match, whatever rows it carries.
   const notEditorial = editorialUserId ? sql`(u.id <> ${editorialUserId} AND ${routable})` : routable;
   return conciergePoolUserId ? sql`(u.id <> ${conciergePoolUserId} AND ${notEditorial})` : notEditorial;
@@ -139,8 +154,17 @@ export async function routableUserIds(userIds: readonly string[]): Promise<Set<s
  * server-side, and never published.
  */
 export async function directoryExperts<T extends { id?: unknown }>(experts: readonly T[]): Promise<T[]> {
-  const ok = await routableUserIds(experts.map((e) => String(e.id ?? "")).filter(Boolean));
-  return experts.filter((e) => ok.has(String(e.id ?? "")));
+  const ids = experts.map((e) => String(e.id ?? "")).filter(Boolean);
+  const ok = await routableUserIds(ids);
+  if (ok.size === 0) return [];
+  const { db } = await import("../db");
+  const live = await db.execute(sql`
+    SELECT DISTINCT ps.user_id AS id FROM provider_services ps
+    WHERE ps.user_id IN (${sql.join(Array.from(ok).map((id) => sql`${id}`), sql`, `)})
+      AND ps.approval_status = 'approved' AND ps.status = 'active'
+  `);
+  const liveIds = new Set((live.rows ?? []).map((row: any) => String(row.id)));
+  return experts.filter((e) => ok.has(String(e.id ?? "")) && liveIds.has(String(e.id ?? "")));
 }
 
 /** The routing filter, resolved: `routableExpertSql` over the CURRENT pool-account id. */
@@ -273,7 +297,12 @@ export async function isPublicExpertProfileId(userId: string | null | undefined)
   const { db } = await import("../db");
   const r = await db.execute(sql`
     SELECT lef.status, u.email, u.is_test FROM users u LEFT JOIN local_expert_forms lef ON lef.user_id = u.id
-    WHERE u.id = ${userId} LIMIT 1
+    WHERE u.id = ${userId}
+      AND EXISTS (
+        SELECT 1 FROM provider_services ps
+        WHERE ps.user_id = u.id AND ps.approval_status = 'approved' AND ps.status = 'active'
+      )
+    LIMIT 1
   `);
   const f = (r.rows?.[0] ?? null) as any;
   if (!f) return false;

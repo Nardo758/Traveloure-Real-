@@ -18,6 +18,7 @@
 import { db } from "../db";
 import { cityNeighborhoods, travelPulseHiddenGems } from "@shared/schema";
 import { and, isNull, isNotNull, eq } from "drizzle-orm";
+import { isEntryPoint } from "../utils/entry-point";
 
 const EARTH_RADIUS_KM = 6371;
 
@@ -118,7 +119,7 @@ export async function backfillGemNeighborhoods(opts: { dryRun?: boolean } = {}):
   return { scanned: gems.length, matched, unmatched, skipped };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   const dryRun = process.argv.includes("--dry-run");
   backfillGemNeighborhoods({ dryRun })

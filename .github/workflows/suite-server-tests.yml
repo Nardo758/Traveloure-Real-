@@ -258,6 +258,18 @@ jobs:
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/cp3-share-image-ref.db.test.ts
       - name: §8 phone delivery — calendar feed links, reset, 410 after the trip, no prices or leg times, DST (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/phone-delivery.db.test.ts
+      - name: D4-D5 feed filters and the test-owner filter (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/feed-filters.test.ts server/__tests__/test-owner-filter.db.test.ts
+      - name: Plan share A1-A3 and B1-B3 - migration, pure rules, owner and public rails, roster, retention, limiter log (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/plan-share.test.ts server/migrations/475_plan_share_rsvp.test.ts server/routes/__tests__/plan-share.routes.test.ts server/routes/__tests__/plan-share-rsvp.routes.test.ts server/infrastructure/rate-limiter.test.ts server/__tests__/plan-share-retention.db.test.ts
+      - name: Group date polls - owner and guest rails, privacy, cap, booked-stop refusal, pick (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/date-poll.test.ts server/__tests__/plan-date-poll.routes.db.test.ts
+      - name: Plain-language search - parser, city-time windows, free rule, stored hours, chip sync, relaxations (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/plain-language-search.test.ts
+      - name: Interested on feed events - threshold, on-your-plans privacy, idempotent mark, partner events (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit shared/content-interests.test.ts server/__tests__/content-interests.routes.db.test.ts client/src/lib/__tests__/content-interests-ui.test.tsx
+      - name: Plan share A3/B1 - client page loading, 404, no-price render and the RSVP form module (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit client/src/pages/plan-share.test.tsx
       - name: GC-1 Google coordinates never drawn on a non-Google rendering; no minutes or distances on images (node:test)
         run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/gc1-google-coords.db.test.ts
       - name: Sign in with Apple — id_token and account link (node:test)
@@ -296,11 +308,15 @@ jobs:
             echo "attempt $i/60: waiting... ($result)"; sleep 5
           done
           JOURNEY_BASE_URL=http://127.0.0.1:5001 npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/verified-email-checkout-gate.http.test.ts
+      - name: Market Builder P1-P4 suites (node:test)
+        run: npx tsx --test --test-concurrency=1 --test-force-exit server/__tests__/ai-credentials.test.ts server/__tests__/ai-credentials-dev-owner.test.ts server/__tests__/ai-gateway.test.ts server/__tests__/ai-gateway-p2-fixes.test.ts server/__tests__/ai-gateway-adapters.test.ts server/__tests__/market-blueprint-kyoto-conformance.db.test.ts server/__tests__/market-blueprint-p3.test.ts server/__tests__/market-profiles-seed.db.test.ts server/__tests__/market-builder-p4.test.ts server/__tests__/market-builder-p4-finish.test.ts server/__tests__/market-builder-internal.test.ts server/__tests__/market-builder-artifacts.test.ts server/__tests__/market-builder-f10.test.ts server/__tests__/market-builder-c1-c3.test.ts server/__tests__/market-timezone-p4.test.ts server/__tests__/tile-hooks-file.test.ts server/__tests__/tile-hooks-loader.db.test.ts server/__tests__/tile-hooks-read.db.test.ts server/__tests__/tile-hooks-seeder-p4.test.ts server/__tests__/location-view-c4-c5.test.ts server/__tests__/city-events-zone-p4.test.ts server/__tests__/event-page-zone-p4.test.ts server/__tests__/guest-item-zone-p4.test.ts server/__tests__/events-calendar-zone-p4.test.ts server/__tests__/partner-calendar-zone-p4.test.ts server/__tests__/admin-market-builder-routes.test.ts server/__tests__/content-field-provenance.test.ts server/__tests__/market-builder-s1-s2.test.ts server/__tests__/market-builder-s3.test.ts server/__tests__/market-builder-stages-runner.test.ts server/__tests__/city-events-hooks.test.ts server/__tests__/event-expert-request.db.test.ts server/__tests__/market-builder-s4.test.ts server/__tests__/market-builder-s5.test.ts server/__tests__/market-builder-commons.test.ts server/__tests__/market-builder-g1.test.ts
       # The vitest files in the same directory. `tsx --test` cannot load them at
       # all and vitest cannot run a node:test file, so a directory is only ONE
       # runner when it happens to be — the §18d one-runner rule.
       - name: Resend diagnostic route authorization (DB-backed auth imports)
         run: npx tsx --test --test-force-exit server/__tests__/resend-diagnostic-route.test.ts
+      - name: Market Builder rollback proof (vitest)
+        run: npx vitest run --root . server/__tests__/market-builder-rollback.test.ts
       - name: server/__tests__ (vitest suites)
         run: npx vitest run --root . server/__tests__/concierge-suggest-add.test.ts server/__tests__/config-completeness.test.ts server/__tests__/coordination-credit.test.ts server/__tests__/db-role-authorization.test.ts server/__tests__/egress-guard.test.ts server/__tests__/event-coordination.test.ts server/__tests__/expert-profile-xss.http.test.ts server/__tests__/robots-txt.test.ts
       # The admin offering-type writes. Both families answered 500 on every write until the

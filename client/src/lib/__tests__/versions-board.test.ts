@@ -16,6 +16,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { diffVersionDays, versionBadges, type BoardStop } from "@shared/version-board";
+import { differenceLines, versionCardModel, V35_TEMPLATES } from "../v35-versions";
+import { buildMapScene } from "../map-scene";
 import {
   adoptAllPicks,
   applyBody,
@@ -186,4 +188,118 @@ test("VB9 wiring: apply-days sends picked days only; the board shows clock times
   assert.ok(!/durationMinutes|minutes\}/.test(board), "no minute values are drawn");
   assert.match(board, /Run of \{runDateLabel\(view\.run\.runAt\)\}/, "labelled with the run date");
   assert.match(board, /DESKTOP_QUERY = "\(min-width: 1024px\)"/);
+});
+
+test("L11 switching: adopting the other version replaces that version's days", () => {
+  const view = makeView();
+  const a = adoptAllPicks(view, "vA");
+  const b = adoptAllPicks(view, "vB");
+  assert.ok(Object.keys(a).length > 0);
+  assert.ok(Object.keys(b).length > 0);
+  assert.notDeepEqual(a, b, "the two versions pick different days");
+});
+
+test("L11 panel: two versions, In use, View, and read-only hides apply", () => {
+  const panel = fs.readFileSync(path.join(ROOT, "client/src/components/r3/VersionsPanel.tsx"), "utf8");
+  assert.match(panel, /r3-version-card-/);
+  assert.match(panel, /In use/);
+  assert.match(panel, /View/);
+  assert.match(panel, /Use this version/);
+  assert.match(panel, /canEdit && !inUse/);
+  const pay = fs.readFileSync(path.join(ROOT, "client/src/components/r3/OptimizePayPanel.tsx"), "utf8");
+  assert.match(pay, /Built around/);
+  assert.match(pay, /Build around a location/);
+  assert.match(pay, /r3-pay-fixed-times/);
+});
+
+test("V35: fixed templates, their order, and a card with no invented figures", () => {
+  const plan = [
+    { id: "p1", name: "Old tea", dayNumber: 1, startTime: "10:00", priceCents: 1000 },
+    { id: "p2", name: "Tenryu-ji", dayNumber: 2, startTime: "09:00", priceCents: 2000 },
+    { id: "p3", name: "Gion tea ceremony", dayNumber: 1, startTime: "11:00" },
+  ] as BoardStop[];
+  const version = {
+    variantId: "v1",
+    label: "A",
+    name: "Balanced",
+    badge: null,
+    anchor: null,
+    stops: [
+      { id: "v1s", sourceItemId: "p1", name: "Old tea", dayNumber: 1, startTime: "18:00", priceCents: 1200 },
+      { id: "v2s", sourceItemId: "p2", name: "Tenryu-ji", dayNumber: 3, startTime: "09:00", priceCents: 2000 },
+      { id: "v3s", name: "New stop", dayNumber: 1 },
+    ],
+    days: [
+      { dayNumber: 1, moved: [{ versionStopId: "v1s", planItemId: "p1" }], dropped: ["p3"], added: ["v3s"], kept: [], identical: false, matchedByName: false },
+      { dayNumber: 3, moved: [{ versionStopId: "v2s", planItemId: "p2" }], dropped: [], added: [], kept: [], identical: false, matchedByName: false },
+    ],
+    travelMinutes: 130,
+    estimateCents: 2800,
+    notPriced: 1,
+    currency: "USD",
+    savedMinutes: 25,
+  } as any;
+  const view = { plan: { stops: plan }, versions: [version] };
+  assert.deepEqual(differenceLines(view, version), [
+    V35_TEMPLATES.T5(25),
+    V35_TEMPLATES.T3("New stop", "Gion tea ceremony"),
+    V35_TEMPLATES.T1("Tenryu-ji", 3),
+  ]);
+  assert.equal(V35_TEMPLATES.T6("x"), "x is removed.");
+  assert.equal(differenceLines(view, version).some((l) => l.includes("removed")), false);
+  const card = versionCardModel(view, version);
+  assert.equal(card.stopsLine, "3 stops \u00b7 2 h 10 min travel");
+  assert.equal(card.estimateLine, "Estimate from listed prices \u00b7 $28.00 \u00b7 1 not priced");
+  const cheap = versionCardModel(view, { ...version, estimateCents: 3600 });
+  assert.equal(cheap.estimateLine, "Not enough price difference");
+});
+
+test("V35: a stop is pinned or in Not on the map yet, never both; pins only", () => {
+  const scene = buildMapScene({
+    dayNumber: 1,
+    planStops: [
+      { id: "a", name: "Located", time: "10:00", lat: 35, lng: 135 },
+      { id: "b", name: "Text only", time: null, lat: null, lng: null },
+    ],
+    layers: { plan: true, browse: false },
+    showConnectors: false,
+  });
+  assert.deepEqual(scene.pins.map((p) => p.id), ["a"]);
+  assert.deepEqual(scene.notOnMap.map((p) => p.id), ["b"]);
+  assert.deepEqual(scene.connector, []);
+  assert.equal(scene.list.length, 2);
+});
+
+test("V35: a day with listed stops keeps its numbered list when nothing can be pinned", () => {
+  const scene = buildMapScene({
+    dayNumber: 1,
+    planStops: [
+      { id: "a", name: "Text only A", time: "10:00", lat: null, lng: null },
+      { id: "b", name: "Text only B", time: "12:00", lat: null, lng: null },
+    ],
+    layers: { plan: true, browse: false },
+    showConnectors: false,
+  });
+  assert.equal(scene.pins.length, 0);
+  assert.equal(scene.list.length, 2);
+  assert.deepEqual(scene.notOnMap.map((s) => s.id), ["a", "b"]);
+});
+
+test("V35: the control is hidden with no versions", () => {
+  const panel = fs.readFileSync(path.join(ROOT, "client/src/components/r3/VersionsPanel.tsx"), "utf8");
+  assert.match(panel, /if \(!runBuilding && count === 0 && !open\) return null/);
+});
+
+test("OPT-ROUTE: a finished run lands on the board's Versions panel, never the old page", () => {
+  const pay = fs.readFileSync(path.join(ROOT, "client/src/components/r3/OptimizePayPanel.tsx"), "utf8");
+  assert.match(pay, /setLocation\(`\/plans\/\$\{trip\.id\}\?versions=1&building=1`\)/);
+  assert.doesNotMatch(pay, /setLocation\(`\/itinerary-comparison\//);
+  const panel = fs.readFileSync(path.join(ROOT, "client/src/components/r3/VersionsPanel.tsx"), "utf8");
+  assert.match(panel, /autoOpen/);
+  const surface = fs.readFileSync(path.join(ROOT, "client/src/pages/r3/PlanningSurface.tsx"), "utf8");
+  assert.match(surface, /versionsRequested/);
+  assert.match(surface, /autoOpen=\{versionsRequested\}/);
+  const fixed = fs.readFileSync(path.join(ROOT, "client/src/components/plan/FixedPlanControls.tsx"), "utf8");
+  assert.match(fixed, /\/plans\/\$\{tripId\}\?versions=1/);
+  assert.doesNotMatch(fixed, /\/itinerary-comparison\//);
 });

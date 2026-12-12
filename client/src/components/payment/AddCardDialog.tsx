@@ -34,10 +34,12 @@ import { Loader2, Plus, AlertCircle, Lock } from "lucide-react";
 // Own module-scoped promise cache — deliberately not shared with StripeCheckout's, so this
 // dialog has no dependency on that (PaymentIntent-shaped) component.
 // Key selection mirrors the server resolver: in dev, prefer the TEST publishable key.
-const _addCardPublishableKey = import.meta.env.DEV
-  ? (import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY_TEST || "")
-  : (import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "");
-if (import.meta.env.DEV && _addCardPublishableKey && !_addCardPublishableKey.startsWith("pk_test_")) {
+// `import.meta.env` is Vite's; under tsx (the node:test lanes) it is undefined, so it is read optionally.
+const _addCardDev = Boolean(import.meta.env?.DEV);
+const _addCardPublishableKey = _addCardDev
+  ? (import.meta.env?.VITE_STRIPE_PUBLISHABLE_KEY_TEST || "")
+  : (import.meta.env?.VITE_STRIPE_PUBLISHABLE_KEY || "");
+if (_addCardDev && _addCardPublishableKey && !_addCardPublishableKey.startsWith("pk_test_")) {
   throw new Error("Development card setup requires a Stripe test publishable key");
 }
 let _stripePromise: ReturnType<typeof loadStripe> | undefined;

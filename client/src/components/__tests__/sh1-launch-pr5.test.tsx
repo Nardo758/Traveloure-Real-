@@ -2,6 +2,7 @@
  * SH-1 Launch PR 5, items 13–16 (ledger `2026-10-22-sh1-launch-pr5`). Synthetic fixtures only.
  *
  *   L1 Q13.2: every event row carries a DateBlock and a countdown chip — the strip's cards and "More in <city>"
+ *      (EVENTS-ROW-1, Dec 8 2026: a strip CARD keeps the countdown and states its dates in its meta line, no DateBlock)
  *   L2 Q14.3: an ended event's page says "This event has ended", shows no countdown and no "Plan around it"
  *   L3 Q14.3/Q14.1: "Plan around it" carries the event's source id and series key beside the anchor (the anchor is unchanged)
  *   L4 Q15.2: opening the pop-up writes no dates or pending event to the pen; the C6 occasion write stays
@@ -80,7 +81,7 @@ const render = (p: EventPagePayload) => {
 };
 
 describe("SH-1 Launch PR 5", () => {
-  it("L1 every event row carries a DateBlock and a countdown chip", () => {
+  it("L1 every event row carries a DateBlock and a countdown chip; a strip card, its countdown", () => {
     const html = render(page());
     assert.ok(html.includes('data-testid="event-detail-more-countdown-fixture-other"'), "More row countdown");
     assert.ok(html.includes("In 22 days"));
@@ -99,8 +100,10 @@ describe("SH-1 Launch PR 5", () => {
         </Router>
       </QueryClientProvider>,
     );
+    // EVENTS-ROW-1 (Dec 8 2026): a landing-strip CARD keeps the countdown chip and states its dates once, in its meta
+    // line, with no DateBlock (pinned by landing-events-strip). The calendar and detail rows keep the DateBlock.
     for (const i of [1, 2, 3]) {
-      assert.ok(strip.includes(`data-testid="city-event-date-c${i}"`), `strip card ${i} DateBlock`);
+      assert.equal(strip.includes(`data-testid="city-event-date-c${i}"`), false, `strip card ${i} draws no DateBlock`);
       assert.ok(strip.includes(`data-testid="city-event-countdown-c${i}"`), `strip card ${i} countdown`);
     }
   });

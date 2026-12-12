@@ -20,13 +20,15 @@ import {
   paragraphs,
   detailsPlaceLine,
   galleryTiles,
+  placePhotoToDetails,
 } from "../details";
+import { compactCredit } from "../gem-photo-credit";
 
 test("[v31-actions] the board order, filtered to what the item offers", () => {
   const out = orderedActions(["share", "add", "officialSite", "save"]);
   console.log(`[v31-actions] ${out.join(",")}`);
   assert.deepEqual(out, ["add", "save", "share", "officialSite"]);
-  assert.deepEqual(DETAILS_ACTION_ORDER, ["add", "ask", "book", "save", "share", "officialSite"]);
+  assert.deepEqual(DETAILS_ACTION_ORDER, ["add", "ask", "book", "tickets", "plan", "save", "share", "officialSite"]);
 });
 
 test("[v31-photos] an uncredited photo is not shown; ours needs no credit", () => {
@@ -41,6 +43,53 @@ test("[v31-photos] an uncredited photo is not shown; ours needs no credit", () =
   ]);
   console.log(`[v31-photos] usable=${gallery.length}`);
   assert.deepEqual(gallery.map((p) => p.url), ["u1", "u3"]);
+});
+
+test("[v31-photos] a place-photos attribution becomes the author (Q2)", () => {
+  const mapped = placePhotoToDetails({
+    url: "https://x/1.jpg",
+    attribution: "Aiko Tanaka",
+    source: "wikimedia",
+    licence: "CC BY-SA 4.0",
+  });
+  assert.equal(mapped.author, "Aiko Tanaka", "attribution is the photographer");
+  assert.equal(isPhotoUsable(mapped), true, "so the credit line can render");
+  const explicit = placePhotoToDetails({ url: "https://x/1.jpg", author: "Explicit", attribution: "Fallback" });
+  assert.equal(explicit.author, "Explicit", "a real author field wins");
+  assert.equal(placePhotoToDetails({ url: "https://x/1.jpg" }).author, null, "nothing invented");
+  // P5-4: an attribution already labelled "Photo:" loses the label (any case, following spaces).
+  assert.equal(
+    placePhotoToDetails({ url: "https://x/1.jpg", attribution: "Photo: Aiko Tanaka" }).author,
+    "Aiko Tanaka",
+  );
+  assert.equal(
+    placePhotoToDetails({ url: "https://x/1.jpg", attribution: "PHOTO:   Aiko Tanaka" }).author,
+    "Aiko Tanaka",
+  );
+  const labelledAuthor = placePhotoToDetails({ url: "https://x/1.jpg", author: "Photo: Given", attribution: "Photo: Fallback" });
+  assert.equal(labelledAuthor.author, "Photo: Given", "an explicit author is left exactly as given");
+});
+
+test("[v31-credit] a stored 'Photo: … via …' line renders exactly on the card and in Details", () => {
+  // Pontocho, Leon 2026-12-05: the credit is stored as the exact display line, with the file and
+  // licence URLs still present so the parser can name the source and the licence.
+  const raw =
+    "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons. Source: https://commons.wikimedia.org/wiki/File:Backstreet_with_restaurants_on_the_westside_of_the_Kamo_river_in_Kyoto_2.jpg License: https://creativecommons.org/licenses/by-sa/4.0/";
+  const parsed = parseStoredCredit(raw);
+  assert.equal(parsed?.author, "Smiley.toerist");
+  assert.equal(parsed?.source, "Wikimedia Commons");
+  assert.equal(parsed?.licence, "CC BY-SA 4.0");
+  assert.equal(
+    photoCreditLine({ url: "u", ...parsed }),
+    "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons",
+    "Details shows the stored line",
+  );
+  const compact = compactCredit(raw)!;
+  assert.equal(
+    `${compact.who}, ${compact.licence}`,
+    "Photo: Smiley.toerist / CC BY-SA 4.0, via Wikimedia Commons",
+    "the tile's compact line is the same words",
+  );
 });
 
 test("[v31-photos] at most eight, cover first", () => {
@@ -99,7 +148,13 @@ test("[v31-credit] parseStoredCredit returns labels, never a URL", () => {
     "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:x.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
   );
   console.log(`[v31-credit] parsed=${JSON.stringify(parsed)}`);
-  assert.deepEqual(parsed, { author: "Aiko Tanaka", source: "Wikimedia Commons", licence: "CC BY-SA 4.0" });
+  assert.deepEqual(parsed, {
+    author: "Aiko Tanaka",
+    source: "Wikimedia Commons",
+    licence: "CC BY-SA 4.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:x.jpg",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  });
   assert.equal(parseStoredCredit("Source: https://commons.wikimedia.org/wiki/File:x.jpg"), null);
   assert.equal(parseStoredCredit(null), null);
 });
@@ -110,10 +165,10 @@ test("[v31-text] paragraphs: one block per paragraph", () => {
   assert.deepEqual(blocks, ["First line.", "Second paragraph here.", "Third."]);
 });
 
-test("[v31-place] TYPE · NEIGHBOURHOOD, CITY with missing parts dropped", () => {
-  assert.equal(detailsPlaceLine("Temple", "Higashiyama", "Kyoto"), "Temple · Higashiyama, Kyoto");
-  assert.equal(detailsPlaceLine("Temple", null, "Kyoto"), "Temple · Kyoto");
-  assert.equal(detailsPlaceLine(null, "Higashiyama", "Kyoto"), "Higashiyama, Kyoto");
+test("[v31-place] TYPE · NEIGHBOURHOOD · CITY with missing parts dropped", () => {
+  assert.equal(detailsPlaceLine("Temple", "Higashiyama", "Kyoto"), "Temple \u00b7 Higashiyama \u00b7 Kyoto");
+  assert.equal(detailsPlaceLine("Temple", null, "Kyoto"), "Temple \u00b7 Kyoto");
+  assert.equal(detailsPlaceLine(null, "Higashiyama", "Kyoto"), "Higashiyama \u00b7 Kyoto");
   assert.equal(detailsPlaceLine(null, null, null), "");
   console.log("[v31-place] separators never dangle");
 });
@@ -149,7 +204,13 @@ test("[v31-credit] each licence we accept parses to its own label", () => {
   const shrine = parseStoredCredit(
     "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:shrine.jpg License: https://creativecommons.org/licenses/by/2.0/",
   );
-  assert.deepEqual(shrine, { author: "Aiko Tanaka", source: "Wikimedia Commons", licence: "CC BY 2.0" });
+  assert.deepEqual(shrine, {
+    author: "Aiko Tanaka",
+    source: "Wikimedia Commons",
+    licence: "CC BY 2.0",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:shrine.jpg",
+    licenceUrl: "https://creativecommons.org/licenses/by/2.0/",
+  });
 });
 
 test("[v31-credit] the finished rendered line, not just the licence", () => {
@@ -157,16 +218,17 @@ test("[v31-credit] the finished rendered line, not just the licence", () => {
   const shrine = parseStoredCredit(
     "Carles Tomás Martí / Wikimedia Commons, CC BY 2.0. Source: https://commons.wikimedia.org/wiki/File:x.jpg License: https://creativecommons.org/licenses/by/2.0/",
   )!;
-  assert.equal(photoCreditLine({ url: "u", ...shrine, checkedAt: null }), "Photo: Carles Tomás Martí / Wikimedia Commons \u00b7 CC BY 2.0");
+  // Dec 10: one Commons form, exact — "Photo: {author} / {licence}, via Wikimedia Commons".
+  assert.equal(photoCreditLine({ url: "u", ...shrine, checkedAt: null }), "Photo: Carles Tomás Martí / CC BY 2.0, via Wikimedia Commons");
 
   const plain = parseStoredCredit(
     "Aiko Tanaka. Source: https://commons.wikimedia.org/wiki/File:y.jpg License: https://creativecommons.org/licenses/by-sa/4.0/",
   )!;
-  assert.equal(photoCreditLine({ url: "u", ...plain }), "Photo: Aiko Tanaka / Wikimedia Commons \u00b7 CC BY-SA 4.0");
+  assert.equal(photoCreditLine({ url: "u", ...plain }), "Photo: Aiko Tanaka / CC BY-SA 4.0, via Wikimedia Commons");
 
   assert.equal(
     photoCreditLine({ url: "u", author: "Aiko", source: "Wikimedia Commons", licence: "CC BY 4.0", checkedAt: "2026-11-12T00:00:00Z" }),
-    "Photo: Aiko / Wikimedia Commons \u00b7 CC BY 4.0 \u00b7 checked 12 Nov",
+    "Photo: Aiko / CC BY 4.0, via Wikimedia Commons",
   );
   console.log("[v31-credit] finished lines asserted");
 });

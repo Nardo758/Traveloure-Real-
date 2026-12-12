@@ -27,6 +27,7 @@ import { openHandoffChooser } from "@/lib/handoff-client";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { PaymentBand } from "@/components/r3/PaymentBand";
 import { Button } from "@/components/ui/button";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -70,11 +71,21 @@ export function FinalizeBookingModal({
   onOpenChange,
   trip,
   activities,
+  stopName,
+  onPick,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   trip: FinalizeTrip;
   activities: PlanCardActivity[];
+  /** The one stop this chooser was opened for (the board's Book link). Absent means the whole plan. */
+  stopName?: string | null;
+  /**
+   * Idea 12 (approved Dec 10): called with the chosen path BEFORE this chooser routes anything. The board uses it
+   * to finalize the plan at the choice, so opening and closing the chooser stamps nothing. Absent for callers that
+   * already finalized (the slip's own flow).
+   */
+  onPick?: (lane: Lane) => Promise<void>;
 }) {
   const { toast } = useToast();
   const { showBulkResult } = useRouteRefusalToast(trip.id);
@@ -100,6 +111,9 @@ export function FinalizeBookingModal({
     if (submitting) return;
     setSubmitting(true);
     try {
+      // Idea 12: the plan is stamped only now, with the path the traveler picked. A board that finalizes on the
+      // choice passes `onPick`; a caller that already finalized (the slip's own flow) passes nothing.
+      if (onPick) await onPick(lane);
       if (lane === "myself") {
         const result = await runBulkRouteToCheckout({
           items: platformItems,
@@ -193,12 +207,15 @@ export function FinalizeBookingModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg" data-testid="finalize-modal">
         <DialogHeader>
-          <DialogTitle>You're set — how do you want to book it?</DialogTitle>
+          {/* REVIEW FIX: one stop reads as itself; the plan-wide chooser keeps its ratified heading. UNAPPROVED wording. */}
+          <DialogTitle>{stopName ? `How do you want to book ${stopName}?` : "You're set — how do you want to book it?"}</DialogTitle>
           <DialogDescription>
             Your finalized plan is locked in. Choose how the bookings get made — do it yourself, or hand it to
             someone. Either way your plan stays yours.
           </DialogDescription>
         </DialogHeader>
+        {/* board-landing (2): the payment band lives in the step that takes money, not at the top of the plan page. */}
+        <PaymentBand tripId={trip.id} />
 
         <div className="space-y-3">
           {/* I book them myself */}

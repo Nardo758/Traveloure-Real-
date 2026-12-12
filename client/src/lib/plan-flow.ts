@@ -1,4 +1,4 @@
-﻿/**
+/**
  * PLAN FLOW — ask only what is missing.
  *
  * The planning modal always starts at `where` (`plan-steps.ts:226-231`), so a traveler who arrived from a

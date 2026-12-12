@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/use-auth";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { PayoutDetailsCard } from "@/components/payout/PayoutDetailsCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -333,15 +334,15 @@ export default function Profile() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
-        <h1 className="text-2xl font-bold text-foreground dark:text-white" data-testid="text-page-title">
-          Profile Settings
-        </h1>
+    <div className={`${STANDALONE_PAGE_FRAME} max-w-[760px] space-y-4`}>
+        <StandalonePageTitle testId="text-page-title">
+          Profile
+        </StandalonePageTitle>
 
         {/* Profile Photo */}
         <Card className="border border-border">
           <CardHeader>
-            <CardTitle className="text-lg text-foreground dark:text-white">Profile Photo</CardTitle>
+            <CardTitle className="text-lg text-foreground dark:text-white">Profile photo</CardTitle>
             <CardDescription className="text-muted-foreground">
               This will be displayed on your profile and in messages
             </CardDescription>
@@ -374,7 +375,7 @@ export default function Profile() {
             </div>
             <div>
               <Button variant="outline" className="mr-2" onClick={() => fileInputRef.current?.click()} disabled={uploadPhotoMutation.isPending} data-testid="button-upload-photo">
-                {uploadPhotoMutation.isPending ? "Uploading…" : "Upload Photo"}
+                {uploadPhotoMutation.isPending ? "Uploading…" : "Upload photo"}
               </Button>
               <Button variant="ghost" className="text-muted-foreground" onClick={handleRemovePhoto} disabled={removePhotoMutation.isPending || !(profileImage ?? user?.profileImageUrl)} data-testid="button-remove-photo">
                 Remove
@@ -386,7 +387,7 @@ export default function Profile() {
         {/* Personal Information */}
         <Card className="border border-border">
           <CardHeader>
-            <CardTitle className="text-lg text-foreground dark:text-white">Personal Information</CardTitle>
+            <CardTitle className="text-lg text-foreground dark:text-white">Personal information</CardTitle>
             <CardDescription className="text-muted-foreground">
               Update your personal details
             </CardDescription>
@@ -394,7 +395,7 @@ export default function Profile() {
           <CardContent className="space-y-4">
             <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName" className="text-foreground dark:text-white">First Name</Label>
+                <Label htmlFor="firstName" className="text-foreground dark:text-white">First name</Label>
                 <Input
                   id="firstName"
                   value={firstName}
@@ -404,7 +405,7 @@ export default function Profile() {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="lastName" className="text-foreground dark:text-white">Last Name</Label>
+                <Label htmlFor="lastName" className="text-foreground dark:text-white">Last name</Label>
                 <Input
                   id="lastName"
                   value={lastName}
@@ -424,7 +425,7 @@ export default function Profile() {
             <div className="space-y-2">
               <Label htmlFor="email" className="text-foreground dark:text-white flex items-center gap-2">
                 <Mail className="w-4 h-4 text-muted-foreground" />
-                Email Address
+                Email address
               </Label>
               {/* QA F2, same class: this input was editable and went nowhere. `users.email` is the
                   account identity every login path authenticates against, and NO route on the
@@ -487,7 +488,7 @@ export default function Profile() {
               {/* §13 — say what the list is, rather than implying it is the world. */}
               <p className="text-xs text-muted-foreground" data-testid="text-home-city-note">
                 We can only plan from the markets we operate in today. Leave it unset if yours is
-                not here — we will not guess one for you.
+                not here. We will not guess one for you.
               </p>
             </div>
 
@@ -503,18 +504,6 @@ export default function Profile() {
                 data-testid="input-bio"
               />
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Itinerary follow-up emails</CardTitle>
-            <CardDescription>Choose planning reminders, your timezone, and quiet hours. Booking and security emails stay separate.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <a href="/email-preferences" className="text-primary underline underline-offset-4" data-testid="link-itinerary-email-preferences">
-              Manage itinerary email preferences
-            </a>
           </CardContent>
         </Card>
 
@@ -575,14 +564,14 @@ export default function Profile() {
         {/* Travel Preferences */}
         <Card className="border border-border">
           <CardHeader>
-            <CardTitle className="text-lg text-foreground dark:text-white">Travel Preferences</CardTitle>
+            <CardTitle className="text-lg text-foreground dark:text-white">Travel preferences</CardTitle>
             <CardDescription className="text-muted-foreground">
               Help us personalize your experience
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-foreground dark:text-white">Preferred Travel Style</Label>
+              <Label className="text-foreground dark:text-white">Preferred travel style</Label>
               <div className="flex flex-wrap gap-2">
                 {TRAVEL_STYLES.map(style => {
                   const isSelected = selectedStyles.includes(style);
@@ -592,12 +581,12 @@ export default function Profile() {
                       type="button"
                       variant={isSelected ? "default" : "outline"}
                       size="sm"
-                      className={isSelected ? "" : "border-border"}
+                      className={`h-11 sm:h-9 ${isSelected ? "" : "border-border"}`}
                       aria-pressed={isSelected}
                       onClick={() => toggleStyle(style)}
                       data-testid={`button-style-${style.toLowerCase()}`}
                     >
-                      {style}
+                      {style === "Food & Dining" ? "Food and dining" : style}
                     </Button>
                   );
                 })}
@@ -605,7 +594,7 @@ export default function Profile() {
             </div>
 
             <div className="space-y-2">
-              <Label className="text-foreground dark:text-white">Budget Preference</Label>
+              <Label className="text-foreground dark:text-white">Budget preference</Label>
               <div className="flex flex-wrap gap-2">
                 {BUDGET_PREFERENCES.map(budget => {
                   const isSelected = selectedBudget === budget;
@@ -615,12 +604,12 @@ export default function Profile() {
                       type="button"
                       variant={isSelected ? "default" : "outline"}
                       size="sm"
-                      className={isSelected ? "" : "border-border"}
+                      className={`h-11 sm:h-9 ${isSelected ? "" : "border-border"}`}
                       aria-pressed={isSelected}
                       onClick={() => toggleBudget(budget)}
                       data-testid={`button-budget-${budget.toLowerCase()}`}
                     >
-                      {budget}
+                      {budget === "Budget-Friendly" ? "Budget-friendly" : budget}
                     </Button>
                   );
                 })}
@@ -635,7 +624,7 @@ export default function Profile() {
         {/* Save Button */}
         <div className="flex justify-end">
           <Button
-            className="bg-primary hover:bg-primary/90 text-white"
+            className="h-11 w-full bg-primary text-white hover:bg-primary/90 sm:h-10 sm:w-auto"
             onClick={handleSave}
             disabled={isLoading}
             data-testid="button-save-profile"
@@ -645,7 +634,7 @@ export default function Profile() {
             ) : (
               <Save className="w-4 h-4 mr-2" />
             )}
-            Save Changes
+            Save changes
           </Button>
         </div>
     </div>

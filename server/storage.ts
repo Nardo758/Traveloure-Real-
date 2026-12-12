@@ -38,7 +38,13 @@ import { pendingPlanItemMarker } from "@shared/pending-plan-items";
 import { OUT_OF_BAND_REFUND_KEY, outOfBandRefundOf } from "@shared/out-of-band-refund";
 import { paymentOnRecordSql } from "./services/payment-on-record";
 import { hasPaymentOnRecord, NO_PAYMENT_ON_RECORD } from "@shared/payment-on-record";
+// P0-1: the one definition of what a cover value is, and of the derived path that is never one.
+import { coverProxyPath, coverProxyServiceId, coverValueIsServerDerived, isManagedCoverRef } from "@shared/listing-cover";
 import { isProviderRole, isAdminRole } from "@shared/roles";
+import { mintLedgerForRole } from "@shared/earner-ledger";
+import type { IdentityStatus } from "@shared/identity-verification";
+import { writeIdentityStatus } from "./services/identity-verification.service";
+import { crossLedgerUnspentSql, readEarnerLedger } from "./services/earner-ledger.service";
 import { externalPayoutMethod, type PayoutStatusUpdateOptions } from "./config/payout.config";
 import { lockStripeTransferDecision } from "./services/payout-setup.service";
 import { payoutEmailVerificationDenial } from "./services/verified-email-action-gate";
@@ -267,6 +273,31 @@ export type BookingStatusInTransaction = (
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   updated: ServiceBooking,
 ) => Promise<void>;
+
+/**
+ * B2-1: how a caller that is ALREADY inside a transaction mints a booking INSIDE it.
+ *
+ * `createServiceBookingAtomic` opens its own `db.transaction` by default, and a `db.transaction`
+ * started from inside another one runs on a SEPARATE POOL CONNECTION: it commits on its own and
+ * survives the outer rollback. `acceptQuote` (service-quotes.service.ts) is such a caller, and its
+ * own header rule 3 states that the claim, the mint and the booking_id stamp commit together. They
+ * did not. A failure after the mint rolled the quote back to `quoted` with the booking already
+ * committed and unstamped, and the next accept minted a SECOND booking from the one quote.
+ *
+ * Both fields are REQUIRED together, which is why this is a single object and not two optional
+ * parameters: `tx` without `afterCommit` would leave the post-commit content registration firing
+ * inside someone else's open transaction, registering a booking that may still roll back. tsc
+ * refuses that shape rather than this file having to state a fallback for it.
+ *
+ * The same posture `mintCompletionEarningsForBooking`'s `outerTx` already takes in this file.
+ */
+export interface BookingBirthOuterTransaction {
+  /** The caller's open transaction. The insert and the counter run ON it, never beside it. */
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0];
+  /** Takes the writer's post-commit effects; the CALLER runs them once its transaction commits. */
+  afterCommit: (effect: () => Promise<void>) => void;
+}
+
 
 export interface BookingStatusNotification {
   userId: string;
@@ -580,8 +611,11 @@ export interface IStorage {
    * DB transaction.  If either step fails the whole transaction rolls back — no phantom booking
    * row is ever left committed without a matching 201 response.  Use this instead of calling
    * createServiceBooking + incrementServiceBookings separately from a route handler.
+   *
+   * B2-1: a caller already inside a transaction passes `outer` so the insert and the counter run
+   * ON that transaction instead of on a second connection that commits independently of it.
    */
-  createServiceBookingAtomic(booking: InsertServiceBooking): Promise<ServiceBooking>;
+  createServiceBookingAtomic(booking: InsertServiceBooking, outer?: BookingBirthOuterTransaction): Promise<ServiceBooking>;
 
   updateServiceBookingStatus(id: string, status: string, reason?: string, expectedFromStatuses?: readonly string[], notify?: BookingStatusNotification | BookingStatusNotification[], payoutSnapshot?: Record<string, unknown> | null, inTransaction?: BookingStatusInTransaction): Promise<ServiceBooking | undefined>;
 
@@ -1567,6 +1601,9 @@ export function stripItineraryItemRoutingFields<T extends Record<string, unknown
     // GC-1 (migration 387): the coordinate's source is stamped by the writer that knows it, through the item
     // rails' Google-only admission (`admitItemCoordSource`) or the geocode backfill — never a generic body.
     coordSource: _coordSource,
+    // Migration 484: the planner run stamps where a stop came from; no generic write sets it.
+    sourceKind: _sourceKind,
+    sourceLabel: _sourceLabel,
     ...safe
   } = item as Record<string, unknown>;
   return safe as T;
@@ -2552,8 +2589,10 @@ export class DatabaseStorage implements IStorage {
   static normalizeServiceImage<T extends { id: string; serviceImage?: string | null }>(svc: T): T {
     // CS-1 item 1: a listing whose place is under a no_photos block shows no cover or gallery, on every read.
     const visible = hideBlockedListingImages(svc as any) as T;
-    if (visible.serviceImage?.startsWith("covers:")) {
-      return { ...visible, serviceImage: `/api/services/${visible.id}/cover-image` };
+    // P0-1: the prefix and the path are spelled ONCE, in shared/listing-cover.ts, because the
+    // write-side guard has to recognise exactly what this projection produces.
+    if (isManagedCoverRef(visible.serviceImage)) {
+      return { ...visible, serviceImage: coverProxyPath(visible.id) };
     }
     return visible;
   }
@@ -3129,6 +3168,27 @@ export class DatabaseStorage implements IStorage {
       staffApprovedAt: _sta, staffApprovedBy: _stb,
       ...safeUpdates
     } = updates as Record<string, unknown>;
+    // P0-1 layer 2, the NEVER-CLOBBER guard, placed in STORAGE for the same reason as the strips
+    // above: every caller is covered, including the internal `as any` ones. A `serviceImage` that
+    // is the cover PROXY PATH is not a cover value at all (shared/listing-cover.ts) - it is what
+    // the normalized read hands a client, so handing it back says "unchanged". Stored, it would
+    // overwrite the `covers:<key>` reference with a string neither the proxy route nor any
+    // renderer can resolve, orphaning the uploaded bytes and 404ing the listing's cover. The key
+    // is DROPPED, so the stored value survives; a real URL is not this shape and still replaces it.
+    if (
+      Object.prototype.hasOwnProperty.call(safeUpdates, 'serviceImage') &&
+      coverValueIsServerDerived((safeUpdates as Record<string, unknown>).serviceImage)
+    ) {
+      const named = coverProxyServiceId((safeUpdates as Record<string, unknown>).serviceImage);
+      // Two different mistakes, said apart (CLAUDE.md 13): a form round trip, or a path naming
+      // some OTHER listing. Both are refused; only the first is routine.
+      console.warn(
+        named === id
+          ? `[P0-1] updateProviderService(${id}): dropped a serviceImage that was this listing's own cover proxy path - the stored cover is kept unchanged.`
+          : `[P0-1] updateProviderService(${id}): dropped a serviceImage that was the cover proxy path of listing ${named} - a proxy path is never a storable cover value.`,
+      );
+      delete (safeUpdates as Record<string, unknown>).serviceImage;
+    }
     let patch: Partial<InsertProviderService> = safeUpdates as Partial<InsertProviderService>;
     // Derive: stamp the delivery clock only when the deliverable value CHANGES to a non-empty
     // one. Re-saving the same value on an unrelated listing edit must not restamp (that would
@@ -3697,8 +3757,12 @@ export class DatabaseStorage implements IStorage {
    * - PI fields are stripped before the transaction so the predicate is never violated.
    * - registerContent is called AFTER the transaction commits (best-effort; failure there
    *   is logged but must not roll back the already-committed booking).
+   *
+   * B2-1: when `outer` is supplied the insert and the counter run on the CALLER's transaction and
+   * the content registration is handed to the caller to run after ITS commit. See
+   * `BookingBirthOuterTransaction` for why a nested `db.transaction` was not atomic at all.
    */
-  async createServiceBookingAtomic(booking: InsertServiceBooking): Promise<ServiceBooking> {
+  async createServiceBookingAtomic(booking: InsertServiceBooking, outer?: BookingBirthOuterTransaction): Promise<ServiceBooking> {
     // ── PS15 layer 2 strip (same as createServiceBooking) ───────────────────
     // D-6 (ledger `2026-09-15-d24-d26-acceptance-columns`): the acceptance/delivery columns are
     // stripped on BOTH writers — unlike V-10's `booking_details` strip below, no server composer
@@ -3780,7 +3844,7 @@ export class DatabaseStorage implements IStorage {
     // If the counter UPDATE throws (e.g. the service row was deleted mid-flight) the
     // transaction rolls back and no booking row is committed, so the route returns 500
     // without having created a phantom booking that the user would then duplicate on retry.
-    const newBooking = await db.transaction(async (tx) => {
+    const mint = async (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => {
       const [row] = await tx
         .insert(serviceBookings)
         .values({
@@ -3794,20 +3858,33 @@ export class DatabaseStorage implements IStorage {
         .set({ bookingsCount: sql`${providerServices.bookingsCount} + 1`, updatedAt: new Date() })
         .where(eq(providerServices.id, safeBooking.serviceId as string));
       return row;
-    });
+    };
+    // B2-1: the SAME shape mintCompletionEarningsForBooking's outerTx takes. A caller's own
+    // transaction is a WIDER guarantee than this writer's, not a weaker one: the insert and the
+    // counter still commit or roll back together, and now they do so with the caller's own writes.
+    const newBooking = outer ? await mint(outer.tx) : await db.transaction(mint);
 
     // ── Best-effort content registration (non-fatal after commit) ────────────
-    this.registerContent({
-      trackingNumber,
-      contentType: 'booking',
-      contentId: newBooking.id,
-      ownerId: newBooking.travelerId,
-      title: `Booking ${trackingNumber}`,
-      status: newBooking.status === 'pending' ? 'pending_review' : 'published',
-      metadata: { serviceId: newBooking.serviceId, providerId: newBooking.providerId },
-    }).catch((err: unknown) =>
-      console.error('[booking] registerContent failed after atomic create (non-fatal):', err),
-    );
+    const register = async () => {
+      await this.registerContent({
+        trackingNumber,
+        contentType: 'booking',
+        contentId: newBooking.id,
+        ownerId: newBooking.travelerId,
+        title: `Booking ${trackingNumber}`,
+        status: newBooking.status === 'pending' ? 'pending_review' : 'published',
+        metadata: { serviceId: newBooking.serviceId, providerId: newBooking.providerId },
+      });
+    };
+    if (outer) {
+      // Inside a caller's transaction there is no "after commit" HERE to run this at, and firing it
+      // now would register a booking the caller may still roll back. The caller runs it.
+      outer.afterCommit(register);
+    } else {
+      register().catch((err: unknown) =>
+        console.error('[booking] registerContent failed after atomic create (non-fatal):', err),
+      );
+    }
 
     return newBooking;
   }
@@ -4259,42 +4336,71 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (providerEarningsAmount > 0) {
-      const insertedProvider = await tx.insert(providerEarnings).values({
-        providerId,
-        type: 'service_booking',
-        amount: String(providerEarningsAmount),
-        sourceType: 'booking',
-        sourceId: booking.id,
-        trackingNumber: booking.trackingNumber || undefined,
-        description: `Earnings from booking ${booking.trackingNumber || booking.id}${mintBasis}`,
-        status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
-        availableAt,
-      }).onConflictDoNothing({
-        target: [providerEarnings.sourceId],
-        where: sql`source_type = 'booking' and amount >= 0`,
-      }).returning({ id: providerEarnings.id });
-      if (insertedProvider.length > 0) {
+      // M1-1: ONE EARNING, ONE LEDGER (AUDIT-BACKOFFICE-OPS.md batch M1).
+      //
+      // This block used to insert the SAME amount for the SAME user id into `provider_earnings`
+      // and then, unconditionally, into `expert_earnings` as well, under the comment "provider may
+      // be an expert". It was not a belt-and-braces write: both rows are real payables, both are
+      // enumerated by the admin Owed list, and each one funds a payout whose reservation and
+      // paid-out flips are single-table, so one completed booking could be drawn twice in full
+      // with every guard passing. The ledger is now chosen by the owner's own stored role, through
+      // the ONE rule in `shared/earner-ledger.ts` (section 18 rule 1; shared/roles.ts is the role
+      // authority and is never restated here).
+      //
+      // A role that places the owner in NEITHER ledger (the platform Booking Concierge account, a
+      // staff-owned or legacy row) mints to the PROVIDER ledger, because that is the table this
+      // booking's own `provider_earnings` figure and the listing's `total_revenue` already belong
+      // to, and it says so on the row and in a warning line. Refusing instead would roll back the
+      // completion flip for a listing that is otherwise fine (section 13: an explicit, named
+      // fallback, never a silent guess).
+      //
+      // The listing revenue rollup is NOT part of the ledger choice: it is a statistic about the
+      // listing, so it is applied by whichever insert won.
+      const owner = await readEarnerLedger(tx, providerId);
+      const { ledger, placedByRole, basis: ledgerBasis } = mintLedgerForRole(owner.role);
+      if (!placedByRole) {
+        console.warn(
+          `[mintCompletionEarnings] booking ${booking.id}: owner ${providerId} has role ` +
+          `${owner.role ?? 'null'}, which places them in neither earnings ledger; minting to ` +
+          `provider_earnings and saying so on the row`,
+        );
+      }
+
+      const insertedId = ledger === 'expert'
+        ? (await tx.insert(expertEarnings).values({
+            expertId: providerId,
+            type: 'consulting',
+            amount: String(providerEarningsAmount),
+            referenceId: booking.id,
+            referenceType: 'service_booking',
+            description: `Service booking earnings from ${booking.trackingNumber || booking.id}${mintBasis}${ledgerBasis}`,
+            status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
+            availableAt,
+          }).onConflictDoNothing({
+            target: [expertEarnings.referenceId],
+            where: sql`reference_type = 'service_booking' and amount >= 0`,
+          }).returning({ id: expertEarnings.id }))
+        : (await tx.insert(providerEarnings).values({
+            providerId,
+            type: 'service_booking',
+            amount: String(providerEarningsAmount),
+            sourceType: 'booking',
+            sourceId: booking.id,
+            trackingNumber: booking.trackingNumber || undefined,
+            description: `Earnings from booking ${booking.trackingNumber || booking.id}${mintBasis}${ledgerBasis}`,
+            status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
+            availableAt,
+          }).onConflictDoNothing({
+            target: [providerEarnings.sourceId],
+            where: sql`source_type = 'booking' and amount >= 0`,
+          }).returning({ id: providerEarnings.id }));
+
+      if (insertedId.length > 0) {
         await tx.update(providerServices)
           .set({ totalRevenue: sql`${providerServices.totalRevenue} + ${providerEarningsAmount}` })
           .where(eq(providerServices.id, serviceId));
         applied = true;
       }
-
-      // Also record in expert earnings ledger (provider may be an expert)
-      const insertedExpert = await tx.insert(expertEarnings).values({
-        expertId: providerId,
-        type: 'consulting',
-        amount: String(providerEarningsAmount),
-        referenceId: booking.id,
-        referenceType: 'service_booking',
-        description: `Service booking earnings from ${booking.trackingNumber || booking.id}${mintBasis}`,
-        status: 'held', // escrow: born held; releasable when available_at clears (migration 112)
-        availableAt,
-      }).onConflictDoNothing({
-        target: [expertEarnings.referenceId],
-        where: sql`reference_type = 'service_booking' and amount >= 0`,
-      }).returning({ id: expertEarnings.id });
-      if (insertedExpert.length > 0) applied = true;
     }
 
     return applied;
@@ -5731,7 +5837,9 @@ export class DatabaseStorage implements IStorage {
   async getExpertsWithProfiles(experienceTypeId?: string): Promise<any[]> {
     // Get all users with any expert-like role
     const expertRoles = ["expert", "travel_expert", "local_expert", "event_planner", "executive_assistant"];
-    const experts = await db.select().from(users).where(inArray(users.role, expertRoles));
+    // A stated order: without one Postgres returns heap order, which moves whenever a user row is
+    // updated, and the feed (which leads with the first expert) swapped its experts between reloads.
+    const experts = await db.select().from(users).where(inArray(users.role, expertRoles)).orderBy(asc(users.id));
     // One query for every expert's rating (board task #1665), rather than one per expert.
     const earnerRatings = await loadEarnerRatings(experts.map((expert) => expert.id));
 
@@ -5938,7 +6046,13 @@ export class DatabaseStorage implements IStorage {
     }
     if ((updates as any).cancellationPolicy !== undefined) patch.cancellationPolicy = (updates as any).cancellationPolicy;
     if ((updates as any).leadTime !== undefined) patch.leadTime = (updates as any).leadTime;
-    if ((updates as any).imageUrl !== undefined) patch.serviceImage = (updates as any).imageUrl;
+    // P0-1: the second door onto the same column. Same rule, same reason (shared/listing-cover.ts):
+    // the proxy path is a derived read value, so a caller handing it back means "unchanged".
+    if ((updates as any).imageUrl !== undefined && !coverValueIsServerDerived((updates as any).imageUrl)) {
+      patch.serviceImage = (updates as any).imageUrl;
+    } else if (coverValueIsServerDerived((updates as any).imageUrl)) {
+      console.warn(`[P0-1] updateProviderServiceListing(${id}): dropped an imageUrl that was a cover proxy path - the stored cover is kept unchanged.`);
+    }
     if ((updates as any).galleryImages !== undefined) patch.galleryImages = (updates as any).galleryImages;
     if ((updates as any).experienceTypes !== undefined) patch.experienceTypes = (updates as any).experienceTypes;
 
@@ -7085,6 +7199,10 @@ export class DatabaseStorage implements IStorage {
       const earningsTable = earnerType === 'expert' ? expertEarnings : providerEarnings;
       const ownerColumn = earnerType === 'expert' ? expertEarnings.expertId : providerEarnings.providerId;
       const ownerId = earnerType === 'expert' ? (row as any).expertId : (row as any).providerId;
+      // M1-2: the same booking is never reserved out of both ledgers. The in-ledger guard is the
+      // atomic conditional UPDATE below; this is the CROSS-ledger half, for the rows the old
+      // double-mint already wrote (server/services/earner-ledger.service.ts states why a
+      // reservation counts as settled). A non-booking earning is never filtered.
       const candidates = await tx.select({
         id: earningsTable.id,
         amount: earningsTable.amount,
@@ -7093,6 +7211,7 @@ export class DatabaseStorage implements IStorage {
         eq(earningsTable.status, 'releasable'),
         sqlOp`${earningsTable.disputeState} IS DISTINCT FROM 'open'`,
         isNull(earningsTable.payoutId),
+        crossLedgerUnspentSql(earnerType, ownerId),
       )).orderBy(asc(earningsTable.createdAt));
 
       let running = 0;
@@ -7278,14 +7397,18 @@ export class DatabaseStorage implements IStorage {
           .where(and(eq(providerEarnings.providerId, earnerId), eq(providerEarnings.payoutId, payoutId),
             sqlOp`${providerEarnings.status} IN ('held','releasable')`))
           .orderBy(asc(providerEarnings.createdAt));
+    // M1-2: an unreserved legacy payout picks its own rows here, so the cross-ledger guard applies
+    // to this walk too. A reserved payout came through the claim, which already applied it.
     const candidates = hasReservation ? reserved : (earnerType === 'expert'
       ? await tx.select({ id: expertEarnings.id, amount: expertEarnings.amount })
           .from(expertEarnings)
-          .where(and(eq(expertEarnings.expertId, earnerId), eq(expertEarnings.status, 'releasable'), isNull(expertEarnings.payoutId)))
+          .where(and(eq(expertEarnings.expertId, earnerId), eq(expertEarnings.status, 'releasable'), isNull(expertEarnings.payoutId),
+            crossLedgerUnspentSql('expert', earnerId)))
           .orderBy(asc(expertEarnings.createdAt))
       : await tx.select({ id: providerEarnings.id, amount: providerEarnings.amount })
           .from(providerEarnings)
-          .where(and(eq(providerEarnings.providerId, earnerId), eq(providerEarnings.status, 'releasable'), isNull(providerEarnings.payoutId)))
+          .where(and(eq(providerEarnings.providerId, earnerId), eq(providerEarnings.status, 'releasable'), isNull(providerEarnings.payoutId),
+            crossLedgerUnspentSql('provider', earnerId)))
           .orderBy(asc(providerEarnings.createdAt)));
 
     // If this payout has a reservation, never fall back to unrelated rows: a dispute may have
@@ -8947,18 +9070,38 @@ export class DatabaseStorage implements IStorage {
 
   // ── Identity verification ─────────────────────────────────────────────────
 
+  /**
+   * L1-2 (AUDIT-BACKOFFICE-OPS.md batch L1): this was a bare `UPDATE ... WHERE user_id` with no
+   * row-count check, so a call for an account holding no form row of that type wrote nothing and
+   * told its caller nothing. The identity webhook then ACKed the delivery, and the person sat in
+   * `processing` with no way out.
+   *
+   * It is now a thin DELEGATE to `writeIdentityStatus`, which reports how many rows it touched, so
+   * there is ONE implementation of this write (section 18 rule 1) and a future caller cannot reach
+   * the unchecked version. The signature is unchanged and it still returns void, because its
+   * callers were written against that: a caller that needs the count calls the writer directly, as
+   * the webhook and the re-check route both now do. It stays a sanctioned writer (see the
+   * `stripFormVerificationFields` note above); what changed is what it is built on.
+   */
   async updateFormIdentityVerification(
     formType: 'expert' | 'provider',
     userId: string,
     status: string,
     verifiedAt?: Date,
   ): Promise<void> {
-    const updates: any = { identityVerificationStatus: status };
-    if (verifiedAt) updates.identityVerifiedAt = verifiedAt;
-    if (formType === 'expert') {
-      await db.update(localExpertForms).set(updates).where(eq(localExpertForms.userId, userId));
-    } else {
-      await db.update(serviceProviderForms).set(updates).where(eq(serviceProviderForms.userId, userId));
+    const written = await writeIdentityStatus({
+      formType,
+      userId,
+      status: status as IdentityStatus,
+      verifiedAt: verifiedAt ?? null,
+    });
+    if (written === 0) {
+      // Not thrown: this signature promises nothing to its caller, and a throw here would change
+      // the behaviour of every existing call site. Said out loud so it is never silent again.
+      console.error(
+        `[updateFormIdentityVerification] ${formType} form status write for user ${userId} matched ` +
+        `ZERO rows; nothing recorded the status "${status}"`,
+      );
     }
   }
 

@@ -23,6 +23,7 @@ import { assertDisposableDb, closePool, PASSWORD, pool, rows, uid } from "./_jou
 
 const SETTINGS_CACHE_MS = 15_500;
 let priorMode: string | null = null;
+const createdOwnerIds: string[] = [];
 
 async function setMode(mode: string | null) {
   if (mode == null) await rows(`DELETE FROM platform_settings WHERE setting_key = 'traveler_signup_mode'`);
@@ -46,15 +47,21 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   test.setTimeout(60_000);
   await setMode(priorMode);
+  if (createdOwnerIds.length > 0) {
+    await assertDisposableDb(pool());
+    await rows(`DELETE FROM provider_services WHERE user_id = ANY($1::text[])`, [createdOwnerIds]);
+    await rows(`DELETE FROM users WHERE id = ANY($1::text[])`, [createdOwnerIds]);
+  }
   await closePool();
 });
 
 async function instantListing() {
   // Written behind the disposable-database guard: waitlist mode refuses a sign-up, so the owner cannot register.
   const [owner] = await rows<{ id: string }>(
-    `INSERT INTO users (id, email, role) VALUES (gen_random_uuid()::text, $1, 'service_provider') RETURNING id`,
+    `INSERT INTO users (id, email, role, is_test) VALUES (gen_random_uuid()::text, $1, 'service_provider', TRUE) RETURNING id`,
     [`claim-cart-owner-${uid()}@traveloure.test`],
   );
+  createdOwnerIds.push(owner.id);
   const [listing] = await rows<{ id: string }>(
     `INSERT INTO provider_services
        (id, user_id, service_name, category_id, city, location, price, price_type, show_price,

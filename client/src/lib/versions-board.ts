@@ -47,6 +47,16 @@ export interface BoardVersion {
   coverageReduced?: boolean;
   stops: BoardStop[];
   days: DayDiff[];
+  /** The run's own `travel_time` metric, in minutes; absent on an older payload. */
+  travelMinutes?: number | null;
+  /** Sum of the version's listed prices, in cents; null when no stop is priced. */
+  estimateCents?: number | null;
+  /** Stops with no listed price. */
+  notPriced?: number;
+  /** The run's currency, when it carries one. */
+  currency?: string | null;
+  /** Travel minutes saved against the draft; absent when the run did not measure it. */
+  savedMinutes?: number | null;
 }
 
 export type VersionFlagKey = "untimed_stops" | "duplicate_dinner" | "late_start";

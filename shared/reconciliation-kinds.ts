@@ -45,7 +45,7 @@
  * since it never gained `ready_made`. A restated vocabulary drifts the moment a rail is added
  * (§18 rule 1); an imported one cannot.
  */
-export const RECONCILIATION_RAILS = ["cart", "legacy", "ready_made", "membership"] as const;
+export const RECONCILIATION_RAILS = ["cart", "legacy", "ready_made", "membership", "payout"] as const;
 export type ReconciliationRail = (typeof RECONCILIATION_RAILS)[number];
 
 /** The canonical drift vocabulary — see the file header. */
@@ -181,6 +181,25 @@ export const RECONCILIATION_EXCEPTION_KINDS = [
    *  DIFFERENT status than the row holds — e.g. Stripe cancelled it and the row still grants.
    *  Same hand-off, same recording rule: only an unconverged row is reported. */
   "sub_status_drift",
+  // -- PAYOUT rail (expert_payouts / provider_payouts) -- M2-2, AUDIT-BACKOFFICE-OPS.md batch M2 --
+  /** A payout has been parked in `processing` past the staleness window, and Stripe DOES hold a
+   *  transfer for it. The money left the platform and the row never said so, so the earnings it
+   *  reserved are still reserved, the earner is not told, and nothing on any surface named the
+   *  payout.
+   *
+   *  This is the case the transfer route deliberately creates: when a network error makes the
+   *  transfer's outcome unknown it leaves the payout `processing` rather than guess, writes an
+   *  audit row saying an operator must reconcile it against the deterministic Stripe key, and
+   *  answers 502. Until this rail there was no reconciler to do that: the job never read the word
+   *  transfer or payout. The row is CRITICAL because real money has moved. */
+  "payout_processing_transfer_found",
+  /** A payout has been parked in `processing` past the staleness window and Stripe holds NO
+   *  transfer for it. The money did not move, and the earnings it reserved are unavailable to any
+   *  other payout while the reservation stands, so the earner cannot be paid at all.
+   *
+   *  WARNING rather than critical: nothing was taken from anyone, and the honest repair (return the
+   *  claim to pending, release the reservations) is a money-state write this job does not make. */
+  "payout_processing_no_transfer",
 ] as const;
 export type ReconciliationExceptionKind = (typeof RECONCILIATION_EXCEPTION_KINDS)[number];
 
@@ -214,6 +233,9 @@ export const RECONCILIATION_KIND_LABELS: Record<ReconciliationExceptionKind, str
   // ── MEMBERSHIP rail ───────────────────────────────────────────────────────────────────────
   sub_active_no_membership: "Subscription active at Stripe — no membership recorded",
   sub_status_drift: "Stripe subscription status ≠ the status the membership row holds",
+  // -- PAYOUT rail ---------------------------------------------------------------------------
+  payout_processing_transfer_found: "Payout stuck processing - Stripe DID send the transfer",
+  payout_processing_no_transfer: "Payout stuck processing - Stripe has no transfer for it",
 };
 
 /** Whether this build knows the kind — for a surface that wants to say so, never for a fallback.

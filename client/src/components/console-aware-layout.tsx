@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useActiveConsole } from "@/contexts/ActiveConsoleContext";
 import { Layout } from "@/components/layout";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { ExpertLayout } from "@/components/expert/expert-layout";
 import { ProviderLayout } from "@/components/provider/provider-layout";
 import { EALayout } from "@/components/ea-layout";
@@ -31,6 +31,6 @@ export function ConsoleAwareLayout({ children, title }: ConsoleAwareLayoutProps)
     case "ea":
       return <EALayout title={title}>{children}</EALayout>;
     default:
-      return <DashboardLayout>{children}</DashboardLayout>;
+      return <AccountShell>{children}</AccountShell>;
   }
 }

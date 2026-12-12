@@ -46,6 +46,7 @@ export interface BentoLayoutConfig {
 }
 
 export const BENTO_LAYOUT_CONFIG: BentoLayoutConfig = {
+  // R976 (Leon, Dec 4 2026, bento-look-leon-2026-12-04.png): the desktop bento is 4 columns.
   gridColumns: 4,
   maxColSpan: 2,
   anchorPriorityOrder: ["neighborhood-local", "city-local", "planner"],

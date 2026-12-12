@@ -21,6 +21,7 @@
  */
 import { LiveStatusBadges } from "@/components/live/LiveStatusBadges";
 import { tileActionLabel } from "@/lib/bento-action-state";
+import { expertHireLabel } from "@/lib/ask-expert-copy";
 import { Badge } from "@/components/ui/badge";
 import { Star, MapPin, Languages, MessageCircle, Clock, CheckCircle, Award, Briefcase, Heart, Home, Plane, PartyPopper, BookOpen, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -171,7 +172,8 @@ function ExpertAnchorCard({
   const lede =
     (expert as any).headline ||
     (expert.bio ? String(expert.bio).slice(0, 140) : null) ||
-    `Plan your trip with a local who knows the ground.`;
+    `Plans your trip with you, start to finish.`;
+  const hireLabel = expertHireLabel(expert);
   const price = expertLowestPrice(expert);
   const roleBadge = expert.role ? ROLE_BADGE[expert.role] : null;
 
@@ -204,7 +206,7 @@ function ExpertAnchorCard({
           style={{ background: "rgba(255,255,255,.14)", color: "rgba(255,255,255,.78)" }}
           data-testid="badge-expert-role"
         >
-          {roleBadge ? roleBadge.label : "Local Expert"}
+          {"LOCAL EXPERT"}
         </span>
         <h3
           className="text-[28px] font-semibold leading-[1.05] text-white"
@@ -225,9 +227,7 @@ function ExpertAnchorCard({
                 data-testid="button-plan-with-expert"
                 data-bento-primary-action=""
               >
-                {price !== null
-                  ? `${tileActionLabel("lead-expert", { canAsk: true })} · from $${price}`
-                  : tileActionLabel("lead-expert", { canAsk: true })}
+                {price !== null ? `${hireLabel} · from $${price}` : hireLabel}
               </button>
             </Link>
           ) : (

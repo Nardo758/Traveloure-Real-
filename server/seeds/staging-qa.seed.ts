@@ -91,22 +91,34 @@ async function one<T = any>(q: ReturnType<typeof sql>): Promise<T | undefined> {
   return ((await db.execute(q)).rows as T[])[0];
 }
 
+/**
+ * The QA expert is the one seeded account that is NOT flagged `is_test`: SH-1 item 12 rules a test
+ * account never routable (its own clause, which SHOW_DEMO_EXPERTS does not relax), and this account
+ * exists to be the routable expert staging QA routes leads to. Its `@traveloure.test` seed domain still
+ * keeps it out of the directory unless SHOW_DEMO_EXPERTS is set. The four bot accounts stay test accounts.
+ */
+function seedsAsTestAccount(a: (typeof STAGING_QA_ACCOUNTS)[number]): boolean {
+  return a.key !== "EXPERT";
+}
+
 /** Insert-if-missing; stamps the three gates an account needs to pass ProtectedRoute. Returns the user id. */
 async function ensureAccount(a: (typeof STAGING_QA_ACCOUNTS)[number], passwordHash: string): Promise<string> {
+  const isTest = seedsAsTestAccount(a);
   const existing = await one<{ id: string }>(sql`SELECT id FROM users WHERE lower(email) = ${a.email}`);
   if (existing) {
     await db.execute(sql`
       UPDATE users SET password = COALESCE(password, ${passwordHash}),
                        terms_accepted_at = COALESCE(terms_accepted_at, NOW()),
                        privacy_accepted_at = COALESCE(privacy_accepted_at, NOW()),
-                       email_verified = COALESCE(email_verified, NOW())
+                       email_verified = COALESCE(email_verified, NOW()),
+                       is_test = ${isTest}
        WHERE id = ${existing.id}`);
     return existing.id;
   }
   const id = crypto.randomUUID();
   await db.execute(sql`
-    INSERT INTO users (id, email, password, first_name, last_name, role, terms_accepted_at, privacy_accepted_at, email_verified)
-    VALUES (${id}, ${a.email}, ${passwordHash}, ${a.firstName}, ${a.lastName}, ${a.role}, NOW(), NOW(), NOW())`);
+    INSERT INTO users (id, email, password, first_name, last_name, role, terms_accepted_at, privacy_accepted_at, email_verified, is_test)
+    VALUES (${id}, ${a.email}, ${passwordHash}, ${a.firstName}, ${a.lastName}, ${a.role}, NOW(), NOW(), NOW(), ${isTest})`);
   return id;
 }
 

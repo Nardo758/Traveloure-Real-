@@ -42,7 +42,7 @@ test("C4: the page keeps every pinned testid and sentence source, and the strip 
   assert.match(src, /\{compareTitle\(set\.options\.length\)\}/);
   assert.match(src, /\{compareIntroLine\(stops\.located, stops\.total\)\}/);
   assert.match(src, />\s*Easiest days\s*</);
-  // PLAN-3: the close/far judgement is no longer banned â€” it is RENDERED from the server's own fields.
+  // PLAN-3: the close/far judgement is no longer banned — it is RENDERED from the server's own fields.
   assert.match(src, /stayClosenessLine\(option\.closeness\)/);
   assert.match(src, /stayFarDayLines\(option\.dayCloseness\)/);
   // Still no client-side geography: the page renders answers, it never measures.

@@ -487,11 +487,13 @@ test("C4 (D-35): the partial flip mints ONCE over the REDUCED figures (pro-rata 
   // Component C = 2000 of 10000 snapshot cents ⇒ kept 0.8 ⇒ 100.00 → 80.00, 25.00 → 20.00, 75.00 → 60.00.
   const minted = await mintedAmounts(bk);
   assert.equal(minted.providerEarning, "60.00", "the provider's held earning is the DELIVERED share of the row's own provider_earnings");
-  assert.equal(minted.expertEarning, "60.00");
+  // M1-1: the owner's stored role is `service_provider`, so the earning is minted to the provider
+  // ledger only, never to expert_earnings as well.
+  assert.equal(minted.expertEarning, null, "a provider owner earns in provider_earnings only");
   assert.equal(minted.revenue?.gross_amount, "80.00");
   assert.equal(minted.revenue?.platform_fee, "20.00", "the platform fee is the row's own fee scaled by the same share — no re-resolved band, no literal");
   assert.equal(minted.revenue?.provider_earnings, "60.00");
-  assert.equal(await mintedRowCount(bk), 3, "ONE set: provider_earnings + platform_revenue + expert_earnings — never per component");
+  assert.equal(await mintedRowCount(bk), 2, "ONE set: provider_earnings + platform_revenue, never per component");
   const reduced = (await readBooking(bk)).booking_details?.completion?.evidence?.reduced;
   assert.deepEqual(
     { gross: reduced?.grossAmount, fee: reduced?.platformFee, earnings: reduced?.providerEarnings, deducted: reduced?.deductedAmount, kept: reduced?.keptFraction },
@@ -505,7 +507,7 @@ test("C4 (D-35): the partial flip mints ONCE over the REDUCED figures (pro-rata 
   const fresh = await storage.getServiceBooking(bk);
   const remint = await storage.mintCompletionEarningsForBooking(fresh!);
   assert.equal(remint, false, "migration 203's one-row-per-booking indexes refuse a second mint");
-  assert.equal(await mintedRowCount(bk), 3);
+  assert.equal(await mintedRowCount(bk), 2);
   assert.equal((await mintedAmounts(bk)).providerEarning, "60.00", "and the amounts did not move");
 
   // The from-state list is the guard: `partially_completed` is entered from `confirmed` only.

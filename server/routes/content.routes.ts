@@ -2960,6 +2960,14 @@ router.get("/api/services/:id", async (req, res) => {
       if (!service || service.status !== "active" || service.approvalStatus !== "approved") {
         return res.status(404).json({ message: "Service not found" });
       }
+      // L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): the F2 gate above asks about the LISTING and never
+      // about its owner, so a suspended earner's calendar stayed public and bookable. The owner
+      // test is the same predicate the search and listing reads use, which now carries the
+      // suspension clause. ONE answer for an absent, unapproved and un-tradeable listing alike, so
+      // the route cannot be used to tell those apart.
+      if (!(await listingOwnerIsPublic(service.userId))) {
+        return res.status(404).json({ message: "Service not found" });
+      }
 
       const monthParam = typeof req.query.month === "string" ? req.query.month : undefined;
       const now = new Date();
@@ -3015,6 +3023,10 @@ router.get("/api/services/:id", async (req, res) => {
     try {
       const service = await storage.getProviderServiceById(req.params.id);
       if (!service || service.status !== "active" || service.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Service not found" });
+      }
+      // L2-1: the same owner test as the slot calendar above, for the same reason.
+      if (!(await listingOwnerIsPublic(service.userId))) {
         return res.status(404).json({ message: "Service not found" });
       }
       if (service.productShape !== "property" && service.productShape !== "property_room") {
@@ -6740,6 +6752,12 @@ router.get("/api/geocode", isAuthenticated, async (req, res) => {
 router.get("/api/search/experiences", isAuthenticated, async (req, res) => {
     try {
       const { q, destination, category, sources } = req.query as Record<string, string>;
+      // The board picker asks for 20; every other caller keeps its old unbounded response.
+      const requestedLimit = req.query.limit
+        ? Math.min(20, Math.max(1, Number(req.query.limit) || 20))
+        : null;
+      // The picker's Google fallback is five rows even though its sourced cap is 20.
+      const googleLimit = requestedLimit ? Math.min(5, requestedLimit) : 15;
       if (!q && !destination) {
         return res.status(400).json({ message: "q or destination is required" });
       }
@@ -6850,10 +6868,11 @@ router.get("/api/search/experiences", isAuthenticated, async (req, res) => {
         const includedType = catToType[category || "all"] || null;
         const searchQuery = [q, destination].filter(Boolean).join(" in ");
         const { searchWorkspacePlaces } = await import("../services/maps-billing/places-text-search");
-        results.push(...(await searchWorkspacePlaces(searchQuery, includedType)));
+        results.push(...(await searchWorkspacePlaces(searchQuery, includedType, googleLimit)));
       }
 
-      res.json({ results, count: results.length });
+      const capped = requestedLimit ? results.slice(0, requestedLimit) : results;
+      res.json({ results: capped, count: capped.length });
     } catch (error: any) {
       console.error("Error in /api/search/experiences:", error);
       res.status(500).json({ message: "Search failed", error: error.message });

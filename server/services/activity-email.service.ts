@@ -26,18 +26,45 @@ import { dispatchMessagingEvent } from "../automations/messaging/runtime";
 import { dispatchMessagingProducer } from "../automations/messaging/producer-index";
 import { activityEmailAutomation } from "../automations/messaging/activity-email";
 
+/**
+ * Every kind names the preference the earner's own switch is read from. N1-1 widened the kinds, so
+ * this table widened with them: the `Record` is exhaustive, which is what makes a kind added
+ * without a preference a compile error rather than a silent send no switch can stop.
+ *
+ * The new kinds map onto EXISTING preference keys and no key was added. A key is a row on the
+ * earner's Settings page (`NOTIFICATION_PREFERENCE_KEYS` is what that page builds its rows from),
+ * so adding one is a product decision about what the earner is offered, and it is not this lane's
+ * to take. Two of the mappings are exact: a payout is `paymentReceived`, and a quote the traveler
+ * accepted is the same booking traffic `quote_request` already sits under. The five review-lane
+ * kinds sit under `bookingRequest` with the rest of the earner's work activity, which is the
+ * nearest honest fit rather than a precise one; a dedicated listing-review switch is the right
+ * answer, and it is named here as the open question it is.
+ */
 const PREFERENCE_FOR: Record<ActivityEmailKind, NotificationPreferenceKey> = {
   new_message: "newMessage",
   advisor_invite: "bookingRequest",
   quote_request: "bookingRequest",
   booking_cancelled: "bookingRequest",
   review_received: "bookingRequest",
+  listing_approved: "bookingRequest",
+  listing_changes_approved: "bookingRequest",
+  listing_sent_back: "bookingRequest",
+  listing_rejected: "bookingRequest",
+  listing_paused: "bookingRequest",
+  quote_accepted: "bookingRequest",
+  payout_paid: "paymentReceived",
 };
 
 const MESSAGE_THROTTLE_MINUTES = 60;
 
-/** Where the earner acts on it — each console's own page (routes in client/src/App.tsx). */
-export type ActivityDestination = "messages" | "inbox" | "bookings" | "catalog";
+/**
+ * Where the earner acts on it: each console's own page (routes in client/src/App.tsx).
+ *
+ * N1-1 added `earnings`, because `payout_paid` says "See your earnings" and there was no
+ * destination that went there; the alternative was a link to a page that does not show the thing
+ * the email is about. Every value here resolves to a route that exists in both consoles.
+ */
+export type ActivityDestination = "messages" | "inbox" | "bookings" | "catalog" | "earnings";
 export function earnerConsolePath(role: string | null | undefined, destination: ActivityDestination): string {
   const provider = isProviderRole(role);
   switch (destination) {
@@ -45,6 +72,7 @@ export function earnerConsolePath(role: string | null | undefined, destination: 
     case "inbox": return provider ? "/provider/inbox" : "/expert/inbox";
     case "bookings": return provider ? "/provider/bookings" : "/expert/bookings";
     case "catalog": return provider ? "/provider/services" : "/expert/catalog";
+    case "earnings": return provider ? "/provider/earnings" : "/expert/earnings";
   }
 }
 

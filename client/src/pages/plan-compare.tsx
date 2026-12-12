@@ -132,7 +132,7 @@ function CompareCard({
           </span>
           {area && !option.easiest ? <span className="text-[13px] text-[color:var(--slip-muted)] break-words">{area}</span> : null}
         </div>
-        {/* PLAN-3: the board #11 pair, in words, from the SERVER's own computation â€” "Close to N of M days"
+        {/* PLAN-3: the board #11 pair, in words, from the SERVER's own computation — "Close to N of M days"
             and the far-day line. Nothing is ranked; a place is compared with the caller's days, never with
             the other places. */}
         {(() => {

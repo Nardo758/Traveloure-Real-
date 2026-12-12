@@ -14,7 +14,7 @@ import type { FeverEvent } from "./fever.service";
 import { feverService } from "./fever.service";
 import { resolveFeverAreas, type FeverArea } from "./fever-area";
 import { approvedFeverPartnerName } from "./fever-partner-name";
-import { timezoneForMarket } from "./trend-engine/operating-markets";
+import { marketTimeZoneFor } from "./market-timezone.service";
 
 const CACHE_MS = 5 * 60 * 1000;
 /** R4-2: the one in-flight background partner refresh. */
@@ -64,6 +64,11 @@ function defaultDeps(): PartnerCalendarDeps {
     nowMs: () => Date.now(),
     deadlineMs: DEADLINE_MS,
   };
+}
+
+/** Profile-first calendar day for a partner market; exported for the zone test. */
+export async function partnerCalendarToday(marketKey: string | null | undefined, now: Date = new Date()): Promise<string> {
+  return localDate(now, await marketTimeZoneFor(marketKey));
 }
 
 async function withinDeadline<T>(work: Promise<T>, deadlineAt: number, nowMs: () => number): Promise<T | "timeout"> {
@@ -141,7 +146,7 @@ async function collect(
       continue;
     }
     if (areas === "timeout") return { events: composePartnerCalendarEvents(sources, months), cacheable: false };
-    const today = localDate(now, timezoneForMarket(city.marketKey));
+    const today = await partnerCalendarToday(city.marketKey, now);
     found.forEach((event, i) => sources.push(toSource(event, areas[i], city, today, partnerName)));
   }
   return { events: composePartnerCalendarEvents(sources, months), cacheable };

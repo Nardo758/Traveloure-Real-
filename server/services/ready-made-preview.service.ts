@@ -9,6 +9,7 @@
  * or place name, no leg minutes, no coordinates, no notes, no prices, no booking ids, no user ids (LD 40:
  * the expert is named by first name and handle).
  */
+import { buyerBuildTripId } from "./ready-made-live-copy.service";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { readyMadeTrips, users } from "@shared/schema";
@@ -57,7 +58,7 @@ export async function loadReadyMadePreview(slug: string): Promise<ReadyMadePrevi
     .where(eq(users.id, listing.authorId))
     .limit(1);
   const [items, verifiedMarkets, neighborhoods] = await Promise.all([
-    storage.getItineraryItems(listing.sourceTripId),
+    storage.getItineraryItems(buyerBuildTripId(listing)),
     loadVerifiedMarkets(listing.authorId),
     listing.market ? cityNeighborhoodNames(listing.market) : Promise.resolve([]),
   ]);

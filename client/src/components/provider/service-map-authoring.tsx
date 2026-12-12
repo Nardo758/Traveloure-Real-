@@ -30,7 +30,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +55,10 @@ import {
 } from "lucide-react";
 import { Link } from "wouter";
 import { stopsPlaced } from "@/lib/itinerary-wording";
+// P0-2: STAGED and APPLIED are different outcomes of the same 200, read off the body.
+import { ROUTE_STOPS_COPY, routeStopsFromSaveResult, routeStopsWentToReview } from "@shared/listing-route-stops";
+// P0-9: the listing read is cached under two key shapes; a child-row write patches both.
+import { patchCachedProviderService } from "@/lib/provider-service-cache";
 import { ServiceLocationMap, type ServiceRouteStopView } from "@/components/service-location-map";
 import type { LocationPoint } from "@/components/backoffice/location-point-picker";
 
@@ -155,6 +159,19 @@ export function ServiceMapAuthoring({
   const [pickupDraft, setPickupDraft] = useState<DraftStop[]>([]);
   const [dirty, setDirty] = useState(false);
   const [pickupDirty, setPickupDirty] = useState(false);
+  /**
+   * P0-2: the last save was STAGED for review, so the LIVE row has no stops and the editor's list
+   * is the only copy of them on screen. It is not `dirty` (there is nothing left to send, and
+   * leaving it dirty would re-fire the autosave every 1.2s forever), and it is not saved-and-live
+   * either, so it needs its own state: the re-seed below must not overwrite the list with the
+   * live, empty one, and the status line must not claim the route is live.
+   */
+  const [stagedForReview, setStagedForReview] = useState(false);
+  const stagedRef = useRef(false);
+  const setStagedBoth = (v: boolean) => {
+    stagedRef.current = v;
+    setStagedForReview(v);
+  };
   const dirtyRef = useRef(false);
   const setDirtyBoth = (v: boolean) => {
     dirtyRef.current = v;
@@ -193,6 +210,9 @@ export function ServiceMapAuthoring({
     .join("|");
   useEffect(() => {
     if (dirtyRef.current) return;
+    // P0-2: stops waiting in review exist ONLY in this list - the live row they would re-seed from
+    // is empty by design. Re-seeding here is what erased the provider's typed route.
+    if (stagedRef.current) return;
     setDraft(
       savedStops
         .slice()
@@ -248,11 +268,26 @@ export function ServiceMapAuthoring({
       });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (body: unknown) => {
       setDirtyBoth(false);
-      queryClient.invalidateQueries({ queryKey: [`/api/provider/services/${serviceId}`] });
-      // Quiet by design (D-12): the status line below reports "Route · autosaved" — a toast per
-      // debounced settle would be noise.
+      // P0-2: a STAGED save is a 200 that changed nothing live. It gets a toast, because "your
+      // route is in review" is not noise, and it must NOT patch the live cache or let the re-seed
+      // run - the typed stops exist only in this editor and in pending_changes.
+      if (routeStopsWentToReview(body)) {
+        setStagedBoth(true);
+        const stated = typeof (body as { message?: unknown })?.message === "string"
+          ? (body as { message: string }).message
+          : ROUTE_STOPS_COPY.reviewFallback;
+        toast({ title: ROUTE_STOPS_COPY.reviewTitle, description: stated });
+        return;
+      }
+      setStagedBoth(false);
+      // P0-9: the saved rows, written into every cached copy of the owner listing read. An
+      // invalidation was both wrong-keyed (it never matched the wizard's key, so the stop list,
+      // the saved-stop count and the publish checklist stayed stale) and too blunt - that query
+      // hydrates the whole form, so refetching it mid-edit discards unsaved typing.
+      const saved = serviceId ? routeStopsFromSaveResult(body, "routePoints") : null;
+      if (serviceId && saved) patchCachedProviderService(serviceId, { routePoints: saved });
     },
     onError: () => toast({ title: "Could not save the route", description: "Your edits are still here — it will retry on your next change.", variant: "destructive" }),
   });
@@ -268,9 +303,12 @@ export function ServiceMapAuthoring({
       });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (body: unknown) => {
       setPickupDirty(false);
-      queryClient.invalidateQueries({ queryKey: [`/api/provider/services/${serviceId}`] });
+      // P0-9: same fix, same reason. Pickup stops have no review arm (their route applies
+      // immediately), so there is no staged branch here - saying so rather than copying one over.
+      const saved = serviceId ? routeStopsFromSaveResult(body, "pickupRoutePoints") : null;
+      if (serviceId && saved) patchCachedProviderService(serviceId, { pickupRoutePoints: saved });
     },
     onError: () => toast({ title: "Could not save pickup stops", description: "Your edits are still here — try again shortly.", variant: "destructive" }),
   });
@@ -440,9 +478,13 @@ export function ServiceMapAuthoring({
         ? "Name the new stop — it autosaves right after."
         : dirty
           ? "Autosaving…"
-          : draft.length > 0
-            ? "Route · autosaved"
-            : null;
+          // P0-2: the live row has these stops only when the save was APPLIED. A staged one says
+          // what is true instead of claiming the route is live.
+          : stagedForReview
+            ? ROUTE_STOPS_COPY.reviewStatus
+            : draft.length > 0
+              ? "Route · autosaved"
+              : null;
 
   return (
     <Card className="w-full" data-testid="card-service-map-authoring">

@@ -26,7 +26,14 @@ import { assertDisposableDb, closePool, pool, registerUser, rows, uid } from "./
  * Needs: DATABASE_URL (the fixture and the read-back), the app on BASE_URL.
  */
 
+const createdOwnerIds: string[] = [];
+
 test.afterAll(async () => {
+  if (createdOwnerIds.length > 0) {
+    await assertDisposableDb(pool());
+    await rows(`DELETE FROM provider_services WHERE user_id = ANY($1::text[])`, [createdOwnerIds]);
+    await rows(`DELETE FROM users WHERE id = ANY($1::text[])`, [createdOwnerIds]);
+  }
   await closePool();
 });
 
@@ -39,6 +46,8 @@ test("8d — signed out: browse with no plan, add, sign up → exactly one plan,
   // ── The fixture listing, owned by an account the PAGE never signs in as ─────────────────────────
   await assertDisposableDb(pool());
   const owner = await registerUser(request, "guest-map-owner", "Map", "Owner");
+  await rows(`UPDATE users SET is_test = TRUE WHERE id = $1`, [owner.id]);
+  createdOwnerIds.push(owner.id);
   const listingName = `Guest map tea ceremony ${uid()}`;
   const [listing] = await rows<{ id: string }>(
     `INSERT INTO provider_services

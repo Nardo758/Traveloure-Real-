@@ -7,12 +7,16 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { BedDouble, CalendarDays, Camera, Coffee, ConciergeBell, Footprints, Landmark, MapPin, Mountain, Music, ShoppingBag, TrainFront, Trees, UserRound, Utensils, Waves, Wine } from "lucide-react";
+import { itemTypeIcon } from "../item-type-icon";
 import {
   R3_EVENT_ADD,
   R3_EVENT_UNASSIGNED,
   R3_SINGLE_ADD,
   R3_SINGLE_CAPTION,
   r3EventColumns,
+  r3FixedStopNote,
+  r3FixedTimes,
   r3HourLines,
   r3LegLine,
 } from "../r3-occasion-columns";
@@ -164,4 +168,71 @@ test("leg lines never invent a duration", () => {
   assert.equal(r3LegLine({ mode: "walk" }, 0), null);
   assert.equal(r3LegLine({ mode: "taxi", durationMinutes: 0 }, 0), null);
   assert.equal(r3LegLine({ mode: "train", durationMinutes: 20 }, 0), null, "an unknown mode draws no leg line");
+});
+
+test("V17 fixed: arrival/departure/reservation map, hotels and wedding types do not", () => {
+  const fixed = r3FixedTimes([
+    { id: "a", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00", location: "Kyoto Station" },
+    { id: "d", anchorType: "flight_departure", anchorDatetime: "2026-12-11T11:00:00" },
+    { id: "r", anchorType: "dinner_reservation", anchorDatetime: "2026-12-09T19:00:00", description: "Dinner at Kikunoi", location: "Kikunoi" },
+    { id: "h", anchorType: "hotel_checkin", anchorDatetime: "2026-12-09T15:00:00" },
+    { id: "w", anchorType: "ceremony_time", anchorDatetime: "2026-12-09T16:00:00" },
+  ], "Kyoto, Japan");
+  assert.deepEqual(fixed.map((f) => [f.fixedKind, f.hour, f.label]), [
+    ["arrival", "15:00", "Arrival in Kyoto"],
+    ["departure", "11:00", "Departure"],
+    ["reservation", "19:00", "Dinner at Kikunoi"],
+  ]);
+  assert.equal(fixed[0].where, "Kyoto Station");
+});
+
+test("V17 fixed: same hour sorts the fixed row before a stop", () => {
+  const lines = r3HourLines({
+    items: [{ id: "s", name: "Kodai-ji", startTime: "15:00" }],
+    fixedTimes: r3FixedTimes([
+      { id: "a", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00" },
+    ], "Kyoto"),
+    dayKey: "2026-12-09",
+  });
+  assert.deepEqual(lines.map((l) => l.kind), ["fixed", "line"]);
+  assert.equal(lines[0].fixedKind, "arrival");
+  assert.equal(lines[1].kind, "line");
+});
+
+test("V17 fixed: overlap notes and precedence", () => {
+  const fixed = r3FixedTimes([
+    { id: "a", anchorType: "flight_arrival", anchorDatetime: "2026-12-09T15:00:00" },
+    { id: "d", anchorType: "flight_departure", anchorDatetime: "2026-12-10T11:00:00" },
+    { id: "r", anchorType: "custom", anchorDatetime: "2026-12-09T16:00:00", description: "Dinner" },
+  ], "Kyoto");
+  assert.equal(r3FixedStopNote({ startTime: "14:00" }, fixed, "2026-12-09"), "Before you arrive.");
+  assert.equal(r3FixedStopNote({ startTime: "12:00" }, fixed, "2026-12-10"), "After you leave.");
+  assert.equal(r3FixedStopNote({ startTime: "15:00", durationMinutes: 90 }, fixed, "2026-12-09"), "This overlaps Dinner.");
+  assert.equal(r3FixedStopNote({ startTime: "14:00", durationMinutes: 180 }, fixed, "2026-12-09"), "Before you arrive.");
+});
+
+test("item icon: every type maps by the item's own type, never its theme", () => {
+  assert.equal(itemTypeIcon({ kind: "event" }), CalendarDays);
+  assert.equal(itemTypeIcon({ kind: "service" }), ConciergeBell);
+  assert.equal(itemTypeIcon({ kind: "expert" }), UserRound);
+  assert.equal(itemTypeIcon({ kind: "hotel" }), BedDouble);
+  assert.equal(itemTypeIcon({ type: "restaurant" }), Utensils);
+  assert.equal(itemTypeIcon({ type: "cafe" }), Coffee);
+  assert.equal(itemTypeIcon({ type: "bar" }), Wine);
+  assert.equal(itemTypeIcon({ type: "temple" }), Landmark);
+  assert.equal(itemTypeIcon({ type: "museum" }), Landmark);
+  assert.equal(itemTypeIcon({ type: "park" }), Trees);
+  assert.equal(itemTypeIcon({ type: "shop" }), ShoppingBag);
+  assert.equal(itemTypeIcon({ type: "photo spot" }), Camera);
+  assert.equal(itemTypeIcon({ type: "nature" }), Mountain);
+  assert.equal(itemTypeIcon({ type: "onsen" }), Waves);
+  assert.equal(itemTypeIcon({ type: "station" }), TrainFront);
+  assert.equal(itemTypeIcon({ type: "tour" }), Footprints);
+  assert.equal(itemTypeIcon({ type: "theater" }), Music);
+  assert.equal(itemTypeIcon({ type: "mystery" }), MapPin);
+  assert.equal(itemTypeIcon({ type: "mystery", theme: "cultural_heritage" }), Landmark, "an unknown type falls back to the theme icon");
+  assert.equal(itemTypeIcon({ type: "restaurant", placeType: "temple" }), Utensils, "the item type wins over a temple theme");
+  assert.equal(itemTypeIcon({ type: "attraction", name: "Kanga-an Temple Shojin Ryori" }), Landmark, "a temple name breaks the generic attraction type");
+  assert.equal(itemTypeIcon({ type: "attraction", name: "Autumn evenings at Kodai-ji", contentType: "city_event" }), CalendarDays);
+  assert.equal(itemTypeIcon({ type: "attraction", name: "Philosopher's Path" }), Footprints);
 });

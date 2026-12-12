@@ -53,7 +53,7 @@ const menuGroups = [
   {
     label: "Plan",
     items: [
-      { title: "Home", href: "/dashboard", icon: Home },
+      { title: "Home", href: "/", icon: Home },
       { title: "My Plans", href: "/my-trips", icon: Calendar },
       // Ledger `2026-09-07-start-with-ai-door` (brief §9): the label names the DOOR, not the tool.
       // QA round 3 PR 2 (Leon, Nov 11, 2026): the door opens PlanEntry — a NEW plan through the ONE opener

@@ -60,7 +60,7 @@ test("M5 migration 449 is UTF-8, names Bogotá with C3 A1, and has no mojibake",
   const bytes = readFileSync("server/migrations/449_momentum_unsplash_photos.sql");
   assert.notEqual(bytes[0], 0xef, "no BOM");
   assert.equal(bytes.includes(Buffer.from("Bogotá", "utf8")), true, "Bogotá is C3 A1");
-  assert.equal(bytes.includes(Buffer.from("Ã", "utf8")), false, "no mojibake");
+  assert.equal(bytes.includes(Buffer.from("\u00C3", "utf8")), false, "no mojibake");
   const line = bytes.toString("utf8").split("\n")[83];
   assert.equal(line, "  WHERE city_name = 'Bogotá';");
 });
@@ -69,7 +69,7 @@ test("M6 migration 451 is UTF-8, no BOM, updates all 21 cities, and matches CITY
   const bytes = readFileSync("server/migrations/451_momentum_city_tile_people.sql");
   assert.notEqual(bytes[0], 0xef, "no BOM");
   assert.equal(bytes.includes(Buffer.from("Bogotá", "utf8")), true, "Bogotá is C3 A1");
-  assert.equal(bytes.includes(Buffer.from("Ã", "utf8")), false, "no mojibake");
+  assert.equal(bytes.includes(Buffer.from("\u00C3", "utf8")), false, "no mojibake");
   const text = bytes.toString("utf8");
   const blocks = text.split(/UPDATE travel_pulse_cities/).slice(1);
   const byCity = new Map<string, string>();

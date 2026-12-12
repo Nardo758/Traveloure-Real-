@@ -68,14 +68,28 @@ export function parseWikimediaCommons(url: string | null | undefined): Wikimedia
 /**
  * The thumb URL for one standard width, or null when the URL is not a Commons raster.
  * Shape: `/wikipedia/commons/thumb/<a>/<ab>/<File>/<width>px-<File>`.
+ *
+ * P1 (2026-12-05): a 960 px HERO is deliberately allowed off the card-step list — Wikimedia serves
+ * that width (it is the step the clean-tile hand-off names), and the hero slots are the ones that
+ * were downloading the 16 MB originals. Card srcSets keep the standard steps below.
  */
-export function wikimediaThumbUrl(url: string | null | undefined, width: number): string | null {
+export function wikimediaThumbUrl(
+  url: string | null | undefined,
+  width: number,
+  opts: { allowOffGrid?: boolean } = {},
+): string | null {
   const { isCommons, filePath } = parseWikimediaCommons(url);
   if (!isCommons || !filePath) return null;
   if (!THUMB_ELIGIBLE.test(filePath)) return null;
-  if (!WIKIMEDIA_STANDARD_WIDTHS.includes(width)) return null;
+  if (!opts.allowOffGrid && !WIKIMEDIA_STANDARD_WIDTHS.includes(width)) return null;
   const file = filePath.split("/").pop() as string;
   return `https://${COMMONS_HOST}/wikipedia/commons/thumb/${filePath}/${width}px-${file}`;
+}
+
+/** P1: the 960 px hero thumb of the SAME Commons file; null for anything else (the caller keeps its URL). */
+export const HERO_THUMB_WIDTH = 960;
+export function wikimediaHeroThumbUrl(url: string | null | undefined): string | null {
+  return wikimediaThumbUrl(url, HERO_THUMB_WIDTH, { allowOffGrid: true });
 }
 
 /**

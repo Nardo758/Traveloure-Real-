@@ -10,6 +10,8 @@ import { KyotoMarketNotice } from "@/components/KyotoMarketNotice";
 import { useAuth } from "@/hooks/use-auth";
 import { useR3SurfaceState, isR3AccountShellPath, r3DefaultsOn, r3ShellChrome, sidebarStartsCollapsed, sidebarStorageKey } from "@/lib/r3-surface";
 import { R3TopBar } from "@/components/r3/TopBar";
+import { AccountR3TopBar } from "@/components/r3/AccountTopBar";
+import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 import { useQuery } from "@tanstack/react-query";
 
 interface DashboardLayoutProps {
@@ -114,11 +116,16 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
         {r3Shell ? null : <DashboardSidebar />}
         <div className="flex flex-col flex-1 min-w-0" style={{ "--chrome-nav-h": "52px" } as React.CSSProperties}>
           {r3Shell ? (
-            <R3TopBar
-              tripId={barTripId}
-              plan={(plansList ?? []).find((p) => p.id === barTripId) ?? (barTripId ? { id: barTripId } : null)}
-              plans={plansList ?? []}
-            />
+            accountShell ? (
+              <AccountR3TopBar plans={plansList ?? []} />
+            ) : (
+              <R3TopBar
+                tone="planner"
+                tripId={barTripId}
+                plan={(plansList ?? []).find((p) => p.id === barTripId) ?? (barTripId ? { id: barTripId } : null)}
+                plans={plansList ?? []}
+              />
+            )
           ) : (
           <header
             className="flex items-center justify-between gap-2 h-[52px] px-3 sm:px-5 sticky top-0 z-40"
@@ -135,6 +142,11 @@ export function DashboardLayout({ children, subheader }: DashboardLayoutProps) {
               <UserMenu />
             </div>
           </header>
+          )}
+          {r3Shell ? (
+            <PaymentMethodSetupGate placement="band" tone={accountShell ? "site" : "planner"} />
+          ) : (
+            <PaymentMethodSetupGate placement="fixed" />
           )}
           {subheader}
           {/* Legacy chrome only, same gate as the sidebar. The V24 bar uses the city's own open line. */}

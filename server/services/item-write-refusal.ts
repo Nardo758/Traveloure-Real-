@@ -19,6 +19,7 @@ export type ItemWriteRefusalCode =
   | "invalid_affiliate_link"
   | "affiliate_refused"
   | "authoring_price_refused"
+  | "authored_stop_refused"
   | "unknown_kind"
   | "unknown_source"
   | "source_withdrawn"

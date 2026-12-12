@@ -33,12 +33,12 @@ import { PlanActions } from "@/components/plan/PlanActions";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useBookingActionsShown } from "@/lib/signup-mode";
+import { useBookingActionsShown, useDefaultCityPath } from "@/lib/signup-mode";
 import { Sparkles } from "lucide-react";
 import { useRotation } from "@/hooks/use-rotation";
 import { getCityDiscoverHref } from "@/lib/city-discover-route";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
-import { navGroupsConfig, type NavLeafConfig } from "@/lib/nav-config";
+import { navEntryHref, navGroupsConfig, type NavLeafConfig } from "@/lib/nav-config";
 import type { LandingHeroPayload } from "@shared/landing-hero";
 import {
   BILLBOARD_TILES,
@@ -89,6 +89,8 @@ export function heroBeginRows(): Array<{ key: "browse" | "findHelp"; items: NavL
 
 function HeroBeginPills() {
   const { t } = useTranslation("nav");
+  // The Destinations pill opens the default city feed, as the nav's own entry does.
+  const defaultCityPath = useDefaultCityPath();
   const rows = heroBeginRows().filter((row) => row.items.length > 0);
   if (rows.length === 0) return null;
   const marker = { browse: t("hero.beginBrowse", "Browse"), findHelp: t("hero.beginFindHelp", "Find help") };
@@ -110,7 +112,7 @@ function HeroBeginPills() {
               {row.items.map((item) => (
                 <Link
                   key={item.href}
-                  href={item.href}
+                  href={navEntryHref(item.href, item.defaultCity, defaultCityPath)}
                   className="inline-flex min-h-[32px] items-center rounded-full border bg-white px-3 text-[12px] hover:border-[color:var(--earn-teal)] hover:text-[color:var(--earn-teal-ink)]"
                   style={{ fontFamily: EARN_MONO, borderColor: "var(--earn-border)", color: "var(--earn-ink)" }}
                   data-testid={`hero-pill-${item.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
@@ -583,6 +585,7 @@ export function LandingHeroContent({
   const { data: liveMarkets } = useQuery<unknown>({ queryKey: [LIVE_MARKETS_ROUTE], retry: false });
   const marketSettings = statusSettingsFrom(liveMarkets);
   const heroPill = heroMarketPill(marketSettings);
+  const defaultCityPath = useDefaultCityPath();
   const marketNames = OPERATING_MARKETS.filter((m) => m.marketKey === marketSettings.launch);
   const tiles = resolveBillboardTiles();
 
@@ -619,7 +622,7 @@ export function LandingHeroContent({
           )}
           {heroPill && (
             <Link
-              href="/destinations"
+              href={defaultCityPath}
               className="ml-2 text-[12px] underline"
               style={{ color: "var(--earn-teal-ink)" }}
               data-testid="link-hero-all-markets"

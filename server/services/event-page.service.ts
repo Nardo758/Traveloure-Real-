@@ -34,12 +34,12 @@ import {
 } from "@shared/event-page";
 import { logger } from "../infrastructure/logger";
 import { timezoneForMarket } from "./trend-engine/operating-markets";
-import { loadOutsideCityThresholdKm, toCityEventCard } from "./city-events.service";
+import { loadOutsideCityThresholdKm, sharedByCreditsFor, toCityEventCard, venuePagesFor } from "./city-events.service";
 import { loadEventGuideFacts, type EventGuideFacts } from "./blog-event-facts.service";
 import { verifiedLocalIds } from "./landing-billboard.service";
 import { getExpertHookCities } from "./platform-flags";
 
-import { eventHasEnded } from "@shared/market-today";
+import { marketTimeZoneFor } from "./market-timezone.service";
 
 export const MORE_IN_CITY_MAX = 6;
 
@@ -57,12 +57,12 @@ export function eventPageCard(row: CityEvent, now: Date, thresholdKm: number | n
 }
 
 /** Pure. Other live events in the city that have not ended (local last date ≥ today), soonest first. */
-export function composeMoreInCity(rows: readonly CityEvent[], selfId: string, now: Date, max = MORE_IN_CITY_MAX): EventPageMoreRow[] {
+export function composeMoreInCity(rows: readonly CityEvent[], selfId: string, now: Date, max = MORE_IN_CITY_MAX, timeZone?: string | null): EventPageMoreRow[] {
   const out: Array<EventPageMoreRow & { startsAt: string }> = [];
   for (const r of rows) {
     if (r.id === selfId || r.withdrawnAt || !isRenderableCityEvent(r)) continue;
     const card = toCityEventCard(r, null, now);
-    if (card.lastDate < localDate(now, timezoneForMarket(card.marketKey))) continue;
+    if (card.lastDate < localDate(now, timeZone ?? timezoneForMarket(card.marketKey))) continue;
     // SH-1 Launch item 13: the whole card, with its source id — the row is the shared EventRow.
     out.push({ ...card, sourceId: r.sourceId });
   }
@@ -80,6 +80,7 @@ export function composeEventPage(
   cityRows: readonly CityEvent[] = [],
   // SH-1 item 4: the admin's outside-the-city distance; null = unset.
   thresholdKm: number | null = null,
+  zones?: ReadonlyMap<string, string>,
 ): EventPagePayload {
   const event = eventPageCard(row, now, thresholdKm);
   const url = facts.event.ticketUrl;
@@ -88,9 +89,10 @@ export function composeEventPage(
     [row, ...cityRows.filter((r) => r.id !== row.id && !r.withdrawnAt && isRenderableCityEvent(r))].map((r) => toCityEventCard(r, null, now)),
     row.seriesKey,
   );
-  const series = isShowSeries(showDates) ? seriesShowLabel(showDates, localDate(now, timezoneForMarket(event.marketKey))) : null;
+  const zone = zones?.get(event.marketKey ?? "") ?? timezoneForMarket(event.marketKey);
+  const series = isShowSeries(showDates) ? seriesShowLabel(showDates, localDate(now, zone)) : null;
   // SH-1 Launch Q14.3: ended = every show (or the run's last day) before the market's today.
-  const ended = eventHasEnded(isShowSeries(showDates) ? showDates : [event.lastDate], event.marketKey, now);
+  const ended = (isShowSeries(showDates) ? showDates : [event.lastDate]).every((d) => d < localDate(now, zone));
   return {
     event,
     countdown: series ?? eventPageCountdown(countdownLabel(event.daysUntil)),
@@ -144,5 +146,13 @@ export async function loadEventPage(sourceId: string, deps: EventPageDeps = {}):
   const hookCities = marketKey ? await (deps.expertHookCities ?? getExpertHookCities)() : [];
   const switchOn = !!marketKey && hookCities.includes(marketKey);
   const verified = switchOn ? await (deps.verifiedCount ?? countVerifiedLocals)(marketKey!) : 0;
-  return composeEventPage(row, facts, composeMoreInCity(others, row.id, now), verified, now, others, await loadOutsideCityThresholdKm());
+  const zones = new Map<string, string>();
+  const keys = Array.from(new Set([marketKey, ...others.map((r) => toCityEventCard(r, null, now).marketKey)].filter((k): k is string => !!k)));
+  await Promise.all(keys.map(async (k) => { zones.set(k, await marketTimeZoneFor(k)); }));
+  const page = composeEventPage(row, facts, composeMoreInCity(others, row.id, now, MORE_IN_CITY_MAX, marketKey ? zones.get(marketKey) : undefined), verified, now, others, await loadOutsideCityThresholdKm(), zones);
+  // Migration 485: a local expert's event carries its "Shared by" credit (name and storefront handle, no user id).
+  const sharedBy = (await sharedByCreditsFor([row])).get(row.sourceId);
+  const venuePage = (await venuePagesFor([row])).get(row.sourceId);
+  if (!page.event || (!sharedBy && !venuePage)) return page;
+  return { ...page, event: { ...page.event, ...(sharedBy ? { sharedBy } : {}), ...(venuePage ? { venuePage } : {}) } };
 }

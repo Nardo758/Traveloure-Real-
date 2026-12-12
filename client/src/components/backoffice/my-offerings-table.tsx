@@ -23,6 +23,8 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
+// P0-5: the one "may a buyer see and buy this" sentence, shared with every public read.
+import { isOnSale } from "@shared/ready-made-review-level";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,7 +65,13 @@ interface OfferingRow {
   serviceStatus: string | null;
   editHref: string | null;
   editLabel: string;
-  publicHref: string | null; // only when approved (+published where applicable)
+  publicHref: string | null; // only when the public page will actually serve it
+  /**
+   * P0-5, ready_made lane: the listing is paused, so it is NOT on sale however its status reads.
+   * `status` stays `approved` through a pause (the monthly recheck sets `paused_at` and clears
+   * `active`), which is why this is its own fact and not derived from the badge.
+   */
+  pausedReason: string | null;
   nextAvailability: string | null; // ISO date, service lane only; null = no slots / not applicable
 }
 
@@ -79,12 +87,27 @@ const STATUS_LABEL: Record<string, string> = {
   submitted: "Pending Review",
   draft: "Draft",
   rejected: "Rejected",
+  // P0-5: a paused ready-made reads Paused, not green Approved. Its `status` column is still
+  // `approved` - the pause lives in `paused_at` - and reading the column alone told the author
+  // their trip was live while no buyer could open it.
+  paused: "Paused",
 };
 const STATUS_CLASS: Record<string, string> = {
   approved: "bg-green-100 text-green-800 border-green-200",
   submitted: "bg-amber-100 text-amber-800 border-amber-200",
   draft: "bg-gray-100 text-gray-700 border-gray-200",
   rejected: "bg-red-100 text-red-800 border-red-200",
+  paused: "bg-yellow-100 text-yellow-800 border-yellow-200",
+};
+/**
+ * P0-5: the two recorded pause reasons (`readyMadePausedReasonEnum`), in the author's words.
+ *
+ * A reason the catalog does not carry is printed as it is rather than mapped to a guess, so a
+ * third value added later reads as itself instead of silently becoming one of these two.
+ */
+const PAUSED_REASON_LABEL: Record<string, string> = {
+  recheck_unfixed: "The monthly check found something and the deadline passed.",
+  reviewer: "A reviewer paused it.",
 };
 
 export function MyOfferingsTable() {
@@ -152,11 +175,19 @@ export function MyOfferingsTable() {
         editHref: `/expert/services/${s.id}/edit`,
         editLabel: "Edit",
         publicHref: approval === "approved" ? `/services/${s.id}` : null,
+        pausedReason: null,
         nextAvailability: nextAvailability.data?.[s.id] ?? null,
       };
     }),
     ...(readyMade.data?.listings ?? []).map((r: any): OfferingRow => {
-      const approval = r.status ?? "unknown";
+      // P0-5: `isOnSale` is the ONE sentence every public read and the purchase route already
+      // agree on (shared/ready-made-review-level.ts): approved AND active AND not paused. This
+      // table asked only about `status`, so a listing the monthly recheck had paused showed a
+      // green "Approved" badge beside a View link whose page answers 404 - the author was told
+      // their trip was live while no buyer could reach it.
+      const pausedAt = r.recheck?.pausedAt ?? r.pausedAt ?? null;
+      const onSale = isOnSale({ status: r.status, active: r.active, pausedAt });
+      const approval = pausedAt ? "paused" : (r.status ?? "unknown");
       return {
         id: r.id,
         lane: "ready_made",
@@ -172,7 +203,10 @@ export function MyOfferingsTable() {
         // a loop, not an edit path.
         editHref: r.sourceTripId ? `/expert/workspace/${r.sourceTripId}` : null,
         editLabel: "Open build",
-        publicHref: approval === "approved" ? `/ready-made/${r.id}` : null,
+        // P0-5: offered only when the public page will serve it. A paused or inactive listing
+        // gets no View link and no share link, because both resolve to a 404.
+        publicHref: onSale ? `/ready-made/${r.id}` : null,
+        pausedReason: pausedAt ? (r.recheck?.pausedReason ?? r.pausedReason ?? null) : null,
       };
     }),
   ];
@@ -267,6 +301,12 @@ export function MyOfferingsTable() {
                           <Badge className="text-xs border bg-yellow-100 text-yellow-800 border-yellow-200">
                             Paused
                           </Badge>
+                        )}
+                        {/* P0-5: why it is paused, where the pause has a recorded reason. */}
+                        {row.pausedReason && (
+                          <span className="text-xs text-muted-foreground" data-testid={`text-paused-reason-${row.id}`}>
+                            {PAUSED_REASON_LABEL[row.pausedReason] ?? row.pausedReason}
+                          </span>
                         )}
                       </div>
                     </td>

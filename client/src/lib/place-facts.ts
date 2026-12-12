@@ -327,6 +327,16 @@ export interface SheetFactLine {
  * list. A location fact is a point, not a sentence, and is not listed; a fact with nothing readable
  * is omitted rather than shown empty (§13). Hours first, then the order of `SHEET_FACT_LABEL`.
  */
+/**
+ * Pure. R44 (UNAPPROVED): a stop fact the ready-made's expert confirmed, carried into the buyer's plan, reads
+ * "Confirmed by your expert, <date>". Only a copied, verified expert fact gets it; anything else returns null.
+ */
+export function expertConfirmedLine(fact: FactView, timeZone?: string | null): string | null {
+  if (fact.origin !== "expert_nugget" || typeof fact.value?.copiedFromFactId !== "string") return null;
+  const day = factCheckedLabel(fact.verifiedAt, timeZone);
+  return day ? `Confirmed by your expert, ${day}` : null;
+}
+
 export function sheetFactLines(facts: readonly FactView[] | undefined, timeZone?: string | null): SheetFactLine[] {
   const order = Object.keys(SHEET_FACT_LABEL);
   return (facts ?? [])
@@ -338,7 +348,7 @@ export function sheetFactLines(facts: readonly FactView[] | undefined, timeZone?
       return {
         label: SHEET_FACT_LABEL[f.factType]!,
         text,
-        source: `${sourceName(f.provenance)}${checked ? ` · checked ${checked}` : ""}`,
+        source: expertConfirmedLine(f, timeZone) ?? `${sourceName(f.provenance)}${checked ? ` · checked ${checked}` : ""}`,
         sourceUrl: f.sourceUrl,
         stale: f.stale,
         _o: order.indexOf(f.factType),

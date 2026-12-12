@@ -37,6 +37,7 @@ import { isActivePlan } from "@/lib/add-target";
 import { byMostRecentlyUpdated } from "@/lib/active-plan";
 import { formatShortTripRange } from "@/lib/calendar-date";
 import { preselectAddPlan, statedCity, toOpenPlanRef, type AddItemFit } from "@/lib/trip-target";
+import { LAST_OPENED_PLAN_KEY } from "@/lib/traveler-home";
 import type { TripIdentitySource } from "@/lib/trip-selection";
 import React, { useEffect, useState } from "react";
 
@@ -90,9 +91,21 @@ export function PlanPickerList({
       .filter((t) => isActivePlan(t, now))
       .filter((t) => (mode?.planFilter ? mode.planFilter(t) : true)),
   );
-  const preselect = preselectAddPlan(plans.map(toOpenPlanRef), item);
+  // The open plan is the plan the traveler last opened (the same key the top bar reads). Read it
+  // without a router hook so this list still renders in SSR and in the picker's own tests.
+  let homeId: string | null = null;
+  try {
+    homeId = typeof window === "undefined" ? null : window.localStorage.getItem(LAST_OPENED_PLAN_KEY);
+  } catch {
+    homeId = null;
+  }
+  const homePlan = homeId ? plans.find((plan) => plan.id === homeId) : null;
+  const orderedPlans = homePlan ? [homePlan, ...plans.filter((plan) => plan.id !== homePlan.id)] : plans;
+  const preselect = homePlan
+    ? { kind: "plan" as const, tripId: homePlan.id }
+    : preselectAddPlan(orderedPlans.map(toOpenPlanRef), item);
   const preselectValue =
-    preselect.kind === "plan" ? preselect.tripId : mode?.hideStartNew ? (plans[0]?.id ?? "") : "new";
+    preselect.kind === "plan" ? preselect.tripId : mode?.hideStartNew ? (orderedPlans[0]?.id ?? "") : "new";
   const [selected, setSelected] = useState(preselectValue);
   useEffect(() => {
     setSelected(preselectValue);
@@ -126,17 +139,17 @@ export function PlanPickerList({
             <p className="text-sm text-muted-foreground" data-testid="text-plan-picker-unreadable">
               We couldn't load your plans just now. You can still start a new one.
             </p>
-          ) : plans.length === 0 && mode?.emptyNote ? (
+          ) : orderedPlans.length === 0 && mode?.emptyNote ? (
             <p className="text-sm text-muted-foreground" data-testid="text-plan-picker-empty">
               {mode.emptyNote}
             </p>
-          ) : plans.length === 0 ? (
+          ) : orderedPlans.length === 0 ? (
             <div className="text-center py-4" data-testid="text-plan-picker-empty">
               <Plane className="w-8 h-8 mx-auto text-muted-foreground mb-2" />
               <p className="text-sm text-muted-foreground">You have no plans in progress yet.</p>
             </div>
           ) : (
-            plans.map((plan) => {
+            orderedPlans.map((plan) => {
               const facts = planRowFacts(plan);
               const on = selected === plan.id;
               return (
@@ -191,7 +204,7 @@ export function PlanPickerList({
           )}
         </div>
       )}
-      {!isLoading && !(mode?.hideStartNew && plans.length === 0) && (
+      {!isLoading && !(mode?.hideStartNew && orderedPlans.length === 0) && (
         <Button
           type="button"
           className="w-full"

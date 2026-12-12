@@ -13,6 +13,9 @@ import { storage } from "../storage";
 import { revenueTrackingService } from "../services/revenue-tracking.service";
 import { stripePaymentService } from "../services/stripe-payment.service";
 import { activateVerificationHeldListings } from "../services/publish-verification.service";
+// Batch L1: the identity form is resolved from the database, and a status write reports its row count.
+import { identityStatusFromEventType } from "@shared/identity-verification";
+import { resolveIdentityForm, writeIdentityStatus } from "../services/identity-verification.service";
 import { dispatchModerationEvent } from "../automations/moderation/runtime";
 import { db } from "../db";
 import { localExpertForms, serviceProviderForms, serviceBookings, webhookEvents, adminNotifications, users } from "@shared/schema";
@@ -80,10 +83,49 @@ router.post("/stripe-identity", async (req: any, res) => {
 
   if (!userId) return res.json({ received: true });
 
+  // L1-1 and L1-2 (AUDIT-BACKOFFICE-OPS.md batch L1): A LOST IDENTITY EVENT WAS A DEAD END.
+  //
+  // This handler used to catch its own database failure, log it, and still answer
+  // `{received: true}`, so Stripe recorded a successful delivery and never retried. The core Stripe
+  // processor in this same file states the opposite rule at the top of its own comment: "Finish
+  // durable processing before acknowledging Stripe, so transient failures can be retried rather
+  // than becoming silently successful deliveries." This handler is now held to it.
+  //
+  // The second half was quieter. `form_type` came from Stripe metadata and chose a TABLE, and the
+  // write was a bare `WHERE user_id` with no row count, so an event naming the wrong form type (or
+  // an account whose form row was created after the session) wrote nothing and reported success.
+  // The form is now resolved from the database, and a write that touches no rows is a failure, not
+  // a no-op.
+  //
+  // WHY A ZERO-ROW WRITE ALSO RETURNS 5xx. It is not obviously transient, and a retry loop on a
+  // permanently unresolvable event is real waste. But the alternative is the behaviour this lane
+  // exists to delete: an event Stripe believes was handled, a person left in `processing`, and
+  // nothing anywhere recording it. Stripe retries on its own schedule for about three days and then
+  // marks the event failed in its dashboard, which is a durable record an operator can actually
+  // see; and the commonest cause of a zero-row write is a race the retry simply wins, because the
+  // form row is created moments later. A noisy recoverable failure beats a silent terminal one.
   try {
+    const mapped = identityStatusFromEventType(event.type);
+    const resolved = mapped ? await resolveIdentityForm(userId, formType) : null;
+    if (mapped && !resolved) {
+      console.error(
+        `[webhooks/stripe-identity] ${event.type} for user ${userId}: no expert or provider form row ` +
+        `exists, so there is nothing to write this status onto (metadata form_type was ` +
+        `${formType ?? "absent"}). Refusing to ACK.`,
+      );
+      return res.status(500).json({ message: "No application form for this account" });
+    }
+
     if (event.type === "identity.verification_session.verified") {
-      const ft = formType === "expert" ? "expert" : "provider";
-      await storage.updateFormIdentityVerification(ft, userId, "verified", new Date());
+      const ft = resolved!.formType;
+      const written = await writeIdentityStatus({ formType: ft, userId, status: "verified", verifiedAt: new Date() });
+      if (written === 0) {
+        console.error(
+          `[webhooks/stripe-identity] verified for user ${userId}: the ${ft} form status write ` +
+          `matched ZERO rows. Refusing to ACK so Stripe retries.`,
+        );
+        return res.status(500).json({ message: "Verification status write matched no rows" });
+      }
       // QA_PUNCH_LIST.md P0 auto-activation sweep: identity verifying may be the LAST
       // outstanding half of the publish predicate for this user (the whole predicate for
       // experts; one of two for providers) — re-evaluate and promote any approved+draft
@@ -95,14 +137,27 @@ router.post("/stripe-identity", async (req: any, res) => {
         { userId },
         () => activateVerificationHeldListings(userId),
       ).catch((err) =>
+        // Still non-fatal: the status write above is the durable fact, and L1-4 gave the owner's own
+        // re-check the SAME promotion, so a failure here is no longer the only chance it gets.
         console.error("[webhooks/stripe-identity] activateVerificationHeldListings failed (non-fatal):", err)
       );
-    } else if (event.type === "identity.verification_session.requires_input") {
-      const ft = formType === "expert" ? "expert" : "provider";
-      await storage.updateFormIdentityVerification(ft, userId, "failed");
+    } else if (mapped && resolved) {
+      // requires_input, processing and canceled, through the ONE shared mapping. The handler used
+      // to recognise `requires_input` alone, so a session Stripe moved back to `processing` or that
+      // the person abandoned left our status wherever it had been.
+      const written = await writeIdentityStatus({ formType: resolved.formType, userId, status: mapped });
+      if (written === 0) {
+        console.error(
+          `[webhooks/stripe-identity] ${event.type} for user ${userId}: the ${resolved.formType} ` +
+          `form status write matched ZERO rows. Refusing to ACK so Stripe retries.`,
+        );
+        return res.status(500).json({ message: "Verification status write matched no rows" });
+      }
     }
   } catch (err) {
+    // L1-1: a database failure is NOT a successful delivery. 5xx so Stripe retries.
     console.error("Stripe Identity webhook DB update error:", err);
+    return res.status(500).json({ message: "Identity webhook processing failed" });
   }
 
   res.json({ received: true });

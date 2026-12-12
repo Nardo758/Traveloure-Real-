@@ -27,6 +27,8 @@ import {
   InstagramPublishButton,
   type OfferingShareOption,
   type PostingOpportunity,
+  SHORT_LINK_COPY,
+  type ShortLinkOutcome,
   StorefrontShareTools,
 } from "@/components/backoffice/share-tools";
 import { qrCodeSvgDataUrl } from "@/lib/qrcode";
@@ -162,8 +164,9 @@ function StorefrontCard({ services }: { services: OwnerService[] }) {
   const displayUrl = handle ? `${window.location.host}/s/${handle}` : null;
   const qrSvgUrl   = publicUrl ? qrCodeSvgDataUrl(publicUrl) : null;
 
-  async function getStorefrontLink(): Promise<string> {
-    if (!publicPath) return "";
+  // P0-12: the outcome travels to ShareActions, which says whether the link is tracked.
+  async function getStorefrontLink(): Promise<ShortLinkOutcome> {
+    if (!publicPath) return { url: "", tracked: false, reason: "no_storefront_path" };
     return ensureShortLink({ targetType: "storefront" }, publicPath);
   }
 
@@ -187,19 +190,24 @@ function StorefrontCard({ services }: { services: OwnerService[] }) {
   }, [handle]);
 
   async function copyLink() {
-    const url = await getStorefrontLink();
-    await navigator.clipboard.writeText(url).catch(() => {});
-    toast({ title: "Link copied", description: url });
+    // P0-12: an untracked storefront link is still copied, and said.
+    const outcome = await getStorefrontLink();
+    await navigator.clipboard.writeText(outcome.url).catch(() => {});
+    toast(
+      outcome.tracked
+        ? { title: "Link copied", description: outcome.url }
+        : { title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" },
+    );
   }
 
   async function storefrontWhatsApp() {
-    const url = await getStorefrontLink();
+    const { url } = await getStorefrontLink();
     const text = storefrontCaption ? `${storefrontCaption} ${url}` : url;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
   async function storefrontPostToX() {
-    const url = await getStorefrontLink();
+    const { url } = await getStorefrontLink();
     const text = storefrontCaption ? `${storefrontCaption} ${url}` : url;
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
@@ -591,7 +599,7 @@ function ShareKitCard({ service, serviceId }: { service: OwnerService | null; se
     return () => { cancelled = true; };
   }, [service]);
 
-  async function getShareLink(): Promise<string> {
+  async function getShareLink(): Promise<ShortLinkOutcome> {
     return ensureShortLink(
       { targetType: "service", targetId: serviceId ?? "" },
       service ? `/services/${service.id}` : "/",
@@ -599,19 +607,19 @@ function ShareKitCard({ service, serviceId }: { service: OwnerService | null; se
   }
 
   async function copyCaptionAndLink() {
-    const url = await getShareLink();
+    const { url } = await getShareLink();
     const text = `${caption} ${url}`;
     try { await navigator.clipboard.writeText(text); } catch { /* fallback */ }
     toast({ title: "Caption copied", description: "Caption + link copied to clipboard." });
   }
 
   async function shareWhatsApp() {
-    const url = await getShareLink();
+    const { url } = await getShareLink();
     window.open(`https://wa.me/?text=${encodeURIComponent(`${caption}\n\n${url}`)}`, "_blank", "noopener,noreferrer");
   }
 
   async function postToX() {
-    const url = await getShareLink();
+    const { url } = await getShareLink();
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${caption} ${url}`)}`, "_blank", "noopener,noreferrer");
   }
 
@@ -842,13 +850,21 @@ function DirectLinkCard({ serviceId, serviceName }: { serviceId: string | null; 
     if (!serviceId) return null;
     setMinting(true);
     try {
-      const url = await ensureShortLink(
+      // P0-12: this try/catch could never fire, because ensureShortLink swallowed every failure
+      // and handed back the plain public URL. The page then stored that as its MINTED link and
+      // went on showing the attribution promise beside it. The outcome is read now: an untracked
+      // link is still usable and still handed over, and it is not recorded as a minted one.
+      const outcome = await ensureShortLink(
         { targetType: "service", targetId: serviceId },
         `/services/${serviceId}`,
       );
-      setMintedUrl(url);
+      if (!outcome.tracked) {
+        toast({ title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" });
+        return outcome.url;
+      }
+      setMintedUrl(outcome.url);
       queryClient.invalidateQueries({ queryKey: ["/api/me/link-analytics"] });
-      return url;
+      return outcome.url;
     } catch {
       toast({ title: "Couldn't create a link", description: "Please try again.", variant: "destructive" });
       return null;
@@ -1210,18 +1226,23 @@ function PromoOppRow({ o, onDismiss }: { o: PostingOpportunity; onDismiss: () =>
   }
 
   async function copyCaption() {
-    const url = await getLink();
-    try { await navigator.clipboard.writeText(`${caption}\n\n${url}`); } catch { /* fallback */ }
-    toast({ title: "Caption copied", description: "Caption + link copied to clipboard." });
+    // P0-12: an untracked promo link is copied and SAID, never passed off as a tracked one.
+    const outcome = await getLink();
+    try { await navigator.clipboard.writeText(`${caption}\n\n${outcome.url}`); } catch { /* fallback */ }
+    toast(
+      outcome.tracked
+        ? { title: "Caption copied", description: "Caption + link copied to clipboard." }
+        : { title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" },
+    );
   }
 
   async function shareWhatsApp() {
-    const url = await getLink();
+    const { url } = await getLink();
     window.open(`https://wa.me/?text=${encodeURIComponent(`${caption}\n\n${url}`)}`, "_blank", "noopener,noreferrer");
   }
 
   async function postToX() {
-    const url = await getLink();
+    const { url } = await getLink();
     window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${caption} ${url}`)}`, "_blank", "noopener,noreferrer");
   }
 

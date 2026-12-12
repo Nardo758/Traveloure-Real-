@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLocationMismatchGate } from "@/hooks/use-location-mismatch-gate";
 import { earnerProfilePath } from "@/lib/earner-address";
 import { deliveryMethodLabel } from "@/lib/delivery-method-label";
+import { serviceLocationLine, serviceRatingVisible } from "@/lib/service-card-facts";
 import { offeringActionLabel, offeringActionIsMessageOnly, buildStorefrontActionHref } from "@/lib/storefront-offering-action";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { useAskExpert } from "@/lib/use-ask-expert";
@@ -93,6 +94,7 @@ import { useAddPlanResolution } from "@/hooks/use-open-plans";
 import { SERVICES_BROWSE_CATEGORY_PARAM, SERVICES_BROWSE_THEME_PARAM } from "@/lib/services-browse";
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
 import { ServiceTypeFilter } from "@/components/service-type-filter";
+import { AskExpertButton } from "@/components/ask-expert-button";
 import { SERVICE_TYPE_FILTER_PARAM, emptyConciergeLine, readFailureMessage, serviceTypeFromUrl } from "@/lib/service-type-filter";
 import { SERVICES_PROVIDER_INVITE_CTA, SERVICES_PROVIDER_INVITE_LINE } from "@/lib/for-providers-copy";
 import { parseDiscoverThemeParam } from "@shared/experience-themes";
@@ -114,7 +116,7 @@ import { cardContentItem } from "@/lib/card-actions";
 import { planActionFromBuyAction } from "@/lib/plan-actions";
 import { refreshSavedRefs, savedRefKey } from "@/lib/saved-refs";
 import { decideAddTarget, GUEST_CART_SAVED_NOTE, listingPlanItemBody } from "@/lib/add-target";
-import { useSignupMode } from "@/lib/signup-mode";
+import { useDefaultCityPath, useSignupMode } from "@/lib/signup-mode";
 import { guestSaveErrorMessage, guestSavedMessage, saveToGuestPlan } from "@/lib/waitlist-guest-plan";
 import { PlanPickerDialog, useStartPlanThenAdd, type PickablePlan } from "@/components/plan-picker";
 import { syncActiveTripToContext } from "@/lib/trip-selection";
@@ -188,31 +190,6 @@ type ReadyMadeShelfListing = {
   /** Approval-time snapshot counts (jsonb); teaser display only, may be null (§13). */
   insideCounts: { days?: number; items?: number; byType?: Record<string, number> } | null;
   section: "trips_by_locals" | "advisor";
-};
-
-// Theme chip/shelf ICONS only — presentational metadata. Labels always come from the shared
-// vocabulary (planTypeLabel/planTypeDisplay, shared/ready-made-plan-types.ts), never restated
-// here, so a vocabulary change can't drift this file's text.
-const READY_MADE_THEME_ICONS: Record<string, typeof Award> = {
-  hiking_itinerary: Mountain,
-  road_trip_itinerary: Car,
-  city_itinerary: Building2,
-  food_culture_itinerary: UtensilsCrossed,
-  birthday_plan: Cake,
-  wedding_plan: Heart,
-  proposal_plan: Gem,
-  corporate_retreat_plan: Briefcase,
-  adventure_outdoors: Compass,
-  romance_honeymoon: Heart,
-  family_trip: Users,
-  wellness_retreat: Flower2,
-  photography_tour: Camera,
-  nightlife_entertainment: Music,
-  cultural_heritage: Landmark,
-  beach_island: Umbrella,
-  festival_seasonal: PartyPopper,
-  shopping_style: ShoppingBag,
-  custom: Sparkles,
 };
 
 /** Chip/shelf heading for a theme KEY (aggregate label — per-listing custom text stays on the
@@ -540,7 +517,8 @@ export function ServiceCard({
   const priceValue = service.price != null && service.price !== "" ? parseFloat(service.price) : NaN;
   const price = Number.isFinite(priceValue) && priceValue > 0 ? priceValue : null;
   const reviewCount = service.reviewCount || 0;
-  const location = service.location || "Remote";
+  const ratingVisible = serviceRatingVisible(reviewCount, rating);
+  const location = serviceLocationLine(service.location);
   // E1 (cosmetic-public-surfaces dispatch): a seed row with no category fell through to the raw
   // `deliveryMethodEnum` token ("in_person", "pdf") as the visible "service type" text. Humanize
   // it through the one shared mapper rather than printing the wire value; an unrecognized method
@@ -591,13 +569,15 @@ export function ServiceCard({
           >
             {serviceType}
           </span>
-          <span
-            className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--earn-card)] text-[color:var(--earn-ink)] border border-[color:var(--earn-border)]"
-            style={{ fontFamily: EARN_MONO }}
-            data-testid={`badge-service-rating-${service.id}`}
-          >
-            {reviewCount > 0 ? `★ ${rating.toFixed(1)}` : "New"}
-          </span>
+          {ratingVisible ? (
+            <span
+              className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[var(--earn-card)] text-[color:var(--earn-ink)] border border-[color:var(--earn-border)]"
+              style={{ fontFamily: EARN_MONO }}
+              data-testid={`badge-service-rating-${service.id}`}
+            >
+              ★ {rating.toFixed(1)}
+            </span>
+          ) : null}
         </div>
 
         {/* Body */}
@@ -624,11 +604,15 @@ export function ServiceCard({
               <>
                 <Clock className="w-3 h-3 shrink-0" />
                 <span>{service.deliveryTimeframe}</span>
-                <span aria-hidden="true">·</span>
               </>
             )}
-            <MapPin className="w-3 h-3 shrink-0" />
-            <span data-testid={`text-location-${service.id}`}>{location}</span>
+            {service.deliveryTimeframe && location ? <span aria-hidden="true">{"\u00B7"}</span> : null}
+            {location ? (
+              <>
+                <MapPin className="w-3 h-3 shrink-0" />
+                <span data-testid={`text-location-${service.id}`}>{location}</span>
+              </>
+            ) : null}
           </div>
 
           {/* Facts row — 3 cols, mono (card family). */}
@@ -642,12 +626,12 @@ export function ServiceCard({
                 <div className="text-[10px] text-[color:var(--earn-muted)]">per service</div>
               </div>
             )}
-            <div>
-              <div className="text-[13px] font-semibold text-[color:var(--earn-ink)]">
-                {reviewCount > 0 ? rating.toFixed(1) : "New"}
+            {ratingVisible ? (
+              <div>
+                <div className="text-[13px] font-semibold text-[color:var(--earn-ink)]">{rating.toFixed(1)}</div>
+                <div className="text-[10px] text-[color:var(--earn-muted)]">rating</div>
               </div>
-              <div className="text-[10px] text-[color:var(--earn-muted)]">guest rating</div>
-            </div>
+            ) : null}
             <div className="min-w-0">
               <div className="text-[13px] font-semibold text-[color:var(--earn-ink)] truncate">{serviceType}</div>
               <div className="text-[10px] text-[color:var(--earn-muted)]">service type</div>
@@ -802,7 +786,6 @@ const SURFACE_META: Record<MarketplaceSurface, { icon: LucideIcon; title: string
 // A plain link list, current one filled navy — not a tab with state (2026-08-25-surface-rail;
 // 2026-08-23-marketplace-ungroup still holds).
 const MARKETPLACE_RAIL: { key: MarketplaceSurface; label: string }[] = [
-  { key: "travelpulse", label: "Destinations" },
   { key: "packages", label: "Ready-Made" },
   { key: "events", label: "Events" },
   { key: "services", label: "Services" },
@@ -1064,6 +1047,8 @@ function PlanBrowseContext({ tripId }: { tripId: string }) {
 
 export default function DiscoverPage({ surface }: { surface: MarketplaceSurface }) {
   const [, setLocation] = useLocation();
+  // D1: the Destinations tab opens the default city feed; /destinations stays the grid's own URL.
+  const defaultCityPath = useDefaultCityPath();
   const { toast } = useToast();
   const { user, isLoading: authLoading } = useAuth();
   // Parse URL params for expert handoff context (useSearch makes this reactive to navigation)
@@ -1075,6 +1060,31 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   const expertHandoffTripId = urlParams.get("tripId") || "";
   // SH-1 item 11: the "Experts for {city}" section (its Connect, Browse All and View All CTAs, and
   // the AI-matched cards inside it) draws only when that city has an expert to ask.
+  // Get tickets (Leon, Dec 3 2026): the event card carries its own facts in the query.
+  const eventTitle = (urlParams.get("event") || "").trim();
+  const eventCity = (urlParams.get("eventCity") || "").trim();
+  const eventDate = urlParams.get("eventDate") || "";
+  const eventEndDate = urlParams.get("eventEndDate") || "";
+  const eventVenue = urlParams.get("eventVenue") || "";
+  const eventDay = (value: string) => {
+    const d = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  };
+  const eventYear = (value: string) => {
+    const d = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { year: "numeric", timeZone: "UTC" });
+  };
+  const ticketDates =
+    eventDate && eventEndDate && eventEndDate !== eventDate
+      ? eventYear(eventDate) === eventYear(eventEndDate)
+        ? `${eventDay(eventDate)} – ${eventDay(eventEndDate)}, ${eventYear(eventEndDate)}`
+        : `${eventDay(eventDate)}, ${eventYear(eventDate)} – ${eventDay(eventEndDate)}, ${eventYear(eventEndDate)}`
+      : eventDate
+        ? `${eventDay(eventDate)}, ${eventYear(eventDate)}`
+        : "";
+  const ticketsFor = eventTitle
+    ? { title: eventTitle, city: eventCity, dates: ticketDates, venue: eventVenue }
+    : null;
   const handoffExpertsAvailable = useExpertAvailability({ city: expertHandoffDestination });
   // SH-1 item 11 (Q11.3): the page-foot "Talk to an Expert" names no city.
   const anyExpertAvailable = useExpertAvailability("any");
@@ -1100,6 +1110,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   // survives untouched for an ordinary, plan-less visit to `/services`, which is what it is for.
   const initialLocation =
     urlParams.get("location") ||
+    eventCity ||
     expertHandoffDestination ||
     (expertHandoffTripId ? "" : tripDestination);
   const readNumberParam = (name: string) => {
@@ -1120,7 +1131,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
   const [selectedThemes, setSelectedThemes] = useState<string[]>(initialThemes.ok ? initialThemes.slugs : []);
   const [themeParamError, setThemeParamError] = useState(!initialThemes.ok);
   // CN-1c-UI: the listing-type filter. "" = no filter (no param sent); the server refuses an unknown value.
-  const [serviceType, setServiceType] = useState(() => serviceTypeFromUrl(urlParams));
+  const [serviceType, setServiceType] = useState(() => serviceTypeFromUrl(urlParams) || (eventTitle ? "concierge" : ""));
   const hasMountedSearch = useRef(false);
   const hasMountedThemes = useRef(false);
   const limit = 12;
@@ -1718,7 +1729,7 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                     return (
                       <Link
                         key={key}
-                        href={SURFACE_META[key].url}
+                        href={key === "travelpulse" ? defaultCityPath : SURFACE_META[key].url}
                         className={cn(
                           "text-[12px] font-medium px-2.5 py-1 rounded-md transition-colors",
                           active
@@ -1746,6 +1757,20 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                 </div>
               </nav>
             </motion.div>
+            {ticketsFor && surface === "services" ? (
+              <div
+                className="mb-4 rounded-xl border px-4 py-3"
+                style={{ borderColor: "var(--earn-border)", background: "var(--earn-card)" }}
+                data-testid="tickets-for-banner"
+              >
+                <p className="text-[13px] font-semibold text-[var(--earn-navy)]">
+                  Getting tickets for {ticketsFor.title}
+                </p>
+                <p className="mt-0.5 text-[12px] text-[var(--earn-muted)]" data-testid="tickets-for-context">
+                  {[ticketsFor.dates, ticketsFor.venue, ticketsFor.city].filter(Boolean).join(" · ")}
+                </p>
+              </div>
+            ) : null}
             {/* L11: which plan this browse is filling, and the roles its occasions ask for.
                 Renders NOTHING without a `?tripId=` — an ordinary browse is not a plan (§13). */}
             {expertHandoffTripId && <PlanBrowseContext tripId={expertHandoffTripId} />}
@@ -2111,9 +2136,26 @@ export default function DiscoverPage({ surface }: { surface: MarketplaceSurface 
                             ?
                           </p>
                         ) : serviceType === "concierge" && locationFilter ? (
-                          <p className="text-muted-foreground mb-4" data-testid="text-concierge-empty">
-                            {emptyConciergeLine(locationFilter)}
-                          </p>
+                          <>
+                            <p className="text-muted-foreground mb-4" data-testid="text-concierge-empty">
+                              {emptyConciergeLine(locationFilter)}
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2">
+                              <AskExpertButton
+                                testId="tickets-empty-ask"
+                                city={locationFilter}
+                                subject={ticketsFor?.title ?? null}
+                                className="inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-semibold"
+                              />
+                              <Link
+                                href={`/services?location=${encodeURIComponent(locationFilter)}`}
+                                className="inline-flex h-9 items-center rounded-lg border px-4 text-[13px] font-semibold"
+                                data-testid="tickets-browse-all"
+                              >
+                                Browse all {locationFilter} services
+                              </Link>
+                            </div>
+                          </>
                         ) : (
                           <p className="text-muted-foreground mb-4">
                             Try adjusting your search or filters

@@ -11,7 +11,7 @@
  * This suite books a service (stamping provider_earnings the same way checkout does, via the
  * SAME resolveCommissionRates/calcInsuranceFee the route imports), "accepts" it
  * (pending → confirmed), completes it (confirmed → completed), and asserts:
- *   P1 — expert-band service: pre-accept provider_earnings === minted ledger amount (both ledgers).
+ *   P1 - expert-band service: pre-accept provider_earnings === minted ledger amount (the owner's one ledger).
  *   P2 — provider-band service (provider-source resolution; historically beta_flat, now the
  *        ruling-49 category-band path): same parity.
  *   P3 — CONFIG DRIFT between checkout and completion (the exact dispute scenario): the service's
@@ -155,7 +155,15 @@ async function ledgerAmounts(bookingId: string): Promise<{ provider: string[]; e
 }
 
 /** The full lifecycle under test: read pre-accept figure → accept → complete → compare mint. */
-async function runParityLifecycle(bookingId: string, stampedEarnings: string): Promise<void> {
+/**
+ * `ledger` is the owner's ledger by stored role (M1-1, `shared/earner-ledger.ts`): the completion
+ * mint writes ONE earning row, to that ledger only, never one in each.
+ */
+async function runParityLifecycle(
+  bookingId: string,
+  stampedEarnings: string,
+  ledger: "expert" | "provider",
+): Promise<void> {
   // Pre-accept: the figure the accept card displays IS the stamped column.
   const preAccept = await storage.getServiceBooking(bookingId);
   assert.equal(
@@ -176,17 +184,13 @@ async function runParityLifecycle(bookingId: string, stampedEarnings: string): P
   assert.ok(completed, "complete transition must succeed from confirmed");
 
   const minted = await ledgerAmounts(bookingId);
-  assert.equal(minted.provider.length, 1, "exactly one provider_earnings ledger row");
-  assert.equal(minted.expert.length, 1, "exactly one expert_earnings ledger row");
+  const other = ledger === "expert" ? "provider" : "expert";
+  assert.equal(minted[ledger].length, 1, `exactly one ${ledger}_earnings ledger row`);
+  assert.equal(minted[other].length, 0, `no ${other}_earnings row: one earning, one ledger`);
   assert.equal(
-    Number(minted.provider[0]).toFixed(2),
+    Number(minted[ledger][0]).toFixed(2),
     stampedEarnings,
-    "minted provider_earnings amount must equal the pre-accept promise",
-  );
-  assert.equal(
-    Number(minted.expert[0]).toFixed(2),
-    stampedEarnings,
-    "minted expert_earnings amount must equal the pre-accept promise",
+    `minted ${ledger}_earnings amount must equal the pre-accept promise`,
   );
 }
 
@@ -231,7 +235,7 @@ test("P1: expert-band service — pre-accept figure equals minted earnings", asy
     ownerIsProvider: false,
   });
   assert.ok(Number(stampedEarnings) > 0, "expert-band stamp must be a positive payout");
-  await runParityLifecycle(bookingId, stampedEarnings);
+  await runParityLifecycle(bookingId, stampedEarnings, "expert");
 });
 
 test("P2: provider-band service (provider-source resolution) — pre-accept figure equals minted earnings", async () => {
@@ -246,7 +250,7 @@ test("P2: provider-band service (provider-source resolution) — pre-accept figu
     ownerIsProvider: true,
   });
   assert.ok(Number(stampedEarnings) > 0, "provider-band stamp must be a positive payout");
-  await runParityLifecycle(bookingId, stampedEarnings);
+  await runParityLifecycle(bookingId, stampedEarnings, "provider");
 });
 
 test("P3: commission config changes between checkout and completion — mint still pays the STAMPED figure", async () => {
@@ -264,7 +268,7 @@ test("P3: commission config changes between checkout and completion — mint sti
     UPDATE provider_services SET revenue_share_rate = '0.01' WHERE id = ${serviceId}
   `);
 
-  await runParityLifecycle(bookingId, stampedEarnings);
+  await runParityLifecycle(bookingId, stampedEarnings, "expert");
 
   // Belt-and-braces: the drifted config would have produced a DIFFERENT number, so this test
   // genuinely discriminates (guards against the override having no effect on a recompute path).
@@ -292,7 +296,7 @@ test("P4: a 0% provider band pays the provider 100% of the line price (ledger 20
     assert.equal(stampedEarnings, price.toFixed(2), "the provider is promised 100% of the line price");
     assert.equal((Number(stampedEarnings) - price).toFixed(2), "0.00", "no platform fee is withheld");
 
-    await runParityLifecycle(bookingId, stampedEarnings);
+    await runParityLifecycle(bookingId, stampedEarnings, "provider");
     const minted = await ledgerAmounts(bookingId);
     assert.equal(
       Number(minted.provider[0]).toFixed(2),

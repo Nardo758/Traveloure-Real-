@@ -42,7 +42,7 @@
  */
 
 /** The RSVP a person has for ONE event. `not_invited` and `pending` are deliberately distinct. */
-export type PlanGuestRsvp = "attending" | "declined" | "pending" | "not_invited";
+export type PlanGuestRsvp = "attending" | "maybe" | "declined" | "pending" | "not_invited";
 
 /** One event column. Shape mirrors the plancard `events` array's first three fields. */
 export interface PlanGuestRosterEvent {
@@ -52,7 +52,7 @@ export interface PlanGuestRosterEvent {
 }
 
 export interface PlanGuestRosterGuest {
-  /** Stable dedupe key: `email:<normalised>` or, for an invite with no email, `invite:<id>`. */
+  /** Stable dedupe key: `email:<normalised>`, `invite:<id>`, or `rsvp:<id>` for a link reply. */
   key: string;
   name: string;
   email?: string;
@@ -61,6 +61,10 @@ export interface PlanGuestRosterGuest {
   dietary: string[];
   /** One entry per event id in `events`, always fully populated. */
   rsvp: Record<string, PlanGuestRsvp>;
+  /** True for a reply that came through the public plan link, never an email invite. */
+  fromLink?: boolean;
+  /** The whole-plan answer of a link reply. Absent on an email invite (which has no plan-level answer). */
+  planRsvp?: PlanGuestRsvp;
 }
 
 export interface PlanGuestRosterTotals {
@@ -70,7 +74,11 @@ export interface PlanGuestRosterTotals {
   attending: number;
   /** Distinct origin COUNTRIES. ABSENT when no guest states one (§13). */
   countries?: number;
-  perEvent: Record<string, { invited: number; attending: number }>;
+  /** Link replies that joined the roster. ABSENT when there are none (§13). */
+  linkReplies?: number;
+  /** Sum of `party_size` across the `going` link replies. ABSENT when zero (§13). */
+  linkGoingHeadcount?: number;
+  perEvent: Record<string, { invited: number; attending: number; headcount?: number }>;
 }
 
 export interface PlanGuestRoster {
@@ -101,6 +109,46 @@ export interface PlanGuestRosterInviteInput {
   originState?: string | null;
   originCountry?: string | null;
   createdAt?: string | Date | null;
+}
+
+/** One reply that came through the public plan link. The roster shows it as its own row, never merged. */
+export interface PlanGuestLinkRsvpInput {
+  id: string;
+  name: string;
+  email?: string | null;
+  status: string;
+  partySize?: number | null;
+  dietaryNotes?: string | null;
+  createdAt?: string | Date | null;
+  eventAnswers?: ReadonlyArray<{ experienceId: string; status: string }>;
+}
+
+/** The plan-level reply mapped to the roster's vocabulary. `pending` is not a possible plan answer. */
+function linkPlanRsvp(status: unknown): PlanGuestRsvp {
+  switch (clean(status).toLowerCase()) {
+    case "going":
+      return "attending";
+    case "maybe":
+      return "maybe";
+    case "declined":
+      return "declined";
+    default:
+      return "pending";
+  }
+}
+
+/** One event answer mapped to the roster's vocabulary; an absent answer is `pending`, not `not_invited`. */
+function linkEventRsvp(status: unknown): PlanGuestRsvp {
+  switch (clean(status).toLowerCase()) {
+    case "going":
+      return "attending";
+    case "maybe":
+      return "maybe";
+    case "declined":
+      return "declined";
+    default:
+      return "pending";
+  }
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────────────────────
@@ -181,6 +229,7 @@ function sortKey(v: string | Date | null | undefined): number {
 export function buildPlanGuestRoster(
   events: PlanGuestRosterEventInput[],
   invites: PlanGuestRosterInviteInput[],
+  linkRsvps: PlanGuestLinkRsvpInput[] = [],
 ): PlanGuestRoster {
   const eventIds = events.map((e) => e.id);
   const eventIdSet = new Set(eventIds);
@@ -219,11 +268,11 @@ export function buildPlanGuestRoster(
   }
 
   const guests = new Map<string, Accumulator>();
-  const perEvent: Record<string, { invited: number; attending: number }> = {};
+  const perEvent: Record<string, { invited: number; attending: number; headcount?: number }> = {};
 
   // A stated answer is never overwritten by silence: if the same person somehow holds two invites
   // to ONE event, attending beats declined and both beat pending.
-  const rank = { attending: 3, declined: 2, pending: 1 } as const;
+  const rank = { attending: 4, maybe: 3, declined: 2, pending: 1 } as const;
 
   for (const eventId of eventIds) {
     perEvent[eventId] = { invited: 0, attending: 0 };
@@ -294,6 +343,41 @@ export function buildPlanGuestRoster(
     return row;
   });
 
+  // LINK REPLIES are their own rows. They are NEVER merged by email: the address is unverified, so
+  // merging would let a stranger's reply stand in for a named invite (design 3.4).
+  let linkGoingHeadcount = 0;
+  for (const link of linkRsvps) {
+    const planRsvp = linkPlanRsvp(link.status);
+    const partySize = Math.max(1, Number(link.partySize ?? 1) || 1);
+    if (planRsvp === "attending") linkGoingHeadcount += partySize;
+
+    const answers = new Map<string, PlanGuestRsvp>();
+    for (const answer of link.eventAnswers ?? []) {
+      if (!eventIdSet.has(answer.experienceId)) continue;
+      answers.set(answer.experienceId, linkEventRsvp(answer.status));
+    }
+    const rsvp: Record<string, PlanGuestRsvp> = {};
+    for (const eventId of eventIds) {
+      const answer = answers.get(eventId) ?? "pending";
+      rsvp[eventId] = answer;
+      if (answer === "attending") {
+        perEvent[eventId].headcount = (perEvent[eventId].headcount ?? 0) + partySize;
+      }
+    }
+
+    const note = clean(link.dietaryNotes);
+    const email = normaliseEmail(link.email);
+    rows.push({
+      key: `rsvp:${link.id}`,
+      name: clean(link.name) || email,
+      dietary: note === "" ? [] : [note],
+      rsvp,
+      fromLink: true,
+      planRsvp,
+      ...(email !== "" ? { email } : {}),
+    });
+  }
+
   rows.sort((a, b) => a.name.localeCompare(b.name) || a.key.localeCompare(b.key));
 
   // A country is counted only from `origin_country`. Absent for every guest ⇒ the tile is OMITTED
@@ -309,11 +393,16 @@ export function buildPlanGuestRoster(
     // PEOPLE, NOT HEADS. `event_invites.number_of_guests` counts unnamed +1s; adding it here would
     // produce a total the table below cannot show a row for (§13). Plus-ones are a separate,
     // un-asked question.
-    invited: rows.length,
-    attending: rows.filter((g) => Object.values(g.rsvp).some((r) => r === "attending")).length,
+    invited: rows.filter((g) => !g.fromLink).length,
+    attending: rows
+      .filter((g) => !g.fromLink)
+      .filter((g) => Object.values(g.rsvp).some((r) => r === "attending")).length,
     perEvent,
   };
   if (countries.size > 0) totals.countries = countries.size;
+  const linkReplies = rows.filter((g) => g.fromLink).length;
+  if (linkReplies > 0) totals.linkReplies = linkReplies;
+  if (linkGoingHeadcount > 0) totals.linkGoingHeadcount = linkGoingHeadcount;
 
   return { events: columns, guests: rows, totals };
 }
@@ -331,11 +420,14 @@ export function buildPlanGuestRoster(
  * without `DATABASE_URL`, and the builder above must stay importable in plain CI so its proofs can
  * run with no database (the `participant-write-rail.test.ts` precedent).
  */
-export async function loadPlanGuestRoster(tripId: string): Promise<PlanGuestRoster> {
+export async function loadPlanGuestRoster(
+  tripId: string,
+  linkRsvps: PlanGuestLinkRsvpInput[] = [],
+): Promise<PlanGuestRoster> {
   const { storage } = await import("../storage");
   const events = await storage.getUserExperiencesByTrip(tripId);
   const invites = (
     await Promise.all(events.map((event) => storage.getInvitesByExperience(event.id)))
   ).flat();
-  return buildPlanGuestRoster(events, invites as PlanGuestRosterInviteInput[]);
+  return buildPlanGuestRoster(events, invites as PlanGuestRosterInviteInput[], linkRsvps);
 }

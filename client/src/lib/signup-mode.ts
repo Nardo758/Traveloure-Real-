@@ -12,7 +12,7 @@
 import { useContext } from "react";
 import { QueryClient, QueryClientContext, useQuery } from "@tanstack/react-query";
 import { LIVE_MARKETS_ROUTE } from "@shared/live-markets";
-import { launchCityName, resolveLaunchMarket, type MarketStatusSettings } from "@shared/ticker";
+import { defaultCitySlug, launchCityName, resolveLaunchMarket, type MarketStatusSettings } from "@shared/ticker";
 import { statusSettingsFrom } from "./waitlist-markets";
 
 export type SignupMode = "waitlist" | "open";
@@ -125,4 +125,14 @@ export function useMarqueeMarket(): { slug: string; cityName: string } {
 export function launchMarketFrom(settings: MarketStatusSettings): { slug: string; cityName: string } | null {
   const cityName = launchCityName(settings.launch);
   return settings.launch && cityName ? { slug: settings.launch, cityName } : null;
+}
+
+/**
+ * D2 (design pass 2026-12-05): the feed URL a "Destinations" entry lands on.
+ * Before the settings read settles this is the step-3/4 answer (marquee, else "kyoto"), so the
+ * link is never empty. The slug is the market key, lower case.
+ */
+export function useDefaultCityPath(): string {
+  const { settings } = useMarketStatusSettings();
+  return `/discover/location/${defaultCitySlug(settings)}`;
 }

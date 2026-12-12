@@ -10,14 +10,12 @@
  * The /events "Coming up" block that shared these cards is retired (ledger
  * `2026-10-06-events-calendar`): /events lists "What's on" from its own calendar read.
  */
-import { PLAN_START_HREF, planStartClick, whatsOnEvents } from "@/lib/plan-entry";
-import { Link } from "wouter";
+import { whatsOnEvents } from "@/lib/plan-entry";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CITY_EVENTS_STRIP_MAX,
   cityEventPhoto,
-  cityEventTag,
   countdownLabel,
   showCityEventsStrip,
   type CityEventCard,
@@ -30,11 +28,19 @@ import type { PlanningSource } from "@/contexts/PlanningContext";
 import { EVENT_OCCASION_SLUG } from "@/lib/plan-entry";
 import { isShowSeries } from "@shared/event-page";
 import { EventRow } from "@/components/events/EventRow";
+import { EventPhotoCredit } from "@/components/events/EventPhotoCredit";
 import { EventAddButton } from "@/components/events/EventAddButton";
+import { EventGetTicketsButton, eventTicketUrl } from "@/components/events/EventGetTicketsButton";
 import { EventDetails } from "@/components/details/EventDetails";
+import { BENTO_ACTION_ADD, BENTO_ACTION_BOOK, BENTO_ACTION_BOOK_LIVE, BENTO_ACTION_DETAILS } from "@/components/bento/BentoCardActions";
+import { CalendarDays } from "lucide-react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 import { SectionHeader, OpenSection } from "./section-header";
 import { useMarqueeMarket } from "@/lib/signup-mode";
+import { useAuth } from "@/hooks/use-auth";
+import { useSignInModal } from "@/contexts/SignInModalContext";
+import { useActivePlan } from "@/hooks/use-active-plan";
+import { postEventExpertRequest, requestEventHelp } from "@/lib/event-expert-request";
 
 
 /** The occasion "Plan around it" pre-sets — seeded by the experience-types seeder (the one slug, `EVENT_OCCASION_SLUG`). */
@@ -114,60 +120,81 @@ export function planAroundSource(
 }
 
 /** One strip card — the shared `EventRow` with the strip's words (SH-1 Launch item 13). */
+function cardPhoto(event: CityEventCard, sharedSrcs: ReadonlySet<string>) {
+  const photo = cityEventPhoto(event.imagePath);
+  const shared = Boolean(photo && sharedSrcs.has(photo.src));
+  const creditOk = Boolean(
+    photo &&
+      (event.imageSource && /unsplash/i.test(event.imageSource) ? event.imageAuthor : event.imageAuthor && event.imageLicense),
+  );
+  return photo && !shared && creditOk
+    ? {
+        src: photo.src,
+        credit:
+          String((event as any).provider ?? "").toLowerCase() === "fever" || Boolean((event as any).bookingToken)
+            ? "Image: Fever"
+            : <EventPhotoCredit author={event.imageAuthor} authorUrl={event.imageAuthorUrl} licence={event.imageLicense} source={event.imageSource} />,
+      }
+    : null;
+}
+
+/** One strip card — the shared `EventRow` with the strip's words (SH-1 Launch item 13). */
 function EventCard({
   event,
   door,
   onPlanAround,
+  sharedSrcs,
+  compactHeader,
 }: {
   event: CityEventCard;
   door: CityEventDoor;
   onPlanAround: (s: PlanningSource) => void;
+  sharedSrcs: ReadonlySet<string>;
+  compactHeader: boolean;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const photo = cityEventPhoto(event.imagePath);
-  // F5: only the event's own/credited Commons photo; no city stock fallback and no "city photo" label.
-  const shown = photo ? { src: photo.src, credit: photo.credit } : null;
-  // SH-1 item 4: an event outside the market city names its venue city and no neighbourhood.
-  const place = venueCityLabel(event) ?? `${event.city}${event.neighbourhood ? ` · ${event.neighbourhood}` : ""}`;
+  const [sent, setSent] = useState(false);
+  const { user } = useAuth();
+  const { openSignInModal } = useSignInModal();
+  const { active } = useActivePlan();
+  const shown = cardPhoto(event, sharedSrcs);
+  const hasTicket = eventTicketUrl(event) !== null;
+  const requestHelp = async () => {
+    const result = await requestEventHelp({
+      signedIn: Boolean(user),
+      event,
+      tripId: active?.id ?? null,
+      openSignIn: openSignInModal,
+      post: postEventExpertRequest,
+    });
+    if (result === "sent") setSent(true);
+  };
+  const meta = `${formatEventDates(event.firstDate, event.lastDate, event.nights)} \u00B7 ${venueCityLabel(event) ?? event.venue}`;
   return (
     <>
     <EventRow
+      layout="card"
       id={event.id}
       testIdPrefix="city-event"
       firstDate={event.firstDate}
       countdown={countdownLabel(event.daysUntil)}
-      tag={cityEventTag(event.nights)}
       title={event.series ?? event.title}
       photo={shown}
-      fill
-      lines={[
-        { text: place, tone: "muted" },
-        { text: `${formatEventDates(event.firstDate, event.lastDate, event.nights)} · ${event.venue}` },
-        ...(event.blurb ? [{ text: event.blurb, tone: "muted" as const }] : []),
-      ]}
+      compactHeader={compactHeader}
+      hook={event.hook ?? event.cardLine ?? ""}
+      noPhotoIcon={<CalendarDays size={36} strokeWidth={1.5} />}
+      lines={[{ text: meta }]}
       actions={
-        <div className="flex items-center gap-1.5">
-        <Link href={PLAN_START_HREF}
-          onClick={planStartClick(() => onPlanAround(planAroundSource(event, door)))}
-          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border px-2 text-[13px] font-semibold"
-          style={{ borderColor: "var(--earn-coral-ink)", color: "var(--earn-coral-ink)" }}
-          data-testid={`city-event-plan-${event.id}`}
-        >
-          Plan around it
-        </Link>
-        {/* F2 (Leon, Nov 19): the event's own add, beside the start-a-plan door. */}
-        <EventAddButton
+        <div className="mt-auto flex w-full gap-1 pt-2" data-testid={`city-event-actions-${event.id}`}>
+        <EventAddButton event={event} testIdPrefix="city-event-add" className={`${BENTO_ACTION_ADD} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} />
+        <EventGetTicketsButton
           event={event}
-          testIdPrefix="city-event-add"
-          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border border-border px-2 text-[13px] font-semibold"
+          testIdPrefix="city-event-tickets"
+          onRequest={hasTicket ? undefined : requestHelp}
+          sent={sent}
+          className={`${hasTicket ? BENTO_ACTION_BOOK_LIVE : BENTO_ACTION_BOOK} flex-auto !px-2.5 min-[1024px]:!px-[5px]`}
         />
-        {/* V31 2b: the card's Details opens the shared DetailsView here, never a navigation away. */}
-        <button
-          type="button"
-          onClick={() => setDetailsOpen(true)}
-          className="inline-flex min-h-[36px] items-center whitespace-nowrap rounded-[8px] border border-border px-2 text-[13px] font-semibold"
-          data-testid={`city-event-details-${event.id}`}
-        >
+        <button type="button" onClick={() => setDetailsOpen(true)} className={`${BENTO_ACTION_DETAILS} flex-auto !px-2.5 min-[1024px]:!px-[5px]`} data-testid={`city-event-details-${event.id}`}>
           {PLAN_ACTIONS_COPY.details}
         </button>
         </div>
@@ -188,15 +215,31 @@ export function CityEventCards({
   events,
   door,
   onPlanAround,
+  titleId,
 }: {
   events: readonly CityEventCard[];
   door: CityEventDoor;
   onPlanAround: (s: PlanningSource) => void;
+  titleId?: string;
 }) {
+  const counts = new Map<string, number>();
+  for (const event of events) {
+    const src = cityEventPhoto(event.imagePath)?.src;
+    if (src) counts.set(src, (counts.get(src) ?? 0) + 1);
+  }
+  const sharedSrcs = new Set(Array.from(counts.entries()).filter(([, n]) => n >= 2).map(([src]) => src));
+  const showPhotos = events.some((event) => cardPhoto(event, sharedSrcs) !== null);
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="city-events-cards">
+    <div
+      className="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:scroll-px-0 lg:pb-0"
+      data-testid="city-events-cards"
+      role="list"
+      aria-labelledby={titleId}
+    >
       {events.map((e) => (
-        <EventCard key={e.id} event={e} door={door} onPlanAround={onPlanAround} />
+        <div key={e.id} className="w-[280px] shrink-0 snap-start lg:w-auto" role="listitem">
+          <EventCard event={e} door={door} onPlanAround={onPlanAround} sharedSrcs={sharedSrcs} compactHeader={!showPhotos} />
+        </div>
       ))}
     </div>
   );
@@ -249,11 +292,12 @@ export function EventsStripContent({
   return (
     <OpenSection testId="section-city-events">
       <SectionHeader
+        titleId="city-events-heading"
         eyebrow={`Next ${payload!.windowDays} days`}
         title={eventsStripTitle(stripHeadingCity(cards, market, cityName))}
-        link={{ label: "All events →", href: "/events", testId: "link-all-events" }}
+        link={{ label: "All events \u2192", href: "/events", testId: "link-all-events" }}
       />
-      <CityEventCards events={cards} door="event_strip" onPlanAround={onPlanAround} />
+      <CityEventCards events={cards} door="event_strip" onPlanAround={onPlanAround} titleId="city-events-heading" />
     </OpenSection>
   );
 }

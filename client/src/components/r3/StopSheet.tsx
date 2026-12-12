@@ -3,12 +3,22 @@
  *
  * Ruled cut (Leon, Nov 27 2026): header (with the origin chip and, when locked, "Pinned to {day}"), the facts each with
  * their source and checked date, the owner-only "Keep this where it is" switch, the existing ask door, and the
- * "asked" note. Nothing priced, no backup, no Ideas, no host, no booking control, no Details or Official site link.
+ * "asked" note. No backup, no Ideas, no host, no booking control.
+ *
+ * SUPERSEDED IN PART (Leon, Dec 11 2026): the sheet now shows the stop's licensed cover photo with its credit (a click
+ * opens it full size), the hours ("Hours not checked yet" when none are stored), the price, whether pickup or transport
+ * is included, the description and duration, and a link to OUR OWN Details page. External and official-site links stay
+ * off. All of it is read live from the stop's source row (`stop.sourceDetails`); a stop typed by hand has none.
  */
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Link } from "wouter";
 import { X } from "lucide-react";
+import { PhotoCreditLine } from "@/components/details/PhotoCredit";
+import { STOP_SOURCE_COPY, hoursNotChecked, stopCoverPhoto, stopDetailsPath, stopDurationLabel, stopPriceLabel, stopSourceOf, stopTransportLines } from "@/lib/r3-stop-source";
 import { BOARD_CELL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { itemOriginChip } from "@/lib/item-origin";
+import { stopStateTagLabel } from "@/lib/r3-stop-state";
 import { sheetFactLines } from "@/lib/place-facts";
 import { ItemAskLocalPanel } from "@/components/plan/ItemAskLocalPanel";
 import { ASK_EXPERT_COPY } from "@/lib/ask-expert-copy";
@@ -54,9 +64,11 @@ export function StopSheet({
   const { toast } = useToast();
   const [locked, setLocked] = useState<boolean>(!!stop?.locked);
   const [busy, setBusy] = useState(false);
+  const [lightbox, setLightbox] = useState(false);
 
   useEffect(() => {
     setLocked(!!stop?.locked);
+    setLightbox(false);
     setAskOpen(false);
   }, [stop?.id]);
 
@@ -65,12 +77,14 @@ export function StopSheet({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        // Escape closes the photo first, then the sheet.
+        if (lightbox) setLightbox(false);
+        else onClose();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, lightbox]);
 
   const setAskOpen = (v: boolean) => {
     if (v) onAskOpen();
@@ -79,7 +93,25 @@ export function StopSheet({
 
   if (!open) return null;
 
-  const facts = sheetFactLines(placeFacts, timeZone);
+  const source = stopSourceOf(stop);
+  const cover = stopCoverPhoto(stop);
+  const priceLabel = stopPriceLabel(source?.price);
+  // The source's own price is the one shown; a stored price fact is not drawn beside it.
+  const facts = sheetFactLines(placeFacts, timeZone).filter((f: any) => !(priceLabel && f.label === STOP_SOURCE_COPY.priceLabel));
+  const noHours = hoursNotChecked(facts);
+  const transportLines = stopTransportLines(source?.transport);
+  const duration = stopDurationLabel(source);
+  const description = (source?.description ?? "").trim();
+  const detailsPath = stopDetailsPath(stop);
+  const stopName = String(stop?.name ?? stop?.title ?? "Stop");
+  const row = (label: string, value: React.ReactNode, testId: string) => (
+    <li data-testid={testId}>
+      <p className="text-[13px]" style={{ color: BOARD_INK }}>
+        <span className="text-muted-foreground">{label}: </span>
+        {value}
+      </p>
+    </li>
+  );
   const chip = itemOriginChip(stop?.origin);
   const pinned = stop?.locked ? pinnedTag(dayLabel) : null;
   const isOwner = role === "owner";
@@ -137,6 +169,18 @@ export function StopSheet({
               {String(stop?.name ?? stop?.title ?? "Stop")}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1">
+              {/* The board card already tags a booked stop; the sheet said nothing, so a traveler who opened it
+                  could not tell. The word comes from `stopStateTagLabel`, the one tag vocabulary, never restated. */}
+              {state === "booked" ? (
+                <span
+                  className="rounded-full px-2 py-0.5 text-[11px]"
+                  style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }}
+                  data-testid="r3-sheet-state"
+                  data-state={state}
+                >
+                  {stopStateTagLabel(state)}
+                </span>
+              ) : null}
               {chip ? (
                 <span
                   className="rounded-full px-2 py-0.5 text-[11px]"
@@ -168,24 +212,75 @@ export function StopSheet({
           </button>
         </div>
 
+        {cover ? (
+          <figure className="mt-3" data-testid="r3-sheet-cover">
+            <button
+              type="button"
+              aria-label={STOP_SOURCE_COPY.viewPhoto}
+              className="block w-full overflow-hidden rounded-xl"
+              onClick={() => setLightbox(true)}
+              data-testid="r3-sheet-cover-open"
+            >
+              <img src={cover.url} alt={stopName} className="h-44 w-full object-cover" loading="lazy" />
+            </button>
+            <figcaption className="mt-1 text-[11px] text-muted-foreground" data-testid="r3-sheet-cover-credit">
+              <PhotoCreditLine photo={cover} />
+            </figcaption>
+          </figure>
+        ) : null}
+
         {state === "asked" ? (
           <p className="mt-2 text-[12px] text-muted-foreground" data-testid="r3-sheet-asked-note">
             The host accepts first. Nothing is charged until then.
           </p>
         ) : null}
 
-        {facts.length > 0 ? (
-          <ul className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-sheet-facts">
-            {facts.map((f: any) => (
-              <li key={f.label} data-testid="r3-sheet-fact">
-                <p className="text-[13px]" style={{ color: BOARD_INK }}>
-                  <span className="text-muted-foreground">{f.label}: </span>
-                  {f.text}
+        <ul className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: BOARD_LINE }} data-testid="r3-sheet-facts">
+          {noHours ? (
+            <li data-testid="r3-sheet-hours-unchecked">
+              <p className="text-[13px] text-muted-foreground">{STOP_SOURCE_COPY.hoursNotChecked}</p>
+            </li>
+          ) : null}
+          {facts.map((f: any) => (
+            <li key={f.label} data-testid="r3-sheet-fact">
+              <p className="text-[13px]" style={{ color: BOARD_INK }}>
+                <span className="text-muted-foreground">{f.label}: </span>
+                {f.text}
+              </p>
+              <p className="text-[11px] text-muted-foreground">{f.source}</p>
+            </li>
+          ))}
+          {priceLabel ? row(STOP_SOURCE_COPY.priceLabel, priceLabel, "r3-sheet-price") : null}
+          {transportLines.length > 0 ? (
+            <li data-testid="r3-sheet-transport">
+              <p className="text-[13px] text-muted-foreground">{STOP_SOURCE_COPY.transportLabel}</p>
+              {transportLines.map((line) => (
+                <p key={line} className="text-[13px]" style={{ color: BOARD_INK }}>
+                  {line}
                 </p>
-                <p className="text-[11px] text-muted-foreground">{f.source}</p>
-              </li>
-            ))}
-          </ul>
+              ))}
+            </li>
+          ) : null}
+          {duration ? row(STOP_SOURCE_COPY.durationLabel, duration, "r3-sheet-duration") : null}
+          {description ? (
+            <li data-testid="r3-sheet-description">
+              <p className="text-[13px] text-muted-foreground">{STOP_SOURCE_COPY.aboutLabel}</p>
+              <p className="whitespace-pre-line text-[13px]" style={{ color: BOARD_INK }}>
+                {description}
+              </p>
+            </li>
+          ) : null}
+        </ul>
+
+        {detailsPath ? (
+          <Link
+            href={detailsPath}
+            className="mt-3 inline-flex min-h-11 items-center rounded-lg border px-4 text-[13px] font-semibold"
+            style={{ borderColor: BOARD_TEXT, color: BOARD_TEXT }}
+            data-testid="r3-sheet-details-link"
+          >
+            {STOP_SOURCE_COPY.viewDetails}
+          </Link>
         ) : null}
 
         {isOwner ? (
@@ -243,6 +338,45 @@ export function StopSheet({
         </div>
         ) : null}
       </div>
+      {lightbox && cover && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={stopName}
+              className="fixed inset-0 z-[70] flex flex-col bg-black p-4"
+              onClick={() => setLightbox(false)}
+              data-testid="r3-photo-lightbox"
+            >
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  aria-label={STOP_SOURCE_COPY.closePhoto}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white"
+                  onClick={() => setLightbox(false)}
+                  data-testid="r3-photo-lightbox-close"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex min-h-0 flex-1 items-center justify-center">
+                <img
+                  src={cover.url}
+                  alt={stopName}
+                  className="max-h-full max-w-full rounded-lg object-contain"
+                  onClick={(e) => e.stopPropagation()}
+                  data-testid="r3-photo-lightbox-image"
+                />
+              </div>
+              {/* A div, not a p: `PhotoCreditLine` renders its own <p>, and a <p> inside a <p> is the
+                  validateDOMNesting error React logged every time the full-size photo opened. */}
+              <div className="mt-2 text-center text-[12px] text-white/80" onClick={(e) => e.stopPropagation()} data-testid="r3-photo-lightbox-credit">
+                <PhotoCreditLine photo={cover} />
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

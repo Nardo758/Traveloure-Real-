@@ -477,6 +477,14 @@ router.post("/api/trips/:tripId/finalize", isAuthenticated, async (req, res) => 
 
     const { tripId } = req.params;
 
+    // Idea 12 (approved Dec 10): the board finalizes when the traveler PICKS A PATH, so the one finalize call takes
+    // that path. Optional for a caller that already chose (the slip's own flow); a path outside the three is refused
+    // rather than ignored, so a typo cannot read as "finalized anyway".
+    const pickedPath = (req.body ?? {}).path;
+    if (pickedPath !== undefined && !["myself", "agent", "expert"].includes(String(pickedPath))) {
+      return res.status(400).json({ code: "unknown_path", message: "Choose how you want to book it" });
+    }
+
     const trip = await storage.getTrip(tripId);
     if (!trip) return res.status(404).json({ message: "Trip not found" });
 

@@ -152,7 +152,15 @@ test("F5: real seeder reports answers, failures and no-attempt cases without any
     from: () => ({
       // An already-seeded row carries the stored venue and its coordinates: a LOCATED row with the
       // entry's own venue is never re-looked up (ledger `2026-10-02-city-events-venue-relookup`).
-      where: async () => exists ? [{ id: "existing", venue: "Suzuka Circuit", venueLat: 34.8431 }] : [],
+      where: () => {
+        const rows = exists ? [{ id: "existing", venue: "Suzuka Circuit", venueLat: 34.8431 }] : [];
+        return {
+          then: (resolve: any, reject: any) => Promise.resolve(rows).then(resolve, reject),
+          // marketTimeZoneFor reads market_profiles with `.limit(1)`: no profile row, so it falls back to
+          // the static market zone map, with no connection made.
+          limit: async () => [],
+        };
+      },
       then: (resolve: any, reject: any) => Promise.resolve([]).then(resolve, reject),
     }),
   });

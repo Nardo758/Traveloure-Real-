@@ -702,6 +702,17 @@ jobs:
           JOURNEY_BASE_URL: http://localhost:5000
           JOURNEY_DB_WRITES_OK: '1'
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
+      # DETAILS-FOLLOW-UP (owner-approved Dec 10 2026): "event" joined the saved-content allowlist, so board 5's Save on
+      # an event's Details has a rail behind it. This proves the rail: save, idempotent re-save, shelf read, unsave, and
+      # a signed-out save refused 401 writing nothing.
+      - name: "saved-item-event: an event saves and unsaves; a signed-out save is refused"
+        id: saved_item_event
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: npx tsx --test --test-force-exit server/__tests__/saved-item-event.http.test.ts
+        env:
+          JOURNEY_BASE_URL: http://localhost:5000
+          JOURNEY_DB_WRITES_OK: '1'
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/traveloure
       - name: "dx3-claims-with-application: the wizard carries the claims and caps at three"
         id: dx3_claims_with_application
         if: ${{ !cancelled() && steps.ready.outcome == 'success' }}

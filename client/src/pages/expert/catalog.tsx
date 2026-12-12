@@ -22,7 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useExpertVerificationStatus } from "@/hooks/use-expert-verification-status";
 import { ExpertLayout } from "@/components/expert/expert-layout";
 import { MyOfferingsTable } from "@/components/backoffice/my-offerings-table";
-import { PostingOpportunitiesCard, StorefrontShareTools, ensureShortLink } from "@/components/backoffice/share-tools";
+import { PostingOpportunitiesCard, SHORT_LINK_COPY, StorefrontShareTools, ensureShortLink } from "@/components/backoffice/share-tools";
 import { PageHeader, EmptyState, StatusBadge, type StatusBadgeEntry } from "@/components/backoffice/primitives";
 // ledger `2026-09-17-surfaces-quotes-settlement`: LD 49's owner rails, on the module that owns
 // "what I sell". Same component as the provider Catalog — one surface, not two.
@@ -42,6 +42,8 @@ import {
 } from "@/components/ui/select";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+// P0-5: the one on-sale sentence, so the storefront count cannot disagree with the public page.
+import { isOnSale } from "@shared/ready-made-review-level";
 import { LayoutGrid, CalendarClock, Trash2, Plus, Copy, ExternalLink, ShieldAlert } from "lucide-react";
 
 interface MyService {
@@ -191,11 +193,17 @@ function StorefrontHeader() {
   const readyMade = useQuery<{ listings: any[] }>({ queryKey: ["/api/expert/ready-made/mine"] });
   const countsLoaded = !services.isLoading && !readyMade.isLoading;
 
+  // P0-5: the ready-made arm asked only about `status`, so a PAUSED trip counted toward "Live on
+  // your storefront" while its public page answered 404. `isOnSale` is the sentence the public
+  // reads and the purchase route already use (approved AND active AND not paused); the service arm
+  // already checked both of its own facts and is unchanged.
   const approvedCount =
     (Array.isArray(services.data) ? services.data : []).filter(
       (s: any) => s.approvalStatus === "approved" && s.status === "active",
     ).length +
-    (readyMade.data?.listings ?? []).filter((r: any) => r.status === "approved").length;
+    (readyMade.data?.listings ?? []).filter((r: any) =>
+      isOnSale({ status: r.status, active: r.active, pausedAt: r.recheck?.pausedAt ?? r.pausedAt ?? null }),
+    ).length;
 
   const isLive = !!handle && countsLoaded && approvedCount > 0;
   const publicPath = handle ? `/s/${handle}` : null;
@@ -203,10 +211,16 @@ function StorefrontHeader() {
 
   async function copyLink() {
     if (!publicUrl || !publicPath) return;
-    // Same tracked short-link rail the share tools use, full-URL fallback on any error.
-    const link = await ensureShortLink({ targetType: "storefront" }, publicPath);
-    await navigator.clipboard.writeText(link);
-    toast({ title: "Link copied", description: link });
+    // P0-12: the same tracked short-link rail the share tools use. A failure still yields a
+    // usable plain link, and now SAYS it is untracked rather than letting the owner believe the
+    // share will show up in their link stats.
+    const outcome = await ensureShortLink({ targetType: "storefront" }, publicPath);
+    await navigator.clipboard.writeText(outcome.url);
+    toast(
+      outcome.tracked
+        ? { title: "Link copied", description: outcome.url }
+        : { title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" },
+    );
   }
 
   return (

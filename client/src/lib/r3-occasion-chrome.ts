@@ -76,7 +76,14 @@ export interface R3ChromeFacts {
   travelers?: number | null;
   events?: readonly R3ChromeEvent[] | null;
   items?: readonly R3ChromeItem[] | null;
-  guests?: { replied?: number | null; total?: number | null; coming?: number | null; notReplied?: number | null } | null;
+  guests?: {
+    replied?: number | null;
+    total?: number | null;
+    coming?: number | null;
+    notReplied?: number | null;
+    linkReplies?: number | null;
+    linkGoingHeadcount?: number | null;
+  } | null;
   vendors?: { signed?: number | null; gaps?: number | null } | null;
   checklistDue?: number | null;
   timingClear?: boolean | null;
@@ -345,7 +352,9 @@ export function r3ToolChipLabel(key: ToolKey, facts: R3ChromeFacts): string {
     case "guest_invites": {
       const replied = num(facts.guests?.replied);
       const total = num(facts.guests?.total);
-      return replied !== null && total !== null ? `${base} \u00b7 ${replied} of ${total} replied` : base;
+      const going = num(facts.guests?.linkGoingHeadcount);
+      const repliedLine = replied !== null && total !== null ? `${base} \u00b7 ${replied} of ${total} replied` : base;
+      return going !== null && going > 0 ? `${repliedLine} \u00b7 ${going} going` : repliedLine;
     }
     case "vendor_contracts": {
       const signed = num(facts.vendors?.signed);
@@ -358,6 +367,8 @@ export function r3ToolChipLabel(key: ToolKey, facts: R3ChromeFacts): string {
     case "timing_check":
       return facts.timingClear === true ? `${base} \u00b7 all clear` : base;
     case "guests": {
+      const linkGoing = num(facts.guests?.linkGoingHeadcount);
+      if (linkGoing !== null && linkGoing > 0) return `${base} \u00b7 ${linkGoing} going`;
       const coming = num(facts.guests?.coming);
       const total = num(facts.guests?.total);
       return coming !== null && total !== null ? `${base} \u00b7 ${coming} of ${total}` : base;
@@ -372,6 +383,8 @@ export function r3ToolChipLabel(key: ToolKey, facts: R3ChromeFacts): string {
       return short !== null ? `${base} \u00b7 ${short} ${short === 1 ? "room" : "rooms"} short` : base;
     }
     case "whos_coming": {
+      const linkGoing = num(facts.guests?.linkGoingHeadcount);
+      if (linkGoing !== null && linkGoing > 0) return `${base} \u00b7 ${linkGoing} going`;
       const coming = num(facts.guests?.coming);
       const total = num(facts.guests?.total);
       return coming !== null && total !== null ? `${base} \u00b7 ${coming} of ${total}` : base;

@@ -40,6 +40,7 @@ import { runRoutingRecheck } from "../jobs/routingRecheck";
 import { runLegGoogleCoordsRefresh } from "../jobs/legGoogleCoordsRefresh";
 import { runStripeReconciliation } from "../jobs/stripeReconciliation";
 import { runPaymentSchedule } from "../automations/payments/runtime";
+import { runOneStep } from "../services/market-builder/runner";
 import { isScheduledAutomationSkip } from "../automations/scheduler-wrapper";
 import { runCheckoutClaimSweepSchedule } from "../services/checkout-claim.service";
 import { materializeAllServicesWithPatterns } from "../services/availability-materializer.service";
@@ -220,6 +221,7 @@ export const JOB_CADENCE: readonly JobCadence[] = [
   // Step 9b D6 (ledger `2026-10-07-step9b-optimizer-and-rechecks`): the day-of leg re-check — hourly,
   // acting only on plans whose local time is 06:00 on a trip day.
   { job: "routing-recheck", expectedIntervalSec: 60 * 60, bucket: "hourly" },
+  { job: "market-builder", expectedIntervalSec: 15 * 60, bucket: "backstops" },
   // jobs-cron.yml — four-hourly, 0 */4 * * *
   { job: "booking-expiry", expectedIntervalSec: 4 * 60 * 60, bucket: "four-hourly" },
   // jobs-cron.yml — six-hourly, 0 */6 * * *
@@ -253,6 +255,9 @@ export const JOB_CADENCE: readonly JobCadence[] = [
   // S1-d-3a (ledger `2026-10-10-s1-d3a-liteapi-booking`): reads each live LiteAPI booking and records what
   // LiteAPI says — it detects, never books or cancels. Sandbox only.
   { job: "liteapi-booking-sync", expectedIntervalSec: 24 * 60 * 60, bucket: "daily" },
+  // The ready-made monthly check (board round 2, section 6): warns, then pauses after 14 days unfixed. Run daily so
+  // the 14 days are counted to the day; a second run the same day changes nothing.
+  { job: "ready-made-recheck", expectedIntervalSec: 24 * 60 * 60, bucket: "daily" },
   // occasion-drafts-daily.yml — its own workflow, daily
   { job: "run-occasion-drafts", expectedIntervalSec: 24 * 60 * 60, bucket: "occasion-drafts-daily" },
 ];
@@ -275,6 +280,19 @@ router.post("/internal/run-occasion-drafts", requireInternalSecret, async (req, 
 });
 
 // ── MONEY jobs ─────────────────────────────────────────────────────────────────────────────────
+// market-builder — claims and runs up to five durable builder steps. No live AI call in P4.
+router.post("/internal/jobs/market-builder", requireInternalSecret, async (_req, res) => {
+  const { status, body } = await runJob("market-builder", async () => {
+    let ran = 0;
+    for (let i = 0; i < 5; i++) {
+      const result = await runOneStep();
+      if (!result.ran) break;
+      ran += 1;
+    }
+    return { ran };
+  });
+  res.status(status).json(body);
+});
 // earnings-release — flips matured earnings held→releasable (atomic conditional; §15). Idempotent.
 router.post("/internal/jobs/earnings-release", requireInternalSecret, async (_req, res) => {
   const { status, body } = await runJob("earnings-release", () =>
@@ -428,6 +446,15 @@ router.post("/internal/jobs/travelpulse-weekly", requireInternalSecret, async (_
   res.status(status).json(body);
 });
 
+// weekend-digest (#7, migration 489): hourly. A city is handled only inside its Thursday evening window, and an
+// account's week is claimed before anything is composed, so a re-run or a second runner sends nothing twice.
+// No body is read.
+router.post("/internal/jobs/weekend-digest", requireInternalSecret, async (_req, res) => {
+  const { runWeekendDigest } = await import("../services/weekend-digest.service");
+  const { status, body } = await runJob("weekend-digest", () => runWeekendDigest());
+  res.status(status).json(body);
+});
+
 // Step 7b (R323): the handoff clocks. Every transition is an atomic conditional, so a re-run (or a
 // second runner) changes nothing twice.
 router.post("/internal/jobs/concierge-accept-timeout", requireInternalSecret, async (_req, res) => {
@@ -532,6 +559,15 @@ router.post("/internal/jobs/official-refresh", requireInternalSecret, async (_re
 
 // S1-d-3a (ledger `2026-10-10-s1-d3a-liteapi-booking`): the LiteAPI booking sync. Records facts only; a pass
 // that could not read its own table is an error.
+// The ready-made monthly check. Stored official and person-checked hours only; no live Google hours.
+router.post("/internal/jobs/ready-made-recheck", requireInternalSecret, async (_req, res) => {
+  const { status, body } = await runJob("ready-made-recheck", async () => {
+    const [{ runReadyMadeRecheck }, { readyMadeGate }] = await Promise.all([import("../services/ready-made-review.service"), import("./ready-made.routes")]);
+    return runReadyMadeRecheck(readyMadeGate as any);
+  });
+  res.status(status).json(body);
+});
+
 router.post("/internal/jobs/liteapi-booking-sync", requireInternalSecret, async (_req, res) => {
   const { status, body } = await runJob("liteapi-booking-sync", () => runLiteapiBookingSync(), (r) => !!r?.error);
   res.status(status).json(body);

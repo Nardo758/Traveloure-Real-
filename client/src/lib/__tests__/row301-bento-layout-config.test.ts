@@ -41,13 +41,12 @@ const FIXTURES: Record<string, { tagged: any[]; floatAnchor: boolean; neighbourh
 const BEFORE: Record<string, [string, number, number, boolean][]> = {
   expertAnchor: [["e1", 2, 2, true], ["g1", 2, 1, false], ["p1", 2, 1, false], ["g2", 1, 1, false], ["ev1", 1, 1, false], ["v1", 1, 1, false], ["g3", 1, 1, false], ["x1", 1, 1, false], ["g4", 1, 1, false]],
   readyMadeAnchor: [["p1", 2, 1, true], ["g1", 1, 1, false], ["g2", 1, 1, false], ["ev1", 1, 1, false], ["g3", 1, 1, false], ["x1", 1, 1, false]],
-  wantedAnchor: [["w1", 2, 1, true], ["g1", 1, 1, false], ["g2", 1, 1, false], ["ev1", 1, 1, false]],
-  // RULING (Leon, Nov 12 2026): the Wanted hero is never minted — a hero-less section shows its
-  // own tiles with NO anchor, and an EMPTY neighbourhood yields no tiles at all.
-  noAnchorCandidate: [["g1", 1, 1, false], ["g2", 1, 1, false], ["ev1", 1, 1, false]],
+  wantedAnchor: [["w1", 2, 1, true], ["g1", 1, 1, false], ["g2", 1, 1, false], ["ev1", 2, 1, false]],
+  // R973: a hero-less section's first platform gem becomes the 2x2 anchor; it is not a Wanted card.
+  noAnchorCandidate: [["g1", 2, 1, true], ["g2", 1, 1, false], ["ev1", 1, 1, false]],
   emptyUnstocked: [],
   priceSorted: [["p1", 2, 1, false], ["g1", 1, 1, false], ["e1", 1, 1, false], ["g2", 1, 1, false], ["g3", 1, 1, false]],
-  partnerHeavy: [["e1", 2, 2, true], ["x1", 1, 1, false], ["x2", 1, 1, false], ["x3", 1, 1, false], ["g1", 1, 1, false], ["p1", 2, 1, false], ["p2", 2, 1, false], ["g2", 1, 1, false]],
+  partnerHeavy: [["e1", 2, 2, true], ["x1", 1, 1, false], ["x2", 1, 1, false], ["x3", 1, 1, false], ["g1", 1, 1, false], ["p1", 2, 1, false], ["p2", 2, 1, false], ["g2", 2, 1, false]],
 };
 
 const place = (key: string, config: BentoLayoutConfig = BENTO_LAYOUT_CONFIG): PlacedTile[] => {
@@ -67,8 +66,9 @@ function gridCells(tiles: PlacedTile[], cols: number): boolean[][] {
   let curR = 0;
   let curC = 0;
   for (const t of tiles) {
-    let r = curR;
-    let c = curC;
+    // R973: the page sets `grid-flow-row-dense`, so a later small tile fills an earlier hole.
+    let r = 0;
+    let c = 0;
     while (!free(r, c, t.colSpan, t.rowSpan)) {
       c += 1;
       if (c >= cols) { c = 0; r += 1; }
@@ -131,10 +131,14 @@ test("L4: an empty neighbourhood is OMITTED, and the page keeps no inline card m
   const page = fs.readFileSync("client/src/pages/discover-location.tsx", "utf8");
   // RULING (Leon, Nov 12 2026): no recruit card reaches this page — the Wanted hero included — so
   // the family card is not rendered here at all, and an unstocked neighbourhood is omitted whole.
+  // Batch 4 moved the guard into the ONE group-preparation module the page calls.
+  const prep = fs.readFileSync("client/src/lib/bento-group-prep.ts", "utf8");
   assert.equal(page.includes("<FeedNeighbourhoodWantedCard"), false, "no Wanted hero is rendered");
   assert.match(
-    page,
-    /if \(neighbourhood && neighbourhoodIsUnstocked\(neighbourhood\)\) return null;/,
+    prep,
+    // Market Builder P3 (Dec 6 2026): the city's own "More in <city>" fallback area is not a neighborhood, so the
+    // omission skips it.
+    /if \(neighbourhood && neighbourhoodIsUnstocked\(neighbourhood\)( && neighbourhood\.slug !== fallbackSlug)?\) return null;/,
     "an unstocked neighbourhood is omitted instead of filled",
   );
   assert.equal(page.includes("function NeighbourhoodWantedPanel"), false);

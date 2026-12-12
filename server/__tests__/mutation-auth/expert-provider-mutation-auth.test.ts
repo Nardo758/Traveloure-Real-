@@ -167,7 +167,7 @@ const EXCLUSIONS: Readonly<Record<string, string>> = {
  * the fixture the probe needs; adding a key here without a probe below fails
  * the live audit's own tally.  Ledger `2026-09-16-ci-red-repairs-3`.
  */
-const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade">> = {
+const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade" | "localEvent" | "contentItem">> = {
   "POST /api/expert/bookings/:id/component-failed": "booking",
   "POST /api/provider/bookings/:id/component-failed": "booking",
   "POST /api/provider/quotes/:quoteId/issue": "quote",
@@ -177,9 +177,20 @@ const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade"
   "POST /api/expert/ready-made/:id/build-review": "readyMade",
   "POST /api/expert/ready-made/:id/submit": "readyMade",
   "POST /api/expert/ready-made/:id/withdraw": "readyMade",
+  "POST /api/expert/ready-made/:id/ask-back-on-sale": "readyMade",
   "DELETE /api/expert/ready-made/build/:id": "readyMade",
   "PATCH /api/expert/ready-made/build/:tripId": "readyMade",
   "POST /api/expert/ready-made/from-trip/:tripId": "readyMade",
+  // Local events posted by local experts (migration 485). Probed with the ready-made author, in the same test.
+  "POST /api/expert/local-events": "localEvent",
+  "PATCH /api/expert/local-events/:id": "localEvent",
+  "POST /api/expert/local-events/:id/withdraw": "localEvent",
+  // Content Studio's content library (migration 491). Route-level `requireLocalExpertOrAdmin`, owner-scoped in the
+  // service. Probed with the ready-made author (a local expert), in the same test.
+  "POST /api/expert/content-items": "contentItem",
+  "PATCH /api/expert/content-items/:id": "contentItem",
+  "PATCH /api/expert/content-items/:id/status": "contentItem",
+  "DELETE /api/expert/content-items/:id": "contentItem",
 };
 
 const HIGH_RISK = (() => {
@@ -298,6 +309,10 @@ after(async () => {
   // This suite's OWN rows first (they reference the author), then the shared
   // fixture's, whose destroyer owns its rows and its three principals.
   const cleanup: Array<() => Promise<unknown>> = [
+    () => db.execute(sql`DELETE FROM city_events WHERE source = 'expert' AND source_id IN (SELECT id FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""})`),
+    () => db.execute(sql`DELETE FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""}`),
+    () => db.execute(sql`DELETE FROM expert_content_items WHERE expert_user_id = ${readyMadeAuthorId ?? ""}`),
+    () => db.execute(sql`DELETE FROM local_expert_forms WHERE user_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`DELETE FROM ready_made_trips WHERE author_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`DELETE FROM trips WHERE author_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`
@@ -592,13 +607,23 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
         price_cents = 500,
         hero_image_url = 'https://images.unsplash.com/photo-mutation-auth',
         hero_image_meta = ${JSON.stringify(heroMeta)}::jsonb,
+        hero_image_author = 'Authorization Audit',
+        hero_image_licence = 'Test fixture, not a licensed photo',
+        hero_image_source = 'Mutation authorization audit',
+        transport_state = 'not_included',
+        good_to_know = ${JSON.stringify(["Fixture tip one.", "Fixture tip two.", "Fixture tip three."])}::jsonb,
+        best_season = 'Autumn',
         duration_days = 1
     WHERE id = ${listingId}
   `);
+  // The publish gate needs a build that meets the standard (ready-made builder part 3): the stop is on the map, has a
+  // start, an end, a length and a description. One morning stop on a one-day plan asks for no meal and no stay.
   await auditDb!.execute(sql`
-    INSERT INTO itinerary_items (id, trip_id, title, day_number, sort_order, routing_status)
+    INSERT INTO itinerary_items (id, trip_id, title, description, day_number, sort_order, routing_status,
+                                 latitude, longitude, start_time, end_time, duration_minutes)
     VALUES (${`mutation-auth-item-${crypto.randomUUID()}`}, ${tripId},
-            'Mutation authorization itinerary item', 1, 0, 'in_planning')
+            'Mutation authorization itinerary item', 'A fixture stop for the authorization audit.', 1, 0, 'in_planning',
+            '35.0116', '135.7681', '09:00', '10:00', 60)
   `);
 
   const buildReview = "POST /api/expert/ready-made/:id/build-review";
@@ -626,6 +651,15 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
   await send(withdraw, "author", readyMadeAuthorCookie, { id: listingId }, {}, 200);
   assert.equal((await readyMadeListingRow(listingId))?.status, "withdrawn");
 
+  // "Ask to go back on sale" (ready-made builder part 5). The fixture listing is not paused, so the author gets past
+  // the ownership gate and is refused by the state check (409); nobody's request changes the row.
+  const askBack = "POST /api/expert/ready-made/:id/ask-back-on-sale";
+  await send(askBack, "anonymous", undefined, { id: listingId }, {}, 401);
+  await send(askBack, "ordinary user (non-author)", sessionCookie, { id: listingId }, {}, 404);
+  await send(askBack, "author", readyMadeAuthorCookie, { id: listingId }, {}, 409);
+  assert.equal((await readyMadeListingRow(listingId))?.status, "withdrawn",
+    "asking on a listing that is not paused must change nothing");
+
   const deletionBuild = parseJson(await send(create, "author (delete fixture)", readyMadeAuthorCookie, {}, {
     title: "Mutation auth disposable delete build",
     destination: "Kyoto",
@@ -640,10 +674,94 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
   await send(deleteBuild, "author", readyMadeAuthorCookie, { id: deleteTripId }, {}, 204);
   assert.equal(await readyMadeTripRow(deleteTripId), undefined);
 
+  // Local events (migration 485). Posting needs an APPROVED application in the event's city, so the author gets one
+  // here; the ordinary user has none and is refused by that rule (403). Edit and withdraw answer 404 to a non-author.
+  const eventCount = async () => Number(((await auditDb!.execute(sql`
+    SELECT count(*)::int AS n FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""}
+  `)) as any).rows[0].n);
+  const eventRow = async (id: string) => ((await auditDb!.execute(sql`
+    SELECT title, status FROM expert_event_submissions WHERE id = ${id}
+  `)) as any).rows[0] as { title: string; status: string } | undefined;
+  await auditDb!.execute(sql`
+    INSERT INTO local_expert_forms (id, user_id, city, status)
+    VALUES (${`mutation-auth-form-${crypto.randomUUID()}`}, ${readyMadeAuthorId}, 'Kyoto', 'approved')
+  `);
+  const startsOn = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  const eventBody = {
+    title: "Mutation auth local event", city: "Kyoto", venue: "Fixture venue", venueLat: 35.0116, venueLng: 135.7681,
+    startsOn, priceKind: "free", verifyKind: "note", verifyNote: "Authorization audit fixture.",
+  };
+  const postEvent = "POST /api/expert/local-events";
+  await send(postEvent, "anonymous", undefined, {}, eventBody, 401);
+  await send(postEvent, "ordinary user (no approved application)", sessionCookie, {}, eventBody, 403);
+  assert.equal(await eventCount(), 0, "a refused post must not create an event");
+  await send(postEvent, "author", readyMadeAuthorCookie, {}, eventBody, 201);
+  // The response is longer than the probe's diagnostic text keeps, so the id is read from the row itself.
+  const eventId = String(((await auditDb!.execute(sql`
+    SELECT id FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""} ORDER BY created_at DESC LIMIT 1
+  `)) as any).rows[0].id);
+  assert.equal(await eventCount(), 1);
+  assert.equal((await eventRow(eventId))?.status, "in_review", "a new event is born in review, off the feed");
+
+  const patchEvent = "PATCH /api/expert/local-events/:id";
+  await send(patchEvent, "anonymous", undefined, { id: eventId }, { ...eventBody, title: "Anonymous event edit" }, 401);
+  await send(patchEvent, "ordinary user (non-author)", sessionCookie, { id: eventId }, { ...eventBody, title: "Non-author event edit" }, 404);
+  assert.equal((await eventRow(eventId))?.title, "Mutation auth local event", "a refused non-author must not edit the event");
+  await send(patchEvent, "author", readyMadeAuthorCookie, { id: eventId }, { ...eventBody, title: "Mutation auth edited event" }, 200);
+  assert.equal((await eventRow(eventId))?.title, "Mutation auth edited event");
+
+  const withdrawEvent = "POST /api/expert/local-events/:id/withdraw";
+  await send(withdrawEvent, "anonymous", undefined, { id: eventId }, {}, 401);
+  await send(withdrawEvent, "ordinary user (non-author)", sessionCookie, { id: eventId }, {}, 404);
+  assert.equal((await eventRow(eventId))?.status, "in_review", "a refused non-author must not withdraw the event");
+  await send(withdrawEvent, "author", readyMadeAuthorCookie, { id: eventId }, {}, 200);
+  assert.equal((await eventRow(eventId))?.status, "withdrawn");
+
+  // Content Studio's content library (migration 491). The role gate refuses the ordinary user with 403 before the
+  // handler reads anything, and the row is proven unchanged; the author (a local expert) passes on every rail.
+  const contentRow = async (id: string) => ((await auditDb!.execute(sql`
+    SELECT title, status FROM expert_content_items WHERE id = ${id}
+  `)) as any).rows[0] as { title: string; status: string } | undefined;
+  const contentCount = async () => Number(((await auditDb!.execute(sql`
+    SELECT count(*)::int AS n FROM expert_content_items WHERE expert_user_id = ${readyMadeAuthorId ?? ""}
+  `)) as any).rows[0].n);
+  const contentBody = { title: "Mutation auth content", contentType: "travel-guide", status: "draft" };
+  const postContent = "POST /api/expert/content-items";
+  await send(postContent, "anonymous", undefined, {}, contentBody, 401);
+  await send(postContent, "ordinary user (not a local expert)", sessionCookie, {}, contentBody, 403);
+  assert.equal(await contentCount(), 0, "a refused post must not create a content item");
+  await send(postContent, "author", readyMadeAuthorCookie, {}, contentBody, 201);
+  // The probe keeps a shortened response, so the id is read from the row itself.
+  const contentId = String(((await auditDb!.execute(sql`
+    SELECT id FROM expert_content_items WHERE expert_user_id = ${readyMadeAuthorId ?? ""} ORDER BY created_at DESC LIMIT 1
+  `)) as any).rows[0].id);
+  assert.equal(await contentCount(), 1);
+
+  const patchContent = "PATCH /api/expert/content-items/:id";
+  await send(patchContent, "anonymous", undefined, { id: contentId }, { title: "Anonymous content edit" }, 401);
+  await send(patchContent, "ordinary user (not a local expert)", sessionCookie, { id: contentId }, { title: "Non-author content edit" }, 403);
+  assert.equal((await contentRow(contentId))?.title, "Mutation auth content", "a refused caller must not edit the item");
+  await send(patchContent, "author", readyMadeAuthorCookie, { id: contentId }, { title: "Mutation auth edited content" }, 200);
+  assert.equal((await contentRow(contentId))?.title, "Mutation auth edited content");
+
+  const statusContent = "PATCH /api/expert/content-items/:id/status";
+  await send(statusContent, "anonymous", undefined, { id: contentId }, { status: "published" }, 401);
+  await send(statusContent, "ordinary user (not a local expert)", sessionCookie, { id: contentId }, { status: "published" }, 403);
+  assert.equal((await contentRow(contentId))?.status, "draft", "a refused caller must not change the status");
+  await send(statusContent, "author", readyMadeAuthorCookie, { id: contentId }, { status: "published" }, 200);
+  assert.equal((await contentRow(contentId))?.status, "published");
+
+  const deleteContent = "DELETE /api/expert/content-items/:id";
+  await send(deleteContent, "anonymous", undefined, { id: contentId }, {}, 401);
+  await send(deleteContent, "ordinary user (not a local expert)", sessionCookie, { id: contentId }, {}, 403);
+  assert.ok(await contentRow(contentId), "a refused caller must not delete the item");
+  await send(deleteContent, "author", readyMadeAuthorCookie, { id: contentId }, {}, 200);
+  assert.equal(await contentRow(contentId), undefined);
+
   const expected = Object.keys(RESOURCE_PROBES)
-    .filter((key) => RESOURCE_PROBES[key] === "readyMade")
+    .filter((key) => ["readyMade", "localEvent", "contentItem"].includes(RESOURCE_PROBES[key]))
     .sort();
   assert.deepEqual([...probed].sort(), expected,
-    "ready-made RESOURCE_PROBES and their live probes must name the same eight rails");
+    "ready-made RESOURCE_PROBES and their live probes must name the same sixteen rails (nine ready-made, three local events, four content items)");
   emitEvidence({ kind: "summary", readyMadeResourceProbed: probed.size });
 });

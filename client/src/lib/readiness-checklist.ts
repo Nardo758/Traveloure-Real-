@@ -10,6 +10,7 @@
  * Pure — no DOM, no network.
  */
 import { readinessJumpTargets } from "@shared/plan-jump-targets";
+import type { BuildStandardResult } from "@shared/ready-made-build-standard";
 
 /** One line as the server sends it. Unknown requirements are rendered by their message as-is. */
 export interface ReadinessLine {
@@ -26,6 +27,10 @@ export interface ReadinessLine {
 export interface ReadinessResponse {
   blocking: ReadinessLine[];
   advisory: ReadinessLine[];
+  /** The build standard's 13 items and quality score, as the server evaluated them. Absent on an older response. */
+  standard?: BuildStandardResult;
+  /** The monthly check's failing lines on the version on sale. Empty unless the listing is warned or paused. */
+  recheckFailures?: ReadinessLine[];
 }
 
 /**

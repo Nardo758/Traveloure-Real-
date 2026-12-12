@@ -85,6 +85,22 @@ test("X5: the client RENDERS the server's label and restates none of its own (§
   assert.match(page, /thread\.contexts\.length > 0 &&/);
 });
 
+test("L9b: messages is one list, not a Messages/Updates tab strip", () => {
+  const page = read("client", "src", "pages", "inbox.tsx");
+  assert.match(page, /Only those not tied to a plan/);
+  assert.doesNotMatch(page, /tab-inbox-updates/);
+  assert.doesNotMatch(page, /TabsList/);
+  assert.match(page, /<MessagesTab \/>/);
+});
+
+test("L9b: the empty inbox is a solid card, and its one button goes to experts", () => {
+  const page = read("client", "src", "pages", "inbox.tsx");
+  const empty = page.slice(page.indexOf('data-testid="empty-inbox-messages"'), page.indexOf('data-testid="empty-inbox-messages"') + 700);
+  assert.doesNotMatch(empty, /border-2 border-dashed/);
+  assert.match(page, /<Link href="\/experts">Browse experts<\/Link>/);
+  assert.match(page, /data-testid=\{`inbox-thread-\$\{thread\.counterpartId\}`\}/);
+});
+
 test("X6: no writer and no backfill was added, and no user id is published", () => {
   const hook = read("client", "src", "hooks", "use-conversation-threads.ts");
   const page = read("client", "src", "pages", "inbox.tsx");

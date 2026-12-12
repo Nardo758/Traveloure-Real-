@@ -81,7 +81,7 @@ import { ToastAction } from "@/components/ui/toast";
 import { EmptyState } from "@/components/backoffice/primitives";
 // S6: StorefrontShareTools + ensureShortLink stay imported — ProviderStorefrontHeader (below)
 // still composes them, it is just no longer MOUNTED on this page (moved to Distribute).
-import { StorefrontShareTools, ensureShortLink } from "@/components/backoffice/share-tools";
+import { SHORT_LINK_COPY, StorefrontShareTools, ensureShortLink } from "@/components/backoffice/share-tools";
 import { CatalogMapView } from "@/components/provider/catalog-map-view";
 // (No drawer import: availability is the standalone /provider/availability page — workspace
 //  lane; the offer-card Preview renders CatalogPreviewOfferCard defined below.)
@@ -270,10 +270,16 @@ export function ProviderStorefrontHeader() {
 
   async function copyLink() {
     if (!publicUrl || !publicPath) return;
-    // Same tracked short-link rail the share tools use, full-URL fallback on any error.
-    const link = await ensureShortLink({ targetType: "storefront" }, publicPath);
-    await navigator.clipboard.writeText(link);
-    toast({ title: "Link copied", description: link });
+    // P0-12: the same tracked short-link rail the share tools use. A failure still yields a
+    // usable plain link, and now SAYS it is untracked rather than letting the owner believe the
+    // share will show up in their link stats.
+    const outcome = await ensureShortLink({ targetType: "storefront" }, publicPath);
+    await navigator.clipboard.writeText(outcome.url);
+    toast(
+      outcome.tracked
+        ? { title: "Link copied", description: outcome.url }
+        : { title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" },
+    );
   }
 
   return (

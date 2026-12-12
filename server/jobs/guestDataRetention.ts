@@ -37,12 +37,23 @@ const JOB = "guest-data-retention";
 export type GuestRetentionJobResult =
   | { status: "unset"; erased: 0; reason: "absent" | "unreadable"; log: string }
   | { status: "idle"; erased: 0; retentionDays: number }
-  | { status: "erased"; erased: number; retentionDays: number; more: boolean }
+  | {
+      status: "erased";
+      erased: number;
+      /** Plan-share replies erased in this pass (their event answers cascade). */
+      erasedRsvps: number;
+      /** Anonymous plan-share hearts erased in this pass. */
+      erasedHearts: number;
+      retentionDays: number;
+      more: boolean;
+    }
   | { status: "error"; erased: 0; error: string };
 
 export interface GuestRetentionRunOptions {
   now?: Date;
   experienceIds?: readonly string[];
+  /** Limits the plan-share reply/heart pass to these plans. The daily route sets neither scope. */
+  tripIds?: readonly string[];
 }
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -63,7 +74,7 @@ async function eraseInviteIds(tx: Tx, ids: string[]): Promise<number> {
   return deleted.rows.length;
 }
 
-async function writeEraseAudit(
+export async function writeEraseAudit(
   tx: Tx,
   row: {
     actorId: string;
@@ -116,6 +127,7 @@ export async function runGuestDataRetention(
 ): Promise<GuestRetentionJobResult> {
   const now = options.now ?? new Date();
   const scope = options.experienceIds;
+  const tripScope = options.tripIds;
 
   const settingRows = await db.execute(sql`
     SELECT setting_value, updated_by
@@ -135,12 +147,20 @@ export async function runGuestDataRetention(
     return { status: "unset", erased: 0, reason: "unreadable", log: GUEST_RETENTION_UNREADABLE_LOG };
   }
   if (scope && scope.length === 0) return { status: "idle", erased: 0, retentionDays: days };
+  if (tripScope && tripScope.length === 0) return { status: "idle", erased: 0, retentionDays: days };
 
   try {
     return await db.transaction(async (tx) => {
       const scopeSql = scope
         ? sql`AND e.id IN (${sql.join(scope.map((id) => sql`${id}`), sql`, `)})`
         : sql``;
+      const tripScopeSql = tripScope
+        ? sql`AND r.trip_id IN (${sql.join(tripScope.map((id) => sql`${id}`), sql`, `)})`
+        : sql``;
+      const heartTripScopeSql = tripScope
+        ? sql`AND h.trip_id IN (${sql.join(tripScope.map((id) => sql`${id}`), sql`, `)})`
+        : sql``;
+
       const picked = await tx.execute(sql`
         SELECT i.id
         FROM event_invites i
@@ -156,7 +176,41 @@ export async function runGuestDataRetention(
         FOR UPDATE OF i SKIP LOCKED
       `);
       const ids = (picked.rows as { id: string }[]).map((row) => row.id);
-      if (ids.length === 0) return { status: "idle" as const, erased: 0 as const, retentionDays: days };
+
+      // Plan-share replies and hearts are cut off by the PLAN's end_date, in the plan's own zone.
+      const pickedRsvps = await tx.execute(sql`
+        SELECT r.id
+        FROM plan_share_rsvps r
+        INNER JOIN trips t ON t.id = r.trip_id
+        WHERE t.end_date IS NOT NULL
+          AND (t.end_date + ${days}::int) <= (
+            (${now.toISOString()}::timestamptz) AT TIME ZONE COALESCE(NULLIF(btrim(t.timezone), ''), 'UTC')
+          )::date
+          ${tripScopeSql}
+        ORDER BY r.id
+        LIMIT ${GUEST_RETENTION_MAX}
+        FOR UPDATE OF r SKIP LOCKED
+      `);
+      const rsvpIds = (pickedRsvps.rows as { id: string }[]).map((row) => row.id);
+
+      const pickedHearts = await tx.execute(sql`
+        SELECT h.id
+        FROM plan_share_hearts h
+        INNER JOIN trips t ON t.id = h.trip_id
+        WHERE t.end_date IS NOT NULL
+          AND (t.end_date + ${days}::int) <= (
+            (${now.toISOString()}::timestamptz) AT TIME ZONE COALESCE(NULLIF(btrim(t.timezone), ''), 'UTC')
+          )::date
+          ${heartTripScopeSql}
+        ORDER BY h.id
+        LIMIT ${GUEST_RETENTION_MAX}
+        FOR UPDATE OF h SKIP LOCKED
+      `);
+      const heartIds = (pickedHearts.rows as { id: string }[]).map((row) => row.id);
+
+      if (ids.length === 0 && rsvpIds.length === 0 && heartIds.length === 0) {
+        return { status: "idle" as const, erased: 0 as const, retentionDays: days };
+      }
 
       const actor = setting?.updated_by ? await actorFor(tx, setting.updated_by) : null;
       if (!actor) {
@@ -176,13 +230,58 @@ export async function runGuestDataRetention(
           retentionDays: days,
         });
       }
+
+      let erasedRsvps = 0;
+      if (rsvpIds.length > 0) {
+        const list = sql.join(rsvpIds.map((id) => sql`${id}`), sql`, `);
+        const deleted = await tx.execute(sql`DELETE FROM plan_share_rsvps WHERE id IN (${list}) RETURNING id`);
+        erasedRsvps = deleted.rows.length;
+        if (erasedRsvps > 0) {
+          await writeEraseAudit(tx, {
+            actorId: actor.id,
+            actorRole: "system",
+            resourceType: "plan_share_rsvp",
+            resourceId: "plan_share_rsvps",
+            count: erasedRsvps,
+            cause: "retention",
+            retentionDays: days,
+          });
+        }
+      }
+
+      let erasedHearts = 0;
+      if (heartIds.length > 0) {
+        const list = sql.join(heartIds.map((id) => sql`${id}`), sql`, `);
+        const deleted = await tx.execute(sql`DELETE FROM plan_share_hearts WHERE id IN (${list}) RETURNING id`);
+        erasedHearts = deleted.rows.length;
+        if (erasedHearts > 0) {
+          await writeEraseAudit(tx, {
+            actorId: actor.id,
+            actorRole: "system",
+            resourceType: "plan_share_heart",
+            resourceId: "plan_share_hearts",
+            count: erasedHearts,
+            cause: "retention",
+            retentionDays: days,
+          });
+        }
+      }
+
       const out = {
         status: "erased" as const,
         erased,
+        erasedRsvps,
+        erasedHearts,
         retentionDays: days,
-        more: ids.length === GUEST_RETENTION_MAX,
+        more:
+          ids.length === GUEST_RETENTION_MAX ||
+          rsvpIds.length === GUEST_RETENTION_MAX ||
+          heartIds.length === GUEST_RETENTION_MAX,
       };
-      logger.info({ job: JOB, erased, retentionDays: days, more: out.more }, "[guest-data-retention] done");
+      logger.info(
+        { job: JOB, erased, erasedRsvps, erasedHearts, retentionDays: days, more: out.more },
+        "[guest-data-retention] done",
+      );
       return out;
     });
   } catch (err: unknown) {

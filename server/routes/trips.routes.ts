@@ -1,4 +1,6 @@
 import { buildPlanAnchorCandidates, loadPlanAnchorContext } from "../services/plan-anchors.service";
+import { followBuildDayCount } from "../services/ready-made-day-count";
+import { applyAuthoredStopRules } from "@shared/ready-made-stop-rules";
 import { verifyTripOwnership } from '../utils/trip-ownership';
 import { admitItemCoordSource } from "@shared/item-coord-source";
 import { wallClockMinutes } from "@shared/leg-reachability";
@@ -37,6 +39,7 @@ import { Router } from "express";
 import type { Response } from "express";
 import { storage } from "../storage";
 import { withOccasionLabels } from "../services/occasion-label.service";
+import { withToBookCounts } from "../services/plan-to-book-counts.service";
 import { eventTypeForSlug } from "@shared/occasions";
 import { writePlanPenOccasion, readPlanPenOccasionSlug } from "../services/plan-pen-occasion.service";
 import { resortDayByTime } from "../services/day-order.service";
@@ -399,7 +402,8 @@ router.get(api.trips.list.path, isAuthenticated, async (req, res) => {
       (req.user as any)?.claims?.role
     );
     // R3-23: the ONE occasion label from `occasion_slug` (null stays null, A-8).
-    res.json(await withOccasionLabels(trips as any[]));
+    // Idea 15: each row carries its booking count (left off when the read fails).
+    res.json(await withToBookCounts(await withOccasionLabels(trips as any[])));
   });
 
 
@@ -3502,6 +3506,15 @@ router.patch("/api/trips/:tripId/itinerary-items/:itemId", isAuthenticated, asyn
           bookingId: merged("bookingId") ?? null,
         });
         if (refusal) return res.status(400).json({ message: refusal });
+      }
+      // The ready-made builder's stop rules (Leon, Dec 11 2026), on the AUTHOR branch only: start, length and end
+      // are kept consistent (a set that disagrees is refused, and nothing is written), and a meal on your own
+      // carries no map location. ONE pure rule, two callers; the other is the create rail in server/routes.ts.
+      if (authorMayMutate) {
+        const ruled = applyAuthoredStopRules(safeBody as Record<string, unknown>, existing as Record<string, unknown>);
+        if (!ruled.ok) return res.status(400).json({ message: ruled.message });
+        Object.assign(safeBody as any, ruled.set);
+        await followBuildDayCount(tripId, (safeBody as any).dayNumber);
       }
       // P0-b item 10 (ledger `2026-10-11-p0b-routing-follow-ups`): a patch that moves the START and names no
       // END keeps the item's own length — the end moves with it, from the row's `duration_minutes`. No

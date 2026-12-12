@@ -7,7 +7,8 @@ export function getRoleHomePath(role: string): string {
   if (isProviderRole(role)) return "/provider/dashboard";
   if (role === "executive_assistant") return "/ea/dashboard";
   if (isAdminRole(role)) return "/admin/dashboard";
-  return "/dashboard";
+  // R974: a traveler lands on the traveler home, never the old console.
+  return "/";
 }
 
 export function userHasRequiredRole(userRole: string, requiredRole: string): boolean {

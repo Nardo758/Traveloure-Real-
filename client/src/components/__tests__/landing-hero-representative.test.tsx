@@ -11,6 +11,7 @@
  * B6 Start this plan opens a new plan with the tile's seeded occasion and market, as door "billboard".
  * B5 a byline-gated expert takes the tile: the initial appears, and only then.
  * P1 the pill set is exactly the old eight-tile set — no destination lost.
+ *    (LEGACY-1, Dec 8 2026: Destinations left the nav's BROWSE section, so the derived set is seven.)
  * W1 the Wanted strip still renders from the live payload, and is omitted when coverage is unknown.
  *
  * Run: npx tsx --test client/src/components/__tests__/landing-hero-representative.test.tsx
@@ -70,6 +71,10 @@ function render(
 }
 
 describe("landing hero billboard", () => {
+  it("B0 the weekend hero line is the approved Dec 9 wording", () => {
+    assert.equal(BILLBOARD_TILES.find((t) => t.key === "weekend-away")!.headline, "Two days in Kyoto, walked with a local expert");
+  });
+
   it("B1 the billboard data never comes from users or provider_services, and never says Demo", () => {
     const src = fs.readFileSync(path.join(ROOT, "shared/landing-billboard.ts"), "utf8");
     const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
@@ -412,8 +417,8 @@ describe("hero pills", () => {
     assert.deepEqual(rows.map((r) => r.key), ["browse", "findHelp"]);
     assert.deepEqual(
       rows.flatMap((r) => r.items.map((i) => i.href)),
+      // LEGACY-1 (Dec 8 2026) retired Destinations from the nav's BROWSE section; the pills derive from it.
       [
-        "/destinations",
         "/events",
         "/ready-made",
         "/services",
@@ -425,9 +430,16 @@ describe("hero pills", () => {
     );
     const html = render(PAYLOAD);
     assert.ok(html.includes("Where do you want to begin?"));
-    for (const href of rows.flatMap((r) => r.items.map((i) => i.href))) {
-      assert.ok(html.includes(`href="${href.replace(/&/g, "&amp;")}"`), `${href} is a pill`);
+    for (const item of rows.flatMap((r) => r.items)) {
+      // The Destinations pill opens the default city feed (the city grid is gone, 2026-12-11); the others keep their own address.
+      if (item.defaultCity) {
+        const pill = html.match(/<a\b[^>]*data-testid="hero-pill-destinations"[^>]*>/)?.[0] ?? "";
+        assert.match(pill, /href="\/discover\/location\/[a-z-]+"/, "Destinations opens a city feed");
+        continue;
+      }
+      assert.ok(html.includes(`href="${item.href.replace(/&/g, "&amp;")}"`), `${item.href} is a pill`);
     }
+    assert.ok(!html.includes('href="/destinations"'), "no pill opens the old grid");
   });
 });
 

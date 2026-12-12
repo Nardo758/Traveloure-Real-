@@ -68,13 +68,13 @@ export function workspaceResultFrom(p: any): WorkspaceSearchResult | null {
   };
 }
 
-/** Pure. The request body (one optional included type, at most 15 results). */
-export function workspaceSearchBody(textQuery: string, includedType: string | null) {
-  return { textQuery, maxResultCount: 15, languageCode: "en", ...(includedType ? { includedType } : {}) };
+/** Pure. The request body (one optional included type, default 15, caller-capped at 20). */
+export function workspaceSearchBody(textQuery: string, includedType: string | null, limit = 15) {
+  return { textQuery, maxResultCount: limit, languageCode: "en", ...(includedType ? { includedType } : {}) };
 }
 
 /** The gated call. Refused or failed ⇒ an empty list (the platform arm still answers). */
-export async function searchWorkspacePlaces(textQuery: string, includedType: string | null): Promise<WorkspaceSearchResult[]> {
+export async function searchWorkspacePlaces(textQuery: string, includedType: string | null, limit = 15): Promise<WorkspaceSearchResult[]> {
   try {
     // Imported here so the pure half of this module loads without a database (the tier test).
     const { gatedMapsCall } = await import("./maps-billing.service");
@@ -82,7 +82,7 @@ export async function searchWorkspacePlaces(textQuery: string, includedType: str
       const resp = await fetch(TEXT_SEARCH_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": WORKSPACE_TEXT_SEARCH_FIELDS.join(",") },
-        body: JSON.stringify(workspaceSearchBody(textQuery, includedType)),
+        body: JSON.stringify(workspaceSearchBody(textQuery, includedType, limit)),
       });
       if (!resp.ok) return { value: [] as WorkspaceSearchResult[], success: false };
       const data: any = await resp.json();

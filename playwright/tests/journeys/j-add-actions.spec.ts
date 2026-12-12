@@ -27,6 +27,7 @@ import { pickPlanDates } from "../_plan-dates-calendar";
 
 const SETTINGS_CACHE_MS = 15_500;
 let priorMode: string | null = null;
+const createdOwnerIds: string[] = [];
 
 async function setMode(mode: string | null) {
   if (mode == null) await rows(`DELETE FROM platform_settings WHERE setting_key = 'traveler_signup_mode'`);
@@ -51,6 +52,11 @@ test.afterAll(async () => {
   test.setTimeout(60_000);
   await setMode(priorMode);
   await new Promise((res) => setTimeout(res, SETTINGS_CACHE_MS));
+  if (createdOwnerIds.length > 0) {
+    await assertDisposableDb(pool());
+    await rows(`DELETE FROM provider_services WHERE user_id = ANY($1::text[])`, [createdOwnerIds]);
+    await rows(`DELETE FROM users WHERE id = ANY($1::text[])`, [createdOwnerIds]);
+  }
   await closePool();
 });
 
@@ -59,9 +65,10 @@ test.use({ viewport: { width: 375, height: 812 } });
 async function fixtureListing() {
   // Waitlist mode refuses a sign-up, so the listing's owner is written behind the disposable-database guard.
   const [owner] = await rows<{ id: string }>(
-    `INSERT INTO users (id, email, role) VALUES (gen_random_uuid()::text, $1, 'service_provider') RETURNING id`,
+    `INSERT INTO users (id, email, role, is_test) VALUES (gen_random_uuid()::text, $1, 'service_provider', TRUE) RETURNING id`,
     [`add-actions-owner-${uid()}@traveloure.test`],
   );
+  createdOwnerIds.push(owner.id);
   const name = `Add actions tea ceremony ${uid()}`;
   const [listing] = await rows<{ id: string }>(
     `INSERT INTO provider_services

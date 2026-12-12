@@ -12,6 +12,12 @@ import { resolveActions, SECONDARY_ORDER, type ActionContext, type ActionKey, ty
 /** The slots a card row can draw, in order. `book` is the Book-or-Hire slot. */
 export type CardActionSlot = "book" | "add" | "ask_expert" | "details";
 
+/**
+ * R972 amendment (Leon, Dec 3 2026): a CARD's face is exactly Add to plan, Book, Details.
+ * Ask an expert, Plan around it, Share and Official site live in the Details sheet.
+ */
+export const CARD_FACE_SLOTS: readonly CardActionSlot[] = ["add", "book", "details"];
+
 
 export interface CardContentInput {
   type: ContentItemType;
@@ -58,4 +64,10 @@ export function cardActionSlots(item: ContentItem, ctx: ActionContext): CardActi
   const keys = new Set<ActionKey>([...(resolved.primary ? [resolved.primary.key] : []), ...resolved.secondary.map((a) => a.key)]);
   const slots = new Set<CardActionSlot>(["add", "ask_expert", "details", "book"]);
   return SECONDARY_ORDER.filter((key): key is CardActionSlot => slots.has(key as CardActionSlot) && keys.has(key));
+}
+
+/** The three-slot face. Details is always drawn (R972: Details always), even if the engine returns it no key. */
+export function cardFaceSlots(item: ContentItem, ctx: ActionContext): CardActionSlot[] {
+  const all = cardActionSlots(item, ctx);
+  return CARD_FACE_SLOTS.filter((key) => key === "details" || all.includes(key));
 }

@@ -39,7 +39,8 @@
  *   · A plan with NO rows here has never been asked anything. The list is empty, which is not the
  *     same as "the AI had nothing to say", and no caller may render it as the latter.
  */
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, notInArray } from "drizzle-orm";
+import { AI_PLANNER_RUN_STATUSES } from "@shared/ai-planner-run";
 import { db } from "../db";
 import {
   planProposalCreateSchema,
@@ -124,7 +125,8 @@ export async function listPlanProposals(tripId: string): Promise<PlanProposal[]>
   return await db
     .select()
     .from(planProposals)
-    .where(eq(planProposals.tripId, tripId))
+    // A planner run keeps its record in this table under its own statuses; it is not an Ask AI proposal.
+    .where(and(eq(planProposals.tripId, tripId), notInArray(planProposals.status, [...AI_PLANNER_RUN_STATUSES])))
     .orderBy(desc(planProposals.createdAt));
 }
 

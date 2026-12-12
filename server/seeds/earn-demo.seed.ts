@@ -32,6 +32,7 @@ import {
   travelPulseHiddenGems,
   trips,
 } from "@shared/schema";
+import { isEntryPoint } from "../utils/entry-point";
 
 const PASSWORD = "TestPass123!";
 const PASSWORD_HASH = `${"earn-demo-fixed-salt"}:${crypto
@@ -656,7 +657,7 @@ async function seedEarnDemo(): Promise<void> {
   }
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedEarnDemo()
     .then(() => process.exit(0))

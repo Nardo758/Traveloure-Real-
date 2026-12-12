@@ -54,10 +54,11 @@ function payload(n: number, over: (i: number) => Partial<CityEventCard> = () => 
   return { windowDays: 180, total: n, events };
 }
 
-function render(p: CityEventsPayload | null): string {
+function render(p: CityEventsPayload | null, expertAvailable = true): string {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
   qc.setQueryData(["/api/public/signup-mode"], { mode: "open" });
   qc.setQueryData(["/api/auth/user"], null);
+  qc.setQueryData(["/api/expert-availability?city=Kyoto"], { available: expertAvailable });
   return renderToString(
     <QueryClientProvider client={qc}>
       <Router ssrPath="/">
@@ -83,19 +84,19 @@ describe("city events strip", () => {
     assert.ok(html.includes("What&#x27;s on in Kyoto") || html.includes("What's on in Kyoto"));
     assert.ok(html.includes("Next 180 days"));
     assert.ok(html.includes('href="/events"'));
-    assert.ok(html.includes("Festival · 3 nights"));
-    assert.ok(html.includes("One night"));
-    assert.ok(html.includes("In 11 days"));
-    assert.ok(html.includes("Kyoto · Gion"));
-    assert.ok(html.includes("Kyoto Jazz Weekend"));
     assert.ok(html.includes("Nov 20–22 · Hall 1"));
-    assert.ok(html.includes("Three nights of jazz in the old town."));
-    assert.equal((html.match(/Plan around it/g) ?? []).length, 3);
+    assert.equal(html.includes("Three nights of jazz in the old town."), false, "blurb stays in Details");
+    assert.equal(html.includes("Festival · 3 nights"), false);
+    assert.equal(html.includes("Kyoto · Gion"), false);
+    assert.equal(html.includes("city-event-date-"), false, "no DateBlock in the card");
+    assert.equal(html.includes("city-event-tag-"), false, "no tag in the card");
+    assert.equal(html.includes("city-event-credit-"), false, "compact header has no credit strip");
+    assert.equal((html.match(/data-testid="city-event-details-/g) ?? []).length, 3);
   });
 
   it("S2b at most four cards", () => {
     const html = render(payload(6));
-    assert.equal((html.match(/Plan around it/g) ?? []).length, 4);
+    assert.equal((html.match(/data-testid="city-event-details-/g) ?? []).length, 4);
   });
 
   it("S3 a NULL neighbourhood is omitted", () => {
@@ -154,8 +155,44 @@ describe("city events strip", () => {
   it("F5 an event with only a city Pexels photo renders no img and no credit", () => {
     const html = render(payload(3, () => ({ city: "Kyoto", marketKey: "kyoto", imagePath: "https://images.pexels.com/photos/1/a.jpg" })));
     assert.doesNotMatch(html, /<img/, "no img for a stock city photo");
-    assert.doesNotMatch(html, /city-event-credit-/, "no credit is drawn");
+    assert.doesNotMatch(html, /city-event-credit-/, "compact header has no credit strip");
     assert.doesNotMatch(html, /City photo/, "the city-photo label is gone");
     assert.doesNotMatch(html, /Pexels/, "no Pexels credit");
+  });
+
+  it("a photo shared by two events shows on neither; one credited own photo shows", () => {
+    const same = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Shared.jpg/960px-Shared.jpg";
+    const html = render(payload(2, () => ({ imagePath: same, imageAuthor: "A", imageLicense: "CC0", imageSource: "Wikimedia Commons" })));
+    assert.doesNotMatch(html, /<img/, "shared src is not any one event's photo");
+    const own = render(payload(2, (i) => ({ imagePath: i === 1 ? same : null, imageAuthor: "A", imageLicense: "CC0", imageSource: "Wikimedia Commons" })));
+    assert.match(own, /<img/, "an unshared credited photo shows");
+    assert.match(own, /Photo: A \/ CC0, via Wikimedia Commons/);
+    assert.doesNotMatch(own, new RegExp("LOCAL " + "TEST ONLY"));
+  });
+
+  it("compact 88px headers when no card has a photo; 16:9 and credit when one does", () => {
+    const none = render(payload(3));
+    assert.match(none, /h-\[88px\]/);
+    assert.doesNotMatch(none, /city-event-credit-/);
+    const one = render(payload(2, (i) => (i === 1 ? { imagePath: "https://upload.wikimedia.org/a.jpg", imageAuthor: "A", imageLicense: "CC0", imageSource: "Wikimedia Commons" } : {})));
+    assert.match(one, /aspect-\[16\/9\]/);
+    assert.match(one, /city-event-credit-/);
+    assert.match(one, /<img/);
+  });
+
+  it("a manual event with no ticketUrl shows outlined Book and targets the expert queue", () => {
+    const html = render(payload(1, () => ({ ticketUrl: null })));
+    assert.doesNotMatch(html, /bg-\[var\(--earn-teal\)\]/);
+    assert.match(html, /border-\[color:var\(--earn-navy\)\]/);
+    assert.match(html, /data-ticket-rail="expert_queue"/);
+  });
+
+  it("a real ticketUrl stays teal and external; no ticket still shows Book without an expert", () => {
+    const ticket = render(payload(1, () => ({ ticketUrl: "https://tickets.example/e/1" })));
+    assert.match(ticket, /bg-\[var\(--earn-teal\)\]/);
+    assert.match(ticket, /href="https:\/\/tickets\.example\/e\/1"/);
+    assert.doesNotMatch(ticket, /data-ticket-rail="expert_queue"/);
+    const noExpert = render(payload(1, () => ({ ticketUrl: null })), false);
+    assert.match(noExpert, /data-ticket-rail="expert_queue"/);
   });
 });

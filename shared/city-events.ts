@@ -23,8 +23,10 @@
  */
 import { isOnPartnerHost } from "./partner-hosts";
 
-/** Where a row came from. `ticketmaster` is reserved: nothing writes it yet (probe script only). */
-export const CITY_EVENT_SOURCES = ["manual", "ticketmaster"] as const;
+/**
+ * Where a row came from. `ticketmaster` is reserved: nothing writes it yet (probe script only). `expert` is
+ * a local expert's event after a reviewer approved it (migration 485); its `source_id` is the submission's id. */
+export const CITY_EVENT_SOURCES = ["manual", "ticketmaster", "expert"] as const;
 
 /** Migration 335: what kind of event a row is. NULL on the row = not stated (§13), never guessed. */
 export const CITY_EVENT_VERTICALS = ["music", "fashion", "motorsport", "other"] as const;
@@ -251,12 +253,37 @@ export function nearestNeighbourhoodId(
  *  Pexels/Unsplash stock, so they are deliberately absent and fail. */
 const OWN_IMAGE_ALLOWLIST = new Set<string>([]);
 
-/** F5/G1: the only city/event photos a card may draw — an allowlisted own file, our storage, or a
- *  Wikimedia Commons original. */
+/**
+ * F5/G1, amended by R975 (Leon, Dec 3 2026): own storage, Wikimedia Commons, or Unsplash with the
+ * attribution fields the ingestion rail records (photographer, profile URL, download_location).
+ * Commons stays the fallback. A bare Unsplash hotlink still needs those fields; this URL gate can
+ * only accept the host, so the ingestion gate is `unsplashAttributionComplete` below.
+ */
 export function isAllowedOwnOrCommonsPhoto(value: string | null | undefined): boolean {
   const src = value?.trim();
   if (!src) return false;
-  return OWN_IMAGE_ALLOWLIST.has(src) || src.startsWith("https://storage.googleapis.com/") || src.startsWith("https://upload.wikimedia.org/");
+  return (
+    OWN_IMAGE_ALLOWLIST.has(src) ||
+    src.startsWith("https://storage.googleapis.com/") ||
+    src.startsWith("https://upload.wikimedia.org/") ||
+    src.startsWith("https://images.unsplash.com/")
+  );
+}
+
+export interface UnsplashAttribution {
+  photographer?: string | null;
+  profileUrl?: string | null;
+  downloadLocation?: string | null;
+}
+
+/** R975: Unsplash is allowed only with all three attribution fields. */
+export function unsplashAttributionComplete(a: UnsplashAttribution | null | undefined): boolean {
+  return Boolean(
+    a &&
+      (a.photographer ?? "").trim() &&
+      /^https:\/\/(unsplash\.com\/@|www\.unsplash\.com\/@)/i.test((a.profileUrl ?? "").trim()) &&
+      /^https:\/\/api\.unsplash\.com\/photos\/[^/]+\/download/i.test((a.downloadLocation ?? "").trim()),
+  );
 }
 
 /** Momentum tiles are the one rail allowed to draw Unsplash; event cards still use the own/Commons gate. */
@@ -269,7 +296,15 @@ export function isAllowedMomentumPhoto(value: string | null | undefined): boolea
 export function cityEventPhoto(imagePath: string | null): { src: string; fallback: false; credit?: string } | null {
   const src = imagePath?.trim();
   if (!src || !isAllowedOwnOrCommonsPhoto(src)) return null;
-  return { src, fallback: false, ...(src.startsWith("https://upload.wikimedia.org/") ? { credit: "Wikimedia Commons" } : {}) };
+  return {
+    src,
+    fallback: false,
+    ...(src.startsWith("https://upload.wikimedia.org/")
+      ? { credit: "Wikimedia Commons" }
+      : src.startsWith("https://images.unsplash.com/")
+        ? { credit: "Unsplash" }
+        : {}),
+  };
 }
 
 /** One card as the API sends it — every value rendered from a row, nothing typed on the page. */
@@ -291,8 +326,18 @@ export interface CityEventCard {
   /** Local wall-clock start (HH:MM) in the city — null when only the date is known (migration 337). */
   startTime: string | null;
   ticketUrl: string | null;
+  /** Migration 474: the organiser's official page, separate from a real ticket link. */
+  officialUrl?: string | null;
   blurb: string | null;
   imagePath: string | null;
+  /** Migration 458: the <=90-character card line; null = draw no line. */
+  cardLine?: string | null;
+  /** Migration 458: author AND licence are both required before a photo is drawn. */
+  imageAuthor?: string | null;
+  imageAuthorUrl?: string | null;
+  imageLicense?: string | null;
+  imageSource?: string | null;
+  imageDownloadLocation?: string | null;
   /** One of CITY_EVENT_VERTICALS; null = not stated (migration 335), never guessed from a title. */
   vertical: CityEventVertical | null;
   /**
@@ -315,6 +360,20 @@ export interface CityEventCard {
   seriesKey?: string | null;
   /** SH-1 Launch Q14.3: the row's public `source_id` (its event page address); the plan mint names the event by it. */
   sourceId?: string;
+  /** Approved tile hook for this event, attached by the upcoming read; absent = no hook. */
+  hook?: string;
+  /** Migration 485: the venue's street address; null = not stated. */
+  venueAddress?: string | null;
+  /** Migration 485: free | paid, or null for no price line. Null is never read as free. */
+  priceKind?: "free" | "paid" | null;
+  /** "Free" or "From JPY 1,500"; null = draw no price line. */
+  priceLine?: string | null;
+  /** True only when the stored kind is free. The Free filter reads this and nothing else. */
+  isFree?: boolean;
+  /** A local expert's event: their display name and storefront handle. Never a user id. Absent on other events. */
+  sharedBy?: { name: string; handle: string | null };
+  /** Migration 487: the venue's "what's on" page, present only when the event is tied to a live venue. */
+  venuePage?: { name: string; cityKey: string; slug: string; path: string };
 }
 
 export interface CityEventsPayload {

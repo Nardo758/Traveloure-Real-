@@ -43,6 +43,7 @@ import {
 } from "@shared/events-calendar";
 import { getSeasonWindows } from "./platform-flags";
 import { timezoneForMarket } from "./trend-engine/operating-markets";
+import { marketTimeZoneFor } from "./market-timezone.service";
 import { loadOutsideCityThresholdKm, toCityEventCard } from "./city-events.service";
 import { loadDatedPartnerEvents } from "./partner-calendar.service";
 
@@ -77,6 +78,7 @@ export function composeCalendarEvents(
   now: Date,
   // SH-1 item 4: the admin's outside-the-city distance; null = unset (the venue's city decides).
   thresholdKm: number | null = null,
+  zones?: ReadonlyMap<string, string>,
 ): CalendarEvent[] {
   const windowEnd = monthLast(months[months.length - 1]);
   const out: CalendarEvent[] = [];
@@ -84,7 +86,7 @@ export function composeCalendarEvents(
     if (!isRenderableCityEvent(row)) continue;
     const card = toCityEventCard(row, row.neighbourhoodId ? hoodNames.get(row.neighbourhoodId) ?? null : null, now, thresholdKm);
     // Under way counts: the exact test is the event's LOCAL last date against today IN ITS CITY.
-    const today = localDate(now, timezoneForMarket(card.marketKey));
+    const today = localDate(now, zones?.get(card.marketKey ?? "") ?? timezoneForMarket(card.marketKey));
     if (card.lastDate < today || card.firstDate > windowEnd) continue;
     // Migration 356 (ledger `2026-10-05-event-real-city`): read when the column exists, else not known.
     const venueLocality = (row as CityEvent & { venueLocality?: string | null }).venueLocality ?? null;
@@ -175,7 +177,10 @@ export async function loadEventsCalendar(now: Date = new Date()): Promise<Events
     .select({ cityName: travelPulseCities.cityName, vibeTags: travelPulseCities.vibeTags })
     .from(travelPulseCities);
 
-  const dated = composeCalendarEvents(eventRows, hoodNames, months, now, await loadOutsideCityThresholdKm());
+  const zones = new Map<string, string>();
+  const zoneKeys = Array.from(new Set(eventRows.map((r) => toCityEventCard(r, null, now).marketKey).filter((k): k is string => !!k)));
+  await Promise.all(zoneKeys.map(async (k) => { zones.set(k, await marketTimeZoneFor(k)); }));
+  const dated = composeCalendarEvents(eventRows, hoodNames, months, now, await loadOutsideCityThresholdKm(), zones);
   // A partner-catalog failure must not take the city-events calendar down with it.
   let partner: CalendarEvent[] = [];
   try {

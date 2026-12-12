@@ -37,6 +37,7 @@
  *        `bookVia: 'agent-rail'` so the CTA routes through the in-platform booking-agent rail.
  */
 
+import { isMealOnYourOwn } from "@shared/ready-made-stop-rules";
 import { occasionLabelForPlan } from "./occasion-label.service";
 import { resolvePlanBookingPaths, readFrozenBookingPaths } from "./booking-path.service";
 import type { BookingPath } from "@shared/booking-path";
@@ -53,6 +54,7 @@ import { db } from "../db";
 import { storage } from "../storage";
 import { providerServices, serviceBookings, tripExpertAdvisors, tripTransactions } from "@shared/schema";
 import { rideServiceIdsAmong } from "./ride-listings";
+import { loadStopSourceDetails } from "./stop-source-details.service";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { contentOriginFor } from "@shared/content-origin";
 import { plancardPartyCount } from "@shared/plan-vocabulary";
@@ -173,6 +175,8 @@ const ITEM_TYPE_MAP: Record<string, string> = {
   transport: "transport",
   accommodation: "accommodation",
   meal: "dining",
+  // The ready-made builder's "Meal on your own": a meal, with no map location (the row also carries `mealOnYourOwn`).
+  meal_on_own: "dining",
   sightseeing: "attraction",
   entertainment: "attraction",
   spa: "attraction",
@@ -850,6 +854,10 @@ export async function assembleTripPlan(
   const vendorPhoneById: Record<string, string | null> = {};
   for (const vc of vendorContractRows) vendorPhoneById[vc.id] = vc.vendorPhone ?? null;
 
+  // Dec 11 2026: each stop's live source details (cover photo and credit, description, duration, price, transport,
+  // our Details path), resolved for the whole plan in one batched lookup. Never copied onto the item; never fails the read.
+  const sourceDetailsByItemId = await loadStopSourceDetails(items as any, { city: trip.destination });
+
   // §3 `meetingPoint`: real value from the linked platform service; null for free-text items.
   const meetingPointByServiceId = await resolveMeetingPoints(
     Array.from(
@@ -995,6 +1003,8 @@ export async function assembleTripPlan(
       ...((item as any).coordSource && item.latitude && item.longitude && rowCoordinatesTrusted(item as any)
         ? { coordSource: String((item as any).coordSource) }
         : {}),
+      // Migration 484: where a stop the AI planner added came from. Present only when the server stamped it.
+      ...((item as any).sourceKind ? { sourceKind: String((item as any).sourceKind), ...((item as any).sourceLabel ? { sourceLabel: String((item as any).sourceLabel) } : {}) } : {}),
       mapsUrl: placeMapsUrl(item.googlePlaceId),
       meetingPoint: item.providerServiceId
         ? (meetingPointByServiceId[item.providerServiceId] ?? null)
@@ -1010,6 +1020,8 @@ export async function assembleTripPlan(
       source: activitySource(item),
 
       type: mapItemType(item.itemType),
+      // Present only when set: a meal on your own has no map location by design, so no leg is asked of it.
+      ...(isMealOnYourOwn(item) ? { mealOnYourOwn: true } : {}),
       status: mapItemStatus(item.status),
       cost: parseFloat(item.estimatedCost?.toString() || "0"),
       comments: 0,
@@ -1036,8 +1048,19 @@ export async function assembleTripPlan(
       // pass-through; nothing here writes routing_status (contract §2).
       routingStatus: item.routingStatus,
 
+      // The row's own length, straight through: the board's overlap check needs the whole window, not
+      // just the start minute. NULL stays NULL (a duration nobody stated is not a number to invent).
+      durationMinutes: item.durationMinutes ?? null,
+
       // BP-1: present only when resolved (§13).
       ...(bookingPaths.has(item.id) ? { bookingPath: bookingPaths.get(item.id)! } : {}),
+
+      // Dec 10 2026 (a bought ready-made has every feature of the trip card): the stop's own stored description,
+      // length, pickup point and drop-off point. Present only when the row holds them.
+      ...(typeof item.description === "string" && item.description.trim() ? { description: item.description.trim() } : {}),
+      ...(typeof item.durationMinutes === "number" && item.durationMinutes > 0 ? { stopLengthMinutes: item.durationMinutes } : {}),
+      ...(typeof (item as any).pickupPoint === "string" && (item as any).pickupPoint.trim() ? { pickupPoint: (item as any).pickupPoint.trim() } : {}),
+      ...(typeof (item as any).dropOffPoint === "string" && (item as any).dropOffPoint.trim() ? { dropOffPoint: (item as any).dropOffPoint.trim() } : {}),
 
       // Migration 277 (ledger 2026-09-03-item-event-link): the EVENT this item is scheduled
       // under. PRESENT ONLY when the row really carries a link, so an unlinked item — every item
@@ -1101,6 +1124,8 @@ export async function assembleTripPlan(
       ...((item as any).contentType && (item as any).contentId
         ? { contentType: (item as any).contentType as string, contentId: (item as any).contentId as string }
         : {}),
+      // Present only for a stop that names a source row we show.
+      ...(sourceDetailsByItemId[item.id] ? { sourceDetails: sourceDetailsByItemId[item.id] } : {}),
 
       // Item 2 Phase 2: the affiliate agent-booking CTA — PRESENT ONLY when the item was grounded
       // to an affiliate_bookable product and a token was minted above (§16/§13, present-only-when-

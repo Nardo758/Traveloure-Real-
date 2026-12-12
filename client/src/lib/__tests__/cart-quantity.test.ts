@@ -199,4 +199,14 @@ describe("the typed cart box has ONE write path", () => {
       "the −/+ buttons share the input's clamp",
     );
   });
+
+  it("L9b · the cart has no step pills and no Back button; an unbound line says Not on a plan", () => {
+    const src = readClient("pages/cart.tsx");
+    assert.ok(!src.includes("step-pill-"));
+    assert.ok(!src.includes('data-testid="button-back"'));
+    assert.ok(!src.includes("Browse our services and add something you like"));
+    assert.ok(!src.includes(">Browse Services<"));
+    assert.ok(src.includes('"Not on a plan"'));
+    assert.ok(src.includes("lg:grid-cols-[1fr_360px]"));
+  });
 });

@@ -21,5 +21,7 @@ test("PR1: a partner row opens Details with no page, add or share, and no commis
   assert.match(src, /event\.partner \? null : <EventAddButton/);
   const details = readFileSync(path.join(process.cwd(), "client/src/components/details/EventDetails.tsx"), "utf8");
   assert.match(details, /enabled: open && !!sourceId && !partner/);
-  assert.match(details, /\.\.\.\(sourceId && !partner/);
+  // The add and the Share are both gated on a row of ours that is not a partner's.
+  assert.match(details, /addNode:\s*\n\s*sourceId && !partner \?/);
+  assert.match(details, /\.\.\.\(sourceId && !partner \? \{ share:/);
 });

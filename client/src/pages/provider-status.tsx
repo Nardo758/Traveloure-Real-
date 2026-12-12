@@ -21,6 +21,7 @@ import {
   Loader2,
   Globe,
   XCircle,
+  RefreshCw,
 } from "lucide-react";
 import { Link } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +31,9 @@ import { useEffect } from "react";
 import { COMPANY_CONTACT_EMAIL } from "@/lib/company-facts";
 import { applicationStatusQuery } from "@/lib/application-status-query";
 import type { ApplicationPhase } from "@shared/application-status";
+// L1-3: the re-check's wording, stated once and shared with the expert screen.
+import { IDENTITY_COPY } from "@shared/identity-verification";
+import { parseApiErrorMessage } from "@/lib/api-error";
 
 interface ApplicationStep {
   id: number;
@@ -121,6 +125,40 @@ export default function ProviderStatusPage() {
     },
     onError: (err: any) => {
       toast({ title: "Verification unavailable", description: err.message || "Please try again later.", variant: "destructive" });
+    },
+  });
+
+  // L1-3 (AUDIT-BACKOFFICE-OPS.md batch L1): the way out of "processing". The webhook was the only
+  // writer of a verification result, so a lost delivery left this card showing a static badge over
+  // an account that could not publish. A verified answer also promotes any listing stranded
+  // approved-but-draft (L1-4). For a provider the publish gate ALSO wants business verification, so
+  // a successful re-check correctly leaves listings held when Connect is still outstanding.
+  const recheckIdVerification = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/identity/recheck");
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/provider/application-status"] });
+      if (data?.status === "verified") {
+        toast({
+          title: IDENTITY_COPY.recheckVerified,
+          description: data.activatedListings > 0
+            ? `${data.activatedListings} listing${data.activatedListings === 1 ? "" : "s"} went live.`
+            : undefined,
+        });
+      } else if (data?.status === "processing") {
+        toast({ title: "Still processing", description: IDENTITY_COPY.stillProcessing });
+      } else {
+        toast({ title: "Verification updated", description: "Your status has changed. See the card for what to do next." });
+      }
+    },
+    onError: (err: any) => {
+      toast({
+        title: "Could not check your verification",
+        description: parseApiErrorMessage(err, "Please try again shortly."),
+        variant: "destructive",
+      });
     },
   });
 
@@ -288,7 +326,21 @@ export default function ProviderStatusPage() {
             }
             actions={
               identityStatus === "processing" ? (
-                <Badge className="bg-amber-100 text-amber-700 self-start"><Clock className="w-3 h-3 mr-1" />Processing</Badge>
+                // L1-3: the badge keeps saying what is true, and now has an action beside it.
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-amber-100 text-amber-700 self-start"><Clock className="w-3 h-3 mr-1" />Processing</Badge>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => recheckIdVerification.mutate()}
+                    disabled={recheckIdVerification.isPending}
+                    data-testid="button-recheck-identity"
+                  >
+                    {recheckIdVerification.isPending
+                      ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{IDENTITY_COPY.recheckBusy}</>
+                      : <><RefreshCw className="w-4 h-4 mr-2" />{IDENTITY_COPY.recheckAction}</>}
+                  </Button>
+                </div>
               ) : (
                 <Button
                   className={statusActionButtonClass(

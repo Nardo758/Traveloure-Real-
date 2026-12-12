@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Row 326 (M2) — a stop that names no place is a SLOT TO FILL, and is never treated as a place.
  *
  * The gate is the ONE rule (`shared/place-name-gate.ts:194`); `plan-placeholder.ts` only asks it for a row.

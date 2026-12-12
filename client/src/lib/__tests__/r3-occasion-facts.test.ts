@@ -25,7 +25,12 @@ test("roster: replied counts anyone who answered at least one event; zero invite
       { rsvp: { e1: "pending", e2: "not_invited" } },
     ],
   };
-  assert.deepEqual(r3RosterFacts(roster), { total: 3, coming: 1, replied: 2 });
+  // plan-share B2: the share link's own replies ride along, and an unstated count is 0, never a guess.
+  assert.deepEqual(r3RosterFacts(roster), { total: 3, coming: 1, replied: 2, linkReplies: 0, linkGoingHeadcount: 0 });
+  assert.deepEqual(
+    r3RosterFacts({ ...roster, totals: { ...roster.totals, linkReplies: 2, linkGoingHeadcount: 3 } } as any),
+    { total: 3, coming: 1, replied: 2, linkReplies: 2, linkGoingHeadcount: 3 },
+  );
   assert.equal(r3RosterFacts({ ...roster, totals: { invited: 0, attending: 0 }, guests: [] }), null);
   assert.equal(r3RosterFacts(null), null);
   assert.equal(r3RosterFacts(undefined), null);

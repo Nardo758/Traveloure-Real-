@@ -9,10 +9,14 @@
  * Pure — the resolver's deps do the I/O.
  */
 
-export const PHOTO_SOURCES = ["ours", "wikimedia", "google_live"] as const;
+export const PHOTO_SOURCES = ["ours", "wikimedia", "unsplash", "google_live"] as const;
 export type PhotoSource = (typeof PHOTO_SOURCES)[number];
-/** Only these are ever rows in `place_photos`; a Google photo is live-only (R-aq). */
-export const STORED_PHOTO_SOURCES = ["ours", "wikimedia"] as const;
+/**
+ * Only these are ever rows in `place_photos`; a Google photo is live-only (R-aq). "unsplash" joined with migration 481
+ * (Dec 10 2026): the gallery's photo flow sources Commons and Unsplash, and a kept Unsplash photo is a stored row with
+ * its own credit fields, not a hotlink.
+ */
+export const STORED_PHOTO_SOURCES = ["ours", "wikimedia", "unsplash"] as const;
 
 export interface PhotoView {
   source: PhotoSource;

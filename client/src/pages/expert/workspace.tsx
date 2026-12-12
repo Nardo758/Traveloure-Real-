@@ -24,6 +24,11 @@ import { parsePartnerSource } from "@/lib/partner-source";
 import { PlatformContentPickerCore } from "@/components/expert/platform-content-picker";
 import { MyServicesPickerCore } from "@/components/expert/my-services-picker";
 import ReadyMadeListingPanel, { type ReadyMadeListing } from "@/components/expert/ready-made-listing-panel";
+import {
+  MEAL_ON_YOUR_OWN_TYPE, MEAL_ON_YOUR_OWN_LABEL, STOP_DESCRIPTION_MAX_CHARS, STOP_POINT_MAX_CHARS, STOP_LENGTH_SHAPE,
+  STOP_TIMES_SAME_DAY, clockToMinutes, minutesToClock, parseStopLength, stopLengthText, stopTimesAgree, syncStopTimes,
+  canRemoveLastDay, type StopTimes, type StopTimeField,
+} from "@shared/ready-made-stop-rules";
 import { isReadinessQueryKey } from "@/lib/readiness-checklist";
 import { workstationCanEdit } from "@/lib/leg-review";
 import { LEG_ESTIMATE_MARK } from "@/lib/leg-rule";
@@ -556,89 +561,167 @@ function suggestionFiled(res: unknown, toast: (t: { title: string; description?:
  *  `insertItineraryItemSchema` (drizzle-zod) expects a STRING for decimal columns, so a raw
  *  `parseFloat` JS number 400s with "invalid_type expected string received number" (the same
  *  drift `server/routes.ts:1271,7793` already guard against via `String(...)`). */
-function InlineAddItemForm({ tripId, dayNumber, destination, workspaceMode, onAdded }: { tripId: string; dayNumber: number; destination?: string; workspaceMode: "assignment" | "authoring"; onAdded: (created?: { id?: string } | null) => void }) {
+/** The stop's type choices. The last one is the ready-made builder's "Meal on your own": a stop with no map location. */
+const STOP_TYPE_OPTIONS: ReadonlyArray<readonly [string, string]> = [
+  ["activity", "Activity"], ["dining", "Dining"], ["hotel", "Hotel"], ["transport", "Transport"], ["culture", "Culture"],
+  [MEAL_ON_YOUR_OWN_TYPE, MEAL_ON_YOUR_OWN_LABEL],
+];
+export const STOP_FORM_TIMES_HINT = "Change any one and the other two follow.";
+export const STOP_FORM_DESCRIPTION_HINT = "What the traveler does here, in a sentence or two.";
+export const STOP_FORM_MEAL_HINT = "No map location. It names a meal travelers arrange themselves.";
+
+type StopFormItem = {
+  id: string; title: string; itemType?: string | null; dayNumber?: number | null;
+  description?: string | null; startTime?: string | null; endTime?: string | null; durationMinutes?: number | null;
+  locationName?: string | null; latitude?: string | number | null; longitude?: string | number | null;
+  pickupPoint?: string | null; dropOffPoint?: string | null; expertNote?: string | null;
+};
+
+/**
+ * The ONE stop form (ready-made builder, part 2): adding a stop and editing one are the same form. Starts, Time here
+ * and Ends are one fact: changing any one updates the other two through the shared `syncStopTimes`, and the server
+ * keeps them consistent on save. `item` present = edit (PATCH); absent = add (POST to `dayNumber`).
+ */
+export function StopForm({ tripId, dayNumber, item, destination, workspaceMode, onSaved, onCancel }: {
+  tripId: string;
+  dayNumber: number;
+  item?: StopFormItem | null;
+  destination?: string;
+  workspaceMode: "assignment" | "authoring";
+  onSaved: (saved?: { id?: string } | null) => void;
+  onCancel?: () => void;
+}) {
   const { toast } = useToast();
-  const [form, setForm] = useState({ title: "", itemType: "activity", startTime: "", estimatedCost: "", locationName: "" });
+  const editing = !!item;
+  const key = item?.id ?? `new-${dayNumber}`;
+  const blank = () => ({
+    title: item?.title ?? "",
+    itemType: item?.itemType ?? "activity",
+    locationName: item?.locationName ?? "",
+    description: item?.description ?? "",
+    pickupPoint: item?.pickupPoint ?? "",
+    dropOffPoint: item?.dropOffPoint ?? "",
+    estimatedCost: "",
+    expertNote: item?.expertNote ?? "",
+  });
+  const blankTimes = (): StopTimes => ({
+    start: clockToMinutes(item?.startTime),
+    length: typeof item?.durationMinutes === "number" && item.durationMinutes > 0 ? item.durationMinutes : null,
+    end: clockToMinutes(item?.endTime),
+  });
+  const [form, setForm] = useState(blank);
+  const [times, setTimes] = useState<StopTimes>(blankTimes);
+  const [lengthText, setLengthText] = useState<string>(() => stopLengthText(blankTimes().length));
   const [geocoding, setGeocoding] = useState(false);
-  // Item 17: coordinates from an ACTUAL Places pick (exact precision) — cleared whenever the
-  // location text is edited by hand (typing after a pick means the text may no longer match the
-  // picked place, so the stale coords must not silently ride along).
+  // Coordinates from an ACTUAL Places pick; cleared whenever the location text is edited by hand.
   const [placeCoords, setPlaceCoords] = useState<{ lat: string; lng: string } | null>(null);
-  const createMutation = useMutation({
-    mutationFn: async (data: any) => { const res = await apiRequest("POST", `/api/trips/${tripId}/itinerary-items`, data); return res.json(); },
-    onSuccess: (created: any) => {
-      if (suggestionFiled(created, toast, tripId)) {
-        onAdded(null);
-        setForm({ title: "", itemType: "activity", startTime: "", estimatedCost: "", locationName: "" });
-        setPlaceCoords(null);
-        return;
-      }
-      trackEvent("plan_item_added", {
-        item_type: form.itemType,
-        source_type: "custom",
-        workspace_mode: workspaceMode,
-      });
+  const reset = () => { setForm(blank()); const t = blankTimes(); setTimes(t); setLengthText(stopLengthText(t.length)); setPlaceCoords(null); };
+
+  const isMeal = form.itemType === MEAL_ON_YOUR_OWN_TYPE;
+  const change = (field: StopTimeField, value: number | null) => {
+    const next = syncStopTimes(times, field, value);
+    setTimes(next);
+    if (field !== "length") setLengthText(stopLengthText(next.length));
+  };
+  const lengthBad = lengthText.trim() !== "" && parseStopLength(lengthText) === null;
+  const timesBad = times.start !== null && times.end !== null && times.end <= times.start;
+  const timesIncomplete = !lengthBad && !timesBad && !stopTimesAgree(times);
+
+  const mutation = useMutation({
+    mutationFn: async (data: Record<string, any>) => {
+      const res = editing
+        ? await apiRequest("PATCH", `/api/trips/${tripId}/itinerary-items/${item!.id}`, data)
+        : await apiRequest("POST", `/api/trips/${tripId}/itinerary-items`, data);
+      return res.json();
+    },
+    onSuccess: (saved: any) => {
       queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/itinerary-items`] });
       queryClient.invalidateQueries({ queryKey: [`/api/trips/${tripId}/plancard`] });
+      if (suggestionFiled(saved, toast, tripId)) { onSaved(null); if (!editing) reset(); return; }
+      if (!editing) {
+        trackEvent("plan_item_added", { item_type: form.itemType, source_type: "custom", workspace_mode: workspaceMode });
+        toast({ title: "Item added", description: `Added to Day ${dayNumber}` });
+        reset();
+      } else {
+        toast({ title: "Stop saved" });
+      }
       // R322: the created row (its id) lets "Add a stop after this" place it.
-      onAdded(created && typeof created === "object" ? (created.item ?? created) : null);
-      toast({ title: "Item added", description: `Added to Day ${dayNumber}` });
-      setForm({ title: "", itemType: "activity", startTime: "", estimatedCost: "", locationName: "" });
-      setPlaceCoords(null);
+      onSaved(saved && typeof saved === "object" ? (saved.item ?? saved) : null);
     },
-    onError: (err: any) => toast({ title: "Failed to add item", description: parseApiErrorMessage(err, "Please check the fields and try again."), variant: "destructive" }),
+    onError: (err: any) => toast({ title: editing ? "Failed to update item" : "Failed to add item", description: parseApiErrorMessage(err, "Please check the fields and try again."), variant: "destructive" }),
   });
-  // FIX 4 (QA pass) + item 17: attach real coordinates, never fabricate. Preference order:
-  // (1) an exact Places pick (placeCoords) — skip the geocode entirely, it's already exact;
-  // (2) FALLBACK — the shared submit-time geocode (geocodeLocationText above), unchanged
-  //     behavior (this is the "Places unavailable → behaves exactly as today" path,
-  //     item 17's mandatory fallback). On any failure/miss: no coords, honest null — never a
-  //     city-center guess. Geocoding is best-effort and must never block the add.
+
+  // Coordinates are attached, never made up: an exact Places pick first, else the shared submit-time geocode; on a
+  // miss the stop is saved without a point. A meal on your own sends no location at all.
   const handleSubmit = async () => {
-    if (!form.title.trim()) return;
-    let coords: { latitude: string; longitude: string; coordSource: GoogleCoordSource } | undefined;
+    if (!form.title.trim() || lengthBad || timesBad || timesIncomplete) return;
     const locationName = form.locationName.trim();
-    if (placeCoords) {
-      coords = { latitude: placeCoords.lat, longitude: placeCoords.lng, coordSource: "places" };
-    } else if (locationName) {
-      setGeocoding(true);
-      coords = await geocodeLocationText(locationName, destination);
-      setGeocoding(false);
+    const locationChanged = !editing || locationName !== (item?.locationName ?? "") || !!placeCoords;
+    let location: Record<string, any> = {};
+    if (!isMeal && locationChanged) {
+      let coords: { latitude: string; longitude: string; coordSource: GoogleCoordSource } | undefined;
+      if (placeCoords) coords = { latitude: placeCoords.lat, longitude: placeCoords.lng, coordSource: "places" };
+      else if (locationName) {
+        setGeocoding(true);
+        coords = await geocodeLocationText(locationName, destination);
+        setGeocoding(false);
+      }
+      location = { locationName: editing ? (locationName || null) : locationName, ...(coords ?? {}) };
     }
-    createMutation.mutate({
-      ...form,
-      dayNumber,
-      estimatedCost: form.estimatedCost ? String(parseFloat(form.estimatedCost)) : undefined,
-      ...(coords ?? {}),
+    const noteChanged = editing && workspaceMode === "assignment" && form.expertNote.trim() !== (item?.expertNote ?? "").trim();
+    mutation.mutate({
+      title: form.title.trim(),
+      itemType: form.itemType,
+      description: form.description.trim() || null,
+      startTime: minutesToClock(times.start),
+      durationMinutes: times.length,
+      endTime: minutesToClock(times.end),
+      pickupPoint: form.pickupPoint.trim() || null,
+      dropOffPoint: form.dropOffPoint.trim() || null,
+      ...location,
+      ...(editing ? {} : { dayNumber, estimatedCost: form.estimatedCost ? String(parseFloat(form.estimatedCost)) : undefined }),
+      ...(noteChanged ? { expertNote: form.expertNote.trim() || null } : {}),
     });
   };
+
   const labelStyle: React.CSSProperties = { fontSize: 12, fontWeight: 600, color: MID, display: "block", marginBottom: 4 };
-  const inputStyle: React.CSSProperties = { width: "100%", padding: "8px 10px", borderRadius: 8, border: `1.5px solid ${LINE}`, fontSize: 13, outline: "none", boxSizing: "border-box" as any, background: CARD, color: INK };
+  const inputStyle: React.CSSProperties = { width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${FAINT}`, fontSize: 13, outline: "none", boxSizing: "border-box" as any, background: CARD, color: INK };
+  // The select draws its own chevron, with room kept for it, so a long choice never runs into the arrow.
+  const selectStyle: React.CSSProperties = { ...inputStyle, appearance: "none", WebkitAppearance: "none", paddingRight: 30 };
+  const hintStyle: React.CSSProperties = { fontSize: 11.5, color: FAINT, margin: "4px 0 0", lineHeight: 1.4 };
+  const cols: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10 };
+  const tid = (addId: string, editId: string) => (editing ? `${editId}-${item!.id}` : addId);
+  const typeOptions = STOP_TYPE_OPTIONS.some(([v]) => v === form.itemType) ? STOP_TYPE_OPTIONS : [...STOP_TYPE_OPTIONS, [form.itemType, form.itemType] as const];
+  const busy = mutation.isPending || geocoding;
+  const blocked = !form.title.trim() || busy || lengthBad || timesBad || timesIncomplete;
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div>
-        <label style={labelStyle}>Title *</label>
-        <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Senso-ji Temple visit" data-testid="input-inline-add-title" style={inputStyle} />
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-        <div>
+    <div data-testid={editing ? `stop-form-${item!.id}` : `stop-form-new-day-${dayNumber}`} key={key} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+        <div style={{ flex: "2 1 200px", minWidth: 0 }}>
+          <label style={labelStyle}>Title *</label>
+          <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="e.g. Senso-ji Temple visit" data-testid={tid("input-inline-add-title", "input-stop-title")} style={inputStyle} />
+        </div>
+        <div style={{ flex: "1 1 190px", minWidth: 0 }}>
           <label style={labelStyle}>Type</label>
-          <select value={form.itemType} onChange={e => setForm(f => ({ ...f, itemType: e.target.value }))} data-testid="select-inline-add-type" style={inputStyle}>
-            <option value="activity">Activity</option>
-            <option value="dining">Dining</option>
-            <option value="hotel">Hotel</option>
-            <option value="transport">Transport</option>
-            <option value="culture">Culture</option>
-          </select>
-        </div>
-        <div>
-          <label style={labelStyle}>Start Time</label>
-          <input type="time" value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))} data-testid="input-inline-add-time" style={inputStyle} />
+          <div style={{ position: "relative" }}>
+            <select value={form.itemType} onChange={e => setForm(f => ({ ...f, itemType: e.target.value }))} data-testid={tid("select-inline-add-type", "select-stop-type")} style={selectStyle}>
+              {typeOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+            <ChevronDown aria-hidden style={{ position: "absolute", right: 10, top: "50%", width: 14, height: 14, marginTop: -7, color: MID, pointerEvents: "none" }} />
+          </div>
         </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+      {isMeal ? (
+        <p data-testid={tid("text-stop-meal-hint", "text-stop-meal-hint")} style={{ ...hintStyle, margin: 0 }}>{STOP_FORM_MEAL_HINT}</p>
+      ) : (
         <div>
-          <label style={labelStyle}>Location</label>
+          <label style={labelStyle}>
+            Location
+            {editing ? (
+              <span style={{ fontWeight: 400, color: FAINT }}>{" "}{isLocatedItem(item!) ? "(pinned on the plan map)" : "(no map pin yet)"}</span>
+            ) : null}
+          </label>
           <PlacesAutocompleteInput
             value={form.locationName}
             onChange={v => { setForm(f => ({ ...f, locationName: v })); setPlaceCoords(null); }}
@@ -646,21 +729,92 @@ function InlineAddItemForm({ tripId, dayNumber, destination, workspaceMode, onAd
               setForm(f => ({ ...f, locationName: place.text }));
               setPlaceCoords(place.lat && place.lng ? { lat: place.lat, lng: place.lng } : null);
             }}
-            placeholder="Venue name"
-            testId="input-inline-add-location"
+            placeholder={editing ? "Venue or address…" : "Venue name"}
+            testId={tid("input-inline-add-location", "input-item-location")}
             style={inputStyle}
           />
         </div>
-        <div>
-          <label style={labelStyle}>Est. Cost (USD)</label>
-          <input type="number" value={form.estimatedCost} onChange={e => setForm(f => ({ ...f, estimatedCost: e.target.value }))} placeholder="0" data-testid="input-inline-add-cost" style={inputStyle} />
-        </div>
+      )}
+      <div>
+        <label style={labelStyle}>Description</label>
+        <textarea
+          value={form.description}
+          onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
+          maxLength={STOP_DESCRIPTION_MAX_CHARS}
+          data-testid={tid("input-inline-add-description", "input-stop-description")}
+          style={{ ...inputStyle, minHeight: 56, resize: "vertical", fontFamily: "inherit" }}
+        />
+        <p style={hintStyle}>{STOP_FORM_DESCRIPTION_HINT}</p>
       </div>
-      <button onClick={handleSubmit} disabled={!form.title.trim() || createMutation.isPending || geocoding} data-testid="button-inline-add-confirm" style={{ ...btnPrimaryStyle, padding: "9px", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, opacity: !form.title.trim() || createMutation.isPending || geocoding ? 0.6 : 1 }}>
-        {(createMutation.isPending || geocoding) ? <Loader2 style={{ width: 13, height: 13 }} className="animate-spin" /> : <Plus style={{ width: 13, height: 13 }} />} Add to Day {dayNumber}
-      </button>
+      <div>
+        <div style={cols}>
+          <div>
+            <label style={labelStyle}>Starts</label>
+            <input type="time" value={minutesToClock(times.start) ?? ""} onChange={e => change("start", clockToMinutes(e.target.value))} data-testid={tid("input-inline-add-time", "input-stop-start")} style={inputStyle} />
+          </div>
+          <div>
+            <label style={labelStyle}>Time here</label>
+            <input
+              value={lengthText}
+              onChange={e => { setLengthText(e.target.value); change("length", parseStopLength(e.target.value)); }}
+              onBlur={() => { if (!lengthBad) setLengthText(stopLengthText(times.length)); }}
+              placeholder="1 hr 30 min"
+              data-testid={tid("input-inline-add-length", "input-stop-length")}
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Ends</label>
+            <input type="time" value={minutesToClock(times.end) ?? ""} onChange={e => change("end", clockToMinutes(e.target.value))} data-testid={tid("input-inline-add-end", "input-stop-end")} style={inputStyle} />
+          </div>
+        </div>
+        <p style={hintStyle}>{STOP_FORM_TIMES_HINT}</p>
+        {lengthBad ? <p data-testid="text-stop-length-error" style={{ ...hintStyle, color: WARN }}>{STOP_LENGTH_SHAPE}</p> : null}
+        {timesBad || timesIncomplete ? <p data-testid="text-stop-times-error" style={{ ...hintStyle, color: WARN }}>{STOP_TIMES_SAME_DAY}</p> : null}
+      </div>
+      <div style={cols}>
+        <div>
+          <label style={labelStyle}>Pickup point</label>
+          <input value={form.pickupPoint} onChange={e => setForm(f => ({ ...f, pickupPoint: e.target.value }))} maxLength={STOP_POINT_MAX_CHARS} placeholder="Optional" data-testid={tid("input-inline-add-pickup", "input-stop-pickup")} style={inputStyle} />
+        </div>
+        <div>
+          <label style={labelStyle}>Drop-off point</label>
+          <input value={form.dropOffPoint} onChange={e => setForm(f => ({ ...f, dropOffPoint: e.target.value }))} maxLength={STOP_POINT_MAX_CHARS} placeholder="Optional" data-testid={tid("input-inline-add-dropoff", "input-stop-dropoff")} style={inputStyle} />
+        </div>
+        {!editing ? (
+          <div>
+            <label style={labelStyle}>Est. Cost (USD)</label>
+            <input type="number" value={form.estimatedCost} onChange={e => setForm(f => ({ ...f, estimatedCost: e.target.value }))} placeholder="0" data-testid="input-inline-add-cost" style={inputStyle} />
+          </div>
+        ) : null}
+      </div>
+      {editing && workspaceMode === "assignment" ? (
+        <div>
+          <label style={labelStyle}>Expert note <span style={{ fontWeight: 400, color: FAINT }}>(traveler-visible tip)</span></label>
+          <textarea
+            value={form.expertNote}
+            onChange={e => setForm(f => ({ ...f, expertNote: e.target.value }))}
+            placeholder="A tip your traveler will see on this item…"
+            data-testid={`textarea-expert-note-${item!.id}`}
+            style={{ ...inputStyle, minHeight: 56, resize: "vertical", fontFamily: "inherit" }}
+          />
+        </div>
+      ) : null}
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        {onCancel ? (
+          <button onClick={onCancel} data-testid={tid("button-inline-add-cancel", "button-cancel-stop")} style={{ ...btnQuietStyle, padding: "8px 14px", fontSize: 13 }}>Cancel</button>
+        ) : null}
+        <button onClick={() => void handleSubmit()} disabled={blocked} data-testid={tid("button-inline-add-confirm", "button-save-stop")} style={{ ...btnPrimaryStyle, padding: "8px 14px", fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, opacity: blocked ? 0.5 : 1 }}>
+          {busy ? <Loader2 style={{ width: 13, height: 13 }} className="animate-spin" /> : null} Save stop
+        </button>
+      </div>
     </div>
   );
+}
+
+/** Adding a stop is the stop form with no item. Kept as a name for its two mounts. */
+function InlineAddItemForm({ tripId, dayNumber, destination, workspaceMode, onAdded, onCancel }: { tripId: string; dayNumber: number; destination?: string; workspaceMode: "assignment" | "authoring"; onAdded: (created?: { id?: string } | null) => void; onCancel?: () => void }) {
+  return <StopForm tripId={tripId} dayNumber={dayNumber} destination={destination} workspaceMode={workspaceMode} onSaved={onAdded} onCancel={onCancel} />;
 }
 
 /** W1-A: "Log completed booking" — a small inline form on each Partner-inventory (affiliate
@@ -774,9 +928,10 @@ function LogBookingForm({
  *  the crawled-fact confirm (A6) and the per-item thread (W3-C). Every write is the existing trip-
  *  scoped PATCH `/api/trips/:tripId/itinerary-items/:itemId`, which carries the authored-build branch. */
 function ItemEditDetails({
-  tripId, item, maxDay, destination, onDayMoved, onOpenBookingBrief, onClose,
+  tripId, item, maxDay, destination, workspaceMode, onDayMoved, onOpenBookingBrief, onClose,
 }: {
   tripId: string;
+  workspaceMode: "assignment" | "authoring";
   item: ItineraryItem;
   maxDay: number;
   destination?: string;
@@ -785,10 +940,6 @@ function ItemEditDetails({
   onClose: () => void;
 }) {
   const { toast } = useToast();
-  const [noteDraft, setNoteDraft] = useState<string>(item.expertNote ?? "");
-  const [locationDraft, setLocationDraft] = useState<string>(item.locationName ?? "");
-  const [pickCoords, setPickCoords] = useState<{ lat: string; lng: string } | null>(null);
-  const [geocoding, setGeocoding] = useState(false);
   const partnerSource = parsePartnerSource(item.description);
 
   const updateMutation = useMutation({
@@ -822,88 +973,29 @@ function ItemEditDetails({
     onError: (err: any) => toast({ title: "Failed to update item", description: parseApiErrorMessage(err, "Please try again."), variant: "destructive" }),
   });
 
-  const saveLocation = async () => {
-    const text = locationDraft.trim();
-    let coords: { latitude: string; longitude: string; coordSource: GoogleCoordSource } | undefined;
-    if (pickCoords) {
-      coords = { latitude: pickCoords.lat, longitude: pickCoords.lng, coordSource: "places" };
-    } else if (text) {
-      setGeocoding(true);
-      coords = await geocodeLocationText(text, destination);
-      setGeocoding(false);
-    }
-    updateMutation.mutate({ locationName: text || null, ...(coords ?? {}) }, { onSuccess: () => setPickCoords(null) });
-  };
-
   const labelStyle: React.CSSProperties = { fontSize: 11, fontWeight: 600, color: MID, display: "block", marginBottom: 3 };
-  const fieldStyle: React.CSSProperties = { width: "100%", padding: "6px 8px", borderRadius: 7, border: `1.5px solid ${LINE}`, fontSize: 12.5, outline: "none", boxSizing: "border-box" as any, background: CARD, color: INK };
+  const fieldStyle: React.CSSProperties = { width: "100%", padding: "8px 10px", borderRadius: 8, border: `1px solid ${FAINT}`, fontSize: 13, outline: "none", boxSizing: "border-box" as any, background: CARD, color: INK };
 
   return (
     <div data-testid={`item-editor-row-${item.id}`} style={{ border: `1px solid ${LINE}`, borderRadius: 8, padding: "8px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
       <div>
         <label style={labelStyle}>Move to day</label>
-        <select
-          value={item.dayNumber}
-          onChange={e => updateMutation.mutate({ dayNumber: parseInt(e.target.value, 10) })}
-          disabled={updateMutation.isPending}
-          data-testid={`select-move-day-${item.id}`}
-          style={fieldStyle}
-        >
-          {Array.from({ length: maxDay }, (_, i) => i + 1).map(n => (
-            <option key={n} value={n}>Day {n}</option>
-          ))}
-        </select>
-      </div>
-      <div>
-        <label style={labelStyle}>
-          Location{" "}
-          <span style={{ fontWeight: 400, color: FAINT }}>
-            {isLocatedItem(item) ? "(pinned on the plan map)" : "(no map pin yet)"}
-          </span>
-        </label>
-        <div style={{ display: "flex", gap: 6 }}>
-          <div style={{ flex: 1 }}>
-            <PlacesAutocompleteInput
-              value={locationDraft}
-              onChange={v => { setLocationDraft(v); setPickCoords(null); }}
-              onPlaceSelected={place => {
-                setLocationDraft(place.text);
-                setPickCoords(place.lat && place.lng ? { lat: place.lat, lng: place.lng } : null);
-              }}
-              placeholder="Venue or address…"
-              testId={`input-item-location-${item.id}`}
-              style={fieldStyle}
-            />
-          </div>
-          <button
-            onClick={() => void saveLocation()}
-            disabled={updateMutation.isPending || geocoding}
-            data-testid={`button-save-location-${item.id}`}
-            style={{ ...btnPrimaryStyle, padding: "5px 12px", fontSize: 11.5, display: "flex", alignItems: "center", gap: 5, opacity: updateMutation.isPending || geocoding ? 0.6 : 1 }}
+        <div style={{ position: "relative" }}>
+          <select
+            value={item.dayNumber}
+            onChange={e => updateMutation.mutate({ dayNumber: parseInt(e.target.value, 10) })}
+            disabled={updateMutation.isPending}
+            data-testid={`select-move-day-${item.id}`}
+            style={{ ...fieldStyle, appearance: "none", WebkitAppearance: "none", paddingRight: 30 }}
           >
-            {geocoding ? <Loader2 style={{ width: 11, height: 11 }} className="animate-spin" /> : null}
-            Save location
-          </button>
+            {Array.from({ length: maxDay }, (_, i) => i + 1).map(n => (
+              <option key={n} value={n}>Day {n}</option>
+            ))}
+          </select>
+          <ChevronDown aria-hidden style={{ position: "absolute", right: 10, top: "50%", width: 14, height: 14, marginTop: -7, color: MID, pointerEvents: "none" }} />
         </div>
       </div>
-      <div>
-        <label style={labelStyle}>Expert note <span style={{ fontWeight: 400, color: FAINT }}>(traveler-visible tip)</span></label>
-        <textarea
-          value={noteDraft}
-          onChange={e => setNoteDraft(e.target.value)}
-          placeholder="A tip your traveler will see on this item…"
-          data-testid={`textarea-expert-note-${item.id}`}
-          style={{ ...fieldStyle, minHeight: 56, resize: "vertical", fontFamily: "inherit" }}
-        />
-        <button
-          onClick={() => updateMutation.mutate({ expertNote: noteDraft.trim() || null })}
-          disabled={updateMutation.isPending}
-          data-testid={`button-save-expert-note-${item.id}`}
-          style={{ ...btnPrimaryStyle, marginTop: 6, padding: "5px 12px", fontSize: 11.5 }}
-        >
-          Save note
-        </button>
-      </div>
+      <StopForm tripId={tripId} dayNumber={item.dayNumber} item={item} destination={destination} workspaceMode={workspaceMode} onSaved={() => undefined} />
       {partnerSource && (
         <button
           onClick={() => onOpenBookingBrief(partnerSource.network)}
@@ -1073,6 +1165,30 @@ function workstationDays(days: readonly PlanCardDay[], dayCount: number): PlanCa
   return Array.from(byNum.values()).sort((a, b) => a.dayNum - b.dayNum);
 }
 
+/**
+ * The build's day count (ready-made builder, part 2): days come from the day list and the listing's duration follows.
+ * One writer for "Add a day" and "Remove this day": the listing PATCH's `durationDays`. The server refuses to remove
+ * a day that still holds a stop. `listingId` null = a build with no listing yet, which has no stored day count.
+ */
+export const BUILD_MAX_DAYS = 30;
+function useBuildDayCount(tripId: string | undefined, listingId: string | null | undefined) {
+  const { toast } = useToast();
+  return useMutation({
+    mutationFn: async (durationDays: number) => {
+      if (!listingId) throw new Error("No listing");
+      const res = await apiRequest("PATCH", `/api/expert/ready-made/${listingId}`, { durationDays });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/expert/workspace-context/${tripId}`] });
+      queryClient.invalidateQueries({ queryKey: ["/api/expert/ready-made/mine"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/expert/ready-made/builds"] });
+      if (listingId) queryClient.invalidateQueries({ queryKey: [`/api/expert/ready-made/${listingId}/readiness`] });
+    },
+    onError: (e: any) => toast({ title: "Couldn't change the days", description: parseApiErrorMessage(e, "Please try again."), variant: "destructive" }),
+  });
+}
+
 /** R322 (step 7a, R-bh): the Workstation canvas — ONE `MapControlCenter` (with the open Add-panel
  *  drawer's candidates and "Add to Day N") over ONE `WorkstationDays` (`DayBlock` + `ItemRow` role
  *  expert + `LegRow`s). Replaces `CanvasMapSection`, `ItemsEditorPanel` and `TransportLegsPanel`.
@@ -1081,7 +1197,7 @@ function workstationDays(days: readonly PlanCardDay[], dayCount: number): PlanCa
  *             POST …/itinerary/optimize-order (staged; applied only on "Apply this order?")
  *    legs   — POST …/transport-legs/generate, PATCH/DELETE …/transport-legs/:legId (the PATCH is
  *             the `.strict()` allowlist: mode, tip (R-ay), host pickup (R-az), confirm (R-bf stamp)). */
-function WorkstationCanvas({
+export function WorkstationCanvas({
   tripId, destination, items, maxDay, focusDay, onFocusDay, workspaceMode, onDayMoved, onOpenBookingBrief,
   focusItemId, onFocusHandled, suggestOrderForDay, onSuggestHandled, dayCount, section = "all",
   canEdit = false, onFocusItem, onReviewFinished,
@@ -1123,6 +1239,15 @@ function WorkstationCanvas({
     enabled: !!tripId,
   });
   const planDays = workstationDays(plan?.days ?? [], dayCount);
+  // Day controls: only an authoring build with a listing has a stored day count to change.
+  const { data: dayCtx } = useQuery<{ mode?: string; listing?: { id?: string; durationDays?: number } | null }>({
+    queryKey: [`/api/expert/workspace-context/${tripId}`],
+    enabled: !!tripId && workspaceMode === "authoring",
+  });
+  const dayListingId = workspaceMode === "authoring" ? (dayCtx?.listing?.id ?? null) : null;
+  const dayCountMutation = useBuildDayCount(tripId, dayListingId);
+  const lastDay = planDays.length > 0 ? planDays[planDays.length - 1] : null;
+  const canChangeDays = !!dayListingId && !!lastDay && lastDay.dayNum === dayCount;
   // Every Add-panel drawer writes through the item route and refreshes the trip's ITEM list; the
   // rows read the plancard. One signature of the item list keeps the two in step, whichever of the
   // many add paths wrote (R322) — never a per-drawer invalidation to remember.
@@ -1318,7 +1443,7 @@ function WorkstationCanvas({
           renderEdit={(a, close) => {
             const raw = itemById.get(a.id);
             return raw ? (
-              <ItemEditDetails tripId={tripId} item={raw} maxDay={maxDay} destination={destination} onDayMoved={onDayMoved} onOpenBookingBrief={onOpenBookingBrief} onClose={close} />
+              <ItemEditDetails tripId={tripId} item={raw} maxDay={maxDay} destination={destination} workspaceMode={workspaceMode} onDayMoved={onDayMoved} onOpenBookingBrief={onOpenBookingBrief} onClose={close} />
             ) : null;
           }}
           renderAddForm={(dayNumber, afterItemId, close) => (
@@ -1327,6 +1452,7 @@ function WorkstationCanvas({
               dayNumber={dayNumber}
               destination={destination}
               workspaceMode={workspaceMode}
+              onCancel={close}
               onAdded={(created) => {
                 onDayMoved();
                 close();
@@ -1348,8 +1474,20 @@ function WorkstationCanvas({
             const day = planDays.find((d) => d.dayNum === dayNumber);
             const suggestion = suggestedOrder[dayNumber];
             const pending = optimizeMutation.isPending && optimizeMutation.variables === dayNumber;
+            // "Remove this day" shows only on the last day, and only while it is empty.
+            const removable = canEdit && canChangeDays && dayNumber === dayCount && canRemoveLastDay(dayCount, day?.activities.length ?? 0);
             return (
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                {removable ? (
+                  <button
+                    onClick={() => dayCountMutation.mutate(dayCount - 1)}
+                    disabled={dayCountMutation.isPending}
+                    data-testid={`button-remove-day-${dayNumber}`}
+                    style={{ ...btnQuietStyle, alignSelf: "flex-start", padding: "2px 8px", fontSize: 10.5 }}
+                  >
+                    Remove this day
+                  </button>
+                ) : null}
                 <button
                   onClick={() => optimizeMutation.mutate(dayNumber)}
                   disabled={(day?.activities.length ?? 0) < 2 || pending}
@@ -1382,6 +1520,18 @@ function WorkstationCanvas({
             );
           }}
         />
+        {canEdit && canChangeDays && dayCount < BUILD_MAX_DAYS ? (
+          <div style={{ padding: "6px 12px 8px" }}>
+            <button
+              onClick={() => dayCountMutation.mutate(dayCount + 1, { onSuccess: () => onFocusDay(dayCount + 1) })}
+              disabled={dayCountMutation.isPending}
+              data-testid="button-add-day-list"
+              style={{ ...btnQuietStyle, padding: "6px 12px", fontSize: 12, display: "flex", alignItems: "center", gap: 5 }}
+            >
+              <Plus style={{ width: 12, height: 12 }} /> Add a day
+            </button>
+          </div>
+        ) : null}
       </div>
       </>)}
     </div>
@@ -1397,6 +1547,7 @@ interface AssignedTrip {
 interface ItineraryItem {
   id: string; title: string; itemType: string; status: string; dayNumber: number;
   startTime?: string | null; estimatedCost?: string | null; locationName?: string | null;
+  endTime?: string | null; durationMinutes?: number | null; pickupPoint?: string | null; dropOffPoint?: string | null;
   bookingStatus?: string | null; notes?: string | null;
   // Real column on itinerary_items (full storage row, same as latitude/longitude below) — used
   // by W3-A's parsePartnerSource to detect a partner-catalog-sourced item ("Partner: <Network>"
@@ -2098,6 +2249,9 @@ export default function ExpertWorkspace() {
 
   // Editable build title (bld-top). PATCH /api/expert/ready-made/:id syncs the source trip's
   // title server-side, so the ONE title the author edits stays real everywhere.
+  // The build's day count writer (declared here, above the early returns, like every other hook).
+  const buildDayCountMutation = useBuildDayCount(tripId, isAuthoring ? (listing?.id ?? null) : null);
+
   const renameListingMutation = useMutation({
     mutationFn: async (title: string) => {
       if (!listing?.id) throw new Error("No listing");
@@ -2992,7 +3146,11 @@ export default function ExpertWorkspace() {
   // the highest day the expert can target locally, seeded from (and never allowed to fall
   // below) the highest real day, and merge it into the rendered range.
   const existingMaxDay = dayNumbers.length > 0 ? Math.max(...dayNumbers) : 1;
-  const maxDay = Math.max(extraMaxDay, existingMaxDay);
+  // An authoring build with a listing keeps its day count on the listing ("Add a day" and "Remove this day" write it),
+  // so the session-only extra day does not apply there: it would keep a removed day on screen.
+  const listingDayCount = isAuthoring ? Number((listing as any)?.durationDays) : NaN;
+  const hasListingDays = !!listing?.id && Number.isFinite(listingDayCount) && listingDayCount > 0;
+  const maxDay = hasListingDays ? Math.max(listingDayCount, existingMaxDay) : Math.max(extraMaxDay, existingMaxDay);
   // R322: the build's own length — an authoring build's listing `durationDays`, else the trip's date
   // span — so the canvas draws every day, an empty one included. Never below the days already used.
   const buildDayCount = (() => {
@@ -3388,7 +3546,11 @@ export default function ExpertWorkspace() {
                 {/* A-1 (Workstation audit): extend the selectable range by one day, client-side —
                     a day exists in the data model the moment an item lands with that dayNumber. */}
                 <button
-                  onClick={() => { const next = maxDay + 1; setExtraMaxDay(next); setFocusDay(next); if (tripId) writeExtraMaxDay(tripId, next); }}
+                  onClick={() => {
+                    const next = maxDay + 1;
+                    if (hasListingDays) { if (next <= BUILD_MAX_DAYS) buildDayCountMutation.mutate(next, { onSuccess: () => setFocusDay(next) }); return; }
+                    setExtraMaxDay(next); setFocusDay(next); if (tripId) writeExtraMaxDay(tripId, next);
+                  }}
                   data-testid="button-add-day"
                   style={{
                     padding: "3px 9px", borderRadius: 99, fontSize: 11, fontWeight: 650, whiteSpace: "nowrap", cursor: "pointer",

@@ -91,6 +91,9 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
+// P0-11: the content library's value sets and its one "not measured" sentence.
+import { EXPERT_CONTENT_NOT_MEASURED } from "@shared/expert-content";
+import { parseApiErrorMessage } from "@/lib/api-error";
 import {
   shouldShowInstagramBanner,
   getInstagramBannerHeading,
@@ -170,30 +173,39 @@ type LocalKnowledgeNugget = {
   updatedAt: string;
 };
 
+/**
+ * P0-11: the row as `/api/expert/content-items` returns it (migration 491).
+ *
+ * `id` is a varchar uuid, not a number - it was typed `number` while the list was empty, which
+ * nothing could contradict. There are no `views` or `likes` fields: no column holds them and
+ * nothing counts them, so the two stat cards say so rather than summing something absent.
+ */
 type ContentItem = {
-  id: number;
+  id: string;
   title: string;
   contentType: string;
-  description: string;
-  destination: string;
-  coverImageUrl?: string;
-  tags?: string[];
-  instagramCaption?: string;
-  instagramHashtags?: string;
+  description: string | null;
+  destination: string | null;
+  coverImageUrl?: string | null;
+  tags?: string[] | null;
+  instagramCaption?: string | null;
+  instagramHashtags?: string | null;
   status: "draft" | "published" | "scheduled";
-  instagramPostId?: string;
-  views: number;
-  likes: number;
+  instagramPostId?: string | null;
+  scheduledFor?: string | null;
+  publishedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 };
 
-// §13: the social "Content" library has no backend yet (no content-store endpoint),
-// so this is empty rather than seeded with fabricated posts + invented view/like
-// counts. The stat cards and grid below now honestly read 0 / show the empty state.
-// The real half of this page — Knowledge Nuggets (/api/expert/knowledge-nuggets) —
-// is untouched. Filed: a real content-library backend to populate this.
-const mockContent: ContentItem[] = [];
+/**
+ * P0-11: the content library now has a store (migration 491, approved Dec 12 2026).
+ *
+ * `expert_content_items` is its table and `/api/expert/content-items` its CRUD; before this the
+ * page held an empty array and the form said "Nothing was saved", which was honest and was not a
+ * product. The engagement cards still say "Not measured", because nothing counts views or likes
+ * and a zero would claim nothing was viewed (CLAUDE.md 13).
+ */
 
 function generateHashtags(destination: string, contentType: string): string {
   const baseHashtags = ["#travel", "#wanderlust", "#travelgram", "#instatravel", "#traveloure"];
@@ -220,6 +232,8 @@ export default function ContentStudio() {
   const [, setLocation] = useLocation();
   const searchParams = useSearch();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  /** P0-11: the item the dialog is editing, or null when it is creating a new one. */
+  const [editingContentId, setEditingContentId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedContent, setSelectedContent] = useState<ContentItem | null>(null);
@@ -241,6 +255,63 @@ export default function ContentStudio() {
   const { data: nuggets = [], isLoading: nuggetsLoading } = useQuery<LocalKnowledgeNugget[]>({
     queryKey: ["/api/expert/knowledge-nuggets"],
     enabled: isLocalExpert,
+  });
+
+  // P0-11: the content library, read from its own store.
+  const { data: savedContent = [], isLoading: contentLoading } = useQuery<ContentItem[]>({
+    queryKey: ["/api/expert/content-items"],
+  });
+
+  const contentSaved = () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/expert/content-items"] });
+  };
+  /** The server's own sentence where it sent one - a refused schedule names the missing answer. */
+  const contentError = (err: unknown, fallback: string) => {
+    toast({ title: "Couldn't save", description: parseApiErrorMessage(err, fallback), variant: "destructive" });
+  };
+
+  const createContentMutation = useMutation({
+    mutationFn: (data: Record<string, unknown>) => apiRequest("POST", "/api/expert/content-items", data),
+    onSuccess: () => {
+      contentSaved();
+      toast({ title: "Saved", description: "Your content is in your library." });
+      setIsCreateOpen(false);
+      setEditingContentId(null);
+      form.reset();
+    },
+    onError: (err) => contentError(err, "Please check the fields and try again."),
+  });
+
+  const updateContentMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) =>
+      apiRequest("PATCH", `/api/expert/content-items/${id}`, data),
+    onSuccess: () => {
+      contentSaved();
+      toast({ title: "Saved", description: "Your changes are in your library." });
+      setIsCreateOpen(false);
+      setEditingContentId(null);
+      form.reset();
+    },
+    onError: (err) => contentError(err, "Please check the fields and try again."),
+  });
+
+  const setContentStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: ContentItem["status"] }) =>
+      apiRequest("PATCH", `/api/expert/content-items/${id}/status`, { status }),
+    onSuccess: () => {
+      contentSaved();
+      toast({ title: "Status updated" });
+    },
+    onError: (err) => contentError(err, "Please try again."),
+  });
+
+  const deleteContentMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/expert/content-items/${id}`),
+    onSuccess: () => {
+      contentSaved();
+      toast({ title: "Deleted" });
+    },
+    onError: (err) => contentError(err, "Please try again."),
   });
 
   const nuggetForm = useForm<NuggetFormData>({
@@ -469,43 +540,86 @@ export default function ContentStudio() {
     }
   };
 
-  const filteredContent = mockContent.filter(item => {
+  const filteredContent = savedContent.filter(item => {
+    // A destination the expert left blank is NULL on the row, so it is read as empty rather than
+    // crashing the whole library on one unanswered field.
     const matchesSearch = item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                         item.destination.toLowerCase().includes(searchQuery.toLowerCase());
+                         (item.destination ?? "").toLowerCase().includes(searchQuery.toLowerCase());
     const matchesTab = activeTab === "all" || item.status === activeTab || item.contentType === activeTab;
     return matchesSearch && matchesTab;
   });
 
+  /**
+   * P0-11: the form SAVES now.
+   *
+   * It used to refuse: with no store, the only thing it could do was publish to Instagram, and
+   * anything else was answered "Nothing was saved". The save is the primary action and the
+   * Instagram publish rides it - the item is persisted FIRST, so a failed Instagram call leaves
+   * the expert's work in their library rather than losing it (CLAUDE.md 15b: an ancillary effect
+   * may not fail the operation that authorized it).
+   */
   const onSubmit = async (data: ContentFormData) => {
-    try {
-      if (data.publishToInstagram && isInstagramConnected && data.coverImageUrl) {
-        const caption = data.instagramCaption 
-          ? `${data.instagramCaption}\n\n${data.instagramHashtags}` 
-          : `${data.title}\n\n${data.description}\n\n${data.instagramHashtags}`;
-        
-        publishToInstagramMutation.mutate({
-          imageUrl: data.coverImageUrl,
-          caption: caption,
-        });
-      } else {
-        // §13: this form has no draft store — nothing is saved on Traveloure. Say so and keep the
-        // dialog open rather than claim a draft exists.
+    const payload: Record<string, unknown> = {
+      title: data.title,
+      contentType: data.contentType,
+      description: data.description,
+      destination: data.destination,
+      coverImageUrl: data.coverImageUrl || "",
+      // The form holds tags as one comma-separated field; the store holds a list.
+      tags: (data.tags ?? "").split(",").map((t) => t.trim()).filter(Boolean),
+      instagramCaption: data.instagramCaption,
+      instagramHashtags: data.instagramHashtags,
+      status: data.status,
+    };
+
+    if (editingContentId) {
+      updateContentMutation.mutate({ id: editingContentId, data: payload });
+    } else {
+      createContentMutation.mutate(payload);
+    }
+
+    // The Instagram publish is a SEPARATE effect, offered only when it can actually run. Its own
+    // mutation reports its own outcome; it never decides whether the save happened.
+    if (data.publishToInstagram) {
+      if (!isInstagramConnected) {
         toast({
-          title: "Nothing was saved",
-          description: !isInstagramConnected
-            ? "Drafts aren't stored yet. Connect Instagram to publish this post."
-            : !data.coverImageUrl
-              ? "Add a cover image to publish to Instagram. Drafts aren't stored yet."
-              : "Turn on Publish to Instagram to post this. Drafts aren't stored yet.",
+          title: "Saved, not posted",
+          description: "Connect Instagram to publish this post.",
           variant: "destructive",
         });
-        return;
+      } else if (!data.coverImageUrl) {
+        toast({
+          title: "Saved, not posted",
+          description: "Add a cover image to publish to Instagram.",
+          variant: "destructive",
+        });
+      } else {
+        publishToInstagramMutation.mutate({
+          imageUrl: data.coverImageUrl,
+          caption: data.instagramCaption
+            ? `${data.instagramCaption}\n\n${data.instagramHashtags}`
+            : `${data.title}\n\n${data.description}\n\n${data.instagramHashtags}`,
+        });
       }
-      setIsCreateOpen(false);
-      form.reset();
-    } catch (error) {
-      toast({ title: "Error", description: "Failed to create content", variant: "destructive" });
     }
+  };
+
+  /** P0-11: open the dialog on an existing item, with its own values in the form. */
+  const startEditContent = (item: ContentItem) => {
+    setEditingContentId(item.id);
+    form.reset({
+      title: item.title,
+      contentType: item.contentType,
+      description: item.description ?? "",
+      destination: item.destination ?? "",
+      coverImageUrl: item.coverImageUrl ?? "",
+      tags: Array.isArray(item.tags) ? item.tags.join(", ") : "",
+      instagramCaption: item.instagramCaption ?? "",
+      instagramHashtags: item.instagramHashtags ?? "",
+      publishToInstagram: false,
+      status: item.status,
+    });
+    setIsCreateOpen(true);
   };
 
   const getContentTypeInfo = (typeId: string) => {
@@ -925,7 +1039,7 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Content</p>
-                  <p className="text-2xl font-bold">{mockContent.length}</p>
+                  <p className="text-2xl font-bold">{savedContent.length}</p>
                 </div>
                 <FileText className="w-8 h-8 text-muted-foreground/50" />
               </div>
@@ -936,7 +1050,7 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Published</p>
-                  <p className="text-2xl font-bold text-green-600">{mockContent.filter(c => c.status === "published").length}</p>
+                  <p className="text-2xl font-bold text-green-600">{savedContent.filter(c => c.status === "published").length}</p>
                 </div>
                 <CheckCircle className="w-8 h-8 text-green-500/50" />
               </div>
@@ -947,7 +1061,9 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Views</p>
-                  <p className="text-2xl font-bold">{mockContent.reduce((acc, c) => acc + c.views, 0).toLocaleString()}</p>
+                  {/* P0-11: nothing measures views for this library, so "0" would be a claim that
+                      nothing was viewed rather than that nothing was counted (CLAUDE.md 13). */}
+                  <p className="text-2xl font-bold text-muted-foreground" data-testid="text-content-views">{EXPERT_CONTENT_NOT_MEASURED}</p>
                 </div>
                 <Eye className="w-8 h-8 text-muted-foreground/50" />
               </div>
@@ -958,7 +1074,8 @@ export default function ContentStudio() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-sm text-muted-foreground">Total Likes</p>
-                  <p className="text-2xl font-bold text-rose-600">{mockContent.reduce((acc, c) => acc + c.likes, 0).toLocaleString()}</p>
+                  {/* P0-11: same, and for the same reason. */}
+                  <p className="text-2xl font-bold text-muted-foreground" data-testid="text-content-likes">{EXPERT_CONTENT_NOT_MEASURED}</p>
                 </div>
                 <Heart className="w-8 h-8 text-rose-500/50" />
               </div>
@@ -1023,14 +1140,28 @@ export default function ContentStudio() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem data-testid={`menu-edit-${item.id}`}>
+                        {/* P0-11: both of these were decorative - no onClick at all. */}
+                        <DropdownMenuItem onClick={() => startEditContent(item)} data-testid={`menu-edit-${item.id}`}>
                           <Edit2 className="w-4 h-4 mr-2" />
                           Edit
                         </DropdownMenuItem>
-                        <DropdownMenuItem data-testid={`menu-duplicate-${item.id}`}>
-                          <Copy className="w-4 h-4 mr-2" />
-                          Duplicate
-                        </DropdownMenuItem>
+                        {item.status !== "published" ? (
+                          <DropdownMenuItem
+                            onClick={() => setContentStatusMutation.mutate({ id: item.id, status: "published" })}
+                            data-testid={`menu-publish-${item.id}`}
+                          >
+                            <Send className="w-4 h-4 mr-2" />
+                            Mark as published
+                          </DropdownMenuItem>
+                        ) : (
+                          <DropdownMenuItem
+                            onClick={() => setContentStatusMutation.mutate({ id: item.id, status: "draft" })}
+                            data-testid={`menu-unpublish-${item.id}`}
+                          >
+                            <Clock className="w-4 h-4 mr-2" />
+                            Move back to draft
+                          </DropdownMenuItem>
+                        )}
                         {!item.instagramPostId && (
                           <DropdownMenuItem
                             data-testid={`menu-instagram-${item.id}`}
@@ -1056,7 +1187,7 @@ export default function ContentStudio() {
                               }
                               publishToInstagramMutation.mutate({
                                 imageUrl: item.coverImageUrl,
-                                caption: `${item.title}\n\n${item.destination}`,
+                                caption: [item.title, item.destination].filter(Boolean).join("\n\n"),
                               });
                             }}
                           >
@@ -1065,7 +1196,11 @@ export default function ContentStudio() {
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive" data-testid={`menu-delete-${item.id}`}>
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => deleteContentMutation.mutate(item.id)}
+                          data-testid={`menu-delete-${item.id}`}
+                        >
                           <Trash2 className="w-4 h-4 mr-2" />
                           Delete
                         </DropdownMenuItem>
@@ -1076,20 +1211,17 @@ export default function ContentStudio() {
                 </CardHeader>
                 <CardContent className="pb-4">
                   <p className="text-sm text-muted-foreground line-clamp-2 mb-3">{item.description}</p>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                    <MapPin className="w-3.5 h-3.5" />
-                    <span>{item.destination}</span>
-                  </div>
+                  {item.destination && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
+                      <MapPin className="w-3.5 h-3.5" />
+                      <span>{item.destination}</span>
+                    </div>
+                  )}
                   <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-4">
-                      <span className="flex items-center gap-1">
-                        <Eye className="w-3.5 h-3.5" />
-                        {item.views.toLocaleString()}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Heart className="w-3.5 h-3.5" />
-                        {item.likes.toLocaleString()}
-                      </span>
+                    {/* P0-11: no column counts views or likes, so the card shows neither rather
+                        than two zeroes that read as "nobody looked" (CLAUDE.md 13). */}
+                    <div className="flex items-center gap-4 text-muted-foreground">
+                      <span data-testid={`text-card-engagement-${item.id}`}>{EXPERT_CONTENT_NOT_MEASURED}</span>
                     </div>
                     <span className="text-muted-foreground">
                       {new Date(item.updatedAt).toLocaleDateString()}
@@ -1117,12 +1249,21 @@ export default function ContentStudio() {
           </Card>
         )}
 
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        {/* P0-11: closing the dialog clears the item it was editing, so "Create" never opens
+            prefilled with the last item edited. */}
+        <Dialog
+          open={isCreateOpen}
+          onOpenChange={(open) => {
+            setIsCreateOpen(open);
+            if (!open) { setEditingContentId(null); form.reset(); }
+          }}
+        >
           <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Create New Content</DialogTitle>
+              <DialogTitle>{editingContentId ? "Edit content" : "Create new content"}</DialogTitle>
               <DialogDescription>
-                Publish a post to Instagram. Drafts aren't saved on Traveloure yet.
+                {/* P0-11: this said drafts were not saved. They are. */}
+                Saved to your library. Turn on Publish to Instagram to post it as well.
               </DialogDescription>
             </DialogHeader>
 

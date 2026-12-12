@@ -8,7 +8,15 @@
  */
 import { z } from "zod";
 
-export const SAVED_CONTENT_TYPES = ["gem", "hotel", "activity", "service"] as const;
+/**
+ * The kinds a traveler may save to their places.
+ *
+ * `event` joined the list on Dec 10 2026 (owner-approved, Details follow-up): board 5 draws Save on an event's Details.
+ * `package` joined it the same day, for a ready-made's Details (the modals board's fix 5)
+ * view, and the shelf admits every kind here. The set is APP-ENFORCED (this enum + `saved_items.content_type`, a plain
+ * varchar with no CHECK), so adding a kind is not a migration.
+ */
+export const SAVED_CONTENT_TYPES = ["gem", "hotel", "activity", "service", "event", "package"] as const;
 export type SavedContentType = (typeof SAVED_CONTENT_TYPES)[number];
 
 export const saveItemBodySchema = z

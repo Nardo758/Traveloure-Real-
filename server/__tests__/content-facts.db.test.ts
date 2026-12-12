@@ -309,6 +309,13 @@ test("C5: no Places fact reaches a public route", async () => {
     // plan, no item, `origin <> 'places_api'` in SQL) for /api/admin/issue-queue behind the blanket admin guard.
     // The Ops Bot's /api/bot/queue projection carries only the row id, kind, market and age — never fact content.
     "server/services/issue-queue.service.ts",
+    // A bought ready-made carries the stop facts its expert confirmed (Leon, Dec 11 2026). The purchase calls the one
+    // writer module (`copyConfirmedFactsForClone`), which copies only verified, live `expert_nugget` rows from the
+    // listing's own build onto the buyer's plan, and removes them again if the purchase claim is lost. It reads no
+    // fact content and never a Places row; the buyer then reads the copies behind the plan's own gate.
+    "server/services/ready-made-purchase.service.ts",
+    // The pure half of that copy: which rows are carried and the shape of a copy. No database access.
+    "server/services/content-facts/confirmed-fact-copy.pure.ts",
   ]);
   const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
   const offenders: string[] = [];

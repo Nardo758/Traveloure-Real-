@@ -41,6 +41,7 @@ before(async () => {
 
 after(async () => {
   try {
+    await db.execute(sql`DELETE FROM provider_services WHERE user_id = ${USER}`).catch(() => {});
     await db.execute(sql`DELETE FROM local_expert_forms WHERE user_id = ${USER}`).catch(() => {});
     await db.execute(sql`DELETE FROM users WHERE id = ${USER}`).catch(() => {});
   } finally {
@@ -79,7 +80,11 @@ test("T4 — 0 approved experts ⇒ false; 1 ⇒ true; a test account never coun
     VALUES (${`${USER}-form`}, ${USER}, 'Copy', 'One', ${`${USER}@copy1.invalid`}, 'approved', 'Cartagena',
             ${JSON.stringify(["Cartagena"])}::jsonb, '[]'::jsonb, 'verified', 'complete')
   `);
-  assert.equal(await expertsLiveIn(MARKET), true, "one approved, routable expert in the market");
+  await db.execute(sql`
+    INSERT INTO provider_services (id, user_id, service_name, description, price, status, approval_status, delivery_method, city)
+    VALUES (${`${USER}-svc`}, ${USER}, 'Copy live offering', 'fixture', '35.00', 'active', 'approved', 'in_person', 'Cartagena')
+  `);
+  assert.equal(await expertsLiveIn(MARKET), true, "one approved, routable expert with a live offering in the market");
   assert.equal(await expertsLiveIn("porto"), false, "another market is not lit by it");
   await db.execute(sql`UPDATE users SET is_test = true WHERE id = ${USER}`);
   assert.equal(await expertsLiveIn(MARKET), false, "a test account never counts");

@@ -90,13 +90,49 @@ export function buildOfferingCaption(offering: OfferingShareOption): string {
   return `${offering.name}${location} — book it on Traveloure. Book direct through my link.`;
 }
 
+/**
+ * P0-12: what a share link IS, said out loud.
+ *
+ * A `/t/` short link is the tracked one: it is what `GET /api/me/link-analytics` counts, and it is
+ * what every surface offering this button promises. The plain public URL works for sharing and is
+ * counted by nothing.
+ *
+ * This function used to return a bare string and swallow every failure, handing back the untracked
+ * public URL as though it were the tracked one. A caller could not tell the two apart - the
+ * distribute page even wrapped it in a try/catch that could never fire, stored the untracked URL
+ * as its "minted" link, and went on showing the owner an attribution promise beside it. The owner
+ * shared a link, the stats stayed at zero, and nothing anywhere said why.
+ *
+ * So the outcome is returned, not hidden. The fallback URL is still handed back, because a plain
+ * page link is better than no link at all - what changes is that the caller now knows, and says so.
+ */
+export interface ShortLinkOutcome {
+  /** The URL to share. Always usable. */
+  url: string;
+  /** true = the server minted the tracked `/t/` link. false = the plain public URL. */
+  tracked: boolean;
+  /** Why it is untracked, for the caller's own message. null when tracked. */
+  reason: string | null;
+}
+
+export const SHORT_LINK_COPY = {
+  /** Said whenever an untracked link is handed over, so the stats are never a surprise. */
+  untracked: "This is the plain page link. Your tracked link could not be created, so this share will not appear in your link stats.",
+  untrackedTitle: "Link copied, but not tracked",
+} as const;
+
 export async function ensureShortLink(
   // D4 (migration 193): optional `frame` — omit for the historical untagged link (unchanged
   // behavior). Passing a frame gets its OWN short link (server-side dedupe keys on it too), so a
   // frame-tagged link never collides with — or gets served instead of — the generic one.
   body: { targetType: string; targetId?: string; frame?: ShareFrame },
   fallbackHref: string,
-): Promise<string> {
+): Promise<ShortLinkOutcome> {
+  const fallback = (reason: string): ShortLinkOutcome => ({
+    url: `${window.location.origin}${fallbackHref}`,
+    tracked: false,
+    reason,
+  });
   try {
     const res = await fetch("/api/short-links", {
       method: "POST",
@@ -104,12 +140,14 @@ export async function ensureShortLink(
       credentials: "include",
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`Failed (${res.status})`);
-    const data = (await res.json()) as { url: string };
-    return `${window.location.origin}${data.url}`;
-  } catch {
-    // Graceful fallback to the existing full public URL (same pattern as MyOfferingsTable's share()).
-    return `${window.location.origin}${fallbackHref}`;
+    if (!res.ok) return fallback(`short_link_${res.status}`);
+    const data = (await res.json()) as { url?: unknown };
+    // A 200 with no url is not a tracked link either, and silently concatenating `undefined` onto
+    // the origin would hand over a broken address while reporting success.
+    if (typeof data?.url !== "string" || data.url.length === 0) return fallback("short_link_no_url");
+    return { url: `${window.location.origin}${data.url}`, tracked: true, reason: null };
+  } catch (err) {
+    return fallback(err instanceof Error && err.name === "TypeError" ? "short_link_offline" : "short_link_error");
   }
 }
 
@@ -251,7 +289,7 @@ export function ShareActions({
   idPrefix,
 }: {
   caption: string;
-  onGetLink: () => Promise<string>;
+  onGetLink: () => Promise<ShortLinkOutcome>;
   idPrefix: string;
 }) {
   const { toast } = useToast();
@@ -260,10 +298,17 @@ export function ShareActions({
   async function run(kind: "copy" | "whatsapp" | "x") {
     setBusy(kind);
     try {
-      const link = await onGetLink();
+      // P0-12: the outcome, not a bare string. An untracked link is still shared - the owner is
+      // just told, so the empty stats are never a mystery.
+      const outcome = await onGetLink();
+      const link = outcome.url;
       if (kind === "copy") {
         await navigator.clipboard.writeText(`${caption}\n\n${link}`);
-        toast({ title: "Copied", description: "Caption + link copied to your clipboard." });
+        toast(
+          outcome.tracked
+            ? { title: "Copied", description: "Caption + link copied to your clipboard." }
+            : { title: SHORT_LINK_COPY.untrackedTitle, description: SHORT_LINK_COPY.untracked, variant: "destructive" },
+        );
       } else if (kind === "whatsapp") {
         window.open(
           `https://wa.me/?text=${encodeURIComponent(`${caption}\n\n${link}`)}`,
@@ -276,6 +321,11 @@ export function ShareActions({
           "_blank",
           "noopener,noreferrer",
         );
+      }
+      // P0-12: an untracked link opened into WhatsApp or X is told too, after the window opens -
+      // the share still happens, and the owner learns it will not be counted.
+      if (!outcome.tracked && kind !== "copy") {
+        toast({ title: "Shared, but not tracked", description: SHORT_LINK_COPY.untracked, variant: "destructive" });
       }
     } catch {
       toast({ title: "Something went wrong", description: "Please try again.", variant: "destructive" });
@@ -320,6 +370,43 @@ export function ShareActions({
   );
 }
 
+/** P0-15: the two inline literals this file already used, named once so new blocks add none. */
+/**
+ * P0-15: ruling 22(c) / GC-1 stated on the surface, ONE sentence read by the service route card
+ * and the ready-made map card. Both draw stop SEQUENCE, so both have to say so, and a second copy
+ * would drift the day the wording moves (CLAUDE.md 18 rule 1).
+ */
+const SEQUENCE_NOT_ROUTING = "Shows your stops in order - not a travel route, and no distances or times.";
+
+const HAIRLINE = "#E8E8E2";
+const CORAL_TEXT = "#E85D55";
+
+/**
+ * P0-15: the Ready Made Trip's four share cards, as `READY_MADE_SHARE_FORMATS` defines them
+ * (server/services/ready-made-share-image.service.ts). Sizes are that module's own; they are
+ * written here as the LABEL the author reads, never as a second source of the render size.
+ *
+ * `og` carries no Instagram action: it is the link-preview card, which Instagram does not post.
+ */
+const READY_MADE_SHARE_CARDS = [
+  { format: "cover" as const, label: "Cover · portrait card · 1080×1350", instagram: true, note: null },
+  {
+    format: "map" as const,
+    label: "Map · portrait card · 1080×1350",
+    instagram: true,
+    // Ruling 22(c) / GC-1, stated on the surface exactly as the service route card states it.
+    note: SEQUENCE_NOT_ROUTING,
+  },
+  { format: "story" as const, label: "Story · full-screen · 1080×1920", instagram: true, note: null },
+  { format: "og" as const, label: "Link preview · landscape · 1200×630", instagram: false, note: null },
+] as const;
+
+type ReadyMadeShareCardFormat = (typeof READY_MADE_SHARE_CARDS)[number]["format"];
+
+function readyMadeShareImageUrl(id: string, format: ReadyMadeShareCardFormat): string {
+  return `/api/share-image/ready-made/${id}.png?format=${format}`;
+}
+
 /**
  * OfferingShareDetail — the share kit for ONE offering: feed/story share images (service
  * lane only, matching the F2 approved+active gate share-images.routes.ts enforces — the
@@ -334,6 +421,14 @@ export function OfferingShareDetail({
   showImages: boolean;
 }) {
   const [caption, setCaption] = useState("");
+  /**
+   * P0-15: ready-made cards that this trip has no image for, collapsed as each one errors.
+   * Reset per offering, so opening a second trip never inherits the first one's absences.
+   */
+  const [hiddenCards, setHiddenCards] = useState<ReadyMadeShareCardFormat[]>([]);
+  useEffect(() => {
+    setHiddenCards([]);
+  }, [offering.id]);
   // Ruling 22(d): the Route frame only exists for a service that HAS route stops — the
   // share-image endpoint 404s otherwise (honest absence, §13) and the img onError below
   // collapses the block instead of showing a broken image.
@@ -373,14 +468,14 @@ export function OfferingShareDetail({
               src={`/api/share-image/service/${offering.id}.png?format=feed`}
               alt={`${offering.name} — feed share card`}
               className="w-full rounded-lg border"
-              style={{ borderColor: "#E8E8E2" }}
+              style={{ borderColor: HAIRLINE }}
               data-testid={`img-share-feed-${offering.id}`}
             />
             <a
               href={`/api/share-image/service/${offering.id}.png?format=feed`}
               download={`${offering.id}-feed.png`}
               className="inline-flex items-center gap-1 text-xs font-medium"
-              style={{ color: "#E85D55" }}
+              style={{ color: CORAL_TEXT }}
               data-testid={`link-download-feed-${offering.id}`}
             >
               <Download className="w-3 h-3" /> Download image
@@ -398,14 +493,14 @@ export function OfferingShareDetail({
               src={`/api/share-image/service/${offering.id}.png?format=story`}
               alt={`${offering.name} — story share card`}
               className="w-full rounded-lg border"
-              style={{ borderColor: "#E8E8E2" }}
+              style={{ borderColor: HAIRLINE }}
               data-testid={`img-share-story-${offering.id}`}
             />
             <a
               href={`/api/share-image/service/${offering.id}.png?format=story`}
               download={`${offering.id}-story.png`}
               className="inline-flex items-center gap-1 text-xs font-medium"
-              style={{ color: "#E85D55" }}
+              style={{ color: CORAL_TEXT }}
               data-testid={`link-download-story-${offering.id}`}
             >
               <Download className="w-3 h-3" /> Download image
@@ -427,7 +522,7 @@ export function OfferingShareDetail({
                       the frame draws the stop SEQUENCE, never travel routing or invented
                       distances/durations. */}
                   <p className="text-[11px] text-muted-foreground" data-testid={`text-route-guardrail-${offering.id}`}>
-                    Shows your stops in order — not a travel route, and no distances or times.
+                    {SEQUENCE_NOT_ROUTING}
                   </p>
                 </>
               )}
@@ -437,7 +532,7 @@ export function OfferingShareDetail({
                     src={`/api/share-image/service/${offering.id}.png?format=route`}
                     alt={`${offering.name} — route share card`}
                     className="w-full rounded-lg border"
-                    style={{ borderColor: "#E8E8E2" }}
+                    style={{ borderColor: HAIRLINE }}
                     onError={() => setRouteAvailable(false)}
                     data-testid={`img-share-route-${offering.id}`}
                   />
@@ -445,7 +540,7 @@ export function OfferingShareDetail({
                     href={`/api/share-image/service/${offering.id}.png?format=route`}
                     download={`${offering.id}-route.png`}
                     className="inline-flex items-center gap-1 text-xs font-medium"
-                    style={{ color: "#E85D55" }}
+                    style={{ color: CORAL_TEXT }}
                     data-testid={`link-download-route-${offering.id}`}
                   >
                     <Download className="w-3 h-3" /> Download image
@@ -460,6 +555,60 @@ export function OfferingShareDetail({
                 idPrefix={`offering-route-${offering.id}`}
               />
             </div>
+          )}
+        </div>
+      ) : offering.lane === "ready_made" ? (
+        /**
+         * P0-15: the Ready Made Trip's four cards, which have existed since slice B2
+         * (`READY_MADE_SHARE_FORMATS` = cover, map, story, og) behind
+         * `/api/share-image/ready-made/:id.png`. This panel told the author they did not exist.
+         *
+         * Each card collapses on its own error rather than showing a broken image, because two of
+         * them legitimately 404: `map` is not served while any located stop's point is Google
+         * (GC-1), and every format 404s for a listing that is not on sale. An absent card is an
+         * honest absence (CLAUDE.md 13); the caption and link below are unaffected.
+         */
+        <div className="grid sm:grid-cols-2 gap-4">
+          {READY_MADE_SHARE_CARDS.filter((card) => !hiddenCards.includes(card.format)).map((card) => (
+            <div key={card.format} className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">{card.label}</p>
+              {card.note && (
+                <p className="text-[11px] text-muted-foreground" data-testid={`text-rmt-note-${card.format}-${offering.id}`}>
+                  {card.note}
+                </p>
+              )}
+              <img
+                src={readyMadeShareImageUrl(offering.id, card.format)}
+                alt={`${offering.name} ${card.label}`}
+                className="w-full rounded-lg border"
+                style={{ borderColor: HAIRLINE }}
+                onError={() => setHiddenCards((prev) => (prev.includes(card.format) ? prev : [...prev, card.format]))}
+                data-testid={`img-share-rmt-${card.format}-${offering.id}`}
+              />
+              <a
+                href={`${readyMadeShareImageUrl(offering.id, card.format)}&download=1`}
+                download={`${offering.id}-${card.format}.png`}
+                className="inline-flex items-center gap-1 text-xs font-medium"
+                style={{ color: CORAL_TEXT }}
+                data-testid={`link-download-rmt-${card.format}-${offering.id}`}
+              >
+                <Download className="w-3 h-3" /> Download image
+              </a>
+              {card.instagram && (
+                <InstagramPublishButton
+                  imageUrl={readyMadeShareImageUrl(offering.id, card.format)}
+                  caption={caption}
+                  format={card.format === "story" ? "story" : undefined}
+                  available
+                  idPrefix={`offering-rmt-${card.format}-${offering.id}`}
+                />
+              )}
+            </div>
+          ))}
+          {hiddenCards.length === READY_MADE_SHARE_CARDS.length && (
+            <p className="text-xs text-muted-foreground" data-testid={`text-rmt-no-cards-${offering.id}`}>
+              No share images for this trip right now. The link and caption below still work.
+            </p>
           )}
         </div>
       ) : (
@@ -507,14 +656,14 @@ function ReviewOpportunityCard({
   return (
     <div
       className="rounded-lg border p-3 space-y-2"
-      style={{ borderColor: "#E8E8E2" }}
+      style={{ borderColor: HAIRLINE }}
       data-testid={`card-opportunity-review-${o.reviewId}`}
     >
       <img
         src={imageUrl}
         alt={`${o.rating}★ review on ${o.serviceName}`}
         className="w-full rounded-md border"
-        style={{ borderColor: "#E8E8E2" }}
+        style={{ borderColor: HAIRLINE }}
         onError={() => setImageFailed(true)}
         data-testid={`img-opportunity-review-${o.reviewId}`}
       />
@@ -563,7 +712,7 @@ function SlotOpportunityCard({
   return (
     <div
       className="rounded-lg border p-3 space-y-2"
-      style={{ borderColor: "#E8E8E2" }}
+      style={{ borderColor: HAIRLINE }}
       data-testid={`card-opportunity-slots-${o.serviceId}`}
     >
       {!imageFailed && (
@@ -571,7 +720,7 @@ function SlotOpportunityCard({
           src={imageUrl}
           alt={`${o.serviceName} — ${SHARE_FRAME_LABEL[o.suggestedFrame]} share card`}
           className="w-full rounded-md border"
-          style={{ borderColor: "#E8E8E2" }}
+          style={{ borderColor: HAIRLINE }}
           onError={() => setImageFailed(true)}
           data-testid={`img-opportunity-slots-${o.serviceId}`}
         />

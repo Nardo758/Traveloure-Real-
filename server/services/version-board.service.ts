@@ -23,7 +23,7 @@
  */
 import { stampItemSourceClass } from "@shared/content-tiers";
 import crypto from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../db";
 import { feeLedger, itineraryComparisons, itineraryItems, itineraryVariantItems, itineraryVariantMetrics, itineraryVariants, planDayRetimes, trips } from "@shared/schema";
 import { rowCoordinatesTrusted } from "@shared/ai-place-text";
@@ -53,7 +53,7 @@ import { planRole } from "./plan-option-sets.service";
 import { recordRunOutcome } from "./optimizer-runs.service";
 import { optimizerFreeRetimes } from "../config/optimizer-retimes.config";
 import { complexityTier, retimeDayInOrder } from "./smart-sequencing.service";
-import { getFee } from "./optimization-fee.service";
+import { getOptimizeRunFee } from "./optimization-fee.service";
 import { OPTIMIZER_RUN_TOLL_SOURCE_TYPE } from "./fee-ledger.service";
 import { coversAction, tripHasPass } from "./trip-entitlement.service";
 
@@ -131,6 +131,9 @@ async function planStops(tripId: string, exec: any = db): Promise<Array<BoardSto
       lat: num(r.latitude),
       lng: num(r.longitude),
       sourceVariantId: r.sourceVariantId ?? null,
+      coordSource: r.coordSource ?? null,
+      priceCents: Number.isFinite(Number(r.estimatedCost)) && r.estimatedCost !== "" ? Math.round(Number(r.estimatedCost) * 100) : null,
+      currency: r.currency ?? null,
       routingStatus: r.routingStatus ?? null,
       // A fixed point the optimizer never moves (the same classes apply-days never touches).
       fixed: r.routingStatus !== "in_planning" || !!r.bookingId || itineraryItemIsMachineProtected(r),
@@ -162,6 +165,8 @@ function toBoardStop(r: typeof itineraryVariantItems.$inferSelect): BoardStop {
     durationMinutes: r.duration ?? null,
     lat: num(r.latitude),
     lng: num(r.longitude),
+    coordSource: typeof (r.metadata as any)?.coordSource === "string" ? (r.metadata as any).coordSource : null,
+    priceCents: r.price != null && Number.isFinite(Number(r.price)) ? Math.round(Number(r.price) * 100) : null,
   };
 }
 
@@ -272,7 +277,7 @@ export async function paidRetimeFee(tripId: string): Promise<{ priceCents: numbe
   const eventType = trip?.eventType ?? undefined;
   const covered = await coversAction(tripId, "optimizer_run").catch(() => false);
   if (covered) return { priceCents: null, currency: null, coveredByTripPass: true, label: "covered by your Trip Pass" };
-  const resolved = await getFee(eventType, complexityTier(eventType)).catch(() => null);
+  const resolved = await getOptimizeRunFee(eventType, complexityTier(eventType)).catch(() => null);
   if (!resolved || resolved.isDisabled || !(resolved.priceCents > 0)) return { priceCents: null, currency: null, coveredByTripPass: false, label: null };
   const amount = (resolved.priceCents / 100).toFixed(2);
   const label = resolved.currency && resolved.currency.toUpperCase() !== "USD" ? `${resolved.currency.toUpperCase()} ${amount}` : `$${amount}`;
@@ -323,6 +328,23 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
   });
   const badges = versionBadges(versions.map((x) => ({ id: x.v.id, stops: x.stops })));
   const recommendedId = recommendedVersion(versions.map((x) => ({ id: x.v.id, stops: x.stops })));
+  const travelRows = await db
+    .select({ variantId: itineraryVariantMetrics.variantId, value: itineraryVariantMetrics.value })
+    .from(itineraryVariantMetrics)
+    .where(and(
+      inArray(itineraryVariantMetrics.variantId, run.variants.map((v) => v.id)),
+      eq(itineraryVariantMetrics.metricKey, "travel_time"),
+    ));
+  const travelBy = new Map(travelRows.map((r) => [r.variantId, Number(r.value)]));
+  // The run's baseline "Your plan" travel, so T5 can say what the version saves. Absent when the
+  // comparison stored no baseline or it had no travel figure.
+  const [baseline] = await db
+    .select({ travelTime: itineraryVariants.totalTravelTime })
+    .from(itineraryVariants)
+    .where(and(eq(itineraryVariants.comparisonId, run.comparisonId), ne(itineraryVariants.source, "ai_optimized")))
+    .orderBy(asc(itineraryVariants.createdAt))
+    .limit(1);
+  const draftTravelMinutes = baseline?.travelTime ?? null;
   const used = await retimeCounts(tripId, run.runAt);
   const free: Record<string, boolean> = {};
   const unlimited = await tripHasPass(tripId).catch(() => false);
@@ -339,6 +361,7 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
     // FB-1 step 5c: a flag-only issue never held a version, so it is not "still in the way".
     blocked = { heldCount: run.held.length, openIssues: checkPlan(input).issues.filter((i) => !isFlagOnlyIssue(i)) };
   }
+  const currency = plan.find((p) => p.currency)?.currency ?? null;
   return {
     run: {
       comparisonId: run.comparisonId,
@@ -347,19 +370,31 @@ export async function loadVersionsBoard(tripId: string, now = new Date(), viewer
       ...((await viewerOwnsPlan(tripId, viewerId)) ? { charge: await runCharge(run.comparisonId, run.runAt) } : {}),
     },
     plan: { stops: plan },
-    versions: versions.map(({ v, i, stops }) => ({
-      variantId: v.id,
-      // FB-1 step 3: the label follows the version's own slot, so a held A never relabels B as "A".
-      label: versionLabel(v.sortOrder != null && v.sortOrder >= 1 ? v.sortOrder - 1 : i),
-      name: v.name,
-      badge: badges.get(v.id) ?? null,
-      recommended: recommendedId === v.id,
-      anchor: anchorOf(v),
-      flags: flags.get(v.id) ?? [],
-      coverageReduced: reduced.has(v.id),
-      stops,
-      days: diffVersionDays(plan, stops),
-    })),
+    versions: versions.map(({ v, i, stops }) => {
+      const priced = stops.filter((s) => s.priceCents != null);
+      const estimateCents = priced.length ? priced.reduce((sum, s) => sum + (s.priceCents ?? 0), 0) : null;
+      const travelMinutes = travelBy.get(v.id);
+      return {
+        variantId: v.id,
+        // FB-1 step 3: the label follows the version's own slot, so a held A never relabels B as "A".
+        label: versionLabel(v.sortOrder != null && v.sortOrder >= 1 ? v.sortOrder - 1 : i),
+        name: v.name,
+        badge: badges.get(v.id) ?? null,
+        recommended: recommendedId === v.id,
+        anchor: anchorOf(v),
+        flags: flags.get(v.id) ?? [],
+        coverageReduced: reduced.has(v.id),
+        stops,
+        days: diffVersionDays(plan, stops),
+        travelMinutes: typeof travelMinutes === "number" && Number.isFinite(travelMinutes) ? travelMinutes : null,
+        estimateCents,
+        notPriced: stops.length - priced.length,
+        currency,
+        savedMinutes: typeof travelMinutes === "number" && Number.isFinite(travelMinutes) && draftTravelMinutes != null
+          ? Math.max(0, draftTravelMinutes - travelMinutes)
+          : null,
+      };
+    }),
     ...(blocked ? { blocked } : {}),
     retimes: { limit, used, windowEndsAt: new Date(run.runAt.getTime() + 24 * 3600_000).toISOString(), free, unlimited },
   };

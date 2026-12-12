@@ -167,7 +167,7 @@ export async function gatherOfferingCandidates(opts: {
   const effectiveTemplate = resolveTemplateKey(opts.templateKey);
 
   try {
-    const [result, inventory] = await Promise.all([
+    const [result, inventory, affiliateProductCount] = await Promise.all([
       db.execute(sql`
         SELECT
           sot.offering_type_key                   AS offering_id,
@@ -204,14 +204,27 @@ export async function gatherOfferingCandidates(opts: {
           )
       `),
       loadCoveringInventory(opts),
+      opts.marketCity
+        ? db.execute(sql`
+            SELECT count(*)::int AS n
+            FROM affiliate_products
+            WHERE lower(city) = lower(${opts.marketCity})
+              AND COALESCE(is_active, true) = true
+          `)
+        : Promise.resolve({ rows: [{ n: 0 }] } as any),
     ]);
 
     const rows = (result.rows ?? []) as any[];
+    const affiliateProducts = Number((affiliateProductCount as any).rows?.[0]?.n ?? 0);
     const candidates: RankInputCandidate[] = [];
     for (const r of rows) {
       const isAffiliate = r.source_type === "affiliate";
       const inv = isAffiliate ? null : inventory.get(String(r.category_key ?? "")) ?? null;
       if (!isAffiliate && !inv) continue;
+      // D4: an affiliate category is a shop window; with no real affiliate product for this market
+      // there is nothing behind it, so the API does not return it. A platform candidate already
+      // requires covering inventory above.
+      if (isAffiliate && affiliateProducts === 0) continue;
 
       const earnings = isAffiliate
         ? computeEarnings(r.aff_band_rate_type, r.aff_band_rate === null ? null : Number(r.aff_band_rate), null)

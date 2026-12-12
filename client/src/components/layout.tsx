@@ -73,8 +73,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { UserMenu } from "@/components/user-menu";
 import { NotificationBell } from "@/components/notification-bell";
-import { navGroupsConfig, authNavConfig, visibleFooterSections, activeNavGroupName } from "@/lib/nav-config";
+import { navGroupsConfig, authNavConfig, visibleFooterSections, activeNavGroupName, navEntryHref } from "@/lib/nav-config";
 import { TripStrip } from "@/components/trip/trip-strip";
+import { PaymentMethodSetupGate } from "@/components/payment/PaymentMethodSetupGate";
 // Cut-list #1 slice A: the ribbon still mounts on the MARKETING pages. It left the TRAVELER path
 // only, by dropping /experiences from TICKER_MARKETING_PATHS — not by unmounting it everywhere.
 import { CityTickerTape } from "@/components/CityTickerTape";
@@ -83,7 +84,7 @@ import { headerDatesTarget, headerPlanState } from "@/lib/header-plan";
 import { useActivePlan } from "@/hooks/use-active-plan";
 import { hasGuestPresenceCookie } from "@shared/guest-presence";
 import { useGuestPlan } from "@/lib/waitlist-guest-plan";
-import { useExpertsLive } from "@/lib/signup-mode";
+import { useDefaultCityPath, useExpertsLive } from "@/lib/signup-mode";
 
 // ── Icon maps ─────────────────────────────────────────────────────────────────
 // ONE source object for the earn-grammar nav leaves (ruling 2026-08-25-nav-icons):
@@ -147,6 +148,7 @@ const navItems = navGroupsConfig.filter((group) => !group.hidden).map((group) =>
   shortName: group.shortName,
   shortI18nKey: group.shortI18nKey,
   href: group.href,
+  defaultCity: group.defaultCity,
   icon: ChevronDown,
   // The group-level footer leaf (nav-config `footer`), carried through verbatim. Rendered from
   // the config key alone — no group is named in the JSX — so a second group gaining one is a
@@ -223,6 +225,7 @@ function DesktopDropdown({
   // THE single planning entry (ruling 2026-08-28-single-planning-entry). The nav opens the same
   // chooser every other surface opens — it never routes to a planning page of its own.
   const planning = usePlanning();
+  const defaultCityPath = useDefaultCityPath();
   const [location] = useLocation();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -334,7 +337,7 @@ function DesktopDropdown({
           link. The one-open-menu rule (QA F6) is unchanged — it lives in `setOpenMenu`. */}
       {item.href ? (
         <Link
-          href={item.href}
+          href={navEntryHref(item.href, item.defaultCity, defaultCityPath)}
           ref={triggerRef as unknown as React.Ref<HTMLAnchorElement>}
           className={cn(
             "flex items-center text-[12.5px] font-medium tracking-[.05em] transition-colors px-3 py-2 rounded-md whitespace-nowrap",
@@ -476,7 +479,7 @@ function DesktopDropdown({
                       return (
                         <div key={child.name} className="group/featured relative flex items-center">
                           <Link
-                            href={child.href || "#"}
+                            href={navEntryHref(child.href, child.defaultCity, defaultCityPath) || "#"}
                             role="menuitem"
                             className={cn(sharedClass, "min-w-0 flex-1")}
                             data-testid={`link-nav-${slugify(child.name)}`}
@@ -543,7 +546,7 @@ function DesktopDropdown({
                     return (
                       <Link
                         key={child.name}
-                        href={child.href || "#"}
+                        href={navEntryHref(child.href, child.defaultCity, defaultCityPath) || "#"}
                         role="menuitem"
                         className={sharedClass}
                         data-testid={`link-nav-${slugify(child.name)}`}
@@ -562,7 +565,7 @@ function DesktopDropdown({
             {item.footer && (
               <div className="border-t border-[color:var(--earn-border)] mx-4 pt-2.5 pb-3">
                 <Link
-                  href={item.footer.href}
+                  href={navEntryHref(item.footer.href, item.footer.defaultCity, defaultCityPath)}
                   role="menuitem"
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-[12.5px] font-medium text-[color:var(--earn-teal-ink)] hover:underline",
@@ -613,6 +616,9 @@ function DesktopDropdown({
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const expertsLive = useExpertsLive();
+  // D2: the "Destinations" entries carry `defaultCity` in the config; their rendered href is the
+  // live default city feed, never the stale "/destinations".
+  const defaultCityPath = useDefaultCityPath();
   const { t } = useTranslation("nav");
   const { t: tCommon } = useTranslation("common");
   const { locale } = useLocale();
@@ -938,7 +944,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Button
                     size="sm"
                     className="text-sm text-white bg-[color:var(--coral-fill)] hover:bg-[color:var(--coral-fill)]/90"
-                    onClick={() => openSignInModal()}
+                    onClick={() => openSignInModal({ returnTo: `${window.location.pathname}${window.location.search}` })}
                     data-testid="button-sign-in"
                   >
                     {t("signIn")}
@@ -1045,7 +1051,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     className="w-full text-white bg-[color:var(--coral-fill)] hover:bg-[color:var(--coral-fill)]/90"
                     onClick={() => {
                       setIsMobileMenuOpen(false);
-                      openSignInModal();
+                      openSignInModal({ returnTo: `${window.location.pathname}${window.location.search}` });
                     }}
                     data-testid="button-mobile-sign-in-top"
                   >
@@ -1091,7 +1097,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                             return (
                               <Link
                                 key={child.name}
-                                href={child.href || "#"}
+                                href={navEntryHref(child.href, child.defaultCity, defaultCityPath) || "#"}
                                 className={mobileClass}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 data-testid={testId}
@@ -1108,7 +1114,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ) : (
                     <Link
                       key={item.name}
-                      href={item.href || "#"}
+                      href={navEntryHref(item.href ?? "", item.defaultCity, defaultCityPath) || "#"}
                       className={cn(
                         "flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium tracking-[.05em] transition-colors",
                         CHROME_LINK_REST,
@@ -1170,7 +1176,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       className="w-full mt-1 text-white bg-[color:var(--coral-fill)] hover:bg-[color:var(--coral-fill)]/90"
                       onClick={() => {
                         setIsMobileMenuOpen(false);
-                        openSignInModal();
+                        openSignInModal({ returnTo: `${window.location.pathname}${window.location.search}` });
                       }}
                       data-testid="button-mobile-sign-in"
                     >
@@ -1185,6 +1191,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </nav>
 
       <KyotoMarketNotice />
+
+      <PaymentMethodSetupGate placement="band" tone="site" />
 
       {/* Global trip strip — THE plan surface (header fix v2): sticky under the nav, fed the one plan state. */}
       <TripStrip planState={headerState} datesTarget={headerDates} signedIn={!!user} />
@@ -1260,7 +1268,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     link.href ? (
                       <li key={link.href}>
                         <Link
-                          href={link.href}
+                          href={navEntryHref(link.href, link.defaultCity, defaultCityPath)}
                           className={cn("transition-colors hover:text-[color:var(--earn-teal-ink)] hover:underline underline-offset-2", FOCUS_RING)}
                           data-testid={`link-footer-${link.href.replace(/^\//, '').replace(/[/?=]/g, '-')}`}
                         >

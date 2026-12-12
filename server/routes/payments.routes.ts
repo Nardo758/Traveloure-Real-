@@ -23,6 +23,8 @@ import {
   // units of EACH claimed slot this booking holds — read back by every release path.
   CLAIMED_SLOT_UNITS_KEY,
 } from "../services/checkout-claim.service";
+// L2-1: a suspended owner's listing is refused at the claim, with its own code and its own copy.
+import { ACCOUNT_STANDING_COPY, ProviderSuspendedError } from "../services/account-standing";
 // D6 rails attribution (docs/DECISIONS.md ruling 61): the chain from a shared link to the single
 // fee resolver. §14/§18 — the ref SELECTS a band lane and can carry no rate, amount or identity;
 // every rate still comes from `fee_bands` through `resolveProviderRate`, one call, inside the
@@ -88,10 +90,12 @@ import { resolveBookingEligibility } from "../services/booking-eligibility.servi
 // price column and the ONE sentence every rail refuses a priceless listing with (s18 rule 1).
 import {
   hasPublishedPrice,
+  listingIsSellable,
   PRICELESS_LISTING_REFUSAL,
   requestOnlyCartLines,
   requestOnlyListingRefusals,
   requestOnlyRefusalBody,
+  UNSELLABLE_LISTING_REFUSAL,
 } from "../services/buy-action-payload";
 // Ruling 11 (ledger `2026-09-08-rulings-11-12`): plan work needs a plan, refused at the CLAIM.
 import { isPlanWorkListing, PLAN_WORK_NEEDS_PLAN_REFUSAL } from "../services/plan-work-access.service";
@@ -1394,6 +1398,32 @@ router.post("/api/checkout", isAuthenticated, requireVerifiedEmail("checkout"), 
         }
       }
 
+      // -- A LISTING THAT IS NOT ON SALE IS NOT CHARGED OFF THE CART (live QA, Dec 12 2026) -----
+      // The bundle re-verify below already refuses a COMPONENT that is not approved+active ("F2: no
+      // unapproved service hides inside a sellable bundle"), and the archived gate above states the
+      // remainder of the gap in its own words: "paused/unapproved mid-cart behavior is unchanged by
+      // this lane." This is that leftover. Nothing on this rail asked about `approval_status`, so a
+      // listing whose own detail page answers 404 was carted at 201, charged at 201 and minted a
+      // booking with a real PaymentIntent -- a top-level line doing what a component could not.
+      //
+      // ONE predicate (`listingIsSellable`), shared with the cart add rail, and the same sentence
+      // (`UNSELLABLE_LISTING_REFUSAL`) so the two rails do not refuse in two voices. Placed in this
+      // pre-flight block with its archived and priceless siblings: BEFORE any slot claim, booking
+      // row or Stripe call (s15b), so nothing is claimed and nothing unwinds. s14/s15 untouched: no
+      // amount, key, claim or stamp moved, and a cart of on-sale listings is byte-identical.
+      //
+      // The archived check above stays as it is: it names the archive to the traveler, which is a
+      // fact the provider published, while this one deliberately does not say which column failed.
+      for (const item of cartData) {
+        if (item.service && !listingIsSellable(item.service)) {
+          return res.status(409).json({
+            message: UNSELLABLE_LISTING_REFUSAL.message,
+            reason: UNSELLABLE_LISTING_REFUSAL.reason,
+            detail: `"${item.service.serviceName}" is not on sale, so it cannot be bought here. Remove it from your cart.`,
+          });
+        }
+      }
+
       // -- A LISTING THE SELLER MUST ACCEPT IS NEVER CHARGED OFF THE CART (ledger
       // `2026-09-25-checkout-request-mode`) ------------------------------------------------------
       // Until this, nothing on this rail read the booking mode. A `request`-mode listing (ruling
@@ -1644,6 +1674,11 @@ router.post("/api/checkout", isAuthenticated, requireVerifiedEmail("checkout"), 
           }
         }
       } catch (err) {
+        // L2-1: a suspended owner is refused with its own code. The traveler is told the listing is
+        // unavailable and never that the owner was suspended, which is the owner's business.
+        if (err instanceof ProviderSuspendedError) {
+          return res.status(409).json({ message: "listing_unavailable", detail: ACCOUNT_STANDING_COPY.listingUnavailable });
+        }
         if (err instanceof ProviderAwayError) {
           return res.status(409).json({ message: "provider_away", detail: err.message });
         }

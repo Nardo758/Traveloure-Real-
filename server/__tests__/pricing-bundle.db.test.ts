@@ -15,7 +15,7 @@ import { sql } from "drizzle-orm";
 import { getPricingHandler } from "../routes/pricing.routes";
 import { requirePlan, PLAN_KEYS } from "../services/plans.service";
 import { requireBand, requireFlatCentsBand, requireCountBand } from "../services/fee-resolution.service";
-import { getFee } from "../services/optimization-fee.service";
+import { getFee, getOptimizeRunFee } from "../services/optimization-fee.service";
 import { tripPassRunsPerTrip } from "../config/trip-pass-runs.config";
 
 function makeRes() {
@@ -122,14 +122,18 @@ test("a plan-row price change reaches the response immediately, no code touched"
   assert.notEqual(after.body.tripPass.priceCents, before.body.tripPass.priceCents);
 });
 
-test("the optimizer display is sourced from optimization_fees.getFee, not a fee_bands key", async () => {
-  const expected = await getFee(null, "simple");
+test("the optimizer display is the Optimize run price: the concierge:ai_task band, currency from optimization_fees", async () => {
+  // Leon, Dec 11 2026: an Optimize run costs the ONE flat `concierge:ai_task` band the adaptive AI planner charges
+  // at every level, read through `getOptimizeRunFee`; the currency still comes from `optimization_fees.getFee`.
+  const expected = await getOptimizeRunFee(null, "simple");
+  const base = await getFee(null, "simple");
   const { body } = await callHandler();
   assert.deepEqual(body.optimizerRunDisplay, {
     priceCents: expected.priceCents,
-    currency: expected.currency,
+    currency: base.currency,
     complexityTier: "simple",
   });
+  assert.equal(body.optimizerRunDisplay.priceCents, body.aiTaskCents, "Optimize and the AI task are one price");
 
   // A legacy `optimizer:run` fee-band row may exist (dead, per the pricing map's explicit
   // exclusion) — the handler must never read it. If it happens to hold the SAME value as
@@ -144,7 +148,7 @@ test("the optimizer display is sourced from optimization_fees.getFee, not a fee_
       assert.notEqual(
         body.optimizerRunDisplay.priceCents,
         legacyCents,
-        "the response must not match the legacy fee_bands row when it disagrees with optimization_fees",
+        "the response must not match the legacy fee_bands row when it disagrees with the Optimize run price",
       );
     }
   }

@@ -96,6 +96,8 @@ function buildMenuGroups(expertType?: string | null, handle?: string | null) {
         // (Locked Decision 57; ledger `2026-09-28-blog-consoles`). Shown to every expert — the
         // server decides whose posts exist; an empty queue says so.
         { title: "Blog review", href: "/expert/blog-review", icon: PenLine },
+        // Local events an expert posts for our team to verify (migration 485). The server decides which cities.
+        { title: "Local events", href: "/expert/local-events", icon: CalendarDays },
         // Console IA C7: "DMO Library" entry RETIRED — the C1 keep-reason is resolved: the
         // Workstation Add panel's DMO drawer (DmoPickerCore) now carries the review-and-refine
         // flow (expert_dmo_edits) alongside browse/add, so the library's one home is the

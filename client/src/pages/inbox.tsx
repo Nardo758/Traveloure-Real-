@@ -22,7 +22,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation, useSearch } from "wouter";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
+import { STANDALONE_PAGE_FRAME, StandalonePageTitle } from "@/components/standalone-page-frame";
 import { useConversationThreads } from "@/hooks/use-conversation-threads";
 import { threadChatPath } from "@/lib/earner-address";
 import { useUnreadMessageCount } from "@/hooks/use-message-read";
@@ -31,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -115,7 +116,7 @@ function MessagesTab() {
 
   if (threads.length === 0) {
     return (
-      <Card className="border-2 border-dashed border-border">
+      <Card>
         <CardContent className="p-10 text-center" data-testid="empty-inbox-messages">
           <MessageSquare className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
           <h3 className="font-semibold text-foreground mb-1">No conversations yet</h3>
@@ -123,7 +124,7 @@ function MessagesTab() {
             Messages you exchange with an expert will show up here.
           </p>
           <Button variant="outline" asChild data-testid="button-empty-browse-experts">
-            <Link href="/chat">Browse experts</Link>
+            <Link href="/experts">Browse experts</Link>
           </Button>
         </CardContent>
       </Card>
@@ -488,55 +489,14 @@ export default function InboxPage() {
   const unreadUpdatesCount = (notifications ?? []).filter((n) => !n.isRead).length;
 
   return (
-    <DashboardLayout>
-      <div className="p-6 max-w-3xl mx-auto space-y-6">
-        <div className="flex items-center gap-3">
-          <InboxIcon className="w-6 h-6 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold text-foreground" data-testid="text-page-title">
-              Inbox
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Conversations with experts and updates about your trips, in one place.
-            </p>
-          </div>
+    <AccountShell>
+      <div className={`${STANDALONE_PAGE_FRAME} space-y-4`}>
+        <div>
+          <StandalonePageTitle testId="text-page-title">Messages</StandalonePageTitle>
+          <p className="mt-1 text-[14px] text-muted-foreground">Only those not tied to a plan</p>
         </div>
-
-        <Tabs
-          value={activeTab}
-          onValueChange={(nextTab) => {
-            const tab = INBOX_TABS.includes(nextTab) ? nextTab : "messages";
-            setActiveTab(tab);
-            setLocation(tab === "updates" ? "/inbox?tab=updates" : "/inbox");
-          }}
-          className="space-y-4"
-        >
-          <TabsList>
-            <TabsTrigger value="messages" data-testid="tab-inbox-messages">
-              Messages
-              {!!unreadMessages?.count && (
-                <span className="ml-1.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[10px] font-semibold inline-flex items-center justify-center">
-                  {unreadMessages.count > 9 ? "9+" : unreadMessages.count}
-                </span>
-              )}
-            </TabsTrigger>
-            <TabsTrigger value="updates" data-testid="tab-inbox-updates">
-              Updates
-              {unreadUpdatesCount > 0 && (
-                <span className="ml-1.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-white text-[10px] font-semibold inline-flex items-center justify-center">
-                  {unreadUpdatesCount > 9 ? "9+" : unreadUpdatesCount}
-                </span>
-              )}
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="messages">
-            <MessagesTab />
-          </TabsContent>
-          <TabsContent value="updates">
-            <UpdatesTab />
-          </TabsContent>
-        </Tabs>
+        <MessagesTab />
       </div>
-    </DashboardLayout>
+    </AccountShell>
   );
 }

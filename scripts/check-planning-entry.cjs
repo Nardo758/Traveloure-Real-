@@ -113,11 +113,6 @@ const ENTRY_SURFACES = [
     why: "an earner's public storefront — Message and Share were the only actions a visiting traveler had",
   },
   {
-    file: "client/src/pages/ready-made-detail.tsx",
-    routes: ["/ready-made/:id"],
-    why: "a ready-made listing — buying was the only forward move for a traveler who liked the market but not this plan",
-  },
-  {
     file: "client/src/pages/chat.tsx",
     routes: ["/chat"],
     why: "the messages surface with no thread selected — the commonest first visit, and it offered nothing",
@@ -151,11 +146,6 @@ const REQUIRED_SOURCE_FIELDS = [
     file: "client/src/pages/trip-details.tsx",
     require: ["experienceType"],
     why: "the trip row carries trips.experience_type; the door holds the whole row",
-  },
-  {
-    file: "client/src/pages/ready-made-detail.tsx",
-    require: ["city"],
-    why: "listing.market is the listing's own stated market",
   },
   {
     file: "client/src/components/dashboard/WishlistSection.tsx",
@@ -561,7 +551,6 @@ function selfTest() {
     // its own predicate, which is the fixture set lying rather than telling the truth.
     "client/src/pages/providers-directory.tsx": withCta,
     "client/src/pages/storefront.tsx": withCta,
-    "client/src/pages/ready-made-detail.tsx": withCta,
     "client/src/pages/chat.tsx": withCta,
   });
 
@@ -614,7 +603,6 @@ function selfTest() {
 
   const TICKER = "client/src/components/CityTickerTape.tsx";
   const DETAILS = "client/src/pages/trip-details.tsx";
-  const READYMADE = "client/src/pages/ready-made-detail.tsx";
   const CHAT = "client/src/pages/chat.tsx";
   const EXPERIENCES = "client/src/pages/experiences.tsx";
   const STOREFRONT = "client/src/pages/storefront.tsx";
@@ -657,8 +645,8 @@ function selfTest() {
     ["D13 · a JSX prop (`city={...}`) counts — the ruled IntakePanel shape", () => passesField(sourceRegions(doorProp), "city")],
     // /experiences left the D13 list with Lane E1 (it calls no opener); E3's inline entry shape holds its fields.
     ["E3 · /experiences is not held to the opener-field list", () => req(EXPERIENCES, withStartMint).length === 0],
-    ["D13 · a PlanEntryCta source literal counts", () => req(READYMADE, doorCta).length === 0],
-    ["D13 · a bare PlanEntryCta where a city IS required FAILS", () => req(READYMADE, doorCtaBare).some((e) => e.includes("does not pass `city`"))],
+    ["D13 · a PlanEntryCta source literal counts", () => req(TICKER, doorCta).length === 0],
+    ["D13 · a bare PlanEntryCta where a city IS required FAILS", () => req(TICKER, doorCtaBare).some((e) => e.includes("does not pass `city`"))],
     ["D13 · a conditional source counts", () => req(CHAT, doorCtaConditional).length === 0],
     // The whole reason regions exist rather than a whole-file grep.
     ["D13 · a key in a TYPE or a filter is NOT a door passing it", () => req(CHAT, decoy).some((e) => e.includes("does not pass `tripId`"))],

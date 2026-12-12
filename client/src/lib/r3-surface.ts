@@ -6,6 +6,7 @@
  * `?surface=legacy` is the explicit opt-out back to the old Trip Slip and sidebar. Any other `surface` value stays
  * on that old chrome too. `/` and `/my-trips` are a routing decision (`r3-home.ts`), not this chrome rule.
  */
+import { calendarDateToIso } from "@/lib/calendar-date";
 import { daysMapStops } from "@/lib/days-map";
 import { buildMapScene } from "@/lib/map-scene";
 
@@ -123,7 +124,14 @@ export function isStayItem(item: any): boolean {
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** One column per day, in the plan's own order, each holding the stops the day rows name for it. */
-export function r3Columns(data: any): Array<{ day: number; label: string; shortLabel: string; stops: any[] }> {
+export function r3Columns(data: any): Array<{
+  day: number;
+  label: string;
+  shortLabel: string;
+  dateKey: string;
+  busyBus: { reason: string; cityName: string } | null;
+  stops: any[];
+}> {
   const days = Array.isArray(data?.days) ? data.days : [];
   // U12 (V34): a plan with NO confirmed dates gets "Day 1..N", never calendar days. The row still carries the
   // server's PLACEHOLDER window (the columns are NOT NULL), so the placeholder must not be read as a date here.
@@ -150,7 +158,14 @@ export function r3Columns(data: any): Array<{ day: number; label: string; shortL
       : `Day ${day}`;
     // The phone strip uses the board's short form: weekday + day number, no month ("Tue 8").
     const shortLabel = date && !Number.isNaN(date.getTime()) ? `${WEEKDAY[date.getDay()]} ${date.getDate()}` : `Day ${day}`;
-    return { day, label, shortLabel, stops: (Array.isArray(d?.activities) ? d.activities : []).filter((a: any) => !isStayItem(a)) };
+    return {
+      day,
+      label,
+      shortLabel,
+      dateKey: date && !Number.isNaN(date.getTime()) ? calendarDateToIso(date) : "",
+      busyBus: d?.busyBus?.reason && d?.busyBus?.cityName ? d.busyBus : null,
+      stops: (Array.isArray(d?.activities) ? d.activities : []).filter((a: any) => !isStayItem(a)),
+    };
   });
 }
 

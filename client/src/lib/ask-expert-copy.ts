@@ -1,4 +1,4 @@
-﻿/**
+/**
  * THE ASK CHOOSER'S COPY — final.
  *
  * Wording approved — Leon, Nov 13, 2026: "Ask an expert", "Ask a local", "Ask a trip planner",
@@ -24,6 +24,12 @@ export const ASK_EXPERT_COPY = {
   /** Option C — `event_planner`. */
   eventPlanner: "Ask an event planner",
 } as const;
+
+/** Approved Dec 8: "Hire {first name}", else "Hire this expert". */
+export function expertHireLabel(expert: any): string {
+  const first = String(expert?.firstName ?? expert?.name?.split?.(" ")?.[0] ?? "").trim();
+  return first ? `Hire ${first}` : "Hire this expert";
+}
 
 /** The label for a chooser kind. Unknown kinds cannot occur (`AskChoiceKind` is closed), so no fallback copy. */
 export function askChoiceLabel(kind: AskChoiceKind): string {

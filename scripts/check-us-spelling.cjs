@@ -37,9 +37,13 @@ const path = require("path");
 const REPO = path.resolve(__dirname, "..");
 const ROOT = path.join(REPO, "client", "src");
 const BRITISH = /\b(neighbourhood|travelling|traveller|licence|colour|organis|favourite|centre|cancelled|catalogue|speciality)/i;
-/** Every spelling of the product name; only the exact "Ready-Made" passes. */
+/**
+ * Every spelling of the product name; only the exact "Ready-Made" passes, plus its all-caps form
+ * "READY-MADE", which is the same spelling set as an uppercase badge label (bento tiles: EVENT, DO).
+ */
 const READY_MADE = /\bready[\s-]?made\b/gi;
-const readyMadeVariant = (t) => (t.match(READY_MADE) ?? []).some((m) => m !== "Ready-Made");
+const READY_MADE_OK = new Set(["Ready-Made", "READY-MADE"]);
+const readyMadeVariant = (t) => (t.match(READY_MADE) ?? []).some((m) => !READY_MADE_OK.has(m));
 /** Strings that keep their spelling, by EXACT string. */
 const ALLOWED_STRINGS = new Set([
   // Stored values in local_expert_forms.experience_types (travel-experts.tsx); shown through TRAVELER_TYPE_LABELS, never rewritten.
@@ -186,6 +190,7 @@ function selfTest() {
     ["traveller and speciality", `const a = "Help travellers"; const b = "speciality services";`, 2],
     ["the product name passes", `const a = "Ready-Made Trips"; const b = "Browse Ready-Made Trips";`, 0],
     ["ready-made variants fail", `const a = "Fixture: Ready Made Trips"; const b = "fixture: a ready-made trip"; const c = <p>Fixture Ready-made</p>;`, 3],
+    ["the all-caps badge form passes, other caps forms fail", `const a = "READY-MADE"; const b = "READY MADE"; const c = "READYMADE";`, 2],
     ["a ready-made route is a code value", `const h = "/ready-made"; const t = "storefront-lane-readymade";`, 0],
   ];
   let failed = 0;

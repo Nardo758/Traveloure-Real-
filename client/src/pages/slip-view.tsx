@@ -15,6 +15,7 @@ import { r3PlanIsPast } from "@/lib/r3-past";
 import { useR3SurfaceState } from "@/lib/r3-surface";
 import { useSlipLegs } from "@/components/plan/useSlipLegs";
 import { ConciergeCard } from "@/components/marketplace/concierge-card";
+import { ReadyMadePlanCard } from "@/components/plan/ReadyMadePlanCard";
 import { PLAN_LOAD_RATE_LIMITED, planLoadErrorKind, plancardRefetchInterval } from "@/lib/plancard-refetch";
 import { Button } from "@/components/ui/button";
 import { useDocumentTitle } from "@/lib/use-document-title";
@@ -103,6 +104,9 @@ export default function SlipViewPage() {
       {/* Concierge support — renders only when this trip is a ready-made clone the caller owns
           (ledger 2026-08-22-concierge-revision). Self-gating: null on any other trip. */}
       <ConciergeCard tripId={tripId!} />
+      {/* Dec 10 2026: a plan bought as a ready-made shows the ready-made's photo and credit, who built it, its
+          transport line and its Good to know list. Self-gating like the concierge card: null on any other plan. */}
+      <ReadyMadePlanCard tripId={tripId!} />
       {/* TRIP PASS MOVED INTO THE RAIL (ledger `2026-09-05-slip-rail-regroup`). The card itself is
           unchanged and still the ONE purchase rail — it is now a row of the Build card, beside the
           AI action it covers, rather than a floating card above the plan. Concierge stays here:

@@ -114,6 +114,10 @@ const menuGroups = [
       { title: "Gem Candidates", href: "/admin/gem-candidates", icon: Sparkles },
       // Expert-signed blog console (Locked Decision 57; ledger `2026-09-28-blog-consoles`).
       { title: "Blog", href: "/admin/blog", icon: Newspaper },
+      // Local events posted by local experts, waiting for our check (migration 485).
+      { title: "Local events", href: "/admin/local-events", icon: CalendarDays },
+      // Venues a local event can be tied to, each with its own "what's on" page (migration 487).
+      { title: "Venues", href: "/admin/venues", icon: MapPin },
       // Expert field knowledge v2 Phase 1: ops manual entry for the backfill email replies.
       // Phase 2: the review queue (Ratify / Return) — the ops manual-entry form is linked from it.
       { title: "Neighborhood Claims", href: "/admin/neighborhood-claims", icon: MapPin },

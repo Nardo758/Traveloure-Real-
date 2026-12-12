@@ -1,4 +1,7 @@
 import type { Express, RequestHandler } from "express";
+import { followBuildDayCount } from "./services/ready-made-day-count";
+import { liveBuildEditHook } from "./services/ready-made-live-copy.service";
+import { applyAuthoredStopRules } from "@shared/ready-made-stop-rules";
 import { refuseItemWrite, issuePaths } from "./services/item-write-refusal";
 import { tripGetsRoutedLegs } from "./services/routing/plan-routed-legs.service";
 import { enqueuePlanLegRecompute } from "./services/routing/plan-legs-queue";
@@ -25,6 +28,7 @@ import { grantConciergeAdvisorOnAccept } from "./services/concierge-engagement.s
 // acceptance window or a dispute deadline on the client (§18 rule 1). No rail, no write, no column.
 import { describeCompletionDeclaration } from "@shared/declared-completion-window";
 import { tripDateRangeRefusal } from "@shared/trip-date-range";
+import { blockedChangeSentence, datesShrinkConsequence } from "@shared/dates-shrink";
 import { bannedCopyPromptLine } from "@shared/banned-copy";
 import { declaredCompletionWindowDays } from "./config/completion-windows.config";
 import { describeAcceptance } from "./services/booking-acceptance.service";
@@ -54,7 +58,16 @@ import fs from "fs";
 import path from "path";
 import { REORDER_BODY_ERROR, reorderDayNumber, reorderRefused } from "@shared/itinerary-reorder";
 import { storage, ExpertApplicationExistsError, stampItemSourceClass, type BookingStatusNotification, type BookingStatusInTransaction } from "./storage";
+// P0-1: the cover photo's stored prefix and its derived proxy path, spelled once.
+import { coverProxyPath, MANAGED_COVER_PREFIX } from "@shared/listing-cover";
+// P0-2: the staged-for-review envelope a route-stops save returns, composed once.
+import { routeStopsReviewEnvelope } from "@shared/listing-route-stops";
+// P0-8: the weekly availability window's one rule, shared with the editor that has to satisfy it.
+import { AVAILABILITY_WINDOW_COPY, availabilityWindowValid } from "@shared/availability-window";
+// P0-10: a deposit that is on must be one a checkout can actually read.
+import { DEPOSIT_CONFIG_COPY, DEPOSIT_CONFIG_REFUSAL, depositConfigProblem } from "@shared/deposit-config";
 import { withOccasionLabels } from "./services/occasion-label.service";
+import { withToBookCounts } from "./services/plan-to-book-counts.service";
 import { claimFreeDraft, promoteFreeDraft, releaseFreeDraft, freeDraftRefusalBody, FREE_DRAFT_REFUSAL_STATUS } from "./services/free-draft-cap.service";
 import { isFreeDraftEligible } from "@shared/content-tiers";
 import { freeDraftGemContext } from "@shared/share-projection";
@@ -67,7 +80,7 @@ import { resolveAiDraftModel } from "./services/ai-draft-model";
 import { buildStubTripItinerary, isE2eAiStubEnabled } from "./services/ai-draft-stub";
 import { buildTravelerFeePreview, type TravelerFeePreviewInputLine } from "./services/traveler-fee-preview.service"; // R144 (ledger 2026-09-27-service-fee-before-checkout)
 import { resolveTripPassCoveredTripIds, tripPassCoversLine, lineFeeWaiverBasis, cartAddTripRefusal } from "./services/trip-pass-line-coverage.service"; // R148 (ledger 2026-09-27-trip-pass-waiver-per-line)
-import { buildListingBuyActions, listingBuyFacts, resolveBuyerState, hasPublishedPrice, PRICELESS_LISTING_REFUSAL, requestOnlyListingRefusals, requestOnlyRefusalBody, requestOnlyCartLines } from "./services/buy-action-payload"; // L23 (brief §11.5, ruling 9); refusal shared by the booking + cart rails (ledger 2026-09-13-cart-priceless-gap)
+import { buildListingBuyActions, listingBuyFacts, resolveBuyerState, hasPublishedPrice, listingIsSellable, PRICELESS_LISTING_REFUSAL, requestOnlyListingRefusals, requestOnlyRefusalBody, requestOnlyCartLines, UNSELLABLE_LISTING_REFUSAL } from "./services/buy-action-payload"; // L23 (brief §11.5, ruling 9); refusal shared by the booking + cart rails (ledger 2026-09-13-cart-priceless-gap)
 import type { BuyRefusalReason } from "@shared/buy-action"; // V-11 refusal vocabulary (ruling 9)
 // D-11 (ledger 2026-09-15-d11-no-item-booking-exception): the named no-item classes, the ONE
 // composer of their mark, and the refusal the item-referenceless birth rail answers with.
@@ -147,6 +160,7 @@ import {
   isBookingModeChosen,
   convertCartToItinerarySchema,
 } from "@shared/schema";
+import { notifyPlanChangeMovedStops } from "./services/plan-change-notice.service";
 import {
   TAB_CONTENT_TYPE_MAP,
   TAB_AFFILIATE_CATEGORIES,
@@ -213,14 +227,18 @@ import { logBannedCopyDrops, newBannedCopyDrops, reduceUncoveredEventActivities,
 import { coveringEventsForTrip } from "./services/content-facts/covering-events";
 import { seasonPromptLineForTrip } from "./services/content-facts/season-facts";
 import { AI_MEAL_PROMPT_LINE, aiEventPromptLine } from "@shared/ai-place-text";
-import { getFee, resolveCoordinationFee, getAvailableCoordinationCreditCents, claimCoordinationCredit, releaseCoordinationCredit } from "./services/optimization-fee.service";
+import { getOptimizeRunFee, resolveCoordinationFee, getAvailableCoordinationCreditCents, claimCoordinationCredit, releaseCoordinationCredit } from "./services/optimization-fee.service";
 import { ensureTripAdvisorRow } from "./services/booking-actions.service";
 import { authorizeExpertBookingRequest } from "./services/expert-booking-request-guard.service";
 import { buildEventTimeline, getEventVendorGaps } from "./services/event-coordination.service";
 import { trackAnthropicResponse } from "./services/ai-cost-tracker";
 import { sanitizeAiContentFailure } from "./utils/ai-error-sanitizer";
 import { revenueTrackingService } from "./services/revenue-tracking.service";
-import { experienceTypes as experienceTypesTable, coordinationStates, coordinationFeeCredits, platformRevenue } from "@shared/schema";
+import { experienceTypes as experienceTypesTable, coordinationStates, coordinationFeeCredits, platformRevenue, refunds } from "@shared/schema";
+// M2-1: the coordination fee refund records itself like every other refund on the platform.
+import { recordAdminAudit } from "./services/admin-query.service";
+// L2-1: the public-standing test for a listing's owner, shared with every other public read.
+import { listingOwnerIsPublic } from "./services/public-listing-owner";
 import { isExpertRole, isProviderRole, isAdminRole } from "@shared/roles";
 import { isArtifactDelivery, SESSION_END_METHODS } from "@shared/service-fundamentals";
 import { DELIVERABLE_READABLE_STATUSES, resolveDeliverable } from "@shared/acceptance-window";
@@ -283,6 +301,9 @@ import feedbackRoutes from "./routes/feedback.routes";
 import handoffRoutes from "./routes/handoff.routes";
 import versionsRoutes from "./routes/versions.routes";
 import adminMarketsRoutes from "./routes/admin-markets.routes";
+import adminAiKeysRoutes from "./routes/admin-ai-keys.routes";
+import adminAiModelsRoutes from "./routes/admin-ai-models.routes";
+import adminMarketBuilderRoutes from "./routes/admin-market-builder.routes";
 import adminPlaceCoordsRoutes from "./routes/admin-place-coords.routes";
 import experienceThemesRoutes from "./routes/experience-themes.routes";
 import conciergeTaskKindRoutes from "./routes/concierge-task-kinds.routes";
@@ -321,10 +342,16 @@ import statementsRoutes from "./routes/statements.routes";
 import launchWaitlistRoutes from "./routes/launch-waitlist.routes";
 import tickerRoutes from "./routes/ticker.routes";
 import phoneDeliveryRoutes from "./routes/phone-delivery.routes";
+import planShareRoutes from "./routes/plan-share.routes";
+import planDatePollRoutes from "./routes/plan-date-poll.routes";
+import contentInterestsRoutes from "./routes/content-interests.routes";
 import shortLinksRoutes from "./routes/short-links.routes";
 import launchPublicRoutes from "./routes/launch-public.routes";
 import discoverRedirectRoutes from "./routes/discover-redirect.routes";
 import readyMadeRoutes from "./routes/ready-made.routes";
+import expertLocalEventsRoutes from "./routes/expert-local-events.routes";
+import eventVenuesRoutes from "./routes/event-venues.routes";
+import weekendDigestRoutes from "./routes/weekend-digest.routes";
 import expertConsoleRoutes from "./routes/expert-console.routes";
 import neighborhoodClaimsRoutes from "./routes/neighborhood-claims.routes";
 import calendarRoutes from "./routes/calendar.routes";
@@ -709,7 +736,7 @@ async function resolveOptimizationFeeForTarget(target: {
     ? ((await storage.getTripEventType(target.tripId)) ?? undefined)
     : ((await storage.getExperienceTypeSlugByExperienceId(target.userExperienceId!)) ?? undefined);
   const tier = complexityTier(eventType);
-  const { priceCents, isDisabled } = await getFee(eventType, tier);
+  const { priceCents, isDisabled } = await getOptimizeRunFee(eventType, tier);
   return { eventType: eventType ?? null, tier, priceCents, isDisabled };
 }
 
@@ -989,6 +1016,13 @@ export async function registerRoutes(
   };
   app.use("/api/admin", adminApiGuard);
 
+  // A live ready-made stays on sale as approved while its author edits the build (migration 483 part A): what is on
+  // sale is frozen before an author's write to their own build, and the edit is marked for review. Grants nothing.
+  app.use(liveBuildEditHook(getUserId, async (listingId) => {
+    const [{ tryLightPublish }, { readyMadeGate }] = await Promise.all([import("./services/ready-made-review.service"), import("./routes/ready-made.routes")]);
+    return tryLightPublish(listingId, readyMadeGate as any);
+  }));
+
   // ─── Maintenance mode gate ──────────────────────────────────────────────────
   // When the admin flips the "Maintenance Mode" switch on /admin/system
   // (platform_settings.maintenance_mode = 'true'), block non-admin API access
@@ -1185,6 +1219,9 @@ export async function registerRoutes(
   // Surface step 5: the versions board — read, per-day apply, day re-time (R-ac).
   app.use(versionsRoutes);
   app.use(adminMarketsRoutes);
+  app.use(adminAiKeysRoutes);
+  app.use(adminAiModelsRoutes);
+  app.use(adminMarketBuilderRoutes);
   // LG-1: admin-entered routing coordinates (§2 blanket guard on /api/admin).
   app.use(adminPlaceCoordsRoutes);
   app.use(experienceThemesRoutes);
@@ -1299,6 +1336,15 @@ export async function registerRoutes(
   // §8 phone delivery (ledger 2026-10-17-phone-delivery-calendar): the chooser rails and the /cal/<token>.ics feed.
   app.use(phoneDeliveryRoutes);
 
+  // Shareable plan link (ledger `2026-12-08-plan-share-rsvp`): the owner's link on/off/reset rail and, in
+  // Batch 1 item A3, the public read-only `GET /api/plan-share/:token`. Mounted with the other trip routers
+  // and before every SPA fallback, so an unknown token answers the route's own JSON 404, not index.html.
+  app.use(planShareRoutes);
+  // Group date polls on the same share link (migration 486).
+  app.use(planDatePollRoutes);
+  // "Interested" on feed events (migration 488).
+  app.use(contentInterestsRoutes);
+
   // Short-link + click store (backoffice S3) — POST /api/short-links + GET /r/:code. Mounted per §9.
   app.use(shortLinksRoutes);
 
@@ -1313,6 +1359,12 @@ export async function registerRoutes(
   // Ready-Made Trips authoring (Phase 1) — POST /api/expert/ready-made + workspace-context mode
   // resolution. Author auth = explicit authorId check (never getTripRole). Mounted per §9.
   app.use(readyMadeRoutes);
+  // Local events posted by local experts (migration 485). Its /api/admin paths ride the blanket admin guard above.
+  app.use(expertLocalEventsRoutes);
+  // Venue "what's on" pages (migration 487): two public reads and the admin venue and link routes.
+  app.use(eventVenuesRoutes);
+  // #7: the weekend digest setting and its signed-out unsubscribe.
+  app.use(weekendDigestRoutes);
   // Sidebar-audit repair: formerly-dark expert console endpoints (role, ESO service-template
   // catalog, knowledge-nuggets) — ported verbatim out of the unmounted experts.routes.ts (§9).
   app.use(expertConsoleRoutes);
@@ -1438,7 +1490,8 @@ export async function registerRoutes(
     const status = req.query.status as string | undefined;
     const trips = await storage.getTrips(userId, status);
     // R3-23: the ONE occasion label from `occasion_slug` (null stays null, A-8).
-    res.json(await withOccasionLabels(trips as any[]));
+    // Idea 15: each row carries its booking count (left off when the read fails).
+    res.json(await withToBookCounts(await withOccasionLabels(trips as any[])));
   });
 
   // GET /api/trips/:id — handled by tripsRoutes (trips.routes.ts), which owns the canonical
@@ -1670,12 +1723,65 @@ export async function registerRoutes(
       const refusal = tripDateRangeRefusal(nextStart, nextEnd);
       if (refusal) return res.status(400).json(refusal);
 
+      // ── SHRINKING THE DATES MOVES STOPS TO IDEAS (board-planning-facts, ruling 1; no migration) ──
+      // Two optional keys beside the dates, read RAW (they are not trip columns, so the insert schema never sees
+      // them): `moveStopsToIdeas` performs the consequence the sheet just showed, and `restoreStops` is the change
+      // line's Undo putting each stop back on its day. Nothing is deleted either way.
+      const rawPatchBody = (req.body ?? {}) as Record<string, unknown>;
+      const moveStopsToIdeas = rawPatchBody.moveStopsToIdeas === true;
+      const restoreStops = Array.isArray(rawPatchBody.restoreStops)
+        ? (rawPatchBody.restoreStops as Array<{ id?: unknown; dayNumber?: unknown }>)
+        : null;
+
+      let movedStops: Array<{ id: string; title: string; dayNumber: number | null }> = [];
+      if (moveStopsToIdeas) {
+        const items = await storage.getItineraryItems(req.params.id);
+        const consequence = datesShrinkConsequence({
+          oldStart: trip.startDate as any,
+          oldEnd: trip.endDate as any,
+          newStart: nextStart as any,
+          newEnd: nextEnd as any,
+          stops: items.map((i: any) => ({
+            id: String(i.id),
+            title: String(i.title ?? i.name ?? ""),
+            dayNumber: i.dayNumber ?? null,
+            booked: !!i.bookingId,
+          })),
+        });
+        // A booked stop on a removed day refuses the whole change, and says which stop and which day (§13).
+        const blocked = consequence.blocked[0];
+        if (blocked) {
+          return res.status(409).json({
+            message: blockedChangeSentence(blocked),
+            blocked: consequence.blocked.map((b) => ({ id: b.stop.id, title: b.stop.title, dateKey: b.dateKey })),
+          });
+        }
+        movedStops = consequence.movedStops.map((s) => ({ id: s.id, title: s.title, dayNumber: s.dayNumber }));
+      }
+
       const updatedTrip = await storage.updateTrip(req.params.id, sanitizedInput);
+      // The one request performs the move, after the trip's own writer has accepted the dates.
+      for (const stop of movedStops) {
+        await storage.updateItineraryItem(stop.id, { dayNumber: null } as any);
+      }
+      if (restoreStops) {
+        for (const entry of restoreStops) {
+          const id = String(entry?.id ?? "");
+          const day = Number(entry?.dayNumber);
+          if (!id || !Number.isInteger(day) || day < 1) continue;
+          await storage.updateItineraryItem(id, { dayNumber: day } as any);
+        }
+      }
+      // THE CHANGE SENTENCE ON A SHARED PLAN (ruled): the owner and the co-planners see it in the updates panel, a
+      // guest does not. ONE implementation in the service; best-effort, so it may never fail the move.
+      if (movedStops.length > 0) {
+        await notifyPlanChangeMovedStops({ tripId: req.params.id, ownerId: trip.userId, movedCount: movedStops.length });
+      }
       // Ledger `2026-10-08-e1-zero-questions`: leg compute skips a plan whose dates are unconfirmed, so a
       // re-date (the ONE rail that stamps `dates_confirmed_at`) runs it again. Idempotent and gated by the
       // engine's own qualifier, so a free plan still computes nothing.
       if (sanitizedInput.startDate || sanitizedInput.endDate) enqueuePlanLegRecompute(req.params.id);
-      res.json(updatedTrip);
+      res.json({ ...updatedTrip, movedStops });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json(zodErrorBody(err));
@@ -3619,7 +3725,9 @@ ${bannedCopyPromptLine()}`;
           const staged = await storage.stagePendingChanges(service.id, { __routePoints: stops });
           return res.json({
             routePoints: [],
-            editReview: { status: "pending", stagedKeys: ["routePoints"] },
+            // P0-2: the envelope the authoring surface reads to tell STAGED from APPLIED, composed
+            // once (shared/listing-route-stops.ts) so the two sides cannot drift.
+            editReview: routeStopsReviewEnvelope(),
             message: "Adding a route to an approved listing goes through review — your live listing is unchanged meanwhile.",
             editReviewStatus: (staged as any)?.editReviewStatus ?? "pending",
           });
@@ -3753,8 +3861,10 @@ ${bannedCopyPromptLine()}`;
         return res.status(400).json({ message: "Invalid availability patterns", errors: parsed.error.flatten() });
       }
       for (const p of parsed.data.patterns) {
-        if (p.endTime <= p.startTime) {
-          return res.status(400).json({ message: "Each pattern's endTime must be after its startTime" });
+        // P0-8: the SAME rule the editor now checks before it offers Save, read from one place
+        // (shared/availability-window.ts) so the two cannot drift.
+        if (!availabilityWindowValid(p.startTime, p.endTime)) {
+          return res.status(400).json({ message: AVAILABILITY_WINDOW_COPY.endAfterStart });
         }
       }
       // Ruling 112 Q5 (R4b): a payload carrying two identical windows used to trip the UNIQUE
@@ -4140,6 +4250,14 @@ ${bannedCopyPromptLine()}`;
       // Sanitize provider-authored free-text fields to strip HTML injection vectors before
       // they reach the database, emails, or AI prompts (task 1135 / task 1138).
       const input = sanitizeStringFields(insertProviderServiceSchema.parse(bodyWithoutLocation) as Record<string, unknown>);
+      // P0-10: the same coherence rule the PATCH applies. A create has no stored row to merge
+      // over, so the body is the whole set.
+      {
+        const problem = depositConfigProblem(input as Record<string, unknown>);
+        if (problem) {
+          return res.status(400).json({ message: DEPOSIT_CONFIG_COPY[problem], code: DEPOSIT_CONFIG_REFUSAL, reason: problem });
+        }
+      }
       // CS-1 item 1: a photo of a place under a no_photos block is refused at upload, with the reason.
       if ((input as any).serviceImage || ((input as any).galleryImages ?? []).length) {
         const { photoBlockedFor, listingPhotoSubject, PHOTO_BLOCK_REFUSAL } = await import("./services/place-photo-blocks.service");
@@ -4622,6 +4740,23 @@ ${bannedCopyPromptLine()}`;
       const { body: bodyWithoutLocation, patch: locationPatch } = extractServiceLocation(bodyWithoutNeighborhoods);
       // Sanitize provider-authored free-text fields on update (task 1135 / task 1138).
       const input = sanitizeStringFields(insertProviderServiceSchema.partial().parse(bodyWithoutLocation) as Record<string, unknown>);
+      // P0-10: a deposit that is ON with no readable type or amount is refused. The schema admits
+      // `depositType: null`, so "Take a deposit" saved happily and every checkout then collected
+      // the full price - the listing recorded an intention it could not carry out. Judged on the
+      // MERGED set (the patch over the stored row), because a PATCH that touches one deposit field
+      // is not a statement about the other three.
+      {
+        const merged = {
+          depositEnabled: Object.prototype.hasOwnProperty.call(input, "depositEnabled") ? (input as any).depositEnabled : (ownedService as any).depositEnabled,
+          depositType: Object.prototype.hasOwnProperty.call(input, "depositType") ? (input as any).depositType : (ownedService as any).depositType,
+          depositPercentage: Object.prototype.hasOwnProperty.call(input, "depositPercentage") ? (input as any).depositPercentage : (ownedService as any).depositPercentage,
+          depositFlatAmount: Object.prototype.hasOwnProperty.call(input, "depositFlatAmount") ? (input as any).depositFlatAmount : (ownedService as any).depositFlatAmount,
+        };
+        const problem = depositConfigProblem(merged);
+        if (problem) {
+          return res.status(400).json({ message: DEPOSIT_CONFIG_COPY[problem], code: DEPOSIT_CONFIG_REFUSAL, reason: problem });
+        }
+      }
       // CS-1 item 1: adding a photo of a place under a no_photos block is refused, with the reason.
       if ((input as any).serviceImage || ((input as any).galleryImages ?? []).length) {
         const { photoBlockedFor, listingPhotoSubject, PHOTO_BLOCK_REFUSAL } = await import("./services/place-photo-blocks.service");
@@ -7239,7 +7374,8 @@ app.get("/api/place-photos/:key", async (req, res) => {
   //
   // Owner-gated write. Accepts JPEG/PNG only, validated by magic bytes. No multipart —
   // `express.raw()` scoped to this route only (same as deliverable-file above).
-  const COVER_OBJSTORE_PREFIX = "covers:";
+  // P0-1: one spelling, shared with the normalizer and the write-side guard (shared/listing-cover.ts).
+  const COVER_OBJSTORE_PREFIX = MANAGED_COVER_PREFIX;
   const COVER_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
   const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff]);
   const PNG_MAGIC  = Buffer.from([0x89, 0x50, 0x4e, 0x47]); // \x89PNG
@@ -7322,7 +7458,7 @@ app.get("/api/place-photos/:key", async (req, res) => {
         // Return the proxy URL — the GCS URL is never disclosed (bucket is private).
         res.json({
           message: "Cover photo uploaded",
-          imageUrl: `/api/services/${service.id}/cover-image`,
+          imageUrl: coverProxyPath(service.id),
           contentType,
         });
       } catch (err) {
@@ -7644,6 +7780,16 @@ app.get("/api/place-photos/:key", async (req, res) => {
           return res.status(404).json({ message: "Service not found" });
         }
         itemsService = service;
+        // A listing that is not on sale is not a cart line (live QA, Dec 12 2026). This rail only
+        // ever checked that the row EXISTS, so a listing whose own detail page answers 404 -- not
+        // approved, or paused -- was added at 201 and charged. The SAME predicate and sentence
+        // checkout and `POST /api/cart` use (s18 rule 1); it can still go on the PLAN.
+        if (!listingIsSellable(service)) {
+          return res.status(400).json({
+            message: UNSELLABLE_LISTING_REFUSAL.message,
+            reason: UNSELLABLE_LISTING_REFUSAL.reason,
+          });
+        }
         // The SECOND live add-to-cart rail (ledger `2026-09-13-cart-priceless-gap`). It takes the
         // same `serviceId` and calls the same single cart writer as `POST /api/cart`, so it is
         // reachable with a priceless listing in exactly the same way and carries the same
@@ -7796,9 +7942,14 @@ app.get("/api/place-photos/:key", async (req, res) => {
         });
       }
 
-      // Verify service exists and is active
+      // Verify the service exists and is on sale. This read already asked the `status` half of the
+      // pair; it now asks both through the shared predicate (live QA, Dec 12 2026), so a listing
+      // that is active but NOT APPROVED can no longer be booked straight off this rail while the
+      // public detail read for it answers 404. The code and the sentence are unchanged, and ONE
+      // answer covers absent, unapproved and paused alike -- LD 40's posture, so the rail cannot be
+      // used to read which listings exist or where one sits in review.
       const service = await storage.getProviderServiceById(input.serviceId);
-      if (!service || service.status !== "active") {
+      if (!service || !listingIsSellable(service)) {
         return res.status(404).json({ message: "Service not found or not available" });
       }
 
@@ -9428,7 +9579,13 @@ app.get("/api/place-photos/:key", async (req, res) => {
     const userId = getUserId(req)!;
     const rawSlug = req.query.experience as string | undefined;
     const experienceSlug = rawSlug ? resolveSlug(rawSlug) : undefined;
-    const items = await storage.getCartItems(userId, experienceSlug);
+    const scopedTripId = typeof req.query.tripId === "string" && req.query.tripId ? req.query.tripId : null;
+    const cartItems = await storage.getCartItems(userId, experienceSlug);
+    // The plan band reads only this plan's projected lines. Existing callers send no tripId and get
+    // the whole cart exactly as before.
+    const items = scopedTripId
+      ? cartItems.filter((item: any) => String(item.tripId ?? "") === scopedTripId)
+      : cartItems;
 
     // Per-item commission lookup — matches the logic in /api/checkout so the
     // quoted fee never diverges from the charged fee.
@@ -9881,6 +10038,18 @@ app.get("/api/place-photos/:key", async (req, res) => {
           console.log("[Cart] Service not found for ID:", serviceId);
           return res.status(404).json({ message: "Service not found" });
         }
+        // A listing that is not on sale is not a cart line (live QA, Dec 12 2026). Both add rails
+        // only ever checked that the row EXISTS, so a listing the public detail read answers 404
+        // for -- awaiting review, or paused -- was added at 201 and charged at 201, which is the
+        // top-level version of what the bundle re-verify already refuses for a component. The SAME
+        // predicate and sentence checkout and the `/api/cart/items` rail use (s18 rule 1). It can
+        // still go on the PLAN: this refuses a purchase, not a plan item.
+        if (!listingIsSellable(service)) {
+          return res.status(400).json({
+            message: UNSELLABLE_LISTING_REFUSAL.message,
+            reason: UNSELLABLE_LISTING_REFUSAL.reason,
+          });
+        }
         // -- THE CART RAIL'S HALF OF V-11 (ledger `2026-09-13-cart-priceless-gap`) -------------
         // V-11 closed this on `POST /api/bookings`; the cart had the IDENTICAL hole. A listing
         // with a NULL price went in at 201 and `GET /api/cart` then reported
@@ -10318,6 +10487,10 @@ app.get("/api/place-photos/:key", async (req, res) => {
           { requireWriteAccess: true },
         );
         if (denial) return res.status(denial.status).json({ message: "Access denied" });
+        // A bought ready-made comes complete: Optimize is refused outright, before anything is created.
+        const { readyMadeOptimizeRefusal } = await import("./services/ready-made-optimize-refusal");
+        const complete = await readyMadeOptimizeRefusal(tripId);
+        if (complete) return res.status(409).json(complete);
       }
 
       // ── Lane 5b: resolve the baseline BEFORE anything is created or verified ────────────────
@@ -10749,6 +10922,10 @@ app.get("/api/place-photos/:key", async (req, res) => {
           { requireWriteAccess: true },
         );
         if (denial) return res.status(denial.status).json({ message: "Access denied" });
+        // A bought ready-made comes complete: Optimize is refused outright, before the pay gate.
+        const { readyMadeOptimizeRefusal } = await import("./services/ready-made-optimize-refusal");
+        const complete = await readyMadeOptimizeRefusal(comparison.tripId);
+        if (complete) return res.status(409).json(complete);
 
         const tripInputs = await loadTripOptimizerInputs(comparison.tripId);
         baselineItems = tripInputs.baselineItems;
@@ -11083,6 +11260,19 @@ app.get("/api/place-photos/:key", async (req, res) => {
     try {
       const { serviceId } = req.params;
       const { date } = req.query;
+      // L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): this route is unauthenticated and had no owner
+      // test at all, so a suspended earner's slots stayed readable and bookable here even after the
+      // listing and calendar reads stopped showing them. The owner test is the shared predicate the
+      // public reads use, which now carries the suspension clause.
+      //
+      // What this does NOT fix, and is recorded rather than quietly half-fixed: the route still
+      // returns raw rows including `bookedCount`, `providerId` and internal pricing, which is L2-3
+      // in the same audit and its own batch. This adds the standing gate; it does not redact the
+      // payload.
+      const service = await storage.getProviderServiceById(serviceId);
+      if (!service || !(await listingOwnerIsPublic(service.userId))) {
+        return res.status(404).json({ message: "Service not found" });
+      }
       const slots = await storage.getVendorAvailabilitySlots(serviceId, date as string | undefined);
       res.json(slots);
     } catch (error) {
@@ -11120,6 +11310,14 @@ app.get("/api/place-photos/:key", async (req, res) => {
         endTime: z.string().min(1).max(10),
         capacity: z.number().int().min(1).max(1000).optional(),
       }).parse(req.body);
+
+      // P0-8: the one-off rail took ANY two strings, so a slot could be saved ending before it
+      // started while the weekly rail refused the same window. One rule, both rails
+      // (shared/availability-window.ts). Stated tightening: the times must now be zero-padded
+      // HH:MM, which is what `<input type="time">` emits and what the weekly rail already demanded.
+      if (!availabilityWindowValid(availabilityInput.startTime, availabilityInput.endTime)) {
+        return res.status(400).json({ message: AVAILABILITY_WINDOW_COPY.endAfterStart });
+      }
 
       // §14 ownership check: a provider must not create slots on another provider's service.
       const ownedService = await storage.getProviderServiceById(availabilityInput.serviceId);
@@ -11850,16 +12048,31 @@ app.get("/api/place-photos/:key", async (req, res) => {
   // flips the linked platform_revenue to 'reversed', and sets fee_payment_status = 'refunded'.
   // Atomic guarantee: Stripe is called first; the DB transaction only runs on Stripe success,
   // so a Stripe failure leaves the ledger untouched.
-  app.post("/api/coordination-states/:id/refund", isAuthenticated, async (req, res) => {
+  // M2-1 (AUDIT-BACKOFFICE-OPS.md batch M2): THIS ROUTE MOVES REAL MONEY AND LEFT NO TRACE.
+  //
+  // It sits outside `/api/admin`, so the blanket `adminApiGuard` above never covered it, and its
+  // own inline check read `users.role` and nothing else: it passed a DELETED or SUSPENDED admin
+  // whose session had outlived the purge (the suspend handler's session purge is deliberately
+  // non-fatal, so that is a state the code already admits can happen). It is now gated by the
+  // SAME `adminApiGuard` every `/api/admin` route gets, applied to this one path: one guard, one
+  // more caller (section 18 rule 1), rather than a second inline copy of the same question that
+  // was already a release behind. The guard also stamps `req.staffActor`, so the audit row below
+  // records the role the guard itself read rather than the session's claims.
+  //
+  // It also issued a Stripe refund and wrote NO `refunds` row, NO audit row and NO notification,
+  // which made it the one money movement on the platform that left nothing behind: the traveler
+  // was not told, and nobody could say afterwards who had done it. All three are written below,
+  // in the shape the ready-made dispute refund already uses.
+  app.post("/api/coordination-states/:id/refund", isAuthenticated, adminApiGuard, async (req, res) => {
     try {
       const coordinationId = req.params.id;
       const callerId = getUserId(req)!;
-
-      // Admin-only gate (inline, consistent with other admin checks in this file)
-      const [callerRow] = await db.select({ role: users.role }).from(users).where(eq(users.id, callerId));
-      if (!callerRow || !isAdminRole(callerRow.role)) {
-        return res.status(403).json({ message: "Admin access required" });
-      }
+      // The actor the guard read. Falls back to a fresh read only if the guard did not stamp it,
+      // so this handler never invents an actor identity.
+      const actorRole = (req as any).staffActor?.role ?? null;
+      // Optional: the existing admin client sends an empty body, so a reason is recorded when one
+      // is given and never required. An absent reason is stored as absent, never as a made-up one.
+      const refundReason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 2000) : "";
 
       const state = await storage.getCoordinationState(coordinationId);
       if (!state) return res.status(404).json({ message: "Coordination state not found" });
@@ -12002,12 +12215,78 @@ app.get("/api/place-photos/:key", async (req, res) => {
       }
 
       const revenueReversalMissing = reversedRevenueRows === 0 && feeCents > 0;
+
+      // M2-1, step 4: the record. All three writes happen AFTER the money and the ledger have
+      // moved, so none of them can claim a refund that did not happen.
+      //
+      // 4a. The `refunds` row. `bookingId` is NULL because the FK is to `service_bookings` and a
+      // coordination fee is not one; the payment intent carries the linkage, which is the same
+      // documented shape the ready-made dispute refund uses. Non-fatal: the money and the ledger
+      // are already correct, and losing the audit copy must not turn a completed refund into a
+      // 500 that invites a retry.
+      if (feeCents > 0) {
+        await db.insert(refunds).values({
+          bookingId: null,
+          stripeRefundId,
+          stripePaymentIntentId: paymentIntentId,
+          amount: (feeCents / 100).toFixed(2),
+          currency: "usd",
+          status: "succeeded",
+          reason: `coordination_fee_refund: coordination ${coordinationId}${refundReason ? ` (${refundReason})` : ""}`,
+        } as any).catch((err: any) =>
+          console.error("[coordination refund] refunds row insert failed (non-fatal):", err?.message));
+      }
+
+      // 4b. The traveler is told. They paid this fee, and until now the only way they could learn
+      // it had been returned was to notice it on a statement. This is the in-app rail, not
+      // `sendActivityEmail`, which by its own rule reaches EARNERS only and so cannot serve a
+      // traveler; an email for this is a send site that does not exist yet, and saying so is the
+      // honest half of shipping the notice that does.
+      if (state.userId) {
+        await storage.createNotification({
+          userId: state.userId,
+          type: "coordination_fee_refunded",
+          title: "Your coordination fee was refunded",
+          message: feeCents > 0
+            ? `We refunded the $${(feeCents / 100).toFixed(2)} coordination fee. How long it takes to appear is up to your bank.`
+            : "We cancelled the coordination fee on this request. Nothing was charged.",
+          relatedId: coordinationId,
+          relatedType: "coordination_state",
+          data: { coordinationId, refundedCents: feeCents, stripeRefundId },
+        } as any).catch((err: any) =>
+          console.error("[coordination refund] traveler notification failed (non-fatal):", err?.message));
+      }
+
+      // 4c. Who did it. `revenueReversalMissing` is recorded too: a refund that reversed no
+      // revenue row is the case an operator has to look at, and the audit row is where that is
+      // discoverable after the fact.
+      const auditWarning = await recordAdminAudit({
+        actorId: callerId,
+        actorRole,
+        action: "coordination_fee_refunded",
+        resourceType: "coordination_state",
+        resourceId: coordinationId,
+        targetUserId: state.userId ?? undefined,
+        metadata: {
+          refundedCents: feeCents,
+          stripeRefundId,
+          paymentIntentId,
+          reversedRevenueRows,
+          revenueReversalMissing,
+          refundWindow,
+          ...(refundReason ? { reason: refundReason } : {}),
+        },
+        ipAddress: req.ip ?? null,
+        userAgent: req.get("user-agent") ?? null,
+      } as any);
+
       return res.json({
         success: true,
         feePaymentStatus: "refunded",
         stripeRefundId,
         reversedRevenueRows,
         revenueReversalMissing,
+        ...(auditWarning ? { auditWarning } : {}),
       });
     } catch (error: any) {
       console.error("Error processing coordination fee refund:", error);
@@ -13628,6 +13907,16 @@ app.get("/api/place-photos/:key", async (req, res) => {
       // by the reader rather than deleted from the row.
       const authoringRefusal = authored ? authoredItemPriceRefusal(itemData) : null;
       if (authoringRefusal) return refuseItemWrite(res, "authoring_price_refused", { message: authoringRefusal }, { tripId, userId });
+      // The ready-made builder's stop rules (Leon, Dec 11 2026), AUTHOR branch only: start, length and end are kept
+      // consistent (a set that disagrees is refused), and a meal on your own carries no map location. ONE pure
+      // rule, two callers; the other is the edit rail in server/routes/trips.routes.ts.
+      if (authored) {
+        const ruled = applyAuthoredStopRules(itemData as Record<string, unknown>, null);
+        if (!ruled.ok) return refuseItemWrite(res, "authored_stop_refused", { message: ruled.message }, { tripId, userId });
+        Object.assign(itemData, ruled.set);
+        // Days come from the day list: a stop on a day past the listing's length grows the listing to that day.
+        await followBuildDayCount(tripId, itemData.dayNumber);
+      }
       // Step 7b (R323; surface spec §12 step 3, R-n): "nothing is written to the plan without the
       // traveler's accept". On a traveler's plan an advisor's add is FILED as a suggestion carrying
       // the final, validated write object; the owner's accept replays this same storage write. The

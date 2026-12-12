@@ -26,6 +26,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../db";
 import { dmoRawContent } from "@shared/schema";
+import { isEntryPoint } from "../utils/entry-point";
 
 const UNESCO_SOURCE_ID = "dmo-jp-unesco";
 const UNESCO_SITE_URL = "https://whc.unesco.org/en/list/688"; // Historic Monuments of Ancient Kyoto
@@ -108,7 +109,7 @@ export async function seedDmoKyotoHeritage(): Promise<{ upserted: number }> {
   return { upserted };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedDmoKyotoHeritage()
     .then((result) => {

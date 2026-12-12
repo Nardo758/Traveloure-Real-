@@ -90,7 +90,7 @@ describe("T6 the hero pill", () => {
     const hero = src("client/src/components/landing/landing-hero.tsx");
     assert.match(hero, /heroMarketPill\(marketSettings\)/);
     assert.doesNotMatch(hero, />\s*Now in beta in Kyoto\s*</, "the pill is no longer a literal");
-    assert.match(hero, /href="\/destinations"[\s\S]{0,200}HERO_PILL_COPY\.elsewhere/);
+    assert.match(hero, /href=\{defaultCityPath\}[\s\S]{0,200}HERO_PILL_COPY\.elsewhere/);
     assert.doesNotMatch(hero, /marketKey === "kyoto"/, "the ticker follows the marquee, not a hard-coded city");
   });
 });

@@ -22,6 +22,7 @@ import { getCityDiscoverHref } from "@/lib/city-discover-route";
 import { SectionHeader, OpenSection } from "./section-header";
 import { LIVE_MARKETS_ROUTE, liveRailCities } from "@shared/live-markets";
 import { isAllowedMomentumPhoto } from "@shared/city-events";
+import { useDefaultCityPath } from "@/lib/signup-mode";
 
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
@@ -42,6 +43,8 @@ const VISIBLE = 4;
 export function CitiesRail() {
   const [, navigate] = useLocation();
   const [hovered, setHovered] = useState(false);
+  // The city grid is gone: the link opens the default city feed.
+  const defaultCityPath = useDefaultCityPath();
   const { data } = useQuery<{ cities: PulseCity[] }>({
     queryKey: ["/api/travelpulse/cities"],
   });
@@ -61,7 +64,7 @@ export function CitiesRail() {
       <SectionHeader
         eyebrow="TravelPulse · updated daily"
         title="Cities with momentum this month"
-        link={{ label: "All destinations →", href: "/destinations", testId: "link-all-destinations" }}
+        link={{ label: "All destinations →", href: defaultCityPath, testId: "link-all-destinations" }}
       />
       {/* D1 (cosmetic-public-surfaces dispatch): this row printed ALL of `cities` (up to the
           full 8 operating markets) as one unbroken `whitespace-nowrap` line with

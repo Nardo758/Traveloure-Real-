@@ -135,6 +135,8 @@ export const CLONE_EXCLUDED_FIELDS: Readonly<Record<string, string>> = {
   sourceClass: "server-stamped at the clone's own insert (FD-2 ruling 9, migration 361) — a Ready Made copy is local by `stampItemSourceClass`, never copied from the author's row",
   sourceRunId: "provenance of an adopted day on the AUTHOR's plan (migration 343) — the run lives on the author's trip, and on the buyer's plan it would name a run they never had",
   sourceVariantId: "provenance — same as sourceRunId: the version it names belongs to the author's run",
+  sourceKind: "provenance of a stop the AI planner added to the AUTHOR's plan (migration 484); the copy is the expert's work (origin 'expert'), so a 'Found on Google' line would describe a planner run the buyer never had",
+  sourceLabel: "provenance, the words shown beside sourceKind (migration 484); excluded with it for the same reason",
 
   // Lifecycle / routing state. NOT carried, and `routingStatus` is set EXPLICITLY by the builder
   // (this is V-14: the old override named a key drizzle does not read, so the author's value came

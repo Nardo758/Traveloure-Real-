@@ -1,16 +1,14 @@
 /**
  * Place photos (R-aq; step 6 — ledger `2026-10-04-step6-trip-card`). The I/O behind the pure order in
  * `@shared/place-photos`: our listing image → Wikimedia Commons (cached in `place_photos`, migration
- * 346) → a live Google Place Photo under a daily cap (never stored) → none. This file is the ONE
- * reader/writer of `place_photos`.
+ * 346) → none. This file is the ONE reader/writer of `place_photos`.
  *
- * Google: Place Details (New) with the `photos` field mask gives a photo resource name and its
- * author attributions; the media endpoint with `skipHttpRedirect=true` answers a short-lived
- * `photoUri` that carries NO key — so the key never reaches a client (unlike the legacy
- * `google-places-photos.service`, which puts it in the URL).
+ * GOOGLE IS HARD-BLOCKED (Leon, Dec 9 2026): no Google Place Photo `photoUri` may reach a response or
+ * the DB, whatever `PLACE_PHOTOS_DAILY_CAP` / `PLACE_FACTS_PLACES_ENABLED` / key flags say. The
+ * resolver's Google hooks return null/false and any legacy `google_live` row is ignored on read.
  */
 import crypto from "node:crypto";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db } from "../db";
 import { apiUsageLogs, placePhotos } from "@shared/schema";
 import {
@@ -21,21 +19,17 @@ import {
   type PhotoResolveDeps,
   type PhotoView,
 } from "@shared/place-photos";
-import { PLACE_PHOTO_ENDPOINT, googlePhotoLive } from "./place-photos-google";
+import { PLACE_PHOTO_ENDPOINT } from "./place-photos-google";
 import { blockFor, photoBlocks } from "./place-photo-blocks.service";
 import {
   WIKIMEDIA_USER_AGENT,
   placePhotosCostCents,
-  placePhotosDailyCap,
-  placePhotosGoogleEnabled,
   placePhotosRecheckDays,
   placePhotosWikimediaEnabled,
 } from "../config/place-photos.config";
 import { photoRowCredited } from "./place-photos-credit";
 
 type Fetch = typeof fetch;
-
-const startOfUtcDay = (now = new Date()) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 
 /** Commons files near the point (geosearch, file namespace) with their licence metadata. */
 export async function commonsNear(p: PhotoPlace, fetchImpl: Fetch = fetch): Promise<CommonsCandidate[] | null> {
@@ -95,6 +89,8 @@ export const defaultPhotoDeps: PhotoResolveDeps = {
       .orderBy(sql`${placePhotos.position} ASC NULLS LAST`, sql`${placePhotos.createdAt} DESC NULLS LAST`)
       .limit(1);
     if (!row) return undefined;
+    // A legacy Google row can never be served, even if one exists in the table.
+    if (row.source === "google_live") return null;
     const fresh = row.checkedAt && Date.now() - row.checkedAt.getTime() < placePhotosRecheckDays() * 86400_000;
     if (!fresh) return undefined;
     if (!row.urlOrAsset) return null;
@@ -122,15 +118,9 @@ export const defaultPhotoDeps: PhotoResolveDeps = {
     });
   },
   commons: (p) => commonsNear(p),
-  googleLive: (p) => googlePhotoLive(p, fetch, logPlacePhotoUsage),
-  async googleAllowed() {
-    if (!placePhotosGoogleEnabled()) return false;
-    const [row] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(apiUsageLogs)
-      .where(and(eq(apiUsageLogs.provider, "google_places"), eq(apiUsageLogs.endpoint, PLACE_PHOTO_ENDPOINT), gte(apiUsageLogs.createdAt, startOfUtcDay())));
-    return Number(row?.n ?? 0) < placePhotosDailyCap();
-  },
+  /** Hard block: no Google Place Photo can be resolved, whatever the flags say. */
+  googleLive: async () => null,
+  googleAllowed: async () => false,
   wikimediaEnabled: placePhotosWikimediaEnabled,
 };
 
@@ -153,6 +143,8 @@ export async function placePhotosFor(
     .limit(Math.max(1, Math.min(PLACE_PHOTOS_MAX, limit)));
   return rows
     .filter((row) => !!row.urlOrAsset)
+    // Hard block: Google photos are never returned, even from a legacy row.
+    .filter((row) => row.source !== "google_live")
     // D1's rule, tightened by Leon (Nov 27 2026): a credit needs an AUTHOR **and** a LICENCE, so a third-party row
     // carrying only one of them is dropped rather than rendered as "Photo: Wikimedia Commons".
     .filter((row) => row.source === "ours" || photoRowCredited(row))

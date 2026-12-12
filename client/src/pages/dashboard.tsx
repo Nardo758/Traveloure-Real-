@@ -5,7 +5,7 @@ import { useTrips } from "@/hooks/use-trips";
 import { Link } from "wouter";
 import { Loader2, Plus, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { useQuery } from "@tanstack/react-query";
 import { applicationStatusQuery } from "@/lib/application-status-query";
 import type { ApplicationPhase } from "@shared/application-status";
@@ -104,22 +104,22 @@ export default function Dashboard() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <AccountShell>
         <div className="min-h-[60vh] flex items-center justify-center">
           <Loader2 className="w-10 h-10 animate-spin" style={{ color: "var(--earn-coral-ink)" }} />
         </div>
-      </DashboardLayout>
+      </AccountShell>
     );
   }
 
   if (isError) {
     return (
-      <DashboardLayout>
+      <AccountShell>
         <div className="py-12 text-center">
           <h2 className="text-2xl font-bold text-destructive">Something went wrong</h2>
           <p className="text-muted-foreground mt-2">Could not load your plans. Please try again later.</p>
         </div>
-      </DashboardLayout>
+      </AccountShell>
     );
   }
 
@@ -132,8 +132,8 @@ export default function Dashboard() {
   const greeting = upcoming.data ? greetingSentence(upcoming.data.rows, now, user?.firstName) : null;
 
   return (
-    <DashboardLayout>
-      <div className="p-3 sm:p-6" data-testid="dashboard-content">
+    <AccountShell>
+      <div className="mx-auto w-full max-w-[1152px] px-3 pb-8 pt-6" data-testid="dashboard-content">
         {/* Greeting — Fraunces masthead, one derived sentence */}
         <div className="pt-4 mb-6">
           <div
@@ -230,7 +230,7 @@ export default function Dashboard() {
       </div>
 
       <IntakePanel open={intakeOpen} onOpenChange={setIntakeOpen} />
-    </DashboardLayout>
+    </AccountShell>
   );
 }
 

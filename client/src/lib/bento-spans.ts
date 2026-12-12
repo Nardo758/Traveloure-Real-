@@ -88,7 +88,12 @@ export function assignBentoSpans(
     used += s;
     if (used === capacityOf(rowNumber)) closeRow(0);
   }
-  // The FINAL row stays as-is — a short last row is fine (Phase 2d).
+  // R973: a LONE last tile is promoted to the full row (span 2 of 2), never left as a short
+  // half-row. A last row with two normal tiles already fills the grid and stays.
+  if (rowTiles.length === 1) {
+    const last = rowTiles[0];
+    if (widenable(last)) base[last] = maxCol;
+  }
 
   return tiles.map((t, i) => ({
     item: t.item,
@@ -150,5 +155,95 @@ export function buildBentoTiles(
     const rest = withAnchor.filter((_, i) => i !== hero.index);
     return assignBentoSpans([anchor, ...rest], config);
   }
+  // R973: with neither an expert nor a ready-made, the first platform gem/place heads the
+  // section in the same 2x2 anchor frame. Partner cards never head it.
+  const gemIndex = withAnchor.findIndex(
+    (entry) =>
+      (entry.item.kind === "loose-gem" || entry.item.kind === "event") &&
+      !isPartnerOrThirdPartyFeedItem(entry.item),
+  );
+  if (gemIndex >= 0) {
+    withAnchor[gemIndex].isAnchor = true;
+    const anchor = withAnchor[gemIndex];
+    const rest = withAnchor.filter((_, i) => i !== gemIndex);
+    return assignBentoSpans([anchor, ...rest], config);
+  }
   return assignBentoSpans(withAnchor, config);
+}
+
+
+/** R976/RADD-A: the ONE container packer. A 2x2 anchor + W 2x1 / S 1x1 / F 4x1 cells. */
+export type BentoContainer = "A" | "W" | "S" | "P" | "F";
+export interface BentoPlacement<T = any> {
+  container: BentoContainer;
+  item: T;
+  col: number;
+  row: number;
+  colSpan: number;
+  rowSpan: number;
+}
+export interface BentoLayoutItem<T = any> {
+  item: T;
+  readyMade?: boolean;
+  hasPhoto?: boolean;
+}
+export function layoutBento<T>(areaItems: readonly BentoLayoutItem<T>[], _usedExpertIds?: Set<string> | string[]): BentoPlacement<T>[] {
+  const items = [...areaItems];
+  const out: BentoPlacement<T>[] = [];
+  if (items.length === 0) return out;
+  const take = () => items.shift()!;
+  const anchorItem = take();
+
+  // SMALL AREAS keep the anchor TWO rows tall (F1): its eyebrow, two-line headline and CTAs need
+  // that height. The tile(s) beside it stretch to the same two rows, so no cell is left empty.
+  // Four or more items take the target block (2x2 anchor + two 1x1s + the 2x1 photo-left tile).
+  if (items.length === 0) {
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 4, rowSpan: 1 });
+    return out;
+  }
+  if (items.length === 1) {
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+    out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 2 });
+    return out;
+  }
+  if (items.length === 2) {
+    out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+    out.push({ container: "W", item: take().item, col: 3, row: 1, colSpan: 2, rowSpan: 1 });
+    out.push({ container: "W", item: take().item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
+    return out;
+  }
+  out.push({ container: "A", item: anchorItem.item, col: 1, row: 1, colSpan: 2, rowSpan: 2 });
+  // Right block beside the 2x2 anchor: two 1x1 tiles on row 1, the 2x1 photo-left tile on row 2.
+  out.push({ container: "S", item: take().item, col: 3, row: 1, colSpan: 1, rowSpan: 1 });
+  out.push({ container: "S", item: take().item, col: 4, row: 1, colSpan: 1, rowSpan: 1 });
+  // P5 (2026-12-05): SIX bodies fill the right block as a 2x2 of 1x1s and close with the full-width
+  // F; the 2x1 W is the five-body shape. Both are hole-free and both end in an F at col 1, span 4.
+  if (items.length === 3) {
+    out.push({ container: "S", item: take().item, col: 3, row: 2, colSpan: 1, rowSpan: 1 });
+    out.push({ container: "S", item: take().item, col: 4, row: 2, colSpan: 1, rowSpan: 1 });
+    out.push({ container: "F", item: take().item, col: 1, row: 3, colSpan: 4, rowSpan: 1 });
+    return out;
+  }
+  out.push({ container: "W", item: take().item, col: 3, row: 2, colSpan: 2, rowSpan: 1 });
+  let row = 3;
+  while (items.length > 0) {
+    const n = items.length;
+    if (n === 1) {
+      out.push({ container: "F", item: take().item, col: 1, row, colSpan: 4, rowSpan: 1 });
+      row += 1;
+    } else if (n === 2) {
+      out.push({ container: "W", item: take().item, col: 1, row, colSpan: 2, rowSpan: 1 });
+      out.push({ container: "W", item: take().item, col: 3, row, colSpan: 2, rowSpan: 1 });
+      row += 1;
+    } else if (n === 3) {
+      out.push({ container: "W", item: take().item, col: 1, row, colSpan: 2, rowSpan: 1 });
+      out.push({ container: "S", item: take().item, col: 3, row, colSpan: 1, rowSpan: 1 });
+      out.push({ container: "S", item: take().item, col: 4, row, colSpan: 1, rowSpan: 1 });
+      row += 1;
+    } else {
+      for (let c = 1; c <= 4; c++) out.push({ container: "S", item: take().item, col: c, row, colSpan: 1, rowSpan: 1 });
+      row += 1;
+    }
+  }
+  return out;
 }

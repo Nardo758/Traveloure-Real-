@@ -75,7 +75,10 @@ test("P1c no photo month or time contradicts a season word in the card title", (
 test("P2 migration 420 writes those photos and nothing else", () => {
   assert.match(sql, /HELD for Leon's comment/);
   assert.doesNotMatch(sql, /SQL approved/);
-  const entry = registry.slice(registry.lastIndexOf("// 420 —"));
+  const entryStart = registry.lastIndexOf("// 420 ");
+  const entry = registry.slice(entryStart, registry.indexOf('"420_kyoto_gem_photo_credits.sql"', entryStart) + '"420_kyoto_gem_photo_credits.sql"'.length);
+  // The entry is ONLY migration 420's comment and file name: a later migration's approval citation is
+  // not this entry's.
   assert.match(entry, /"420_kyoto_gem_photo_credits.sql"/);
   assert.doesNotMatch(entry, /SQL approved/);
   assert.equal(registry.includes("418_kyoto_gem_photo_credits.sql"), false);

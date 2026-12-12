@@ -81,7 +81,7 @@ export function ComingUp({ data, isLoading, now }: { data: UpcomingPayload | und
         {!isLoading && data && rows.length === 0 && (
           <div className="px-4 py-6 text-[13px]" style={{ color: "var(--earn-muted)" }} data-testid="coming-up-empty">
             Nothing on your plans is dated in the next {windowDays} days. A row appears here the moment
-            something has a date — a plan start, an event, a payment cutoff.
+            something has a date: a plan start, an event, a payment cutoff.
           </div>
         )}
         {rows.map((row, i) => {

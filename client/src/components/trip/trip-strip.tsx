@@ -261,7 +261,7 @@ export function TripStrip({
       data-testid="trip-strip"
       data-plan-state={planState.kind}
     >
-      <div className="container mx-auto min-h-[44px] px-4 py-1.5 flex items-center gap-2 flex-wrap text-sm">
+      <div className="mx-auto flex min-h-[44px] w-full max-w-[1180px] flex-wrap items-center gap-2 px-4 py-1.5 text-sm sm:px-6">
         {showsPlan && planLabel ? (
           <>
             {/* The approved label, never truncated. A link unless the payment lock is on. */}

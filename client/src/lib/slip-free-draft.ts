@@ -15,7 +15,7 @@
 import { readSlipHasItemsRefusal } from "@/lib/ai-draft-refusal";
 
 /** The toast and the inline alert share this title. The description is the server's sentence. */
-export const AI_DRAFT_FAILURE_TITLE = "Couldn't draft this plan";
+export const AI_DRAFT_FAILURE_TITLE = "We couldn't draft this plan.";
 
 export interface AiDraftFailureNotice {
   title: string;

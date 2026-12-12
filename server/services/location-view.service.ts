@@ -24,13 +24,14 @@ import { notConciergePoolListingSql } from "./expert-routability";
 import { notTestOwnerListingSql } from "./test-account";
 import { publicListingOwnerSql } from "./public-listing-owner";
 import { notRideListingSql } from "./ride-listings";
-import { cityNeighborhoods, travelPulseHiddenGems, providerServices, serviceProviderForms, serviceCategories, expertNeighborhoods, users, dmoRawContent, dmoExtractedPlaces, travelPulseCalendarEvents, feverEventCache } from "@shared/schema";
+import { cityNeighborhoods, travelPulseHiddenGems, providerServices, serviceProviderForms, serviceCategories, expertNeighborhoods, users, dmoRawContent, dmoExtractedPlaces, travelPulseCalendarEvents, feverEventCache, marketProfiles, areaCovers } from "@shared/schema";
 import { eq, sql, and, or, isNull, ilike, inArray, notInArray, asc, desc, gte } from "drizzle-orm";
 import { travelPulseService } from "./travelpulse.service";
 import { feverService } from "./fever.service";
 import { toPublicFeverEvents } from "./fever-public";
 import { resolveBookability } from "@shared/bookability";
 import { toGemTeaser } from "@shared/gem-teaser";
+import { gemMapPoint } from "@shared/gem-map-point";
 import { visibleGemCondition } from "./gem-visibility";
 import type { GemCuratedBy } from "@shared/gem-curated-by";
 import { buildTrendContext, normalizeInventoryClass, type InventoryClass } from "@shared/discover-stub";
@@ -51,6 +52,14 @@ import { getLaunchMarketSlug, getLiveMarketSlugs } from "./platform-flags";
 import { resolveMarketSlug } from "./trend-engine/operating-markets";
 import { locationViewCacheable, marketCountryFor } from "./location-view-rules";
 import { stripLegacyCrowdFields } from "@shared/public-crowd";
+import { tileHookKey } from "@shared/tile-hook";
+import { localDate } from "@shared/city-events";
+import { loadApprovedTileHooks } from "./tile-hooks.service";
+import { fallbackAreaFor } from "@shared/market-blueprint";
+import { invalidateMarketTimeZoneCache } from "./market-timezone.service";
+import { slugifyMarket } from "@shared/market-builder";
+import { filterPastEventsForCity } from "./city-events.service";
+import { getMarketByCityName, timezoneForMarket } from "./trend-engine/operating-markets";
 
 /**
  * ── FP-1 / B4 (docs/testing/PROVIDER_BATCH_EXERCISE.md, P1) ─────────────────────────────────
@@ -132,7 +141,14 @@ export async function listTravelerCityGems(cityName: string) {
     .orderBy(desc(travelPulseHiddenGems.gemScore));
   const blocks = await photoBlocks();
   const attributed = await attachGemAttribution(rows.map((g) => hideBlockedGemImage(g, blocks)));
-  return attributed.map(toGemTeaser).map((gem) => ({ ...gem, bookability: resolveBookability(gem) }));
+  const byId = new Map(rows.map((row) => [String(row.id), row]));
+  // Owner ruling, Dec 10 2026: a gem's Details draws the same pins-only map an event does, so the LIST carries the
+  // point beside the teaser. The ruled teaser projection is untouched (its key set stays exactly GEM_TEASER_KEYS); a row
+  // with a blank or unusable pair simply has no point and its Details draws no map block.
+  return attributed.map((gem) => {
+    const teaser = toGemTeaser(gem);
+    return { ...teaser, ...(gemMapPoint(byId.get(String(gem.id))) ?? {}), bookability: resolveBookability(teaser) };
+  });
 }
 
 /**
@@ -200,6 +216,15 @@ export interface Neighborhood {
   localExpert: NeighborhoodLocalExpert | null;
 }
 
+/** The city's own calendar day: profile zone first, static market zone, then UTC. */
+export function cityTodayIso(
+  profileTimeZone: string | null | undefined,
+  marketKey: string | null | undefined,
+  now: Date = new Date(),
+): string {
+  return localDate(now, profileTimeZone || timezoneForMarket(marketKey));
+}
+
 export interface LocationViewPayload {
   city: string;
   country: string | null;
@@ -226,6 +251,9 @@ export interface LocationViewPayload {
    */
   market: string | null;
   marketOpen: boolean;
+  cityTimeZone?: string;
+  fallbackArea?: { name: string; slug: string; tagline: string };
+  areaCovers?: Record<string, any>;
 }
 
 /** CITY-1: the reduced payload for an operating market that is not open (no gems, events, listings or stubs). */
@@ -368,6 +396,12 @@ export function invalidateLocationViewCache(cityName: string | null | undefined)
     if (cachedCity === city) drop.push(key);
   });
   for (const key of drop) locationViewCache.delete(key);
+}
+
+/** One invalidation point for market profile and cover writes. */
+export function invalidateMarketViewCaches(cityName: string | null | undefined): void {
+  invalidateLocationViewCache(cityName);
+  invalidateMarketTimeZoneCache(slugifyMarket(cityName ?? ""));
 }
 
 class LocationViewService {
@@ -907,6 +941,72 @@ class LocationViewService {
       market,
       marketOpen: true,
     });
+
+    // P3: the market's own timezone, fallback label and area covers. A profile is authoritative;
+    // the static operating-market zone remains the fallback for a city not yet profiled.
+    const [profile] = await db
+      .select()
+      .from(marketProfiles)
+      .where(sql`lower(${marketProfiles.city}) = lower(${cityName})`)
+      .limit(1);
+    const covers = await db.select().from(areaCovers).where(eq(areaCovers.city, cityName));
+    const cityZone = profile?.timeZone ?? timezoneForMarket(market ?? getMarketByCityName(cityName)?.marketKey);
+    payload.cityTimeZone = cityZone;
+    payload.fallbackArea = fallbackAreaFor(cityName, profile?.fallbackAreaLabel);
+    const visibleCovers = profile?.status === "live"
+      ? covers
+      : covers.filter((cover) => cover.approvedBy !== null && cover.approvedOn !== null);
+    payload.areaCovers = Object.fromEntries(visibleCovers.map((cover) => [cover.areaSlug, {
+      slug: cover.areaSlug,
+      url: cover.url,
+      author: cover.author,
+      authorUrl: cover.authorUrl,
+      sourceUrl: cover.sourceUrl,
+      licence: cover.licence,
+      licenceUrl: cover.licenceUrl,
+      creditAuthor: cover.creditAuthor,
+      creditPrefix: cover.creditPrefix,
+      creditSeparator: cover.creditSeparator,
+      creditLicence: cover.creditLicence,
+      creditSuffix: cover.creditSuffix,
+      ...(cover.unsplashDownloadLocation ? { unsplashDownloadLocation: cover.unsplashDownloadLocation } : {}),
+    }]));
+
+    // D5 (2026-12-05): the feed itself drops events whose last day is before the city's today.
+    // The city's own events already pass this in city-events.service; this covers the partner half
+    // and keeps the rule server-side for every event item. America/New_York is not used for Kyoto.
+    if (Array.isArray(payload.events?.data?.events)) {
+      const todayIso = cityTodayIso(profile?.timeZone, market ?? getMarketByCityName(cityName)?.marketKey);
+      payload.events.data.events = filterPastEventsForCity(payload.events.data.events, todayIso);
+    }
+
+    // H3 (2026-12-05): ONE batched read of approved hooks after every tile item is assembled.
+    // Drafts are filtered in SQL; an item with no row keeps no hook property. A closed market
+    // returned above, so it never reaches this query. The feed's gem sections render the NESTED
+    // gems on each neighbourhood, so those copies get the same hook as the top-level list.
+    const nestedHookItems: Array<{ kind: string; item: any }> = [];
+    if (Array.isArray(payload.neighborhoods?.data)) {
+      for (const hood of payload.neighborhoods.data as any[]) {
+        if (Array.isArray(hood?.gems)) nestedHookItems.push(...hood.gems.map((item: any) => ({ kind: "loose-gem", item })));
+        if (Array.isArray(hood?.services)) nestedHookItems.push(...hood.services.map((item: any) => ({ kind: "vendor-service", item })));
+        if (Array.isArray(hood?.events)) nestedHookItems.push(...hood.events.map((item: any) => ({ kind: "event", item })));
+      }
+    }
+    const hookItems: Array<{ kind: string; item: any }> = [
+      ...(Array.isArray(payload.gems?.data) ? payload.gems.data.map((item: any) => ({ kind: "loose-gem", item })) : []),
+      ...(Array.isArray(payload.services?.data) ? payload.services.data.map((item: any) => ({ kind: "vendor-service", item })) : []),
+      ...(Array.isArray(payload.events?.data?.events) ? payload.events.data.events.map((item: any) => ({ kind: "event", item })) : []),
+      ...nestedHookItems,
+    ];
+    const hookKeys = Array.from(new Set(hookItems.map(({ kind, item }) => tileHookKey({ kind, data: item })).filter((key): key is string => Boolean(key))));
+    if (hookKeys.length > 0) {
+      const hooks = await loadApprovedTileHooks(hookKeys);
+      for (const { kind, item } of hookItems) {
+        const key = tileHookKey({ kind, data: item });
+        const hook = key ? hooks.get(key) : undefined;
+        if (hook) item.hook = hook;
+      }
+    }
 
     // R2-2: a payload that carries a section error is NOT cached — the timed-out (empty) events list
     // the probe saw re-served at 0.2s was exactly this write. A clean payload caches as before.

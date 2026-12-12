@@ -71,12 +71,18 @@ describe("Footer hrefs are open to a guest", () => {
     assert.ok(blocks.size > 50, `expected many <Route path> blocks, found ${blocks.size}`);
     // Self-check of the predicate against a route KNOWN to be protected, so a regex that stops
     // matching cannot turn this whole file green by seeing no gates anywhere.
-    const dashboard = blocks.get("/dashboard");
-    assert.ok(dashboard, "expected a /dashboard route block");
+    // /dashboard now mounts DashboardEntry (LEGACY-PAGES L5b), which gates inside the component, so the inline
+    // self-check reads /profile, still wrapped in ProtectedRoute in its own block.
+    const profile = blocks.get("/profile");
+    assert.ok(profile, "expected a /profile route block");
     assert.ok(
-      GATE_MARKERS.some((re) => re.test(dashboard.body)),
-      "the /dashboard block should read as protected — the gate predicate is broken",
+      GATE_MARKERS.some((re) => re.test(profile.body)),
+      "the /profile block should read as protected; the gate predicate is broken",
     );
+    // And /dashboard is still gated: DashboardEntry sends anyone who is not a signed-in traveler to ProtectedRoute.
+    const app = readFileSync(resolve(__dirname, "../../App.tsx"), "utf-8");
+    assert.ok(blocks.get("/dashboard")?.body.includes("<DashboardEntry />"), "expected /dashboard to mount DashboardEntry");
+    assert.match(app, /function DashboardEntry\(\) \{[\s\S]{0,300}return <ProtectedRoute component=\{Dashboard\} \/>;/);
   });
 
   it("no footer href resolves to a ProtectedRoute / requiredRole route", () => {

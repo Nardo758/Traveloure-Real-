@@ -188,3 +188,18 @@ export function planDayOptions(
   }
   return days;
 }
+
+/**
+ * The ONE event a board add may attach to automatically.
+ *
+ * Dec 7 ruling: a plan with EXACTLY one event attaches new board items to it. Zero events
+ * (the implicit event) and two or more events are unchanged: the add sends no link at all.
+ * A single row with no usable id is also no link; an id is never fabricated.
+ */
+export function singlePlanEventId(
+  events: readonly { id?: string | null }[] | null | undefined,
+): string | null {
+  if (!events || events.length !== 1) return null;
+  const id = events[0]?.id;
+  return typeof id === "string" && id.length > 0 ? id : null;
+}

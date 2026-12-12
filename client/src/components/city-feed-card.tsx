@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PlanActions } from "@/components/plan/PlanActions";
 import { AskExpertButton } from "@/components/ask-expert-button";
+import { EventGetTicketsButton } from "@/components/events/EventGetTicketsButton";
 import { parseStoredCredit, type DetailsActionKey } from "@/lib/details";
 import type { ReactNode } from "react";
 import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
@@ -20,6 +21,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { eventDrawerWhen } from "@/lib/event-drawer";
 import { Calendar, ExternalLink, Info, MapPin, Plus, Star, CheckCircle2, Wifi, Waves, Globe, Tag, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { serviceRatingVisible } from "@/lib/service-card-facts";
 import type { StockPhotoCredit } from "@/hooks/use-gem-photo";
 import { useToast } from "@/hooks/use-toast";
 import { getOrCreateGuestSessionId } from "@/lib/guest-session";
@@ -168,15 +170,15 @@ function SourceRow({
 // ONE mono meta line, truncates the title to a single line, and drops the photo
 // band to 84px. §13 is unchanged — every meta fragment is omitted when its field
 // is absent (joinMeta drops empty/whitespace parts), never placeholdered.
-function joinMeta(...parts: Array<string | null | undefined>): string {
+export function joinMeta(...parts: Array<string | null | undefined>): string {
   return parts
     .filter((p) => p && String(p).trim().length > 0)
     .map((p) => String(p))
-    .join(" · ");
+    .join(" \u00B7 ");
 }
 
 /** Single mono meta line for compact cards. Renders nothing when empty (§13). */
-function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
+export function CompactMetaLine({ text, testid }: { text: string; testid?: string }) {
   if (!text) return null;
   return (
     <div
@@ -283,7 +285,7 @@ function gemCurator(gem: any): { id: string; firstName: string | null; lastName:
 }
 
 /** Short display name for a curator ("Yuki"); null when nothing real to show. */
-function gemCuratorShortName(gem: any): string | null {
+export function gemCuratorShortName(gem: any): string | null {
   const c = gemCurator(gem);
   if (!c) return null;
   const name = (c.firstName ?? "").trim() || (c.lastName ?? "").trim();
@@ -303,7 +305,7 @@ export function gemCuratorFullName(gem: any): string | null {
 
 /** Compact duration label (Phase 2f): whole hours read "{n} hr(s)", anything else
  *  "{n} min". §13: no duration field ⇒ null (the fragment is omitted, not zeroed). */
-function compactDuration(mins: unknown): string | null {
+export function compactDuration(mins: unknown): string | null {
   const n = typeof mins === "number" ? mins : Number(mins);
   if (!Number.isFinite(n) || n <= 0) return null;
   if (n % 60 === 0) {
@@ -320,7 +322,7 @@ function compactDuration(mins: unknown): string | null {
  * affiliate supply is a partner LABEL ("via {Partner}", never a raw URL — §16). §13:
  * a row with no attributable source returns null and the fragment is omitted.
  */
-function compactSource(item: any): { label: string; href: string | null } | null {
+export function compactSource(item: any): { label: string; href: string | null } | null {
   const handle = item?.providerHandle ?? item?.expertHandle ?? item?.handle;
   if (typeof handle === "string" && handle.trim().length > 0) {
     const h = handle.trim().replace(/^@/, "");
@@ -335,6 +337,18 @@ function compactSource(item: any): { label: string; href: string | null } | null
     return { label: `via ${partner.trim()}`, href: null };
   }
   return null;
+}
+
+/**
+ * The service card's price words, lifted unchanged (design pass 2026-12-05): under $1 reads
+ * "Custom quote", otherwise "$" + a whole number. One function so the front and Details agree.
+ */
+export function servicePriceDisplay(price: unknown): string | null {
+  if (!price) return null;
+  const n = parseFloat(String(price));
+  if (isNaN(n)) return null;
+  if (n < 1) return "Custom quote";
+  return `$${n % 1 === 0 ? n : n.toFixed(0)}`;
 }
 
 /** Compact meta line carrying an optional LINKED source fragment (Phase 2f). The
@@ -769,9 +783,13 @@ export function EventSheetBody({ data, action }: { data: any; action?: MoreInfoS
   );
 }
 
-function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }: MoreInfoSheetProps) {
+export function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }: MoreInfoSheetProps) {
   const isDesktopPanel = useIsDesktopPanel();
   const askAvailable = useExpertAvailability({ city: ask?.city ?? null });
+  const supplyPhoto =
+    cardType === "supply"
+      ? (data.imageUrl ?? data.imagePath ?? data.photoUrl ?? data.primaryImageUrl ?? null)
+      : null;
   // F4: the event sheet's body draws its own add (`EventSheetBody`); a gem's or a place's is drawn in the row above it.
   const sheetAdd = cardType !== "event" && action?.onAdd ? action : null;
   // Thin gem detail (2026-08-29 Replit-audit ruling 3): the sheet renders the
@@ -890,6 +908,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
 
   const renderSupplyContent = () => {
     const isHotel = data._kind === "supply-hotel";
+    const ratingVisible = serviceRatingVisible(data.reviewCount, data.rating);
     return (
       <div className="flex flex-col gap-4 pt-2">
         {saveItem?.contentName && (
@@ -932,7 +951,7 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
           </div>
         )}
 
-        {(data.rating || data.reviewCount) && (
+        {ratingVisible && (
           <div className="bg-amber-50 rounded-lg px-3 py-2.5">
             <p className="text-[12px] font-semibold text-amber-700 mb-0.5">Guest reviews</p>
             <div className="flex items-center gap-1.5">
@@ -1010,6 +1029,14 @@ function MoreInfoSheet({ open, onClose, cardType, data, saveItem, action, ask }:
         <SheetHeader className="mb-2">
           <SheetTitle className="text-left text-[17px] leading-snug pr-8">{titleMap[cardType]}</SheetTitle>
         </SheetHeader>
+        {supplyPhoto ? (
+          <img
+            src={String(supplyPhoto)}
+            alt={String(data.name ?? data.title ?? "Details")}
+            className="mb-3 aspect-[16/9] w-full rounded-xl object-cover"
+            data-testid="supply-detail-photo"
+          />
+        ) : null}
         {ask ? (
           <div className="flex gap-1.5 pb-1 flex-wrap items-center">
             <CardActions
@@ -1768,6 +1795,13 @@ export function CityFeedCardEvent({ event, city, scheduledDate, onAdd: onAddProp
                 onResult={(ok) => setPriceOpenFailed(!ok)}
               />
             )}
+            {expertAvailable ? (
+              <EventGetTicketsButton
+                event={event as any}
+                testIdPrefix="btn-tickets-event"
+                className={cn(buttonVariants({ size: "sm", variant: "outline" }), "h-7 text-xs px-2.5")}
+              />
+            ) : null}
             <CardActions
               item={cardContentItem({ type: "event", id: event.id, title: eventName, city, placeable: eventSave.placeable, bookable: false, hasExpert: expertAvailable, detailSheet: true })}
               add={
@@ -1897,13 +1931,8 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
     return service.serviceType ?? "Service";
   })();
 
-  const priceDisplay: string | null = (() => {
-    if (!service.price) return null;
-    const n = parseFloat(service.price);
-    if (isNaN(n)) return null;
-    if (n < 1) return "Custom quote";
-    return `$${n % 1 === 0 ? n : n.toFixed(0)}`;
-  })();
+  const priceDisplay: string | null = servicePriceDisplay(service.price);
+  const ratingVisible = serviceRatingVisible(service.reviewCount, service.averageRating);
 
   const { srcSet, sizes } = buildSrcSet(photoUrl);
 
@@ -2083,7 +2112,7 @@ export function CityFeedCardVendorService({ service, city, className, cardPositi
             facts={[
               { value: priceDisplay ?? "", label: "price" },
               {
-                value: service.averageRating ? `★ ${Number(service.averageRating).toFixed(1)}` : "",
+                value: ratingVisible ? `★ ${Number(service.averageRating).toFixed(1)}` : "",
                 label: "rating",
               },
               { value: service.deliveryTimeframe ? String(service.deliveryTimeframe) : "", label: "delivery", testid: `svc-delivery-${service.id}` },

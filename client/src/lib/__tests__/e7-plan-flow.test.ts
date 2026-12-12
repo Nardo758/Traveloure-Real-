@@ -1,4 +1,4 @@
-﻿/**
+/**
  * E7 — the plan flow asks only what is missing.
  *
  * Today the modal always opens at `where` (`plan-steps.ts:226-231`), so a traveler arriving from a city page

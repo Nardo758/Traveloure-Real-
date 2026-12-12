@@ -90,8 +90,9 @@ describe("B-11 — the guest view and the one share rail", () => {
     assert.match(RAIL, /const share = useSlipShare\(trip, tripId\);/);
     assert.match(ROSTER, /import \{ useSlipShare \} from "\.\/SlipRail";/);
     assert.match(ROSTER, /const share = useSlipShare\(trip, tripId\);/);
-    // …and exactly ONE mint path exists: one POST to /share in the whole rail file.
-    assert.equal((RAIL.match(/POST", `\/api\/trips\/\$\{tripId\}\/share`/g) ?? []).length, 1, "no second path");
+    // …and exactly ONE mint path exists: one POST to /share-link in the whole rail file (Batch 1, ledger
+    // `2026-12-08-plan-share-rsvp`, renamed the owner-gated rail from /share).
+    assert.equal((RAIL.match(/POST", `\/api\/trips\/\$\{tripId\}\/share-link`/g) ?? []).length, 1, "no second path");
     // "Copy link" is the same mutation with the native sheet suppressed — not a second route.
     assert.match(ROSTER, /onClick=\{\(\) => share\.mutate\(\{ copyOnly: true \}\)\}/);
     assert.match(ROSTER, /onClick=\{\(\) => share\.mutate\(\{\}\)\}/);

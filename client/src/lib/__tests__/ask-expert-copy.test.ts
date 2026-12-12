@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The ask chooser's copy is FINAL (Leon, Nov 13) and lines up 1:1 with the engine's kinds.
  *
  * The engine carries no copy, so this is where the words live. The pin is deliberately about EXACT strings:

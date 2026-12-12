@@ -374,10 +374,13 @@ function BuildCard({
   optimizerSlot,
   optimizeActionSlot = null,
   leadCopy = null,
+  readyMade = false,
 }: {
   trip: SlipTrip;
   tripId: string;
   isOwner: boolean;
+  /** A bought ready-made comes complete: the Optimize card, its control and the Trip Pass offer are never drawn. */
+  readyMade?: boolean;
   leadCopy?: SlipLeadCopy | null;
   /** LD 52 (C): the owner, or the delegate who builds the plan for them (browse + add only). */
   canEditItems: boolean;
@@ -458,7 +461,7 @@ function BuildCard({
    * truth and nothing here derives either (§14). Fetched only when Optimize could actually run,
    * and fail-soft: a refusal leaves the line rendering NOTHING rather than a zero (§13).
    */
-  const previewEnabled = isOwner && aiAction === "optimize" && !optimizeDisabledReason;
+  const previewEnabled = isOwner && !readyMade && aiAction === "optimize" && !optimizeDisabledReason;
   // R321 S11-8: the ONE data source both OptimizerLead mounts read (the versions board too).
   const leadData = useOptimizerLeadData(trip.id, previewEnabled);
 
@@ -622,7 +625,9 @@ function BuildCard({
   // error or a "no"/"waitlist" answer hides it (never greys it); the server still authorises the press.
   const caps = useTripCapabilities(trip.id);
   const optimizerWaitlist = !useBookingActionsShown() || !optimizeShown(caps.data);
-  const optimizerBlock = (
+  // A bought ready-made comes complete (Leon, Dec 11 2026): the block is empty, so the card, its control and the
+  // Trip Pass offer under it are never drawn.
+  const optimizerBlock = readyMade ? null : (
         <>
           {/* Surface step 4 (spec §8): the ONE optimizer card — findings, the realised delta after a
               run, and the fee on the CTA. Same handler the old row had (the build-around step first). */}
@@ -1106,12 +1111,13 @@ function PlanCard({
  * a generic success (Phase 3 rider 2), and the staged-but-unbooked note WARNS without blocking —
  * finalize has already committed by the time the count is known (R-F).
  */
-function useFinalizeMutation(tripId: string) {
+export function useFinalizeMutation(tripId: string) {
   const { toast } = useToast();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", `/api/trips/${tripId}/finalize`);
+    mutationFn: async (vars?: { path?: "myself" | "agent" | "expert" }) => {
+      // Idea 12: the board finalizes when a path is chosen, so the path travels with the one finalize call.
+      const res = await apiRequest("POST", `/api/trips/${tripId}/finalize`, vars?.path ? { path: vars.path } : undefined);
       // finalVersion / finalCreated are the Phase 2 additions (ledger
       // 2026-08-31-trip-card-snapshot-render): which version this finalize resolved to, and whether
       // it wrote a NEW one. Optional so an older server response still typechecks.
@@ -1128,7 +1134,10 @@ function useFinalizeMutation(tripId: string) {
       if (data.finalCreated === false) {
         toast({
           title: "Plan unchanged",
-          description: `No changes since v${data.finalVersion ?? "?"} — nothing new to finalize.`,
+          description:
+            data.finalVersion != null
+              ? `No changes since v${data.finalVersion}. Nothing new to finalize.`
+              : "Nothing new to finalize.",
         });
         return;
       }
@@ -1456,10 +1465,13 @@ export function SlipRail({
   optimizerSlot = null,
   optimizeActionSlot = null,
   leadCopy = null,
+  readyMade = false,
 }: {
   trip: SlipTrip;
   tripId: string;
   isOwner: boolean;
+  /** The plan is a bought ready-made (`data.readyMadeSource`): no Optimize anywhere on the rail. */
+  readyMade?: boolean;
   /**
    * The optimizer card's group-specific words (a Moment's title and intro), resolved by `SlipView`
    * from the plan's own facts. Null ⇒ the board's Trip wording.
@@ -1539,6 +1551,7 @@ export function SlipRail({
         optimizerSlot={optimizerSlot}
         optimizeActionSlot={optimizeActionSlot}
         leadCopy={leadCopy}
+        readyMade={readyMade}
       />
     </div>
   );
@@ -1565,10 +1578,11 @@ export function useSlipAdvisor(tripId: string, isOwner: boolean) {
  * empty.
  */
 /**
- * THE ONE SHARE RAIL (B-11, ruled 2026-11-09). The plan menu's "Share link" and the party sheet's
- * "Invite someone" / "Copy link" are three presses of ONE handler: the same POST `/share`, the same
- * minted token, the same `slipShareUrl`. A second copy of that sequence would be a second place the
- * token and its toast have to be remembered (§18 rule 1) — so there is one, here.
+ * THE ONE SHARE RAIL (B-11, ruled 2026-11-09; repointed to the new owner rail by ledger
+ * `2026-12-08-plan-share-rsvp`, Decision D1). The plan menu's "Share link" and the party sheet's
+ * "Invite someone" / "Copy link" are three presses of ONE handler: the same POST
+ * `/api/trips/:tripId/share-link`, the same minted token, the same `slipShareUrl`. A second copy of
+ * that sequence would be a second place the token and its toast have to be remembered (§18 rule 1).
  *
  * `copyOnly` suppresses the native share sheet; it does NOT take a different route. Both flavours
  * mint through the same mutation, so a plan without a token gets exactly one.
@@ -1577,11 +1591,12 @@ export function useSlipShare(trip: { title?: string | null; destination?: string
   const { toast } = useToast();
   const share = useMutation({
     mutationFn: async (opts?: { copyOnly?: boolean }) => {
-      const res = await apiRequest("POST", `/api/trips/${tripId}/share`);
-      return { ...((await res.json()) as { success?: boolean; shareToken?: string | null }), copyOnly: opts?.copyOnly === true };
+      const res = await apiRequest("POST", `/api/trips/${tripId}/share-link`);
+      return { ...((await res.json()) as { active?: boolean; url?: string | null }), copyOnly: opts?.copyOnly === true };
     },
     onSuccess: (data) => {
-      const token = typeof data?.shareToken === "string" ? data.shareToken : "";
+      const path = typeof data?.url === "string" ? data.url : "";
+      const token = path ? path.slice(path.lastIndexOf("/") + 1) : "";
       if (!token) {
         toast({ variant: "destructive", title: "Couldn't create a share link", description: "Please try again." });
         return;

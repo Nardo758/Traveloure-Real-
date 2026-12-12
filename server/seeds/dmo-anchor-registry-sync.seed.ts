@@ -44,6 +44,7 @@
 import { db } from "../db";
 import { dmoSources } from "@shared/schema";
 import { ANCHOR_REGISTRY_SOURCES, buildAnchorSourceRow } from "./lib/dmo-anchor-registry";
+import { isEntryPoint } from "../utils/entry-point";
 
 // Re-export the pure surface so callers/tests can import either module (L6 — one home).
 export {
@@ -95,7 +96,7 @@ export async function syncAnchorRegistrySources(): Promise<{ upserted: number; v
   return { upserted, verified, unverified };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   syncAnchorRegistrySources()
     .then((result) => {

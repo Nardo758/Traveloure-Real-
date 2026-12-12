@@ -177,7 +177,7 @@ test("the picker shows name, city and dates, and New plan is the last row", () =
   const dialogStart = src.indexOf("export function PlanPickerDialog");
   assert.ok(listStart > 0 && dialogStart > listStart);
   const list = src.slice(listStart, dialogStart);
-  const plansMap = list.indexOf("plans.map");
+  const plansMap = list.indexOf("orderedPlans.map");
   const newPlan = list.indexOf("New plan");
   assert.ok(plansMap > 0 && newPlan > plansMap, "New plan is rendered after the plan rows");
   assert.match(list, /text-plan-picker-name/);

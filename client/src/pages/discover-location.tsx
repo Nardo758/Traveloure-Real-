@@ -1,17 +1,21 @@
 import { useDebouncedValue, DISCOVER_THEME_DEBOUNCE_MS } from "@/hooks/use-debounced-value";
 import { SPINE_CHIPS, effectiveSpineFilter, shownSpineChips } from "@/lib/spine-chips";
+import { EMPTY_PLAIN_FILTERS, removePlainChip, setPlainCategory, type AreaFilter, type PlainFilters, type Relaxation } from "@shared/plain-language-search";
+import { PLS_COPY, buildPlainItems, feedStarters, plainSearchShown, type PlainFeedItem } from "@/lib/plain-search";
+import { PlainActiveBar, PlainQuickFilters, PlainResults, PlainSearchBox, usePlainSearch } from "@/components/plain-search/PlainSearch";
 import { DISCOVER_HEADLINE_COPY } from "@shared/copy-2026-10-31";
 import { neighbourhoodHomeKey } from "@/lib/wanted-slot-link";
+import { FALLBACK_AREA, fallbackAreaFor, feedItemAreaKey, normalizeAreaKey } from "@/lib/feed-area";
 import { heroEyebrowFragments } from "@/lib/hero-eyebrow";
 import { formatTripDates } from "@/lib/trip-dates";
 import { isKyotoCity, KYOTO_CITY_DESCRIPTION } from "@/lib/g02-g06-copy";
 import { SEOHead } from "@/components/seo-head";
 import { SEASONAL_WRITER_LIVE } from "@/lib/season-line";
 import { PRICE_OPTIONS, extractTilePrice, priceMatches } from "@/lib/tile-price";
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { useParams, useSearch, useLocation, Link } from "wouter";
 import { OPERATING_MARKETS } from "@shared/operating-markets";
-import { useMarketStatusSettings } from "@/lib/signup-mode";
+import { useDefaultCityPath, useMarketStatusSettings } from "@/lib/signup-mode";
 import { ClosedMarketCityView } from "@/components/waitlist/WaitlistMarkets";
 import { ServiceTypeFilter } from "@/components/service-type-filter";
 import { SERVICE_TYPE_FILTER_PARAM, emptyServiceTypeLine, readFailureMessage, serviceTypeFromUrl, withServiceType } from "@/lib/service-type-filter";
@@ -20,7 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { NAV_LEAF_ICONS } from "@/components/layout";
 // L1 / LD 45 (7): the page's chrome is the console shell for a signed-in
 // traveler, the public Layout for a guest — one chooser, never per-page.
-import { BrowseShell } from "@/components/browse-shell";
+import { CityFeedShell } from "@/components/city-feed-shell";
 import { buildServicesBrowseHref, SERVICES_BROWSE_THEME_PARAM } from "@/lib/services-browse";
 import { DiscoverThemeFilter } from "@/components/discover-theme-filter";
 import { parseDiscoverThemeParam } from "@shared/experience-themes";
@@ -39,29 +43,23 @@ import { browseDatesFromPen } from "@/lib/plan-entry";
 import { exactOperatingMarket } from "@/lib/experiences-entry";
 import { marketToday } from "@shared/market-today";
 import { cn } from "@/lib/utils";
-import { CityFeedCardGem, CityFeedCardEvent, CityFeedCardSupply, CityFeedCardVendorService } from "@/components/city-feed-card";
-import { CityFeedCardExternalStub } from "@/components/city-feed-card-external-stub";
-import { CityFeedCardExpert } from "@/components/city-feed-card-expert";
-import { CityFeedCardRecommendation } from "@/components/city-feed-card-recommendation";
-import { ExpertCard } from "@/components/expert-card";
-import { FeedReadyMadeCard } from "@/components/feed/ready-made-card";
 import { SharedGemDetails } from "@/components/details/SharedGemDetails";
-import { TileDetailPanel } from "@/components/feed/tile-detail-panel";
-import { collectTileActions, opensTileDetail, tileDisplayName, tileOpensDetailPanel, type TilePanelAction } from "@/lib/tile-detail";
+import { BentoDetails } from "@/components/bento/BentoDetails";
+import { earnerProfilePath } from "@/lib/earner-address";
 import {
   buildFeedStream,
   filterFeedStream,
-  neighbourhoodIsUnstocked,
   neighbourhoodSectionNeedsWantedTile,
   withoutUnstockedNeighbourhoods,
   type FeedItem,
 } from "@/lib/feed-stream";
 import { appendCityWideReadyMadeFill } from "@/lib/feed-composition";
-import { buildBentoTiles } from "@/lib/bento-spans";
 import {
   resolveBentoCompactActionState,
   type BentoCompactActionState,
 } from "@/lib/bento-action-state";
+import { cityFeedGate } from "@/lib/market-gate";
+import { realRecommendationCandidates } from "@/lib/recommendation-products";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { useAskExpert } from "@/lib/use-ask-expert";
 import {
@@ -96,6 +94,9 @@ interface LocationViewPayload {
   /** CITY-1: the operating market, and whether it is open (the marquee or live). Closed ⇒ the reduced page. */
   market?: string | null;
   marketOpen?: boolean;
+  cityTimeZone?: string;
+  fallbackArea?: { name: string; slug: string; tagline: string };
+  areaCovers?: Record<string, any>;
 }
 
 
@@ -106,15 +107,19 @@ const MONTH_NAMES = ["January","February","March","April","May","June","July","A
 
 // ─── Earn-grammar header tokens (per-page pattern) ─────────────────────────────
 import { TITLE_FONT as FRAUNCES } from "@/lib/title-font";
+import { BentoArea } from "@/components/bento/BentoArea";
+import { BentoCardActions, addPayloadForItem } from "@/components/bento/BentoCardActions";
+import { EventInterest } from "@/components/interests/InterestSignal";
+import { interestRefForAddPayload, interestRefForFeedItem } from "@/lib/content-interests";
+import { bentoDisplayTitle } from "@/lib/bento-photos";
+import { layoutBento } from "@/lib/bento-spans";
+import { oneExpertPerSection, prepareBentoGroup, stableExpertOrder, type BentoGroupModel } from "@/lib/bento-group-prep";
+import { bentoPhotoKey, bentoPhotoUrl, dedupeBentoPhotos } from "@/lib/bento-photos";
+import { VenuesWithEventsRow } from "@/components/venues/VenuesWithEventsRow";
+import { WeekendDigestPrompt } from "@/components/weekend-digest/WeekendDigestPrompt";
 const EARN_MONO = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 
 // Marketplace rail — Destinations (travelpulse) is the current surface here.
-const MARKETPLACE_RAIL: { key: string; label: string; url: string }[] = [
-  { key: "travelpulse", label: "Destinations", url: "/destinations" },
-  { key: "packages", label: "Ready-Made", url: "/ready-made" },
-  { key: "events", label: "Events", url: "/events" },
-  { key: "services", label: "Services", url: "/services" },
-];
 
 function toTitleCase(str: string): string {
   return str
@@ -159,6 +164,11 @@ function HeroBand({
 
   const eyebrowFragments = heroEyebrowFragments(country);
 
+  // D1/D3: the Marketplace rail's Destinations tab lands on the default city feed. The city grid is gone, so the
+  // header's small link opens the default city feed too.
+  const defaultCityPath = useDefaultCityPath();
+
+
   const Tile = NAV_LEAF_ICONS["Destinations"] ?? Palmtree;
 
   return (
@@ -181,17 +191,30 @@ function HeroBand({
               >
                 {eyebrowFragments.map((frag, i) => (
                   <span key={i}>
-                    {i > 0 && " · "}
+                    {i > 0 && " \u00B7 "}
                     {frag}
                   </span>
                 ))}
               </div>
-              <h1
-                style={{ fontFamily: FRAUNCES }}
-                className="text-[30px] font-semibold text-[color:var(--earn-navy)] leading-tight"
-              >
-                <span data-testid="text-city-name">{displayCity}</span>
-              </h1>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h1
+                  style={{ fontFamily: FRAUNCES }}
+                  className="text-[30px] font-semibold text-[color:var(--earn-navy)] leading-tight"
+                >
+                  <span data-testid="text-city-name">{displayCity}</span>
+                </h1>
+                {/* The city grid is gone: the link opens the default city feed, and is not drawn on that feed itself. */}
+                {defaultCityPath.toLowerCase() !== `/discover/location/${city}`.toLowerCase() ? (
+                  <Link
+                    href={defaultCityPath}
+                    className="text-[12.5px] font-semibold hover:underline"
+                    style={{ color: "var(--coral-text)" }}
+                    data-testid="link-all-destinations-feed"
+                  >
+                    All destinations {"\u2192"}
+                  </Link>
+                ) : null}
+              </div>
               {subLine && (
                 <p className="text-sm text-[color:var(--earn-muted)] mt-1 max-w-[60ch]" data-testid="text-hero-subline">
                   {subLine}
@@ -219,35 +242,6 @@ function HeroBand({
               )}
             </div>
           </div>
-          <nav className="md:text-right" aria-label="Marketplace surfaces">
-            <p
-              className="text-[10.5px] uppercase tracking-[0.12em] text-[color:var(--earn-muted)] mb-2"
-              style={{ fontFamily: EARN_MONO }}
-            >
-              Marketplace
-            </p>
-            <div className="flex flex-wrap md:justify-end gap-1.5" style={{ fontFamily: EARN_MONO }}>
-              {MARKETPLACE_RAIL.map(({ key, label, url }) => {
-                const active = key === "travelpulse";
-                return (
-                  <Link
-                    key={key}
-                    href={url}
-                    className={cn(
-                      "text-[12px] font-medium px-2.5 py-1 rounded-md transition-colors",
-                      active
-                        ? "bg-[var(--earn-navy)] text-white font-semibold"
-                        : "text-[color:var(--earn-muted)] hover:text-[color:var(--earn-ink)] hover:bg-[var(--earn-chip)]",
-                    )}
-                    aria-current={active ? "page" : undefined}
-                    data-testid={`marketplace-route-${key}`}
-                  >
-                    {label}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
         </div>
       </div>
     </section>
@@ -263,19 +257,22 @@ const SORT_OPTIONS: { id: string; label: string }[] = [
 ];
 
 /**
- * The Filters popover now holds ONLY price and sort (Phase 2c) — the gem-type
- * spine chips moved out to the always-visible `spine-filter-bar` rail.
+ * The Filters + panel (batch 4). It is CLOSED by default and holds every filter that used to sit
+ * in the page body: the listing type (All listings / Trip planning / Local concierge), the theme
+ * chips, then price and sort. The gem/kind chips stay outside, on the always-visible rail.
  */
 function FiltersPopover({
   price,
   onPrice,
   sort,
   onSort,
+  children,
 }: {
   price: string;
   onPrice: (id: string) => void;
   sort: string;
   onSort: (id: string) => void;
+  children?: ReactNode;
 }) {
   return (
     <Popover>
@@ -292,9 +289,10 @@ function FiltersPopover({
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-[min(20rem,calc(100vw-2rem))] space-y-3"
+        className="max-h-[min(80vh,44rem)] w-[min(24rem,calc(100vw-2rem))] space-y-4 overflow-y-auto"
         data-testid="popover-filters"
       >
+        {children}
         <div>
           <p className="font-medium text-sm mb-2">Price</p>
           <div className="flex flex-wrap gap-2">
@@ -386,7 +384,10 @@ function SpineChipRail({
   onSelect: (id: string) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" data-testid="spine-filter-bar">
+    <div
+      className="-mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      data-testid="spine-filter-bar"
+    >
       {shownSpineChips(counts).map((chip) => {
         const count = counts[chip.id] ?? 0;
         const isActive = active === chip.id;
@@ -395,7 +396,7 @@ function SpineChipRail({
             key={chip.id}
             onClick={() => onSelect(chip.id)}
             className={cn(
-              "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap border",
+              "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap border min-h-[44px] sm:min-h-0",
               isActive
                 ? "border-transparent font-semibold bg-[var(--earn-teal-wash)] text-[color:var(--earn-teal-ink)]"
                 : "bg-[var(--earn-card)] border-[color:var(--earn-border)] text-[color:var(--earn-muted)] hover:bg-[var(--earn-chip)]",
@@ -425,10 +426,7 @@ function SpineChipRail({
 }
 
 // ─── Injected cards ─────────────────────────────────────────────────────────
-// The former inline LeadExpertCard / WantedSlotCard / EarnCard / PackageCard /
 // RecommendationCard have been converged onto the card family + feed/* panels
-// (city-feed bento, Phase 2): recommendation → CityFeedCardRecommendation,
-// package → FeedReadyMadeCard, lead-expert → ExpertCard variant="anchor". (QA3 ruling 2:
 // wanted-slot and earn are off this page; their components are kept, unmounted.) BentoTile below
 // dispatches to them; the anchor treatment is chosen by the bento renderer.
 // ─── Filler card (non-neighborhood) ──────────────────────────────────────────
@@ -441,379 +439,122 @@ interface RecLabels {
 /**
  * Renders ONE bento tile. Dispatches by feed kind onto the converged card
  * family + feed/* panels. `isAnchor` renders the lead treatment for the tile
- * that heads a neighbourhood bento (an expert → the dark-gradient ExpertCard
  * anchor; anything else → its normal family card, span-emphasised by the grid).
  */
-function BentoTile({
-  item,
-  city,
-  scheduledDate,
-  onAdd,
-  isAnchor,
-  isMarquee,
-  cardPosition,
-  onBookRec,
-  recLabels,
-}: {
-  item: FeedItem;
-  city: string;
-  scheduledDate: string | null;
-  onAdd: (item: any) => void;
-  isAnchor?: boolean;
-  isMarquee?: boolean;
-  cardPosition?: number;
-  onBookRec?: (c: { offeringId: string; categoryKey: string }) => void;
-  recLabels?: RecLabels;
-}) {
-  // Every compact tile passes through this resolver before it reaches a card.
-  // Card components receive the semantic state rather than inferring colors
-  // from their own position in the grid.
-  const compactActionState = resolveBentoCompactActionState(item);
+const FILLER_KINDS = new Set<FeedItem["kind"]>(["loose-gem","expert","event","supply-hotel","supply-activity","vendor-service","recommendation","wanted-slot","lead-expert","earn-card","package","external-stub"]);
 
-  // Anchor expert → the dark-gradient ExpertCard anchor treatment (col-span-2
-  // row-span-2 lead of the neighbourhood bento) — unchanged geometry, full
-  // density. Every OTHER bento tile renders its family card at compact density
-  // (2026-08-26-bento-compact-density).
-  if (isAnchor && (item.kind === "lead-expert" || item.kind === "expert")) {
-    return <ExpertCard expert={item.data} variant="anchor" />;
-  }
-
-  switch (item.kind) {
-    case "loose-gem":
-      return (
-        <CityFeedCardGem
-          gem={item.data}
-          city={city}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          layout={isMarquee ? "row" : "column"}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "expert":
-    case "lead-expert":
-      return (
-        <CityFeedCardExpert
-          expert={item.data}
-          city={city}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "event":
-      return (
-        <CityFeedCardEvent
-          event={item.data}
-          city={city}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "supply-hotel":
-    case "supply-activity":
-      return (
-        <CityFeedCardSupply
-          item={item.data}
-          kind={item.kind}
-          city={city}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "vendor-service":
-      return (
-        <CityFeedCardVendorService
-          service={item.data}
-          city={city}
-          cardPosition={cardPosition}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    case "recommendation":
-      return (
-        <CityFeedCardRecommendation
-          candidate={item.data.candidate}
-          city={city}
-          position={item.data.recIndex}
-          scheduledDate={scheduledDate}
-          onAdd={onAdd}
-          onBook={onBookRec ? (c) => onBookRec(c) : undefined}
-          recommendedLabel={recLabels?.recommendedLabel}
-          affiliateLabel={recLabels?.affiliateLabel}
-          layout={isMarquee ? "row" : "column"}
-          cardPosition={cardPosition}
-          density="compact"
-          compactActionState={compactActionState}
-        />
-      );
-    // RULING (Leon, Nov 12 2026): ALL FOUR recruit cards are off the traveler feed, the stocked
-    // "Wanted" hero included. `bento-spans` no longer mints it and nothing composes a wanted slot,
-    // so neither case is reachable here any more. The two components are KEPT, unmounted, for an
-    // /earn lane; the `/earn` card is gone for the same reason.
-    case "package":
-      return (
-        <FeedReadyMadeCard
-          template={item.data}
-          layout={isMarquee ? "row" : "column"}
-          density="compact"
-          embedded
-        />
-      );
-    case "external-stub":
-      return <CityFeedCardExternalStub stub={item.data} city={city} density="compact" />;
-    default:
-      return null;
-  }
-}
-
-/** The kinds a bento tile can actually render — grid math must only see these (F1: no empty cells). */
-const FILLER_KINDS = new Set<FeedItem["kind"]>([
-  "loose-gem",
-  "expert",
-  "event",
-  "supply-hotel",
-  "supply-activity",
-  "vendor-service",
-  "recommendation",
-  "wanted-slot",
-  "lead-expert",
-  "earn-card",
-  "package",
-  "external-stub",
-]);
-
-// ─── Bento span algorithm ─────────────────────────────────────────────────────
-
-// Which desktop col-span class a tile carries (the desktop min-width variant = the
-// 4-col bento). These MUST be complete literal strings — Tailwind's JIT scans source text and
-// cannot see a class assembled from a template literal (a `${BP}:col-span-2`
-// build produced the right DOM attribute but NO generated CSS, collapsing the
-// anchor to one column). The pixel value is a CSS breakpoint, not a fee.
-const COL_SPAN_CLASS: Record<number, string> = {
-  1: "",
-  2: "min-[900px]:col-span-2", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-  3: "min-[900px]:col-span-3", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-  4: "min-[900px]:col-span-4", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-};
-
-// ─── Tile detail panel (row 303b) ─────────────────────────────────────────────
-
-interface OpenTileDetail {
-  item: FeedItem;
-  actions: TilePanelAction[];
-  returnFocusTo: HTMLElement;
-}
-
-/**
- * Opening a tile opens the detail panel: a click on the tile body, or Enter on the tile. The tile's
- * own controls (its action button, a save toggle, a credit link) keep their own click. Only tiles
- * with no body-click detail path of their own get these handlers (`tileOpensDetailPanel`); every
- * other tile keeps its existing body click, untouched.
- */
-function tileDetailHandlers(item: FeedItem, open: (o: OpenTileDetail) => void) {
-  const openFrom = (tile: HTMLElement) => {
-    const active = typeof document !== "undefined" ? document.activeElement : null;
-    const returnFocusTo = active instanceof HTMLElement && tile.contains(active) ? active : tile;
-    open({ item, actions: collectTileActions(tile), returnFocusTo });
-  };
-  return {
-    onClickCapture: (e: ReactMouseEvent<HTMLDivElement>) => {
-      if (!opensTileDetail(e.target as Element, e.currentTarget)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      openFrom(e.currentTarget);
-    },
-    onKeyDownCapture: (e: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      if (!opensTileDetail(e.target as Element, e.currentTarget)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      openFrom(e.currentTarget);
-    },
-  };
-}
-
-// ─── Neighbourhood bento group ────────────────────────────────────────────────
-
-/**
- * One bento group: the coral eyebrow / editorial Fraunces heading / "See all"
- * link (when the group belongs to a neighbourhood), then the bento grid
- * (four columns on desktop, two on tablet, one on mobile).
- * Membership and order come straight from the composed stream — the
- * grid only assigns spans and floats the anchor.
- */
 function BentoGroup({
-  taggedRun,
-  neighbourhood,
+  model,
+  photoFor,
   city,
   scheduledDate,
-  floatAnchor = true,
   seeAllHref,
   onSeeAll,
   onAdd,
-  onBookRec,
-  recLabels,
+  cityTimeZone,
+  areaCovers,
 }: {
-  taggedRun: { item: FeedItem; order: number }[];
-  neighbourhood: any | null;
+  /** The prepared, packed area (built by `prepareBentoGroup` + `layoutBento` above). */
+  model: BentoGroupModel;
+  /** Page-level photo answer: deduped across EVERY area, first tile to claim a URL keeps it. */
+  photoFor: (item: FeedItem) => string | null;
   city: string;
-  scheduledDate: string | null;
-  floatAnchor?: boolean;
+  scheduledDate?: string | null;
   /** Real URL for the See-all link (middle-click / gate-friendly); onSeeAll does the SPA nav. */
   seeAllHref?: (slug: string) => string;
   onSeeAll?: (slug: string) => void;
   onAdd: (item: any) => void;
-  onBookRec?: (c: { offeringId: string; categoryKey: string }) => void;
-  recLabels?: RecLabels;
+  cityTimeZone?: string | null;
+  areaCovers?: Record<string, any> | null;
 }) {
-  const [detail, setDetail] = useState<OpenTileDetail | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
-  const runItems = taggedRun.map((entry) => entry.item);
-  // Unstocked neighbourhood: heading plus one Wanted tile. Filler that is not
-  // a gem, service, expert or ready-made does not share this section — the
-  // stream places those with the stocked neighbourhoods.
-  const needsWanted = neighbourhoodSectionNeedsWantedTile(neighbourhood, runItems);
-  // QA3 ruling 2 (c): an unstocked neighbourhood is no longer a section at all — no heading, no
-  // Wanted tile. Dropped HERE and not only at stream placement, because a FILTERED view passes the
-  // stream through unfiltered and would otherwise re-home one.
-  if (neighbourhood && neighbourhoodIsUnstocked(neighbourhood)) return null;
-  // An unstocked neighbourhood shows only its Wanted hero. Every other section,
-  // including the city-feed intro, floats expert → ready-made → Wanted.
-  const placed = buildBentoTiles(
-    needsWanted ? [] : taggedRun,
-    needsWanted || floatAnchor,
-    neighbourhood,
-    city,
+  const [, navigate] = useLocation();
+  const [detailsItem, setDetailsItem] = useState<FeedItem | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  // B6: closing the sheet returns focus to the control that opened it.
+  const detailsReturnFocus = useRef<HTMLElement | null>(null);
+  const closeDetails = () => {
+    setDetailsOpen(false);
+    const target = detailsReturnFocus.current;
+    window.setTimeout(() => target?.focus?.(), 0);
+  };
+  const { areaName, areaTitle, areaSlug, placements } = model;
+
+  // B1: Details routes by kind. A package and an expert are real pages; an external stub opens
+  // its source (its old card had no detail view); everything else opens the ONE Details view.
+  const openDetails = (item: FeedItem) => {
+    const data: any = item?.data ?? {};
+    if (item.kind === "package") {
+      navigate(`/ready-made/${data.id ?? String(item.id).replace(/^package-/, "")}`);
+      return;
+    }
+    if (item.kind === "expert" || item.kind === "lead-expert") {
+      navigate(earnerProfilePath(data) ?? "/experts");
+      return;
+    }
+    if (item.kind === "external-stub") {
+      const source = typeof data.sourceUrl === "string" ? data.sourceUrl : null;
+      if (source) window.open(source, "_blank", "noopener,noreferrer");
+      return;
+    }
+    // Everything else (gem, event, service, supply, recommendation) opens the ONE sheet:
+    // BentoDetails routes each kind, and a recommendation keeps its own why-dialog.
+    detailsReturnFocus.current =
+      typeof document !== "undefined" && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDetailsItem(item);
+    setDetailsOpen(true);
+  };
+
+  const actionsFor = (item: any, kind: string) => (
+    <BentoCardActions
+      item={item}
+      kind={kind}
+      city={city}
+      areaName={areaName}
+      onAdd={onAdd}
+      onDetails={openDetails}
+    />
   );
-  if (placed.length === 0) return null;
-
-  const nbName: string | null = neighbourhood
-    ? (neighbourhood.name ?? neighbourhood.neighborhood_name ?? neighbourhood.neighborhoodName ?? null)
-    : null;
-  const nbSlug: string | null = neighbourhood
-    ? String(neighbourhood.slug ?? neighbourhood.id ?? nbName ?? "")
-    : null;
-  // Phase 2c: the bento section is the ONE rendering per neighbourhood, so the
-  // legacy header card's tagline (description) joins the heading fallback chain.
-  const heading: string | null = neighbourhood
-    ? (neighbourhood.editorialTitle ?? neighbourhood.headline ?? neighbourhood.tagline ?? neighbourhood.description ?? nbName ?? null)
-    : null;
-
-  return (
-    <section
-      id={nbSlug ? `bento-nb-${nbSlug}` : undefined}
-      data-testid={nbSlug ? `bento-section-${nbSlug}` : "bento-intro"}
-      data-bento-neighbourhood={nbSlug ?? ""}
-    >
-      {neighbourhood && nbName && (
-        <div className="mb-3 flex items-end justify-between gap-3">
-          <div className="min-w-0">
-            <div
-              className="text-[10.5px] font-semibold uppercase tracking-[0.12em]"
-              style={{ color: "var(--earn-coral-ink)", fontFamily: EARN_MONO }}
-              data-testid={`bento-eyebrow-${nbSlug}`}
-            >
-              {nbName.toUpperCase()} · {placed.length}
-            </div>
-            <h3
-              className="text-[22px] font-semibold leading-tight"
-              style={{ color: "var(--earn-navy)", fontFamily: FRAUNCES }}
-              data-testid={`bento-heading-${nbSlug}`}
-            >
-              {heading}
-            </h3>
-          </div>
-          {/* See-all FILTERS the feed to this section (2026-08-26-see-all-is-filter):
-              it sets ?neighborhood=<slug> on the SAME route (no new route/query key).
-              A real href backs middle-click + the hardcoded-links gate; onClick does
-              the SPA nav so browser-back clears the filter. */}
-          {nbSlug && (
-            <a
-              href={seeAllHref ? seeAllHref(nbSlug) : `/discover/location/${encodeURIComponent(city)}`}
-              onClick={(e) => {
-                if (onSeeAll) {
-                  e.preventDefault();
-                  onSeeAll(nbSlug);
-                }
-              }}
-              className="shrink-0 whitespace-nowrap text-[12px] font-semibold hover:underline"
-              style={{ color: "var(--earn-navy)" }}
-              data-testid={`bento-see-all-${nbSlug}`}
-            >
-              See all in {nbName} →
-            </a>
-          )}
-        </div>
-      )}
-
-      {/* §3: rows follow their content. The prior minmax(172px,auto) track
-          originated in ace946d9 and can crop an action row once a compact card
-          grows. Only the tall lead-expert anchor spans two content-sized rows. */}
-      <div
-        className="grid grid-cols-1 min-[560px]:grid-cols-2 min-[1000px]:grid-cols-4 min-[1000px]:auto-rows-[minmax(0,auto)] gap-[14px]"
-        data-testid={nbSlug ? `bento-grid-${nbSlug}` : "bento-grid-intro"}
-      >
-        {placed.map((tile) => (
-          <div
-            key={tile.item.id}
-            className={cn(
-              "h-full min-w-0 overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              tile.item.kind === "package" && "rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-md",
-              tile.rowSpan === 2 && "min-[900px]:row-span-2", // fee-literal-ok: Tailwind responsive breakpoint, not a fee
-              COL_SPAN_CLASS[tile.colSpan] ?? "",
-            )}
-            data-testid={`bento-tile-${tile.item.id}`}
-            data-bento-role={tile.isAnchor ? "anchor" : "tile"}
-            data-order={tile.order}
-            data-col-span={tile.colSpan}
-            data-row-span={tile.rowSpan}
-            data-bento-action-state={resolveBentoCompactActionState(tile.item)}
-            {...(tileOpensDetailPanel(tile.item.kind, tile.isAnchor)
-              ? {
-                  tabIndex: 0,
-                  "aria-haspopup": "dialog" as const,
-                  ...tileDetailHandlers(tile.item, (o) => {
-                    setDetail(o);
-                    setDetailOpen(true);
-                  }),
-                }
-              : {})}
-          >
-            <BentoTile
-              item={tile.item}
-              city={city}
-              scheduledDate={scheduledDate}
-              onAdd={onAdd}
-              isAnchor={tile.isAnchor}
-              isMarquee={tile.colSpan >= 2}
-              cardPosition={tile.order}
-              onBookRec={onBookRec}
-              recLabels={recLabels}
-            />
-          </div>
-        ))}
-      </div>
-      <TileDetailPanel
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        tileId={detail?.item.id ?? null}
-        title={detail ? tileDisplayName(detail.item.data) : null}
-        actions={detail?.actions ?? []}
-        returnFocusTo={detail?.returnFocusTo ?? null}
+  // Events only: a place, a stay or an expert has no interest ref, so nothing is drawn on its tile.
+  const signalFor = (item: any, kind: string) => {
+    const eventRef = interestRefForFeedItem(item, kind);
+    if (!eventRef) return null;
+    const feedCity = city || areaName;
+    return (
+      <EventInterest
+        eventRef={eventRef}
+        city={toTitleCase(feedCity)}
+        onAddToPlan={onAdd ? () => onAdd(addPayloadForItem(item, bentoDisplayTitle(item), feedCity, true)) : undefined}
       />
-    </section>
+    );
+  };
+  return (
+    <>
+      <BentoArea
+        area={areaName}
+        slug={areaSlug}
+        title={areaTitle}
+        count={placements.filter((p) => p.container !== "A").length}
+        placements={placements}
+        actionsFor={actionsFor}
+        signalFor={signalFor}
+        photoFor={photoFor}
+        city={city}
+        cityTimeZone={cityTimeZone}
+        areaCovers={areaCovers}
+        onOpen={openDetails}
+        seeAllHref={areaSlug && seeAllHref ? seeAllHref(areaSlug) : undefined}
+        onSeeAll={areaSlug && onSeeAll ? () => onSeeAll(areaSlug) : undefined}
+      />
+      <BentoDetails
+        item={detailsItem}
+        open={detailsOpen}
+        onClose={closeDetails}
+        city={city}
+        area={areaName}
+        scheduledDate={scheduledDate}
+        onAdd={onAdd}
+      />
+    </>
   );
 }
 
@@ -908,6 +649,9 @@ function FeedRenderer({
   onAdd,
   onBookRec,
   recLabels,
+  fallbackArea = FALLBACK_AREA,
+  cityTimeZone,
+  areaCovers,
 }: {
   items: FeedItem[];
   city: string;
@@ -923,6 +667,9 @@ function FeedRenderer({
   onAdd: (item: any) => void;
   onBookRec?: (c: { offeringId: string; categoryKey: string }) => void;
   recLabels?: RecLabels;
+  fallbackArea?: { name: string; slug: string; tagline: string };
+  cityTimeZone?: string | null;
+  areaCovers?: Record<string, any> | null;
 }) {
   // F1: grid math must only see renderable items — an unrenderable kind would
   // occupy a bento cell and render as an empty hole. Neighborhoods and
@@ -947,33 +694,44 @@ function FeedRenderer({
   type Section = GroupSection | SepSection;
 
   const sections: Section[] = [];
-  let currentGroup: FeedItem[] = [];
-  let currentNeighbourhood: any | null = null;
-
-  const flushGroup = () => {
-    if (currentGroup.length > 0 || currentNeighbourhood) {
-      sections.push({ type: "group", items: [...currentGroup], neighbourhood: currentNeighbourhood });
-    }
-    currentGroup = [];
-    currentNeighbourhood = null;
+  const streamItems: FeedItem[] = [];
+  const areaGroups = new Map<string, GroupSection>();
+  const addGroup = (neighbourhood: any): GroupSection => {
+    const section: GroupSection = { type: "group", items: [], neighbourhood };
+    sections.push(section);
+    const key = normalizeAreaKey(neighbourhoodHomeKey(neighbourhood));
+    if (key && !areaGroups.has(key)) areaGroups.set(key, section);
+    return section;
+  };
+  const fallback: GroupSection = {
+    type: "group",
+    items: [],
+    neighbourhood: { ...fallbackArea, id: fallbackArea.slug },
   };
 
   for (const item of renderableItems) {
     if (item.kind === "neighborhood") {
-      flushGroup();
-      currentNeighbourhood = item.data;
+      const section = addGroup(item.data);
       // The neighbourhood's own gems lead its bento run (single rendering).
       // A ready-made carried on the neighbourhood record joins that run; the
       // hero rule floats it when no eligible expert is in the section.
-      currentGroup.push(...nestedGemItems(item.data), ...nestedReadyMadeItems(item.data));
+      section.items.push(...nestedGemItems(item.data), ...nestedReadyMadeItems(item.data));
     } else if (item.kind === "city-separator") {
-      flushGroup();
       sections.push({ type: "city-separator", item });
     } else {
-      currentGroup.push(item);
+      streamItems.push(item);
     }
   }
-  flushGroup();
+
+  // A card's section is its OWN stored area, never the stream position before the next marker.
+  // No area value -> the named fallback, never a neighbouring area. This is deliberately decided
+  // before prepareBentoGroup/layoutBento, so an anchor slot can never re-home a card.
+  for (const item of streamItems) {
+    const key = feedItemAreaKey(item);
+    const target = (key ? areaGroups.get(key) : undefined) ?? fallback;
+    target.items.push(item);
+  }
+  if (fallback.items.length > 0) sections.push(fallback);
 
   // Phase 2d: a wanted slot NAMES a specific neighbourhood — re-home it to that
   // neighbourhood's own section. Composition places injected panels by cadence,
@@ -1030,9 +788,8 @@ function FeedRenderer({
       return neighbourhoodSectionNeedsWantedTile(s.neighbourhood, run.map((entry) => entry.item));
     });
 
-  // Mono jump list — the neighbourhoods that render under the gem/price filters
-  // (drop-out aware), computed BEFORE the neighbourhood-only narrowing so a
-  // filtered view can still list — and switch between — every neighbourhood.
+  // The neighbourhoods that render under the gem/price filters (drop-out aware), computed BEFORE
+  // the neighbourhood-only narrowing so a filtered view can still list every neighbourhood.
   const jumpTargets = renderedSections
     .filter((s): s is GroupSection & { taggedRun: any[] } => s.type === "group" && !!s.neighbourhood)
     .map((s) => ({
@@ -1043,7 +800,7 @@ function FeedRenderer({
 
   // See-all-as-filter: when ?neighborhood=<slug> is set, render ONLY that
   // section (and no separators). Gem/price filters still apply within it; the
-  // jump list stays visible so `All neighbourhoods` restores.
+  // area chips stay visible so the whole city is one tap away.
   const nbFilterActive = !!neighbourhoodFilter && jumpTargets.some((t) => t.slug === neighbourhoodFilter);
   const displaySections = nbFilterActive
     ? renderedSections.filter(
@@ -1053,69 +810,100 @@ function FeedRenderer({
 
   const anyGroupRendered = displaySections.some((s) => s.type === "group");
 
-  const jumpNav = jumpTargets.length > 0 && (
+  // ── Prepare + pack EVERY area before rendering any of them ────────────────
+  // The photo dedupe below has to see the whole page, not one section at a time, so the model
+  // (tiles + layoutBento placements) is built once here and handed to the renderer.
+  const floatAnchor = sortMode === "recommended";
+  const prepared = renderedSections.map((s) =>
+    s.type === "group" ? prepareBentoGroup((s as any).taggedRun ?? [], s.neighbourhood, city, floatAnchor) : null,
+  );
+  // One expert per section, decided over the WHOLE page before any section is packed, so an area
+  // filter shows the same expert in a section as the unfiltered page does. The Experts chip is a
+  // deliberate search for experts and keeps every one of them.
+  const spread = activeFilter === "experts" ? prepared : oneExpertPerSection(prepared);
+  const allModels: (BentoGroupModel | null)[] = spread.map((prep) =>
+    prep ? { ...prep, placements: layoutBento(prep.layoutItems, new Set<string>()) } : null,
+  );
+  const displayModels = displaySections.map((s) => allModels[renderedSections.indexOf(s)] ?? null);
+
+  // No photo may appear twice on the page: first tile to claim a URL keeps it, later tiles fall
+  // back to the navy title panel. The order is the page's own render order.
+  const photoEntries: { key: string; url: string | null }[] = [];
+  for (const model of displayModels) {
+    if (!model) continue;
+    for (const placement of model.placements) {
+      if (!placement.item) continue;
+      photoEntries.push({ key: bentoPhotoKey(model.areaSlug, placement.item), url: bentoPhotoUrl(placement.item) });
+    }
+  }
+  const photoByKey = dedupeBentoPhotos(photoEntries);
+
+  // ── Area chip row: "All {City} {n}", then one chip per area with its count ──
+  const areaChips = allModels.flatMap((model) =>
+    model ? [{ slug: model.areaSlug, name: model.areaName, count: model.placements.filter((p) => p.container !== "A").length }] : [],
+  );
+  const areaTotal = areaChips.reduce((sum, chip) => sum + chip.count, 0);
+  const chipBase =
+    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap min-h-[44px] sm:min-h-0";
+  const chipIdle = "bg-[var(--earn-card)] border-[color:var(--earn-border)] text-[color:var(--earn-muted)] hover:bg-[var(--earn-chip)]";
+  const chipActive = "border-transparent font-semibold bg-[var(--earn-teal)] text-white";
+  const areaChipRow = areaChips.length > 0 && (
     <nav
-      className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px]"
-      style={{ fontFamily: EARN_MONO, color: "var(--earn-muted)" }}
-      aria-label="Jump to neighborhood"
+      className="mb-6 -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+      aria-label="Jump to area"
       data-testid="neighbourhood-jump-list"
       data-nb-filter={neighbourhoodFilter ?? ""}
     >
-      {nbFilterActive && (
-        <span className="inline-flex items-center gap-1.5">
-          <a
-            href={neighbourhoodHref ? neighbourhoodHref(null) : `/discover/location/${encodeURIComponent(city)}`}
-            onClick={(e) => {
-              if (onNeighbourhoodFilter) {
-                e.preventDefault();
-                onNeighbourhoodFilter(null);
-              }
-            }}
-            className="font-semibold hover:underline hover:text-[color:var(--earn-ink)]"
-            data-testid="jump-all-neighbourhoods"
-          >
-            All neighborhoods
-          </a>
-          <span aria-hidden>·</span>
+      <a
+        href={neighbourhoodHref ? neighbourhoodHref(null) : "#city-feed"}
+        onClick={(e) => {
+          if (!onNeighbourhoodFilter) return;
+          e.preventDefault();
+          onNeighbourhoodFilter(null);
+        }}
+        className={cn(chipBase, nbFilterActive ? chipIdle : chipActive)}
+        data-testid="jump-all-neighbourhoods"
+        data-active={nbFilterActive ? "false" : "true"}
+      >
+        All {toTitleCase(city)}
+        <span
+          className={cn(
+            "inline-flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10.5px] font-semibold leading-none",
+            nbFilterActive ? "bg-black/5" : "bg-white/25",
+          )}
+          style={{ fontFamily: EARN_MONO }}
+        >
+          {areaTotal}
         </span>
-      )}
-      {jumpTargets.map((t, i) => {
-        const isActive = neighbourhoodFilter === t.slug;
-        // Under a filter each item is itself a filter link (switch sections);
-        // with no filter it is an in-page anchor scroll (Phase 2d behaviour).
+      </a>
+      {areaChips.map((chip) => {
+        const isActive = neighbourhoodFilter === chip.slug;
+        const switchesFilter = nbFilterActive && !!onNeighbourhoodFilter;
         return (
-          <span key={t.slug} className="inline-flex items-center gap-1.5">
-            {i > 0 && <span aria-hidden>·</span>}
-            {nbFilterActive ? (
-              <a
-                href={neighbourhoodHref ? neighbourhoodHref(t.slug) : `#bento-nb-${t.slug}`}
-                onClick={(e) => {
-                  if (onNeighbourhoodFilter) {
-                    e.preventDefault();
-                    onNeighbourhoodFilter(t.slug);
-                  }
-                }}
-                aria-current={isActive ? "true" : undefined}
-                className={cn(
-                  "hover:underline hover:text-[color:var(--earn-ink)]",
-                  isActive && "font-semibold text-[color:var(--earn-teal-ink)]",
-                )}
-                data-testid={`jump-${t.slug}`}
-                data-active={isActive ? "true" : "false"}
-              >
-                {t.name}
-              </a>
-            ) : (
-              <a
-                href={`#bento-nb-${t.slug}`}
-                className="hover:underline hover:text-[color:var(--earn-ink)]"
-                data-testid={`jump-${t.slug}`}
-                data-active="false"
-              >
-                {t.name}
-              </a>
-            )}
-          </span>
+          <a
+            key={chip.slug}
+            href={`#bento-nb-${chip.slug}`}
+            onClick={(e) => {
+              if (!switchesFilter) return;
+              e.preventDefault();
+              onNeighbourhoodFilter?.(chip.slug);
+            }}
+            className={cn(chipBase, isActive ? chipActive : chipIdle)}
+            aria-current={isActive ? "true" : undefined}
+            data-testid={`jump-${chip.slug}`}
+            data-active={isActive ? "true" : "false"}
+          >
+            {chip.name}
+            <span
+              className={cn(
+                "inline-flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-[10.5px] font-semibold leading-none",
+                isActive ? "bg-white/25" : "bg-black/5",
+              )}
+              style={{ fontFamily: EARN_MONO }}
+            >
+              {chip.count}
+            </span>
+          </a>
         );
       })}
     </nav>
@@ -1124,7 +912,7 @@ function FeedRenderer({
   if (!anyGroupRendered) {
     return (
       <div data-testid="city-feed">
-        {jumpNav}
+        {areaChipRow}
         <p className="text-sm text-muted-foreground py-8 text-center" data-testid="feed-empty-filtered">
           {nbFilterActive
             ? `No ${activeFilter === "all" ? "" : activeFilter.replace("_", " ") + " "}matches in this neighborhood.`
@@ -1135,45 +923,43 @@ function FeedRenderer({
   }
 
   return (
-    // The jump list sits tight above the first section (the first eyebrow lands
-    // within ~one search-row height of the chip rail — Phase 2d); sections keep
-    // their own rhythm in the inner wrapper.
     <div data-testid="city-feed">
-      {jumpNav}
-      <div className="space-y-6">
-      {displaySections.map((section, si) => {
-        if (section.type === "city-separator") {
-          return (
-            <div
-              key={section.item.id}
-              className="flex items-center gap-3 py-2"
-              data-testid={`separator-${section.item.id}`}
-            >
-              <div className="flex-1 h-px bg-border" />
-              <span className="text-xs text-muted-foreground whitespace-nowrap px-2">
-                More in {section.item.data.cityName}
-              </span>
-              <div className="flex-1 h-px bg-border" />
-            </div>
-          );
-        }
+      {areaChipRow}
+      <div className="space-y-5">
+        {displaySections.map((section, si) => {
+          if (section.type === "city-separator") {
+            return (
+              <div
+                key={section.item.id}
+                className="flex items-center gap-3 py-2"
+                data-testid={`separator-${section.item.id}`}
+              >
+                <div className="flex-1 h-px bg-border" />
+                <span className="text-xs text-muted-foreground whitespace-nowrap px-2">
+                  More in {section.item.data.cityName}
+                </span>
+                <div className="flex-1 h-px bg-border" />
+              </div>
+            );
+          }
 
-        return (
-          <BentoGroup
-            key={`group-${si}`}
-            taggedRun={(section as any).taggedRun}
-            neighbourhood={section.neighbourhood}
-            city={city}
-            scheduledDate={scheduledDate}
-            floatAnchor={sortMode === "recommended"}
-            seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
-            onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
-            onAdd={onAdd}
-            onBookRec={onBookRec}
-            recLabels={recLabels}
-          />
-        );
-      })}
+          const model = displayModels[si];
+          if (!model) return null;
+          return (
+            <BentoGroup
+              key={`group-${si}`}
+              model={model}
+              photoFor={(item: FeedItem) => photoByKey.get(bentoPhotoKey(model.areaSlug, item)) ?? null}
+              city={city}
+              scheduledDate={scheduledDate}
+              seeAllHref={neighbourhoodHref ? (slug) => neighbourhoodHref(slug) : undefined}
+              onSeeAll={onNeighbourhoodFilter ? (slug) => onNeighbourhoodFilter(slug) : undefined}
+              onAdd={onAdd}
+              cityTimeZone={cityTimeZone}
+              areaCovers={areaCovers}
+            />
+          );
+        })}
       </div>
     </div>
   );
@@ -1448,7 +1234,25 @@ export default function DiscoverLocationPage() {
     navigate(buildNeighbourhoodHref(slug));
   };
 
-  const [activeFilter, setActiveFilter] = useState("all");
+  const [activeFilter, setActiveFilterOnly] = useState("all");
+  // Plain-language search: ONE filter state. The category pill is `plain.category`, mirrored into the page's
+  // `activeFilter` by the two setters below and by nothing else, so a search chip and a pill cannot disagree.
+  const [plain, setPlainOnly] = useState<PlainFilters>(EMPTY_PLAIN_FILTERS);
+  const [plainTyped, setPlainTyped] = useState<string | null>(null);
+  const [plainRestoreArea, setPlainRestoreArea] = useState<AreaFilter | null>(null);
+  // The clock a search is read against, taken when the page opens (the city's zone turns it into city time).
+  const [plainNow] = useState(() => new Date());
+  const setPlain = (next: PlainFilters, dropped?: Relaxation) => {
+    setPlainRestoreArea(dropped?.kind === "area" ? plain.area : null);
+    setPlainOnly(next);
+    setActiveFilterOnly(next.category?.id ?? "all");
+  };
+  const setActiveFilter = (id: string) => {
+    const chip = SPINE_CHIPS.find((c) => c.id === id);
+    setPlainRestoreArea(null);
+    setPlainOnly((current) => setPlainCategory(current, id === "all" || !chip ? null : { id: chip.id, label: chip.label }));
+    setActiveFilterOnly(id);
+  };
   // Popover filters (Phase 2c): price band + sort. Defaults are pass-throughs.
   const [priceFilter, setPriceFilter] = useState("any");
   const [sortMode, setSortMode] = useState("recommended");
@@ -1532,7 +1336,9 @@ export default function DiscoverLocationPage() {
   // ── Derived feed data ───────────────────────────────────────────────────
   const neighborhoods = data?.neighborhoods?.data ?? [];
   const allGems = data?.gems?.data ?? [];
-  const experts = expertsData ?? [];
+  // One stated order, so the lead and the filler expert are the same people on every load
+  // whatever order the list arrives in.
+  const experts = useMemo(() => stableExpertOrder(expertsData ?? []), [expertsData]);
   const events = data?.events?.data?.events ?? [];
   const supplyHotels = data?.recommendations?.data?.hotels ?? [];
   const supplyActivities = data?.recommendations?.data?.activities ?? [];
@@ -1683,6 +1489,19 @@ export default function DiscoverLocationPage() {
   // rail draws — a hidden (zero) chip never filters the feed.
   const spineFilter = effectiveSpineFilter(activeFilter, chipCounts);
 
+  // Plain-language search reads the same feed payload the page already holds: no second fetch, no model call.
+  const plainTimeZone = typeof data?.cityTimeZone === "string" && data.cityTimeZone ? data.cityTimeZone : null;
+  const plainSource = useMemo(
+    () => buildPlainItems({ neighborhoods, gems: allGems, events, services: platformServices }, displayCity),
+    // The four lists come off `data`; `displayCity` names the payloads' city.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, displayCity],
+  );
+  const plainParseContext = useMemo(() => ({ areas: plainSource.areas, timeZoneKnown: plainTimeZone !== null }), [plainSource, plainTimeZone]);
+  const plainState = usePlainSearch(plainSource.items, plain, plainTimeZone, displayCity, plainNow);
+  const plainShown = plainSearchShown(plain);
+  const addPlainItem = (item: PlainFeedItem) => handleAdd({ ...item.addPayload, scheduledDate });
+
   // FP-1 / B4 (docs/testing/PROVIDER_BATCH_EXERCISE.md, P1): the mixed "all" feed keeps its
   // 4-service balance cap; a spine chip is a deliberate search and must show EVERY matching
   // approved listing, not a sample of four (that cap is why a whole approved Kyoto catalog was
@@ -1692,7 +1511,7 @@ export default function DiscoverLocationPage() {
   const feedItems: FeedItem[] = data
     ? buildFeedStream(
         neighborhoods, allGems,
-        spineFilter === "all" ? feedExperts : experts,
+        spineFilter === "all" ? feedExperts.slice(0, 1) : experts,
         events, supplyHotels, supplyActivities, servicesForFeed,
         undefined,
         spineFilter === "all" ? undefined : Number.POSITIVE_INFINITY,
@@ -1728,7 +1547,8 @@ export default function DiscoverLocationPage() {
     spineFilter === "all"
       ? composeDiscoverFeed(
           withoutUnstockedNeighbourhoods(feedItems),
-          discoverySlotResult.candidates,
+          // P5-7b: a category candidate with no real product/offer/link in this city is not a tile.
+          realRecommendationCandidates(discoverySlotResult.candidates),
           [], // QA3 ruling 2: no wanted/recruitment slots on the traveler feed
           leadExpert,
           feedConfig,
@@ -1751,7 +1571,6 @@ export default function DiscoverLocationPage() {
 
   // QA3 ruling 2: the `/earn` card that used to sit near position 9 is gone from the traveler feed.
   // External stubs are woven in AFTER it (append — they never displace a native card or the rec
-  // cadence). Distinct card treatment (CityFeedCardExternalStub) keeps them visibly separate from
   // bookable listings.
   const filteredItems: FeedItem[] = (() => {
     if (spineFilter !== "all") return retagged;
@@ -1787,29 +1606,31 @@ export default function DiscoverLocationPage() {
 
   if (!city) {
     return (
-      <BrowseShell>
+      <CityFeedShell>
         <div className="container mx-auto px-4 py-12 max-w-3xl">
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>No city specified.</AlertDescription>
           </Alert>
         </div>
-      </BrowseShell>
+      </CityFeedShell>
     );
   }
 
-  // CITY-1: one branch — a closed operating market renders the reduced page, never the feed.
-  if (data && data.marketOpen === false && data.market) {
+  // CITY-1 / H: one branch — a closed operating market renders the reduced page, never the feed.
+  // `cityFeedGate` is the ONE decision: a waitlist city draws ONLY the waitlist state (no tiles, no
+  // Details, no events); a city outside the operating markets keeps its own behaviour.
+  if (data && cityFeedGate(data) === "waitlist" && data.market) {
     const closedCity = OPERATING_MARKETS.find((m) => m.marketKey === data.market)?.cityName ?? data.city;
     return (
-      <BrowseShell>
+      <CityFeedShell>
         <ClosedMarketCityView market={data.market} cityName={closedCity} settings={marketStatusSettings} />
-      </BrowseShell>
+      </CityFeedShell>
     );
   }
 
   return (
-    <BrowseShell>
+    <CityFeedShell>
       {sharedGemId ? (
         <SharedGemDetails city={city} gemId={sharedGemId} onClose={closeSharedGem} onAdd={handleAdd} />
       ) : null}
@@ -1855,10 +1676,8 @@ export default function DiscoverLocationPage() {
           </div>
         )}
 
-        {error && serviceType ? (
-          // CN-1c-UI: a refused type keeps the filter on screen with the server's message, so it can be cleared.
-          <ServiceTypeFilter value={serviceType} onChange={setServiceType} error={(error as Error).message} />
-        ) : error ? (
+        {error ? (
+          // CN-1c-UI: a refused type keeps its message on screen; the filter itself is in Filters +.
           <Alert variant="destructive">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
@@ -1878,6 +1697,30 @@ export default function DiscoverLocationPage() {
                 onAdd={handleAdd}
               />
             )}
+
+            {/* Plain-language search (board-plain-language-search): the box sits above the quick filters. */}
+            <div className="max-w-4xl space-y-2" data-testid="pls-feed">
+              <PlainSearchBox
+                placeholder={PLS_COPY.placeholder(displayCity)}
+                starters={feedStarters(city)}
+                parseContext={plainParseContext}
+                showStarters={!plainShown}
+                onSearch={(next, typed) => {
+                  setPlainTyped(typed);
+                  setPlain(next);
+                }}
+              />
+              <PlainActiveBar
+                filters={plain}
+                count={plainShown ? plainState.results.length : null}
+                timeLines={plainState.timeLines}
+                onRemove={(id) => setPlain(removePlainChip(plain, id))}
+                onClear={() => {
+                  setPlainTyped(null);
+                  setPlain(EMPTY_PLAIN_FILTERS);
+                }}
+              />
+            </div>
 
             {/* ── Two-field search + Filters popover ────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr_auto] gap-2 max-w-4xl">
@@ -1906,31 +1749,42 @@ export default function DiscoverLocationPage() {
                 onPrice={setPriceFilter}
                 sort={sortMode}
                 onSort={setSortMode}
-              />
+              >
+                {/* Batch 4: both filters live ONLY here, inside Filters +, closed by default. */}
+                <div>
+                  <p className="font-medium text-sm mb-2">Listing type</p>
+                  <ServiceTypeFilter
+                    value={serviceType}
+                    onChange={setServiceType}
+                    error={error && serviceType ? (error as Error).message : null}
+                  />
+                </div>
+                <div>
+                  <DiscoverThemeFilter
+                    themes={experienceThemeCatalog?.themes ?? []}
+                    selected={selectedThemeSlugs}
+                    onChange={setThemeSlugs}
+                  />
+                  {(!themeParsed.ok || themedDiscoverError) && (
+                    <p className="text-sm text-destructive" data-testid="text-theme-filter-error">
+                      {themedDiscoverQueryError instanceof Error ? themedDiscoverQueryError.message : "Unknown theme."}
+                    </p>
+                  )}
+                </div>
+              </FiltersPopover>
             </div>
 
             {/* Row 305 (CS-3 brief 8, D): the same box searches the catalogue — one action per result. */}
             <CatalogueSearchResults city={displayCity} query={searchQuery} onAdd={handleAdd} />
 
             {/* ── Spine chip rail (Phase 2c — the visible gem-type filter) ── */}
+            <PlainQuickFilters filters={plain} onChange={(next) => setPlain(next)} timeZoneKnown={plainTimeZone !== null} />
             <SpineChipRail active={spineFilter} counts={chipCounts} onSelect={setActiveFilter} />
 
-            <ServiceTypeFilter value={serviceType} onChange={setServiceType} />
             {/* TB2.7: any selected type with no listings here says so (the concierge line, generalised). */}
             {serviceType !== "" && servicesForFeed.length === 0 && !(selectedThemeSlugs.length > 0 && !themedDiscover) && emptyServiceTypeLine(serviceType, displayCity) && (
               <p className="text-sm text-muted-foreground -mt-2 mb-4" data-testid={serviceType === "concierge" ? "text-concierge-empty" : `text-service-type-empty-${serviceType}`}>
                 {emptyServiceTypeLine(serviceType, displayCity)}
-              </p>
-            )}
-
-            <DiscoverThemeFilter
-              themes={experienceThemeCatalog?.themes ?? []}
-              selected={selectedThemeSlugs}
-              onChange={setThemeSlugs}
-            />
-            {( !themeParsed.ok || themedDiscoverError) && (
-              <p className="text-sm text-destructive mb-3" data-testid="text-theme-filter-error">
-                {themedDiscoverQueryError instanceof Error ? themedDiscoverQueryError.message : "Unknown theme."}
               </p>
             )}
 
@@ -1961,6 +1815,34 @@ export default function DiscoverLocationPage() {
                 The bento is the ONLY rendering under every chip (Phase 2c):
                 a chip filters each neighbourhood's bento to that kind and
                 empty neighbourhoods drop out — no dissolved flat grid. */}
+            {/* Migration 487: venues in this city (or the chosen area) with at least one upcoming event. Draws nothing
+                when there are none. */}
+            {/* #7: the weekend digest prompt. Draws nothing unless the traveler is signed in, verified, has it off
+                and has not dismissed it for this city. */}
+            {/* Both are browse-feed furniture, so they step aside for a plain-language search exactly as
+                TripComplementsStrip below already does. #5 replaces the feed; it does not sit under these rows. */}
+            {spineFilter === "all" && !plainShown && <WeekendDigestPrompt city={city} />}
+            {spineFilter === "all" && !plainShown && (
+              <VenuesWithEventsRow city={city} neighborhood={neighbourhoodFilter} />
+            )}
+            {plainShown ? (
+              <PlainResults
+                filters={plain}
+                state={plainState}
+                city={displayCity}
+                typed={plainTyped}
+                restoreArea={plainRestoreArea}
+                onFilters={setPlain}
+                onRestoreArea={() => {
+                  if (plainRestoreArea) setPlain({ ...plain, area: plainRestoreArea });
+                }}
+                onAdd={addPlainItem}
+                extraFor={(item) => {
+                  const eventRef = interestRefForAddPayload(item.addPayload);
+                  return eventRef ? <EventInterest eventRef={eventRef} city={displayCity} variant="row" /> : null;
+                }}
+              />
+            ) : (
             <FeedRenderer
               items={visibleItems}
               city={city}
@@ -1974,12 +1856,16 @@ export default function DiscoverLocationPage() {
               neighbourhoodHref={buildNeighbourhoodHref}
               onAdd={handleAdd}
               onBookRec={handleBookRecommendation}
+              fallbackArea={fallbackAreaFor(city, data)}
+              cityTimeZone={data?.cityTimeZone}
+              areaCovers={data?.areaCovers}
               recLabels={{
                 recommendedLabel: feedConfig.recommendedLabel,
                 affiliateLabel: feedConfig.affiliateLabel,
               }}
             />
-            {spineFilter === "all" && !neighbourhoodFilter && (
+            )}
+            {spineFilter === "all" && !neighbourhoodFilter && !plainShown && (
               <TripComplementsStrip city={city} highlight={null} />
             )}
 
@@ -1993,6 +1879,6 @@ export default function DiscoverLocationPage() {
           onOpenChange={setAddToExperienceOpen}
         />
       </div>
-    </BrowseShell>
+    </CityFeedShell>
   );
 }

@@ -25,6 +25,7 @@
  *   publish-time drizzle-push). Every read here filters on `trip_id`, so the two homes never mix.
  */
 
+import { stopNeedsMapPoint } from "@shared/ready-made-stop-rules";
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "../db";
 import { itineraryItems, transportLegs } from "@shared/schema";
@@ -263,7 +264,7 @@ export type ReadyMadeLegLine = {
  *     it. Each unlocated stop is reported once.
  */
 export function readyMadeLegLines(
-  items: ReadonlyArray<{ id: string; title: string; dayNumber: number; latitude?: unknown; longitude?: unknown }>,
+  items: ReadonlyArray<{ id: string; title: string; dayNumber: number; latitude?: unknown; longitude?: unknown; itemType?: unknown }>,
   legs: ReadonlyArray<{ id: string; dayNumber: number; fromActivityId: string | null; toActivityId: string | null; proposalStatus?: string | null; userSelectedMode?: string | null; recommendedMode?: string | null }>,
 ): { blocking: ReadyMadeLegLine[]; advisory: ReadyMadeLegLine[] } {
   const byPair = new Map<string, (typeof legs)[number][]>();
@@ -279,6 +280,8 @@ export function readyMadeLegLines(
     if (!pair.fromCoord || !pair.toCoord) {
       for (const [stop, coord] of [[pair.from, pair.fromCoord], [pair.to, pair.toCoord]] as const) {
         if (coord || reportedUnlocated.has(stop.id)) continue;
+        // A meal on your own has no map location by design, so it is never reported as missing one.
+        if (!stopNeedsMapPoint(stop as { itemType?: unknown })) continue;
         reportedUnlocated.add(stop.id);
         advisory.push({ requirement: "leg_location", message: `Day ${pair.dayNumber}: ${stop.title} has no location`, ...base });
       }

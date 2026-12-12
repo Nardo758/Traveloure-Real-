@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { DashboardLayout } from "@/components/dashboard-layout";
+import { AccountShell } from "@/components/account-shell";
 import { IntakePanel } from "@/components/intake-panel";
 import { PlanSlipStrip } from "@/components/dashboard/PlanSlipStrip";
 import { format, differenceInDays } from "date-fns";
@@ -266,22 +266,22 @@ export default function MyTrips() {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
+      <AccountShell>
         <div className="min-h-screen flex items-center justify-center">
           <Loader2 className="w-10 h-10 animate-spin text-primary" />
         </div>
-      </DashboardLayout>
+      </AccountShell>
     );
   }
 
   if (isError) {
     return (
-      <DashboardLayout>
+      <AccountShell>
         <div className="container mx-auto px-4 py-12 text-center">
           <h2 className="text-2xl font-bold text-destructive">Something went wrong</h2>
           <p className="text-muted-foreground mt-2">Could not load your plans. Please try again later.</p>
         </div>
-      </DashboardLayout>
+      </AccountShell>
     );
   }
 
@@ -349,8 +349,8 @@ export default function MyTrips() {
   );
 
   return (
-    <DashboardLayout>
-      <div className="p-6 space-y-6">
+    <AccountShell>
+      <div className="mx-auto w-full max-w-[1152px] space-y-6 px-3 pb-8 pt-6">
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <h1 className="text-2xl font-bold text-foreground dark:text-white" data-testid="text-page-title">
@@ -502,6 +502,6 @@ export default function MyTrips() {
       </div>
 
       <IntakePanel open={intakeOpen} onOpenChange={setIntakeOpen} />
-    </DashboardLayout>
+    </AccountShell>
   );
 }

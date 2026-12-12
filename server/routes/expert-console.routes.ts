@@ -34,6 +34,24 @@ import { proposeNuggetAsGem } from "../services/gem-promotion.service";
 import { expertTrackSwitchRequiresReview } from "../services/role-transition";
 import { deriveSlotEndTime } from "@shared/slot-end-time";
 import { isAdminRole } from "@shared/roles";
+// P0-11: the Content Studio's content library - its value sets, its pick-based bodies and its one
+// schedule rule (shared/expert-content.ts), and its owner-scoped store.
+import {
+  EXPERT_CONTENT_COPY,
+  EXPERT_CONTENT_REFUSAL,
+  expertContentBodySchema,
+  expertContentPatchSchema,
+  expertContentScheduleProblem,
+  expertContentStatusSchema,
+} from "@shared/expert-content";
+import {
+  createExpertContentItem,
+  deleteExpertContentItem,
+  getExpertContentItem,
+  listExpertContent,
+  setExpertContentStatus,
+  updateExpertContentItem,
+} from "../services/expert-content.service";
 
 const router = Router();
 
@@ -724,5 +742,127 @@ router.delete("/api/expert/knowledge-nuggets/:id", isAuthenticated, requireLocal
 // Neighborhood claims (expert field knowledge v2) live in server/routes/neighborhood-claims.routes.ts —
 // the #698 v1 routes that sat here were retired when #699 became canonical (ledger
 // 2026-09-02-field-knowledge-v2-canonical).
+
+// ── Content Studio's content library (P0-11, migration 491) ─────────────────────────────────────
+// The other half of this page. Nuggets above already persisted; the content library had no table
+// and no endpoint, so the form said "Nothing was saved" and the list was empty. These five rails
+// are its CRUD, beside the nugget rails, on the SAME role gate and the SAME owner posture.
+//
+// Every one is owner-scoped in the SERVICE (expert-content.service.ts), with the expert's id in the
+// WHERE clause, so nothing here can reach another author's row. Absent and not-yours are ONE 404
+// (the LD 40 posture), so the rails cannot be used to probe which ids exist.
+
+/** The shared schedule rule, applied to the MERGED row on a patch so a partial edit is judged whole. */
+function refuseIncoherentSchedule(
+  res: Parameters<typeof router.get>[1] extends never ? never : any,
+  merged: { status?: string | null; scheduledFor?: string | Date | null },
+): boolean {
+  const problem = expertContentScheduleProblem(merged, new Date());
+  if (!problem) return false;
+  res.status(400).json({ message: EXPERT_CONTENT_COPY[problem], code: EXPERT_CONTENT_REFUSAL, reason: problem });
+  return true;
+}
+
+router.get("/api/expert/content-items", isAuthenticated, async (req, res) => {
+  try {
+    res.json(await listExpertContent(sessionUserId(req)));
+  } catch (err) {
+    console.error("[Content Studio] list error:", err);
+    res.status(500).json({ message: "Failed to fetch content" });
+  }
+});
+
+router.post("/api/expert/content-items", isAuthenticated, requireLocalExpertOrAdmin, async (req, res) => {
+  try {
+    const expertId = sessionUserId(req);
+    // §19: a pick-based body. `expertUserId`, `publishedAt` and `instagramPostId` are not in it.
+    const parsed = expertContentBodySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Invalid content", errors: parsed.error.flatten() });
+    }
+    if (refuseIncoherentSchedule(res, parsed.data)) return;
+    const values = sanitizeStringFields({ ...parsed.data }) as typeof parsed.data;
+    res.status(201).json(
+      await createExpertContentItem(expertId, {
+        ...values,
+        // "" is how the form clears a field; it lands as the same honest NULL as never-set.
+        coverImageUrl: values.coverImageUrl ? values.coverImageUrl : null,
+        scheduledFor: values.scheduledFor ? new Date(values.scheduledFor) : null,
+      }),
+    );
+  } catch (err) {
+    console.error("[Content Studio] create error:", err);
+    res.status(500).json({ message: "Failed to save content" });
+  }
+});
+
+router.patch("/api/expert/content-items/:id", isAuthenticated, requireLocalExpertOrAdmin, async (req, res) => {
+  try {
+    const expertId = sessionUserId(req);
+    const parsed = expertContentPatchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Invalid content", errors: parsed.error.flatten() });
+    }
+    const existing = await getExpertContentItem(req.params.id, expertId);
+    if (!existing) return res.status(404).json({ message: "Content not found" });
+    // The patch over the stored row: an edit that touches the title says nothing about the schedule.
+    if (
+      refuseIncoherentSchedule(res, {
+        status: parsed.data.status ?? existing.status,
+        scheduledFor: Object.prototype.hasOwnProperty.call(parsed.data, "scheduledFor")
+          ? parsed.data.scheduledFor
+          : existing.scheduledFor,
+      })
+    ) {
+      return;
+    }
+    const values = sanitizeStringFields({ ...parsed.data }) as typeof parsed.data;
+    const patch: Record<string, unknown> = { ...values };
+    if (Object.prototype.hasOwnProperty.call(values, "coverImageUrl")) {
+      patch.coverImageUrl = values.coverImageUrl ? values.coverImageUrl : null;
+    }
+    if (Object.prototype.hasOwnProperty.call(values, "scheduledFor")) {
+      patch.scheduledFor = values.scheduledFor ? new Date(values.scheduledFor) : null;
+    }
+    const row = await updateExpertContentItem(req.params.id, expertId, patch);
+    if (!row) return res.status(404).json({ message: "Content not found" });
+    res.json(row);
+  } catch (err) {
+    console.error("[Content Studio] update error:", err);
+    res.status(500).json({ message: "Failed to update content" });
+  }
+});
+
+router.patch("/api/expert/content-items/:id/status", isAuthenticated, requireLocalExpertOrAdmin, async (req, res) => {
+  try {
+    const expertId = sessionUserId(req);
+    const parsed = expertContentStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ message: "Invalid status", errors: parsed.error.flatten() });
+    }
+    const existing = await getExpertContentItem(req.params.id, expertId);
+    if (!existing) return res.status(404).json({ message: "Content not found" });
+    // Moving to `scheduled` from a list control cannot supply an instant, so the row must already
+    // carry one; otherwise it would record an intention nothing can act on.
+    if (refuseIncoherentSchedule(res, { status: parsed.data.status, scheduledFor: existing.scheduledFor })) return;
+    const row = await setExpertContentStatus(req.params.id, expertId, parsed.data.status);
+    if (!row) return res.status(404).json({ message: "Content not found" });
+    res.json(row);
+  } catch (err) {
+    console.error("[Content Studio] status error:", err);
+    res.status(500).json({ message: "Failed to update status" });
+  }
+});
+
+router.delete("/api/expert/content-items/:id", isAuthenticated, requireLocalExpertOrAdmin, async (req, res) => {
+  try {
+    const deleted = await deleteExpertContentItem(req.params.id, sessionUserId(req));
+    if (!deleted) return res.status(404).json({ message: "Content not found" });
+    res.json({ success: true });
+  } catch (err) {
+    console.error("[Content Studio] delete error:", err);
+    res.status(500).json({ message: "Failed to delete content" });
+  }
+});
 
 export default router;

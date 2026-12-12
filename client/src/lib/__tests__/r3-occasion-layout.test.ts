@@ -27,7 +27,8 @@ test("the trip layout is the V23 board: day columns, the map, and the three coun
   assert.deepEqual([...TRIP_LAYOUT.chips], ["where", "when", "who", "staying", "pace"]);
   assert.deepEqual([...TRIP_LAYOUT.next], ["where", "dates", "party", "stay", "flight"]);
   assert.deepEqual([...TRIP_LAYOUT.footer], ["days", "stops", "ideas"]);
-  assert.deepEqual(TRIP_LAYOUT.views.map((v) => v.label), ["Days and map", "Days only", "Map only", "Calendar"]);
+  // board-landing-v2 (planning board, journey 2): the Calendar pill is dropped; the day columns already are the calendar.
+  assert.deepEqual(TRIP_LAYOUT.views.map((v) => v.label), ["Days and map", "Days only", "Map only"]);
   assert.equal(r3LayoutFooter(TRIP_LAYOUT, { days: 3, stops: 0, ideas: 0 }), "3 days \u00b7 0 stops \u00b7 0 ideas");
   assert.equal(
     r3LayoutFooter(TRIP_LAYOUT, { days: 0, stops: 0, ideas: 0 }, { omitZeroDays: true }),
@@ -90,8 +91,8 @@ test("V18 group getaway: day columns, Split activities and Who pays what as chip
   const l = occasionLayoutForGroup("group_travel");
   assert.equal(l.columns, "days");
   assert.equal(l.eyebrow, "Your plan \u00b7 Group getaway");
-  assert.deepEqual([...l.tools], ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what"]);
-  assert.deepEqual([...l.panels], [], "V18 group draws no checklist or budget panel");
+  assert.deepEqual([...l.tools], ["getting_there", "shared_lodging", "whos_coming", "split_activities", "who_pays_what", "checklist"]);
+  assert.deepEqual([...l.panels], ["checklist"], "Dec 7: the group board draws the shared Checklist rail");
   assert.deepEqual([...l.views], []);
   assert.deepEqual([...l.footer], []);
 });

@@ -40,6 +40,7 @@ import { seedE2EAccounts } from "./seeds/e2e-test-accounts.seed";
 import { seedStagingQa, stagingQaSeedGate } from "./seeds/staging-qa.seed";
 import { stagingAccessGate } from "./middleware/staging-access";
 import { seedLocationCache } from "./seeds/location-cache.seed";
+import { seedTileHooksFromFile } from "./services/tile-hooks.service";
 import { demoSeedsAllowed, demoSeedSkipMessage } from "./seeds/lib/demo-seed-gate";
 import {
   bootSeedingLogMessage,
@@ -65,6 +66,7 @@ import { checkoutClaimSweepScheduler } from "./services/checkout-claim.service";
 import { adminDigestScheduler } from "./services/admin-digest-scheduler.service";
 import { earningsReleaseScheduler } from "./services/earnings-release-scheduler.service";
 import { dmoIngestScheduler } from "./services/dmo-ingest-scheduler.service";
+import { marketBuilderScheduler } from "./services/market-builder/scheduler";
 import { stripeConnectReminderScheduler } from "./services/stripe-connect-reminder.service";
 import { fxRateRefreshScheduler } from "./services/fx-rate-refresh.service";
 import { tripCardHandoverScheduler } from "./services/trip-card-handover-scheduler.service";
@@ -458,6 +460,12 @@ function collectBootSeeders(): StampedSeeder[] {
       const locationResult = await seedLocationCache({ refresh: false });
       if (locationResult.upserted > 0) logger.info({ count: locationResult.upserted }, "Seeded IATA airport/city location cache");
     }, (err) => logger.error({ err }, "Failed to seed location cache")),
+    bootSeeder("seedTileHooks", async () => {
+      const hookResult = await seedTileHooksFromFile();
+      if (hookResult.written > 0 || hookResult.deleted > 0) {
+        logger.info({ written: hookResult.written, deleted: hookResult.deleted, skipped: hookResult.skipped }, "Loaded tile hooks");
+      }
+    }, (err) => logger.error({ err }, "Failed to load tile hooks")),
   ];
 
   // ── Everything below is content, demo data or a backfill: dev/CI only. ──────────────────────
@@ -918,6 +926,7 @@ if (process.env.NODE_ENV === "production") {
 
     // DMO ingestion scheduler — OFF unless DMO_INGEST_ENABLED=1 AND TAVILY_API_KEY set (D3).
     dmoIngestScheduler.start();
+    marketBuilderScheduler.start();
 
     // TravelPulse PR 1 (ledger `2026-09-29-travelpulse-hygiene`): the `travelpulse-daily-refresh`
     // job is GONE. It ran Grok (`updateCityWithAI`) over stale cities daily and wrote the legacy

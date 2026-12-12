@@ -11,7 +11,7 @@
  * success / pending / failure state.
  *
  * It is also used as a generic landing page when there are no URL params
- * (e.g. user navigates here directly) — in that case it redirects to /dashboard.
+ * (e.g. user navigates here directly) — in that case it redirects to `travelerHome()`.
  */
 
 import { useEffect, useState } from 'react';
@@ -21,6 +21,7 @@ import { CheckCircle, AlertCircle, Clock, ArrowRight, Home } from 'lucide-react'
 import { Button } from '@/components/ui/button';
 import { apiRequest } from '@/lib/queryClient';
 import { bookingStatusSentence, parseBookingIdsParam } from '@/lib/booking-confirmation';
+import { useTravelerHomePath } from '@/hooks/use-traveler-home';
 
 // Key selection mirrors the server resolver: in dev, prefer the TEST publishable key.
 const _confirmPagePublishableKey = import.meta.env.DEV
@@ -72,6 +73,7 @@ function toBookingRef(id: string, row: BookingStatusRow): BookingRef {
 
 export default function BookingConfirmationPage() {
   const [, navigate] = useLocation();
+  const travelerHomePath = useTravelerHomePath();
   const [state, setState] = useState<PageState>('loading');
   const [paymentIntentId, setPaymentIntentId] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -181,13 +183,13 @@ export default function BookingConfirmationPage() {
     setErrorMessage('Unable to determine payment status. Please check your email for confirmation or contact support.');
   }, []);
 
-  // Redirect to dashboard immediately if no params
+  // Redirect home immediately if no params. Wait for the plan list so this never guesses /dashboard.
   useEffect(() => {
-    if (state === 'no_params') {
-      const t = setTimeout(() => navigate('/dashboard'), 2000);
+    if (state === 'no_params' && travelerHomePath) {
+      const t = setTimeout(() => navigate(travelerHomePath), 2000);
       return () => clearTimeout(t);
     }
-  }, [state, navigate]);
+  }, [state, travelerHomePath, navigate]);
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -253,7 +255,7 @@ export default function BookingConfirmationPage() {
             </p>
             <div className="flex flex-col gap-3">
               <Button
-                onClick={() => navigate('/dashboard')}
+                onClick={() => travelerHomePath && navigate(travelerHomePath)}
                 className="w-full"
                 data-testid="button-go-to-dashboard"
               >
@@ -280,7 +282,7 @@ export default function BookingConfirmationPage() {
               </p>
             )}
             <Button
-              onClick={() => navigate('/dashboard')}
+              onClick={() => travelerHomePath && navigate(travelerHomePath)}
               className="w-full"
               data-testid="button-go-to-dashboard-processing"
             >
@@ -314,7 +316,7 @@ export default function BookingConfirmationPage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => navigate('/dashboard')}
+                onClick={() => travelerHomePath && navigate(travelerHomePath)}
                 data-testid="button-go-to-dashboard-failed"
               >
                 Go to My Plans
@@ -323,11 +325,6 @@ export default function BookingConfirmationPage() {
           </>
         )}
 
-        {state === 'no_params' && (
-          <>
-            <p className="text-gray-500">Redirecting to your dashboard…</p>
-          </>
-        )}
       </div>
     </div>
   );

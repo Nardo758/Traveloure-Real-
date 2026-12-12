@@ -75,7 +75,8 @@ describe("CN-1c-UI Local concierge filter", () => {
     assert.match(queryFn, /serviceType,\n/, "the filter is part of the query key");
     assert.match(queryFn, /if \(serviceType\) params\.set\(SERVICE_TYPE_FILTER_PARAM, serviceType\);/);
     assert.match(page, /setOrDelete\(SERVICE_TYPE_FILTER_PARAM, serviceType\);/, "the URL keeps the filter across a reload");
-    assert.match(page, /useState\(\(\) => serviceTypeFromUrl\(urlParams\)\)/, "a reload reads the filter back");
+    // Batch 1 (Dec 3 2026): arriving from an event defaults the filter to concierge; the URL's own value still wins.
+    assert.match(page, /useState\(\(\) => serviceTypeFromUrl\(urlParams\)( \|\| \(eventTitle \? "concierge" : ""\))?\)/, "a reload reads the filter back");
     assert.match(page, /<ServiceTypeFilter\s+value=\{serviceType\}/);
   });
 

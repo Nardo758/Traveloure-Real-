@@ -18,16 +18,13 @@ export interface BannedPhoto {
   shows: "Kiyomizu-dera" | "Kinkaku-ji";
 }
 
+// R975 (Leon, Dec 3 2026): Kiyomizu-dera and Kinkaku-ji are no longer blocked as PLACES; Unsplash is
+// allowed with its credit fields (see `shared/city-events.ts`). The registry stays for any later photo
+// ruling. Direct instruction (2026-12-05): photo 1545569341 was the Kiyomizu-dera image on the Pontocho
+// card (R588) and must never render again, whatever a stale row or seed still holds — it is the ONE
+// entry restored here. Nothing else is re-blocked: STATIC_PHOTO_BLOCKED_PLACES stays empty.
 export const BANNED_PHOTOS: readonly BannedPhoto[] = [
-  { host: "unsplash", id: "1637679105331", shows: "Kiyomizu-dera" },
-  { host: "pexels", id: "36717832", shows: "Kiyomizu-dera" },
-  { host: "unsplash", id: "1578469645742", shows: "Kiyomizu-dera" },
-  { host: "unsplash", id: "1707474893587", shows: "Kiyomizu-dera" },
-  { host: "unsplash", id: "1733060742148", shows: "Kiyomizu-dera" },
-  // Dropped regardless of the factcheck's "confirm" (SH-1 item 6 ruling): a pagoda over the city at dusk.
   { host: "unsplash", id: "1545569341", shows: "Kiyomizu-dera" },
-  { host: "unsplash", id: "1675384201068", shows: "Kinkaku-ji" },
-  { host: "unsplash", id: "1503640538573", shows: "Kinkaku-ji" },
 ];
 
 const UNSPLASH = new Set(BANNED_PHOTOS.filter((p) => p.host === "unsplash").map((p) => p.id));
@@ -57,7 +54,4 @@ export function isBannedPhotoUrl(url: string | null | undefined): boolean {
  * (`place_photo_blocks`); seed and static files ship before any row exists, so the scan reads this list with the SAME
  * name rule (`blockFor`). Keep it to the places a ruling names.
  */
-export const STATIC_PHOTO_BLOCKED_PLACES: readonly { name: string; city: string }[] = [
-  { name: "Kiyomizu-dera", city: "Kyoto" },
-  { name: "Kinkaku-ji", city: "Kyoto" },
-];
+export const STATIC_PHOTO_BLOCKED_PLACES: readonly { name: string; city: string }[] = [];

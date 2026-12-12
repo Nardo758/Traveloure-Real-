@@ -111,7 +111,7 @@ export const KYOTO_COPY_FIXES: readonly KyotoCopyFix[] = [
     next: PRE_DAWN_WHY,
   },
   {
-    placeName: "Pontocho Alley Evening Stroll",
+    placeName: "Pontocho Alley Stroll",
     column: "why_locals_love_it",
     prior: PONTOCHO_WHY_PRIOR,
     next: null,
@@ -233,18 +233,6 @@ export const KYOTO_REMAINING_GEM_PHOTOS: readonly KyotoRemainingGemPhoto[] = [
     sourcePageUrl:
       "https://commons.wikimedia.org/wiki/File:Torii_Gates_At_Fushimi_Inari_Taisha_(129796595).jpeg",
     licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/",
-    replacesUrls: [],
-    creditOnly: false,
-  }),
-  remainingPhoto({
-    placeName: "Pontocho Alley Evening Stroll",
-    imageUrl:
-      "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Pontocho_entrance_on_a_rainy_evening%2C_Kyoto%2C_August_2019.jpg/960px-Pontocho_entrance_on_a_rainy_evening%2C_Kyoto%2C_August_2019.jpg",
-    artist: "NevinThompson",
-    licenseName: "CC BY-SA 4.0",
-    sourcePageUrl:
-      "https://commons.wikimedia.org/wiki/File:Pontocho_entrance_on_a_rainy_evening,_Kyoto,_August_2019.jpg",
-    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
     replacesUrls: [],
     creditOnly: false,
   }),

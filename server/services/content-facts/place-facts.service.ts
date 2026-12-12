@@ -37,6 +37,7 @@ import {
 import { rankFactsByOrigin } from "../upsell-engine.service";
 import { factTtlDays, placesCacheMaxDays, placesLookupsPerDraft } from "../../config/content-facts.config";
 import type { FactDraft, SourceAdapter } from "./source-adapter";
+import { copiesForClone } from "./confirmed-fact-copy.pure";
 import { PlacesAdapter, sourcesForNeed } from "./places-adapter";
 import { LookupScheduler } from "./lookup-scheduler.pure";
 import { gatedMapsCall } from "../maps-billing/maps-billing.service";
@@ -1255,6 +1256,35 @@ export async function confirmFactAsNugget(input: { tripId: string; factId: strin
  * one pure reader. Plan-scoped; the caller has already authorized the viewer. Never throws — a read
  * that fails reports nothing pending, which only means the slip stops saying "checking".
  */
+/**
+ * A bought ready-made carries the stop facts its expert confirmed (Leon, Dec 11 2026). Only a verified, live
+ * `expert_nugget` row on a stop that was copied is carried; a Google, crawled or unverified row never is. Insert-only,
+ * like every writer of this table. Returns how many rows were written.
+ */
+export async function copyConfirmedFactsForClone(input: {
+  fromTripId: string;
+  toTripId: string;
+  itemIdMap: ReadonlyMap<string, string>;
+  now?: Date;
+}): Promise<number> {
+  if (input.itemIdMap.size === 0) return 0;
+  const now = input.now ?? new Date();
+  const rows = await db
+    .select()
+    .from(placeFacts)
+    .where(and(eq(placeFacts.planId, input.fromTripId), eq(placeFacts.origin, "expert_nugget"), isNull(placeFacts.supersededBy)));
+  const copies = copiesForClone(rows, input.toTripId, input.itemIdMap, now);
+  if (copies.length === 0) return 0;
+  await db.insert(placeFacts).values(copies);
+  console.info(`[place-facts] copied confirmed facts from_plan_id=${input.fromTripId} plan_id=${input.toTripId} count=${copies.length}`);
+  return copies.length;
+}
+
+/** A lost purchase claim deletes its orphan plan; the facts copied onto it are removed with it. Copies only. */
+export async function removeCopiedFactsForPlan(planId: string): Promise<void> {
+  await db.delete(placeFacts).where(and(eq(placeFacts.planId, planId), sql`${placeFacts.value} ? 'copiedFromFactId'`));
+}
+
 export async function pendingFactLookups(tripId: string, now: Date = new Date()): Promise<string[]> {
   try {
     const r = await db.execute(

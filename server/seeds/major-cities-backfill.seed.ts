@@ -23,6 +23,7 @@ import { teamSeededGemTags } from "@shared/content-tiers";
 import { db } from "../db";
 import { travelPulseHiddenGems, travelPulseCities } from "@shared/schema";
 import { and, eq, isNull, or } from "drizzle-orm";
+import { isEntryPoint } from "../utils/entry-point";
 
 // ── 1. Neighborhood backfill map ─────────────────────────────────────────────
 // Each entry: (city, place_name) → neighborhood slug.
@@ -842,7 +843,7 @@ export async function seedMajorCitiesBackfill(): Promise<{
   return { neighborhoodsPatched, gemsInserted, travelerCountsFixed };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedMajorCitiesBackfill()
     .then(({ neighborhoodsPatched, gemsInserted, travelerCountsFixed }) => {

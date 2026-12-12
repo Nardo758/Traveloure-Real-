@@ -370,3 +370,16 @@ export async function releaseCoordinationCredit(coordinationId: string): Promise
     .set({ consumedByCoordinationId: null, consumedAt: null })
     .where(eq(coordinationFeeCredits.consumedByCoordinationId, coordinationId));
 }
+
+/**
+ * The price of an Optimize run (Leon, Dec 11 2026): the ONE flat `concierge:ai_task` band the adaptive AI planner
+ * charges at every level, so Optimize costs the same as build, anchor and fill. Whether Optimize is switched off,
+ * the currency and the coordination credit still come from `getFee`. The band is read by the one reader
+ * (`resolveAiTaskChargeCents`), which refuses a missing or non-positive band; when it refuses, this refuses too
+ * and no other price is substituted.
+ */
+export async function getOptimizeRunFee(eventType: string | null | undefined, tier: string): Promise<ResolvedOptimizationFee> {
+  const base = await getFee(eventType, tier);
+  const { resolveAiTaskChargeCents } = await import("./proposal-charge.service");
+  return { ...base, priceCents: await resolveAiTaskChargeCents() };
+}

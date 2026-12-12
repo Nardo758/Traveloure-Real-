@@ -128,13 +128,13 @@ describe("F1 - card actions from the action engine", () => {
       id: "svc-f1", serviceName: "Tea ceremony", price: "40", location: "Kyoto", deliveryMethod: "in_person",
       buyAction: { primary: { kind: "request_to_book", label: "Request to book" }, landing: { store: "request" } },
     };
-    const ids = ["button-add-to-cart-svc-f1", "button-service-ask-svc-f1", "button-service-details-svc-f1"];
+    const ids = ["button-add-to-cart-svc-f1", "button-service-details-svc-f1"];
     const wait = render(<ServiceCard service={service} onAddToCart={() => {}} />, { mode: "waitlist", expertCity: "Kyoto" });
     assert.doesNotMatch(wait, /data-testid="button-service-action-svc-f1"/, "waitlist: no Book");
     const at = order(wait, ids);
-    assert.ok(at.every((i) => i > 0), `Add, Ask and Details all draw (${at})`);
-    assert.deepEqual([...at].sort((a, b) => a - b), at, "in the engine's order: Add, Ask an expert, Details");
-    assert.match(wait, new RegExp(`data-testid="button-service-ask-svc-f1"[^>]*>${ASK_EXPERT_COPY.button}<`));
+    assert.ok(at.every((i) => i > 0), `Add and Details both draw (${at})`);
+    assert.deepEqual([...at].sort((a, b) => a - b), at, "in the face order: Add, Details");
+    assert.doesNotMatch(wait, /button-service-ask-svc-f1/, "Ask lives in Details, not on the card face");
     assert.match(wait, new RegExp(`href="/services/svc-f1"[^>]*data-testid="button-service-details-svc-f1"[^>]*>${PLAN_ACTIONS_COPY.details}<|data-testid="button-service-details-svc-f1"[^>]*href="/services/svc-f1"`));
     assert.doesNotMatch(wait, /ask-expert-chooser/, "the chooser is not mounted until a press");
     assert.doesNotMatch(wait, /showExperts/, "the ask no longer jumps to the services list");
@@ -144,14 +144,14 @@ describe("F1 - card actions from the action engine", () => {
     assert.match(noExpert, /button-service-details-svc-f1/, "Details does not depend on an expert");
 
     const open = render(<ServiceCard service={service} onAddToCart={() => {}} />, { mode: "open", expertCity: "Kyoto" });
-    const openAt = order(open, [...ids, "button-service-action-svc-f1"]);
-    assert.ok(openAt.every((i) => i > 0) && [...openAt].sort((a, b) => a - b).join() === openAt.join(), "open: Add, Ask, Details, then Book");
+    const openAt = order(open, ["button-add-to-cart-svc-f1", "button-service-action-svc-f1", "button-service-details-svc-f1"]);
+    assert.ok(openAt.every((i) => i > 0) && [...openAt].sort((a, b) => a - b).join() === openAt.join(), "open: Add, Book, then Details");
 
     const messageOnly: any = { ...service, id: "svc-msg", buyAction: { primary: { kind: "message", label: "Message" } } };
     const msg = render(<ServiceCard service={messageOnly} onAddToCart={() => {}} />, { mode: "open", expertCity: "Kyoto" });
     assert.match(msg, /data-testid="button-service-message-svc-msg"/, "a message-only listing keeps Message");
     assert.doesNotMatch(msg, /button-add-to-cart-svc-msg|button-service-action-svc-msg/, "and offers no add and no booking");
-    assert.match(msg, /button-service-ask-svc-msg/);
+    assert.doesNotMatch(msg, /button-service-ask-svc-msg/, "Ask is inside Details");
     assert.match(msg, /button-service-details-svc-msg/);
   });
 
@@ -170,7 +170,7 @@ describe("F1 - card actions from the action engine", () => {
   it("T6 the feed cards, the compact tiles and the sheet", () => {
     const feed = read("client/src/components/city-feed-card.tsx");
     assert.equal((feed.match(/<CardActions\b/g) ?? []).length, 5, "four full-size rows and the sheet");
-    for (const id of ["btn-ask-gem-", "btn-ask-event-", "btn-ask-svc-", "btn-ask-supply-", "btn-details-gem-", "btn-details-event-", "btn-details-svc-", "btn-details-supply-", "btn-ask-sheet-"]) {
+    for (const id of ["btn-ask-gem-", "btn-tickets-event", "btn-ask-svc-", "btn-ask-supply-", "btn-details-gem-", "btn-details-event-", "btn-details-svc-", "btn-details-supply-", "btn-ask-sheet-"]) {
       assert.ok(feed.includes(id), `${id} is drawn`);
     }
     // V31: back to four - the Details view draws its own filled add button, not a PlanActions primary.
@@ -186,5 +186,24 @@ describe("F1 - card actions from the action engine", () => {
       assert.doesNotMatch(code, /useAskExpert\(\)[\s\S]*askExpert\(\{ city,/, `${file}: no city ask outside the one button`);
     }
     assert.equal(PLAN_ACTIONS_COPY.details, "Details");
+  });
+
+  it("T7 the bento A/S/W/F containers use the same three-slot CardActions row", () => {
+    const area = read("client/src/components/bento/BentoArea.tsx");
+    for (const c of ['"A"', '"W"', '"F"']) assert.ok(area.includes("p.container === " + c), c + " container drawn");
+    assert.ok(area.includes("S container"), "S container drawn");
+    // Batch 4: the tile's three-slot row lives in ONE component beside the containers, and the
+    // page uses that component for every S/W/F placement.
+    const actions = read("client/src/components/bento/BentoCardActions.tsx");
+    assert.match(actions, /<CardActions/);
+    assert.match(actions, /add=/);
+    assert.match(actions, /details=/);
+    assert.match(actions, /EventGetTicketsButton/);
+    assert.match(actions, /bento-event-tickets/);
+    // Book is named in the slot list, so the engine can never filter it out of a bento tile.
+    // Dec 10 2026: a ready-made comes complete, so its tile drops Add; every other tile keeps the three slots.
+    assert.match(actions, /slots=\{isPackage \? \["book", "details"\] : \["add", "book", "details"\]\}/);
+    const discover = read("client/src/pages/discover-location.tsx");
+    assert.match(discover, /<BentoCardActions/);
   });
 });

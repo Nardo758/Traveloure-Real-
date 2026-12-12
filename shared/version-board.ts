@@ -40,6 +40,12 @@ export interface BoardStop {
   fixed?: boolean;
   /** Plan stops only: the version this row was adopted from (migration 343); null when never adopted. */
   sourceVariantId?: string | null;
+  /** The row's own listed price, in cents; null = not priced. */
+  priceCents?: number | null;
+  /** The row's own currency code, when it carries one. */
+  currency?: string | null;
+  /** Where the point came from; NULL = Google, which only a Google map may draw. */
+  coordSource?: string | null;
 }
 
 export interface DayDiff {

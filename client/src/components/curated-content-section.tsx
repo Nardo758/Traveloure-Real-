@@ -1,3 +1,5 @@
+// P1-8: the brand cover, named once.
+import { BRAND_OG_IMAGE_PATH } from "@shared/share-brand";
 import { announceTripAdd, runGuestAdd } from "@/lib/plan-add-runner";
 import { savedRefKey as addRefKey } from "@/lib/saved-refs";
 import { useState } from "react";
@@ -334,7 +336,10 @@ export function CuratedCard({
     }
   };
 
-  const fallbackImage = "https://picsum.photos/seed/curated/600/400";
+  // P1-8: was a seeded stock-generator URL, so a curated card with no image of its own showed a
+  // photo of nowhere under a real destination's name. The brand cover is the one fallback
+  // (shared/share-brand.ts).
+  const fallbackImage = BRAND_OG_IMAGE_PATH;
 
   return (
     <motion.div

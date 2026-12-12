@@ -56,9 +56,9 @@ async function main() {
   if (!hood) throw new Error("no Kyoto neighbourhood in this database — the gate cannot be met");
 
   await db.execute(sql`
-    INSERT INTO users (id, email, first_name, last_name, role, handle)
-    VALUES (${expertId}, ${`${expertId}@traveloure-qa.test`}, 'Aiko', 'Fixture', 'local_expert', ${handle}),
-           (${adminId}, ${`${adminId}@traveloure.test`}, 'Fixture', 'Admin', 'admin', NULL)
+    INSERT INTO users (id, email, first_name, last_name, role, handle, is_test)
+    VALUES (${expertId}, ${`${expertId}@traveloure-qa.test`}, 'Aiko', 'Fixture', 'local_expert', ${handle}, TRUE),
+           (${adminId}, ${`${adminId}@traveloure.test`}, 'Fixture', 'Admin', 'admin', NULL, TRUE)
   `);
   await db.execute(sql`
     INSERT INTO local_expert_forms (id, user_id, first_name, last_name, email, city, country, status,

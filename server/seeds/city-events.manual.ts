@@ -39,6 +39,7 @@
  * Run: `tsx server/seeds/city-events.manual.ts` (also runs at boot; a no-op while empty).
  */
 import type { CityEventSeedEntry } from "../services/city-events.service";
+import { isEntryPoint } from "../utils/entry-point";
 
 /**
  * Decision-maker's list, Oct 1, 2026 — dates verified against official or primary pages (sources in
@@ -332,6 +333,48 @@ export const MANUAL_CITY_EVENTS: readonly CityEventSeedEntry[] = [
     seriesKey: "yoasobi-chowakusei",
     ticketUrl: "https://kyoceradome-osaka.jp/schedule/",
   },
+  // Migration 474 (Leon, Dec 9 2026): these four official pages are the event's official site, not a
+  // ticket seller. They move out of ticket_url; the row's ticket_url is cleared by the seeder.
+  {
+    source: "manual",
+    sourceId: "kodaiji-autumn-night-2026",
+    title: "Autumn evenings at Kodai-ji",
+    city: "Kyoto",
+    venue: "Kodai-ji",
+    startsAt: "2026-10-23T00:00:00+09:00",
+    endsAt: "2026-12-13T00:00:00+09:00",
+    officialUrl: "https://www.kodaiji.com/",
+  },
+  {
+    source: "manual",
+    sourceId: "toji-autumn-night-2026",
+    title: "To-ji halls open after dark",
+    city: "Kyoto",
+    venue: "To-ji",
+    startsAt: "2026-10-31T00:00:00+09:00",
+    endsAt: "2026-12-13T00:00:00+09:00",
+    officialUrl: "https://toji.or.jp/",
+  },
+  {
+    source: "manual",
+    sourceId: "minamiza-kaomise-2026",
+    title: "Kaomise kabuki at Minamiza",
+    city: "Kyoto",
+    venue: "Minamiza",
+    startsAt: "2026-12-01T00:00:00+09:00",
+    endsAt: "2026-12-24T00:00:00+09:00",
+    officialUrl: "https://www.shochiku.co.jp/play/schedules/detail/kaomise2026/",
+  },
+  {
+    source: "manual",
+    sourceId: "chionin-new-years-eve-bell-2026",
+    title: "New Year's Eve bell at Chion-in",
+    city: "Kyoto",
+    venue: "Chion-in",
+    startsAt: "2026-12-31T00:00:00+09:00",
+    endsAt: "2026-12-31T00:00:00+09:00",
+    officialUrl: "https://www.chion-in.or.jp/event/event/1510/",
+  },
 ];
 
 /** `venueLookup: false` (the boot call) makes no Nominatim request; the direct run below keeps the lookups. */
@@ -340,7 +383,7 @@ export async function seedManualCityEvents(opts: { venueLookup?: boolean } = {})
   return seedCityEvents(MANUAL_CITY_EVENTS, opts.venueLookup === false ? { venueLookup: false } : {});
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntryPoint(import.meta.url)) {
   seedManualCityEvents()
     .then((r) => {
       console.log(`[city-events] inserted ${r.inserted}, skipped ${r.skipped}, filled ${r.filled}, refused ${r.refused.length}, located ${r.located.length}, unlocated ${r.unlocated.length}, deferred ${r.deferred.length}`);

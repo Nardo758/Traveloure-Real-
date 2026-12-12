@@ -89,6 +89,7 @@ import { users, providerServices, serviceProviderForms, serviceQuotes, localExpe
 import { SERVICE_QUOTE_CURRENCY } from "@shared/service-quotes";
 import { demoSeedsAllowed, demoSeedSkipMessage } from "./lib/demo-seed-gate";
 import { CONCIERGE_BOOKING_CONCERN } from "../services/commission";
+import { isEntryPoint } from "../utils/entry-point";
 
 /** Owned by e2e-test-accounts.seed.ts — resolved here, never created here. */
 const VERIFIED_SELLER_EMAIL = "kyoto-photography@traveloure.test";
@@ -540,7 +541,7 @@ export async function seedDevFixtures(): Promise<FixtureResult> {
 
 // CLI entry — ESM. `require.main` does NOT exist in this repo (package.json is
 // `"type": "module"`); using it is what left `npm run seed:beta` crashing on import.
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   console.log("[dev-fixtures] Seeding…");
   seedDevFixtures()

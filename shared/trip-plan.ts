@@ -271,8 +271,20 @@ export interface TripPlanActivity {
   // byte-identical to before this addition (an absent key, not a null one).
   /** Free-text activity description (`itinerary_variant_items.description`). */
   description?: string | null;
-  /** Planned duration in minutes (`itinerary_variant_items.duration`). */
+  /**
+   * Planned duration in minutes (`itinerary_variant_items.duration`, and `itinerary_items.duration_minutes`
+   * on the trip producer since the planning board's overlap check needs the whole window, not the start
+   * minute). NULL = not stated, and a reader may not claim an overlap past the start.
+   */
   durationMinutes?: number | null;
+  /**
+   * The stop's own stored length (`itinerary_items.duration_minutes`). Its own key: `durationMinutes` above feeds the
+   * schedule and closing checks, which this read does not change.
+   */
+  stopLengthMinutes?: number;
+  /** The stop's own stored pickup and drop-off points (`itinerary_items.pickup_point` / `drop_off_point`). */
+  pickupPoint?: string;
+  dropOffPoint?: string;
   /**
    * The producer's RAW category string (`itinerary_variant_items.service_type` /
    * `itinerary_items.item_type`), unmapped. `type` above is the MAPPED display value; this is the

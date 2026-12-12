@@ -67,5 +67,5 @@ test("VR4 — reads only emailVerified, mounted once", () => {
   }
   const app = fs.readFileSync("client/src/App.tsx", "utf8");
   assert.equal(app.match(/<VerifyEmailReminderBanner \/>/g)?.length, 1);
-  assert.match(app, /<EmailVerificationHoldRedirect \/>\s*\{\/\*[^}]*\*\/\}\s*<VerifyEmailReminderBanner \/>\s*<PaymentMethodSetupGate \/>/);
+  assert.match(app, /<EmailVerificationHoldRedirect \/>\s*\{\/\*[^}]*\*\/\}\s*<VerifyEmailReminderBanner \/>\s*<MaintenanceGate>/);
 });

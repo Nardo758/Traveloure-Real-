@@ -1,5 +1,5 @@
 import { MAX_PARTY_COUNT } from "./plan-vocabulary";
-import { pgTable, text, varchar, timestamp, boolean, integer, jsonb, decimal, date, pgEnum, unique, uniqueIndex, index, doublePrecision, uuid, serial, bigserial, bigint, time, primaryKey, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, boolean, integer, jsonb, decimal, date, pgEnum, unique, uniqueIndex, index, doublePrecision, uuid, serial, bigserial, bigint, time, primaryKey, check, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { HANDLE_MAX_LENGTH } from "./handle";
@@ -276,6 +276,11 @@ export const trips = pgTable("trips", {
   // computedAt, tier, changed }; shape and reader in `shared/stay-pick.ts`). NULL = never picked, never
   // "no stay fits" (§13). Written ONLY by `server/services/stay-pick.service.ts`; never client-settable.
   stayPick: jsonb("stay_pick"),
+  // Migration 484 (adaptive AI planner, board D2): the AREA a plan is built around - a `city_neighborhoods.id`.
+  // Additive nullable, no DEFAULT, no CHECK, no FK (a new column on an existing table); the app checks the row
+  // exists and belongs to the plan's city when it sets it. NULL = no area anchor. SERVER-SET ONLY:
+  // `insertTripSchema` omits it and no pick re-admits it.
+  anchorNeighborhoodId: varchar("anchor_neighborhood_id"),
   // ── DID ANYBODY CHOOSE THESE DATES? (migration 302, ledger `2026-09-15-d22-dates-confirmed`,
   // punchlist D-22 = yes.) Additive nullable timestamp, NO DEFAULT and NO DB CHECK (the
   // publish-trap posture — migrations 181/195/273/275/276/277/279/280/281/282/284/287/295/297/301),
@@ -1122,6 +1127,29 @@ export const CANCELLATION_POLICY_TYPE_LABELS: Record<typeof cancellationPolicyTy
 // NOT merged: widening 119's CHECK to a 4-value set is exactly the publish-time CHECK failure
 // CLAUDE.md warns about, and the old column's answer ("do you drive them once you've met?") is a
 // different question from this one ("how does the traveler get to the start?").
+// Migration 482 (owner-approved Dec 10 2026): the transport line a bookable item and a ready-made state. No DB CHECK
+// (publish-trap posture), so these two lists ARE the enforcement, read by both insert schemas below.
+// transport_state NULL = not stated.
+export const transportStateEnum = ["included", "not_included", "not_stated"] as const;
+export type TransportStateValue = (typeof transportStateEnum)[number];
+export const transportPickupTypeEnum = ["hotel", "station", "meeting_point", "shuttle"] as const;
+export type TransportPickupTypeValue = (typeof transportPickupTypeEnum)[number];
+/** The field-level checks for the 482 columns, stated once and spread into each table's insert schema. */
+export const transportFieldChecks = {
+  transportState: z.enum(transportStateEnum).nullable().optional(),
+  transportPickupType: z.enum(transportPickupTypeEnum).nullable().optional(),
+  transportNote: z.string().trim().max(280).nullable().optional(),
+  transportPickupPlace: z.string().trim().max(200).nullable().optional(),
+};
+/** Migration 483 value sets (no DB CHECK exists; app code is the enforcement). */
+// after_check (ready-made builder part 5): the edit went on sale under light review and waits for our after-check.
+export const readyMadeEditReviewStatusEnum = ["pending", "rejected", "after_check"] as const;
+export const readyMadePausedReasonEnum = ["recheck_unfixed", "reviewer"] as const;
+export const readyMadeDisputeOutcomeEnum = ["upheld", "dismissed"] as const;
+export const readyMadeDisputeOutcomeSchema = z.enum(readyMadeDisputeOutcomeEnum).nullable();
+/** A ready-made's Good to know list: an array of short strings. NULL = none stated. */
+export const readyMadeGoodToKnowSchema = z.array(z.string().trim().min(1).max(200)).max(12).nullable().optional();
+
 export const transportProvisionEnum = [
   "pickup_included",   // the price includes collecting the traveler
   "pickup_available",  // pickup can be arranged (possibly for extra), but is not the default
@@ -1371,6 +1399,12 @@ export const providerServices = pgTable("provider_services", {
   //   cancellation refund tiers → `cancellationPolicyType` (a REFUND policy; distinct from the
   //                              reschedule window captured by `changeCutoffHours` below)
   transportProvision: varchar("transport_provision", { length: 30 }), // transportProvisionEnum
+  // Migration 482: the traveler-facing transport line. Nullable, no DEFAULT, no CHECK, no backfill; values are
+  // transportStateEnum / transportPickupTypeEnum, enforced in insertProviderServiceSchema. NULL = not stated.
+  transportState: varchar("transport_state", { length: 20 }),
+  transportPickupType: varchar("transport_pickup_type", { length: 20 }),
+  transportNote: text("transport_note"),
+  transportPickupPlace: text("transport_pickup_place"),
   pickupCoverageMode: varchar("pickup_coverage_mode", { length: 20 }), // pickupCoverageModeEnum
   // Temporal shape. `deliveryTimeframe` is free-text turnaround copy ("24-48 hours") and can't be
   // arithmetic'd, so a structured duration genuinely had no home on this table (the
@@ -3010,6 +3044,8 @@ export const insertTripSchema = createInsertSchema(trips).omit({
   // Ledger `2026-10-09-s1-one-stay`: the stay pick has ONE writer (`stay-pick.service.ts`) and no admission
   // rail at all — under this denylist a new column would otherwise be body-settable (§19).
   stayPick: true,
+  // Migration 484: the area anchor is server-set; under this denylist a new column would otherwise be body-settable.
+  anchorNeighborhoodId: true,
   // Ledger `2026-10-08-e1-zero-questions`: the pets pair has ONE admission rail, the pick-based
   // `tripOccasionBody`; under this denylist a new column would otherwise be body-settable (§19).
   petKind: true,
@@ -3418,6 +3454,8 @@ export const insertProviderServiceSchema = createInsertSchema(providerServices).
   // Field-level so every refinement survives `.partial()` on the PATCH path — the update path is
   // checked as hard as the insert (§18 rule 2, applied by analogy to a non-privileged field).
   transportProvision: z.enum(transportProvisionEnum).nullable().optional(),
+  // Migration 482: field-level, so the checks survive `.partial()` on the PATCH path.
+  ...transportFieldChecks,
   pickupCoverageMode: z.enum(pickupCoverageModeEnum).nullable().optional(),
   durationMinutes: z.coerce.number().int().min(0).max(10080).nullable().optional(),
   bufferMinutes: z.coerce.number().int().min(0).max(1440).nullable().optional(),
@@ -6162,6 +6200,13 @@ export const itineraryItems = pgTable("itinerary_items", {
   // new writes stamp 'places' or 'geocode_google' (shared/item-coord-source.ts). Server-written only (§19): the
   // insert schema omits it and storage strips it; the item rails admit only the Google values.
   coordSource: text("coord_source"),
+  // Migration 484 (adaptive AI planner, board D5): where a stop the AI planner added came from. `source_kind` is
+  // 'catalog' | 'indexed' | 'google' (`STOP_SOURCE_KIND_VALUES`, shared/stop-logistics.ts; app-enforced, no
+  // CHECK); `source_label` is the words shown beside it (`stopSourceLabel`), e.g. "Found on Google". Additive nullable, no DEFAULT,
+  // no backfill. NULL kind = not added by the planner (or added before the column), never read as a source.
+  // SERVER-STAMPED ONLY: `insertItineraryItemSchema` omits both and storage strips both from every generic write.
+  sourceKind: varchar("source_kind", { length: 20 }),
+  sourceLabel: varchar("source_label", { length: 120 }),
   googlePlaceId: varchar("google_place_id", { length: 255 }),
   
   // Travel to this item
@@ -6768,7 +6813,7 @@ export const insertTripTransactionSchema = createInsertSchema(tripTransactions).
 // projection module (`server/services/cart-projection.service.ts`), and `customVenueId` names a row
 // in ANOTHER table whose owner the server verifies, which is exactly the §14 class a generic body
 // parse would hand to the caller.
-export const insertItineraryItemSchema = createInsertSchema(itineraryItems).omit({ id: true, createdAt: true, updatedAt: true, origin: true, dmoExtractedPlaceId: true, affiliateProductId: true, routingStatus: true, bookingId: true, slotId: true, checkIn: true, checkOut: true, userExperienceId: true, customVenueId: true, contentType: true, contentId: true, quantity: true, lockedAt: true, sourceRunId: true, sourceVariantId: true, sourceClass: true, exitLatitude: true, exitLongitude: true, coordSource: true });
+export const insertItineraryItemSchema = createInsertSchema(itineraryItems).omit({ id: true, createdAt: true, updatedAt: true, origin: true, dmoExtractedPlaceId: true, affiliateProductId: true, routingStatus: true, bookingId: true, slotId: true, checkIn: true, checkOut: true, userExperienceId: true, customVenueId: true, contentType: true, contentId: true, quantity: true, lockedAt: true, sourceRunId: true, sourceVariantId: true, sourceClass: true, exitLatitude: true, exitLongitude: true, coordSource: true, sourceKind: true, sourceLabel: true });
 
 /**
  * ALLOWLIST (§19 / #PS18 shape) — the ONLY way a request body may reach the migration-275
@@ -10774,7 +10819,7 @@ export type AffiliateBookingRequest = typeof affiliateBookingRequests.$inferSele
 export const savedItems = pgTable("saved_items", {
   id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  contentType: varchar("content_type", { length: 50 }).notNull(), // gem | hotel | activity | service
+  contentType: varchar("content_type", { length: 50 }).notNull(), // gem | hotel | activity | service | event (app-enforced, no CHECK)
   contentId: varchar("content_id", { length: 255 }).notNull(),
   contentName: varchar("content_name", { length: 255 }).notNull(),
   contentImage: text("content_image"),
@@ -10832,9 +10877,23 @@ export const cityEvents = pgTable("city_events", {
   endsAt: timestamp("ends_at", { withTimezone: true }),
   nights: integer("nights").notNull(),
   ticketUrl: text("ticket_url"),
+  /** Migration 474: the organiser's official page, separate from a real ticket link. Nullable, no default/CHECK. */
+  officialUrl: text("official_url"),
   billedArtists: text("billed_artists"),
   blurb: text("blurb"),
+  /** R975 (migration 458): the card line, <=90 characters; NULL means draw no line. */
+  cardLine: text("card_line"),
   imagePath: text("image_path"),
+  // Migration 458: photo credit fields. All NULLABLE, no DEFAULT, no CHECK, no index.
+  imageAuthor: text("image_author"),
+  imageAuthorUrl: text("image_author_url"),
+  imageLicense: text("image_license"),
+  imageSource: text("image_source"),
+  imageDownloadLocation: text("image_download_location"),
+  // Migration 481 (owner-approved Dec 10 2026): the cover credit's two LINKS — the file page and the licence deed.
+  // NULLABLE, no DEFAULT, no CHECK (publish-trap posture); no backfill.
+  imageSourceUrl: text("image_source_url"),
+  imageLicenceUrl: text("image_licence_url"),
   // Migration 335 (ledger `2026-09-30-city-events-vertical-series`). Both NULLABLE, no default, no
   // CHECK, no index. `vertical` ∈ CITY_EVENT_VERTICALS (shared/city-events.ts, app-enforced); NULL =
   // not stated. `series_key` groups one recurring series across years and cities (distinct from the
@@ -10849,6 +10908,17 @@ export const cityEvents = pgTable("city_events", {
   // index, no backfill. The town the venue is really in when it is not the market city ("Osaka" for
   // a Kyoto-market show at Kyocera Dome). NULL = NOT KNOWN, never "same as the market" (§13).
   venueLocality: varchar("venue_locality", { length: 100 }),
+  // Migration 485 (local events from local experts). All NULLABLE, no DEFAULT, no CHECK, no index, no backfill.
+  // `venue_address`: NULL = not stated. `price_kind` is free | paid (shared/expert-local-events.ts, app-enforced);
+  // NULL = draw no price line, and it is never read as free. `price_cents` and `price_currency` only with paid.
+  venueAddress: text("venue_address"),
+  priceKind: varchar("price_kind", { length: 10 }),
+  priceCents: integer("price_cents"),
+  priceCurrency: varchar("price_currency", { length: 3 }),
+  // Migration 487 (venue pages): the `event_venues` row this event is held at. Nullable, no DEFAULT/CHECK/index/FK:
+  // NULL = no venue page and no link, as before. Written only by the server (the approve auto-link and the admin
+  // link routes); a value naming no live venue draws no link.
+  venueId: varchar("venue_id", { length: 64 }),
   // FD-2 (migration 361; ledger `2026-10-09-fd2-content-tier-tags`): content-tier tags. Nullable, no
   // DEFAULT/CHECK/index; value sets in shared/content-tiers.ts. NULL source_class = UNTAGGED (never reaches a draft).
   // Server-stamped only — omitted from the insert schema (§19).
@@ -10862,6 +10932,420 @@ export const cityEvents = pgTable("city_events", {
 ]);
 export type CityEvent = typeof cityEvents.$inferSelect;
 export type InsertCityEvent = typeof cityEvents.$inferInsert;
+
+// Migration 485: an event a local expert posted, and its review. A row here is NEVER read by the feed; approval
+// copies the checked version into `city_events` (source 'expert', source_id = this row's id), which is what the
+// feed reads. While an edit to a live event waits, this row holds the edit and the `city_events` row stays as
+// approved. `status` is in_review | sent_back | live | withdrawn and `edit_review_status` is NULL | pending |
+// sent_back (shared/expert-local-events.ts, app-enforced, no CHECK). "Ended" is derived, never stored.
+// `review_notes` is internal and is never in an expert or public read. No insert schema is exported: every
+// write goes through the pick-based body schema in shared/expert-local-events.ts.
+export const expertEventSubmissions = pgTable("expert_event_submissions", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  authorId: varchar("author_id").notNull().references(() => users.id),
+  status: varchar("status", { length: 20 }).notNull(),
+  editReviewStatus: varchar("edit_review_status", { length: 20 }),
+  title: varchar("title", { length: 300 }).notNull(),
+  city: varchar("city", { length: 100 }).notNull(),
+  neighbourhoodId: varchar("neighbourhood_id").references(() => cityNeighborhoods.id, { onDelete: "set null" }),
+  venue: varchar("venue", { length: 300 }).notNull(),
+  venueAddress: text("venue_address"),
+  venueLat: doublePrecision("venue_lat"),
+  venueLng: doublePrecision("venue_lng"),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  startTimeKnown: boolean("start_time_known"),
+  priceKind: varchar("price_kind", { length: 10 }),
+  priceCents: integer("price_cents"),
+  priceCurrency: varchar("price_currency", { length: 3 }),
+  description: text("description"),
+  imagePath: text("image_path"),
+  imageAuthor: text("image_author"),
+  imageLicense: text("image_license"),
+  imageSource: text("image_source"),
+  imageSourceUrl: text("image_source_url"),
+  verifyKind: varchar("verify_kind", { length: 20 }),
+  verifyUrl: text("verify_url"),
+  verifyNote: text("verify_note"),
+  reviewNotes: text("review_notes"),
+  teamMessage: text("team_message"),
+  reviewerConfirmedAt: timestamp("reviewer_confirmed_at"),
+  submittedAt: timestamp("submitted_at"),
+  reviewedAt: timestamp("reviewed_at"),
+  reviewedBy: varchar("reviewed_by"),
+  cityEventId: varchar("city_event_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => [
+  index("expert_event_submissions_author_idx").on(table.authorId),
+  index("expert_event_submissions_status_idx").on(table.status),
+]);
+export type ExpertEventSubmission = typeof expertEventSubmissions.$inferSelect;
+
+/**
+ * Migration 487 (board-venue-whats-on, approved Dec 11 2026): one row per venue that has a "what's on" page at
+ * /venues/<city_key>/<slug>. Born empty; rows are written only by the admin venue routes. No photo or hours columns:
+ * a cover is read from `place_photos` and hours from `place_facts` under `place_id`, so a place is never copied.
+ * `status` is live | hidden (shared/event-venues.ts, app-enforced, no CHECK). A live venue's slug never changes.
+ */
+export const eventVenues = pgTable("event_venues", {
+  id: varchar("id", { length: 64 }).primaryKey().$defaultFn(() => crypto.randomUUID()),
+  cityKey: varchar("city_key", { length: 64 }).notNull(),
+  city: varchar("city", { length: 100 }).notNull(),
+  slug: varchar("slug", { length: 160 }).notNull(),
+  name: varchar("name", { length: 300 }).notNull(),
+  nameKey: varchar("name_key", { length: 300 }).notNull(),
+  neighbourhoodId: varchar("neighbourhood_id").references(() => cityNeighborhoods.id, { onDelete: "set null" }),
+  address: text("address"),
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
+  coordSource: varchar("coord_source", { length: 20 }),
+  osmType: varchar("osm_type", { length: 16 }),
+  osmId: bigint("osm_id", { mode: "number" }),
+  placeId: varchar("place_id", { length: 255 }),
+  officialUrl: text("official_url"),
+  status: varchar("status", { length: 20 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("event_venues_city_slug_uniq").on(table.cityKey, table.slug),
+  index("event_venues_city_name_key_idx").on(table.cityKey, table.nameKey),
+]);
+export type EventVenue = typeof eventVenues.$inferSelect;
+
+/**
+ * Migration 489: the weekend digest send ledger. One row per account per week (the Friday of the weekend in the city's
+ * calendar), claimed BEFORE anything is composed, so a retry or a second server sends nothing more. `variant` is
+ * free | plus and `status` is claimed | queued | skipped (shared/weekend-digest.ts, app-enforced, no CHECK).
+ * `featured_ref` is the Plus day trip, null for the free digest. The subscription itself is not here: it is
+ * `users.preferences.weekendDigest`.
+ */
+export const weekendDigestSends = pgTable("weekend_digest_sends", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  marketKey: varchar("market_key", { length: 64 }).notNull(),
+  weekKey: varchar("week_key", { length: 10 }).notNull(),
+  variant: varchar("variant", { length: 16 }).notNull(),
+  featuredRef: varchar("featured_ref", { length: 64 }),
+  status: varchar("status", { length: 16 }).notNull(),
+  skipReason: varchar("skip_reason", { length: 64 }),
+  eventCount: integer("event_count"),
+  outboxId: bigint("outbox_id", { mode: "number" }),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }).notNull().defaultNow(),
+  queuedAt: timestamp("queued_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("weekend_digest_sends_user_week_uniq").on(table.userId, table.weekKey),
+  index("weekend_digest_sends_market_week_idx").on(table.marketKey, table.weekKey),
+]);
+export type WeekendDigestSend = typeof weekendDigestSends.$inferSelect;
+
+/**
+ * P0-11 (migration 491, approved Dec 12 2026): the Content Studio's content library.
+ *
+ * DECLARED HERE because the deploy push drops any object `shared/schema.ts` does not declare, and
+ * the stamped migration never recreates it (the `sb_idempotency_key_idx` lesson in CLAUDE.md).
+ * Both indexes are declared for the same reason.
+ *
+ * The value sets are APP-enforced with NO DB CHECK (the publish-trap posture), so a new content
+ * type is a code change and not a failed publish. There is deliberately NO view or like counter:
+ * nothing measures them, and a column reading 0 would claim nothing was viewed rather than that
+ * nothing was counted (CLAUDE.md 13) - the Studio's stat cards say "Not measured" instead.
+ */
+export const expertContentItems = pgTable("expert_content_items", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  expertUserId: varchar("expert_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  /** One of EXPERT_CONTENT_TYPES (shared/expert-content.ts). App-enforced, no CHECK. */
+  contentType: varchar("content_type", { length: 40 }).notNull(),
+  title: varchar("title", { length: 255 }).notNull(),
+  description: text("description"),
+  /** Free text as the expert typed it. No city is derived from it in this lane. */
+  destination: varchar("destination", { length: 255 }),
+  coverImageUrl: text("cover_image_url"),
+  /** The expert's own tags, as given. No taxonomy is implied and none is enforced. */
+  tags: jsonb("tags"),
+  instagramCaption: text("instagram_caption"),
+  instagramHashtags: text("instagram_hashtags"),
+  /** draft | scheduled | published. App-enforced, no CHECK, no DEFAULT: a row says what it is. */
+  status: varchar("status", { length: 16 }).notNull(),
+  /** When the expert asked for it to go out. NULL = not scheduled, which is not "now". */
+  scheduledFor: timestamp("scheduled_for"),
+  /** Stamped only when something was published. NULL = never published. */
+  publishedAt: timestamp("published_at"),
+  /** The Instagram post this became, where the existing publish rail returned one. */
+  instagramPostId: varchar("instagram_post_id", { length: 64 }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => [
+  index("idx_expert_content_items_expert").on(table.expertUserId),
+  index("idx_expert_content_items_expert_status").on(table.expertUserId, table.status),
+]);
+export type ExpertContentItem = typeof expertContentItems.$inferSelect;
+
+// H2 (2026-12-05): one authored, approved hook line per tile subject. Keys are stable names/source
+// ids (shared/tile-hook.ts), never row ids; the row is the hook's own table, never a gem/event column.
+export const tileHooks = pgTable("tile_hooks", {
+  subjectKey: text("subject_key").primaryKey(),
+  hook: text("hook").notNull(),
+  status: text("status").notNull(),
+  source: text("source").notNull(),
+  approvedBy: text("approved_by"),
+  approvedOn: date("approved_on"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("tile_hooks_hook_len", sql`char_length(${table.hook}) <= 90`),
+  check("tile_hooks_status_check", sql`${table.status} IN ('draft', 'approved')`),
+  check("tile_hooks_source_check", sql`${table.source} IN ('staff', 'expert', 'market_builder')`),
+  check(
+    "tile_hooks_approved_fields_check",
+    sql`${table.status} <> 'approved' OR (${table.approvedBy} IS NOT NULL AND ${table.approvedOn} IS NOT NULL)`,
+  ),
+]);
+export type TileHook = typeof tileHooks.$inferSelect;
+export type InsertTileHook = typeof tileHooks.$inferInsert;
+
+// Market Builder P1 (migration 462): one encrypted provider credential per provider. Material is
+// AES-256-GCM ciphertext + 12-byte IV + tag; superseded/revoked rows have all three wiped. The
+// partial unique index is what guarantees exactly one active row per provider.
+export const aiProviderCredentials = pgTable("ai_provider_credentials", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: text("provider").notNull(),
+  ciphertext: text("ciphertext"),
+  iv: text("iv"),
+  tag: text("tag"),
+  last4: varchar("last4", { length: 4 }).notNull(),
+  masterKeyVersion: integer("master_key_version").notNull().default(1),
+  status: text("status").notNull().default("active"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  supersededAt: timestamp("superseded_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  lastTestedAt: timestamp("last_tested_at", { withTimezone: true }),
+  lastTestOk: boolean("last_test_ok"),
+  lastTestError: text("last_test_error"),
+}, (table) => [
+  check("ai_provider_credentials_provider_check", sql`${table.provider} IN ('anthropic', 'openai', 'deepseek', 'xai')`),
+  check("ai_provider_credentials_status_check", sql`${table.status} IN ('active', 'superseded', 'revoked')`),
+  check(
+    "ai_provider_credentials_active_material_check",
+    sql`${table.status} <> 'active' OR (${table.ciphertext} IS NOT NULL AND ${table.iv} IS NOT NULL AND ${table.tag} IS NOT NULL)`,
+  ),
+  uniqueIndex("ai_provider_credentials_one_active")
+    .on(table.provider)
+    .where(sql`${table.status} = 'active'`),
+]);
+export type AiProviderCredential = typeof aiProviderCredentials.$inferSelect;
+export type InsertAiProviderCredential = typeof aiProviderCredentials.$inferInsert;
+
+// Market Builder P2 (migrations 463/464): stage routing, owner-entered prices, prompt-free call log.
+export const aiStageModels = pgTable("ai_stage_models", {
+  stage: text("stage").primaryKey(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  maxOutputTokens: integer("max_output_tokens").notNull().default(4096),
+  temperature: decimal("temperature", { precision: 3, scale: 2 }).notNull().default("0.20"),
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("ai_stage_models_stage_check", sql`${table.stage} IN ('research', 'extract', 'classify', 'photo_rank', 'hook_draft', 'review')`),
+  check("ai_stage_models_provider_check", sql`${table.provider} IN ('anthropic', 'openai', 'deepseek', 'xai')`),
+]);
+export type AiStageModel = typeof aiStageModels.$inferSelect;
+
+export const aiModelPrices = pgTable("ai_model_prices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  inputUsdPerMtok: decimal("input_usd_per_mtok", { precision: 12, scale: 6 }).notNull(),
+  outputUsdPerMtok: decimal("output_usd_per_mtok", { precision: 12, scale: 6 }).notNull(),
+  effectiveFrom: date("effective_from").notNull().default(sql`CURRENT_DATE`),
+  enteredBy: text("entered_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("ai_model_prices_provider_check", sql`${table.provider} IN ('anthropic', 'openai', 'deepseek', 'xai')`),
+  check("ai_model_prices_amounts_check", sql`${table.inputUsdPerMtok} >= 0 AND ${table.outputUsdPerMtok} >= 0`),
+  uniqueIndex("ai_model_prices_provider_model_effective").on(table.provider, table.model, table.effectiveFrom),
+]);
+export type AiModelPrice = typeof aiModelPrices.$inferSelect;
+
+export const aiCallLog = pgTable("ai_call_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: text("build_id"),
+  stage: text("stage").notNull(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  costUsd: decimal("cost_usd", { precision: 12, scale: 6 }).notNull().default("0"),
+  usageMissing: boolean("usage_missing").notNull().default(false),
+  ok: boolean("ok").notNull(),
+  errorClass: text("error_class"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("ai_call_log_build_created_idx").on(table.buildId, table.createdAt),
+  index("ai_call_log_created_idx").on(table.createdAt),
+]);
+export type AiCallLog = typeof aiCallLog.$inferSelect;
+
+// Market Builder P3 (migrations 465/466): per-market timezone/fallback and per-area covers.
+export const marketProfiles = pgTable("market_profiles", {
+  marketSlug: text("market_slug").primaryKey(),
+  city: text("city").notNull(),
+  country: text("country").notNull(),
+  timeZone: text("time_zone").notNull(),
+  fallbackAreaLabel: text("fallback_area_label"),
+  description: text("description"),
+  status: text("status").notNull().default("building"),
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("market_profiles_status_check", sql`${table.status} IN ('building', 'preview', 'live', 'held')`),
+]);
+export type MarketProfile = typeof marketProfiles.$inferSelect;
+
+export const areaCovers = pgTable("area_covers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  city: text("city").notNull(),
+  areaSlug: text("area_slug").notNull(),
+  url: text("url").notNull(),
+  author: text("author").notNull(),
+  authorUrl: text("author_url").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  licence: text("licence").notNull(),
+  licenceUrl: text("licence_url").notNull(),
+  creditAuthor: text("credit_author").notNull(),
+  creditPrefix: text("credit_prefix").notNull(),
+  creditSeparator: text("credit_separator").notNull(),
+  creditLicence: text("credit_licence"),
+  creditSuffix: text("credit_suffix").notNull(),
+  unsplashDownloadLocation: text("unsplash_download_location"),
+  approvedBy: text("approved_by"),
+  approvedOn: date("approved_on"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("area_covers_city_area_slug").on(table.city, table.areaSlug),
+]);
+export type AreaCover = typeof areaCovers.$inferSelect;
+
+// Market Builder P4 (migration 469).
+export const marketBuilds = pgTable("market_builds", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  marketSlug: text("market_slug").notNull(),
+  city: text("city").notNull(),
+  country: text("country").notNull(),
+  timeZone: text("time_zone").notNull(),
+  blueprintVersion: text("blueprint_version").notNull(),
+  blueprintHash: text("blueprint_hash").notNull(),
+  budgetUsdCap: decimal("budget_usd_cap", { precision: 12, scale: 2 }).notNull().default("25"),
+  spentUsd: decimal("spent_usd", { precision: 12, scale: 6 }).notNull().default("0"),
+  status: text("status").notNull().default("queued"),
+  currentStage: text("current_stage"),
+  startedBy: text("started_by"),
+  cancelledBy: text("cancelled_by"),
+  lastErrorClass: text("last_error_class"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  startedAt: timestamp("started_at", { withTimezone: true }),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+}, (table) => [
+  check("market_builds_status_check", sql`${table.status} IN ('queued', 'running', 'paused_budget', 'paused_error', 'awaiting_gate', 'done', 'cancelled', 'failed')`),
+  check("market_builds_budget_check", sql`${table.budgetUsdCap} > 0`),
+  check("market_builds_spent_check", sql`${table.spentUsd} >= 0`),
+  uniqueIndex("market_builds_one_active_market")
+    .on(table.marketSlug)
+    .where(sql`${table.status} IN ('queued', 'running', 'paused_budget', 'paused_error', 'awaiting_gate')`),
+]);
+export type MarketBuild = typeof marketBuilds.$inferSelect;
+
+export const marketBuildSteps = pgTable("market_build_steps", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
+  stage: text("stage").notNull(),
+  chunkKey: text("chunk_key").notNull(),
+  status: text("status").notNull().default("pending"),
+  attempts: integer("attempts").notNull().default(0),
+  leaseUntil: timestamp("lease_until", { withTimezone: true }),
+  retryAfter: timestamp("retry_after", { withTimezone: true }),
+  lastErrorClass: text("last_error_class"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("market_build_steps_status_check", sql`${table.status} IN ('pending', 'running', 'done', 'failed', 'dead')`),
+  check("market_build_steps_attempts_check", sql`${table.attempts} >= 0`),
+  uniqueIndex("market_build_steps_build_stage_chunk").on(table.buildId, table.stage, table.chunkKey),
+  index("market_build_steps_claim_idx").on(table.status, table.retryAfter, table.leaseUntil),
+  index("market_build_steps_build_idx").on(table.buildId, table.status),
+]);
+export type MarketBuildStep = typeof marketBuildSteps.$inferSelect;
+
+export const marketBuildArtifacts = pgTable("market_build_artifacts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
+  stage: text("stage").notNull(),
+  chunkKey: text("chunk_key").notNull(),
+  subjectKey: text("subject_key").notNull().default(""),
+  data: jsonb("data").notNull().default(sql`'{}'::jsonb`),
+  authoredBy: text("authored_by").notNull(),
+  kind: text("kind").notNull().default("generic"),
+  status: text("status").notNull().default("draft"),
+  version: integer("version").notNull().default(1),
+  supersedesId: uuid("supersedes_id").references((): any => marketBuildArtifacts.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("market_build_artifacts_build_idx").on(table.buildId, table.stage),
+  uniqueIndex("market_build_artifacts_subject_version_key").on(table.buildId, table.stage, table.chunkKey, table.subjectKey, table.version),
+  check("market_build_artifacts_status_check", sql`${table.status} IN ('draft', 'accepted', 'rejected', 'superseded')`),
+]);
+export type MarketBuildArtifact = typeof marketBuildArtifacts.$inferSelect;
+
+export const contentFieldProvenance = pgTable("content_field_provenance", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id").notNull(),
+  fieldName: text("field_name").notNull(),
+  sourceType: text("source_type").notNull(),
+  sourceId: text("source_id"),
+  sourceUrl: text("source_url"),
+  licence: text("licence"),
+  licenceUrl: text("licence_url"),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }),
+  quote: text("quote"),
+  authoredBy: text("authored_by"),
+  approvedBy: text("approved_by"),
+  approvedOn: date("approved_on"),
+  buildId: uuid("build_id"),
+  status: text("status").notNull().default("current"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("content_field_provenance_source_type_check", sql`${table.sourceType} IN ('traveloure', 'official', 'open_data', 'partner', 'lookup')`),
+  check("content_field_provenance_status_check", sql`${table.status} IN ('current', 'superseded', 'legacy_unknown')`),
+  check("content_field_provenance_lookup_pointer_only", sql`${table.sourceType} <> 'lookup' OR (${table.quote} IS NULL AND ${table.licence} IS NULL AND ${table.licenceUrl} IS NULL AND ${table.authoredBy} IS NULL)`),
+  uniqueIndex("content_field_provenance_current_key").on(table.entityType, table.entityId, table.fieldName).where(sql`${table.status} = 'current'`),
+  index("content_field_provenance_build_idx").on(table.buildId),
+]);
+export type ContentFieldProvenance = typeof contentFieldProvenance.$inferSelect;
+
+export const marketBuildGates = pgTable("market_build_gates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  buildId: uuid("build_id").notNull().references(() => marketBuilds.id, { onDelete: "cascade" }),
+  gate: text("gate").notNull(),
+  status: text("status").notNull().default("pending"),
+  snapshotHash: text("snapshot_hash"),
+  checks: jsonb("checks").notNull().default(sql`'[]'::jsonb`),
+  decidedBy: text("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("market_build_gates_build_gate").on(table.buildId, table.gate),
+  check("market_build_gates_status_check", sql`${table.status} IN ('pending', 'approved', 'changes_requested')`),
+]);
+export type MarketBuildGate = typeof marketBuildGates.$inferSelect;
+
+
+
+
 
 // === Cross-Sell Conversion Tracking ===
 
@@ -11565,6 +12049,36 @@ export const readyMadeTrips = pgTable("ready_made_trips", {
   // official-source photo, or licensed Wikimedia Commons; photoUrl + credit live in heroImageMeta.
   heroImageUrl: text("hero_image_url"),
   heroImageMeta: jsonb("hero_image_meta"), // { unsplashId, photographer, profileUrl, downloadLocation }
+  // Migration 481 (owner-approved Dec 10 2026): the hero's separate credit fields, so it draws the shared credit line.
+  // heroImageMeta keeps the Unsplash download_location the publish step calls; its photographer/profileUrl are
+  // superseded for display. NULLABLE, no DEFAULT, no CHECK (publish-trap posture); no backfill.
+  heroImageAuthor: text("hero_image_author"),
+  heroImageAuthorUrl: text("hero_image_author_url"),
+  heroImageLicence: text("hero_image_licence"),
+  heroImageLicenceUrl: text("hero_image_licence_url"),
+  heroImageSource: text("hero_image_source"),
+  heroImageSourceUrl: text("hero_image_source_url"),
+  // Migration 482 (Dec 10 2026: a ready-made comes complete). Nullable, no DEFAULT, no CHECK, no backfill; values are
+  // transportStateEnum / transportPickupTypeEnum and readyMadeGoodToKnowSchema, enforced in insertReadyMadeTripSchema.
+  transportState: varchar("transport_state", { length: 20 }),
+  transportPickupType: varchar("transport_pickup_type", { length: 20 }),
+  transportNote: text("transport_note"),
+  transportPickupPlace: text("transport_pickup_place"),
+  goodToKnow: jsonb("good_to_know"), // array of short strings
+  // Migration 483 (owner-approved Dec 11 2026, local use). Nullable, no DEFAULT, no CHECK, no index, no FK, no backfill.
+  // Nothing writes these yet. Value sets: readyMadeEditReviewStatusEnum, readyMadePausedReasonEnum (below).
+  // The frozen copy buyers get while an edit is in review: an authoring trips row made at approval. NULL = approved
+  // before this column, and buyers get the author's own build.
+  liveTripId: varchar("live_trip_id"),
+  pendingChanges: jsonb("pending_changes"), // listing fields edited while live, held until approved
+  editReviewStatus: varchar("edit_review_status", { length: 20 }), // pending | rejected; NULL = no edit in review
+  editSubmittedAt: timestamp("edit_submitted_at"),
+  reviewNotes: text("review_notes"), // internal reviewer notes, never sent to the expert
+  recheckWarnedAt: timestamp("recheck_warned_at"), // the monthly check found a problem
+  pausedAt: timestamp("paused_at"), // NULL = not paused
+  pausedReason: varchar("paused_reason", { length: 40 }), // recheck_unfixed | reviewer
+  recheckFailedAt: timestamp("recheck_failed_at"), // kept after un-pause
+  petsWelcome: boolean("pets_welcome"), // NULL = not stated, never "no"
   durationDays: integer("duration_days").notNull(),
   // "Type of Plan" — the headline of the store's quality structure (migration 134). NULL only in
   // draft; the submit gate requires it. Vocabulary: shared/ready-made-plan-types.ts (code-validated,
@@ -11639,6 +12153,9 @@ export const readyMadePurchases = pgTable("ready_made_purchases", {
   disputedAt: timestamp("disputed_at"),
   disputeResolvedAt: timestamp("dispute_resolved_at"),
   disputeResolvedBy: varchar("dispute_resolved_by").references(() => users.id, { onDelete: "set null" }),
+  // Migration 483: how an admin resolved the concern. upheld | dismissed (readyMadeDisputeOutcomeEnum). NULL = no
+  // concern, or one not yet resolved; rows resolved before this column stay NULL. Nullable, no DEFAULT, no CHECK.
+  disputeOutcome: varchar("dispute_outcome", { length: 20 }),
   // ── THE BUYER WAS TOLD (migration 297, ruling 2026-09-15 punchlist D-18 = option A; ledger
   // `2026-09-15-d18-announced-marker`). Additive nullable, NO DEFAULT, NO CHECK (publish-trap
   // posture). Declared HERE, not only in the migration, per the deploy-push durability rule.
@@ -11693,7 +12210,14 @@ export const boardItems = pgTable("board_items", {
   boardTripUnique: unique("board_items_board_trip_unique").on(table.boardId, table.readyMadeTripId),
 }));
 
-export const insertReadyMadeTripSchema = createInsertSchema(readyMadeTrips).omit({ id: true, createdAt: true, updatedAt: true, sourceClass: true, reuseClass: true });
+export const insertReadyMadeTripSchema = createInsertSchema(readyMadeTrips).omit({ id: true, createdAt: true, updatedAt: true, sourceClass: true, reuseClass: true }).extend({
+  // Migration 482: no DB CHECK exists, so this is the enforcement.
+  ...transportFieldChecks,
+  goodToKnow: readyMadeGoodToKnowSchema,
+  // Migration 483: no DB CHECK exists, so this is the enforcement.
+  editReviewStatus: z.enum(readyMadeEditReviewStatusEnum).nullable().optional(),
+  pausedReason: z.enum(readyMadePausedReasonEnum).nullable().optional(),
+});
 export type ReadyMadeTrip = typeof readyMadeTrips.$inferSelect;
 export type InsertReadyMadeTrip = z.infer<typeof insertReadyMadeTripSchema>;
 export const insertReadyMadePurchaseSchema = createInsertSchema(readyMadePurchases).omit({
@@ -11710,6 +12234,7 @@ export const insertReadyMadePurchaseSchema = createInsertSchema(readyMadePurchas
   disputedAt: true,
   disputeResolvedAt: true,
   disputeResolvedBy: true,
+  disputeOutcome: true,
   // Migration 297 / D-18: the announcement marker is stamped by the ONE shared notifier after a
   // send, and by nothing else — same §19 posture as the two families above.
   notifiedAt: true,
@@ -13034,8 +13559,156 @@ export const placePhotos = pgTable("place_photos", {
    * last. Read `ORDER BY position NULLS LAST, created_at DESC`, at most 8 per item. Migration 348; no item-type column.
    */
   position: integer("position"),
+  /**
+   * Migration 481 (card photos, owner-approved Dec 10 2026): the credit's LINKS and the approval pair, so a gem photo
+   * draws the same credit line with the same links as an event photo. `attribution` stays the author display. All
+   * NULLABLE, no DEFAULT, no CHECK (publish-trap posture); no backfill.
+   */
+  authorUrl: text("author_url"),
+  sourceUrl: text("source_url"),
+  licenceUrl: text("licence_url"),
+  downloadLocation: text("download_location"),
+  width: integer("width"),
+  height: integer("height"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
 });
 export type PlacePhoto = typeof placePhotos.$inferSelect;
+
+// ─── Migration 481 (card photos, gallery and storage; owner-approved Dec 10 2026 for local use) ────────────────
+// The storage half of the photo flow in deepseek-rebuild-pack/design-pack-2026-12-09 (board 4, ruling (i)): ONE review
+// queue for every kind, a photo list for city events and for experts, and the item-level "no licensed photo" verdict.
+// Every table here is BORN EMPTY — the migration writes no rows and there is no backfill. The value sets (item kinds,
+// sources, matches, flags, statuses) are checked in the database because these tables are new and empty; the columns
+// added to EXISTING tables carry no CHECK (publish-trap posture).
+
+/** The five kinds that may receive a researched photo (board 4 (d)); never a service, an expert or a partner stay. */
+export const PHOTO_PROPOSAL_ITEM_KINDS = ["city_event", "partner_event_venue", "gem", "area_cover", "ready_made"] as const;
+/** What a photo may show (board 4 (e)). */
+export const PHOTO_PROPOSAL_MATCHES = ["place", "venue", "same_event_earlier_year"] as const;
+/** The reviewer's flags (board 4 (f)); a flag never blocks. */
+export const PHOTO_PROPOSAL_FLAGS = ["people_in_frame", "possible_artwork_or_logo", "used_on_another_item"] as const;
+
+export const photoProposals = pgTable("photo_proposals", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  itemKind: text("item_kind").notNull(),
+  itemId: text("item_id").notNull(),
+  /** Display snapshot taken when the proposal is written, so the gate can name the item without a join per kind. */
+  itemLabel: text("item_label").notNull(),
+  /** 0 is the cover, 1 and 2 the allowed extras: at most THREE per item (board 4 (g)). */
+  position: integer("position").notNull(),
+  imageUrl: text("image_url").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  source: text("source").notNull(),
+  sourceUrl: text("source_url").notNull(),
+  author: text("author").notNull(),
+  authorUrl: text("author_url"),
+  licence: text("licence").notNull(),
+  licenceUrl: text("licence_url"),
+  /** Unsplash only; their API asks for the download trigger when a photo is put to use. */
+  downloadLocation: text("download_location"),
+  /** The one-line subject note the reviewer reads (S12). */
+  shows: text("shows").notNull(),
+  match: text("match").notNull(),
+  flags: text("flags").array().notNull().default(sql`'{}'::text[]`),
+  status: text("status").notNull().default("proposed"),
+  rejectReason: text("reject_reason"),
+  proposedByRunId: uuid("proposed_by_run_id").references(() => marketBuilds.id, { onDelete: "set null" }),
+  proposedStage: text("proposed_stage"),
+  proposedAt: timestamp("proposed_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The admin who approved it. Never written by the agent (§13). */
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  /** Set when the publish step copied the row into the item's own table, so a re-run cannot double-copy. */
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+}, (table) => [
+  check("photo_proposals_item_kind_check", sql`${table.itemKind} IN ('city_event', 'partner_event_venue', 'gem', 'area_cover', 'ready_made')`),
+  check("photo_proposals_position_check", sql`${table.position} BETWEEN 0 AND 2`),
+  check("photo_proposals_width_check", sql`${table.width} IS NULL OR ${table.width} > 0`),
+  check("photo_proposals_height_check", sql`${table.height} IS NULL OR ${table.height} > 0`),
+  check("photo_proposals_source_check", sql`${table.source} IN ('wikimedia', 'unsplash')`),
+  check("photo_proposals_match_check", sql`${table.match} IN ('place', 'venue', 'same_event_earlier_year')`),
+  check("photo_proposals_flags_check", sql`${table.flags} <@ ARRAY['people_in_frame', 'possible_artwork_or_logo', 'used_on_another_item']::text[]`),
+  check("photo_proposals_status_check", sql`${table.status} IN ('proposed', 'approved', 'rejected')`),
+  check("photo_proposals_partner_event_venue_only", sql`${table.itemKind} <> 'partner_event_venue' OR ${table.match} = 'venue'`),
+  check("photo_proposals_unsplash_download_location", sql`${table.source} <> 'unsplash' OR ${table.downloadLocation} IS NOT NULL`),
+  check("photo_proposals_approved_names_approver", sql`${table.status} <> 'approved' OR (${table.approvedBy} IS NOT NULL AND ${table.approvedAt} IS NOT NULL)`),
+  check("photo_proposals_rejected_names_reason", sql`${table.status} <> 'rejected' OR ${table.rejectReason} IS NOT NULL`),
+  check("photo_proposals_proposed_is_unapproved", sql`${table.status} <> 'proposed' OR (${table.approvedBy} IS NULL AND ${table.approvedAt} IS NULL)`),
+  index("photo_proposals_pending_idx").on(table.status).where(sql`${table.status} = 'proposed'`),
+  index("photo_proposals_item_idx").on(table.itemKind, table.itemId, table.position),
+  // AT MOST THREE LIVE PHOTOS PER ITEM: a rejected row keeps its position and frees the slot.
+  uniqueIndex("photo_proposals_item_slot_uniq").on(table.itemKind, table.itemId, table.position).where(sql`${table.status} IN ('proposed', 'approved')`),
+  // THE SAME FILE MAY NOT BE ON, OR PROPOSED FOR, TWO ITEMS.
+  uniqueIndex("photo_proposals_file_uniq").on(table.source, table.sourceUrl).where(sql`${table.status} <> 'rejected'`),
+  index("photo_proposals_run_idx").on(table.proposedByRunId),
+]);
+export type PhotoProposal = typeof photoProposals.$inferSelect;
+
+/** A city event's extra photos, shaped like `place_photos`. The event's own image stays the cover. */
+export const cityEventPhotos = pgTable("city_event_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  eventId: varchar("event_id").notNull().references(() => cityEvents.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  imageUrl: text("image_url").notNull(),
+  source: text("source").notNull(),
+  sourceUrl: text("source_url"),
+  author: text("author"),
+  authorUrl: text("author_url"),
+  licence: text("licence"),
+  licenceUrl: text("licence_url"),
+  downloadLocation: text("download_location"),
+  width: integer("width"),
+  height: integer("height"),
+  approvedBy: text("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("city_event_photos_position_check", sql`${table.position} BETWEEN 0 AND 7`),
+  check("city_event_photos_source_check", sql`${table.source} IN ('ours', 'wikimedia', 'unsplash')`),
+  check("city_event_photos_width_check", sql`${table.width} IS NULL OR ${table.width} > 0`),
+  check("city_event_photos_height_check", sql`${table.height} IS NULL OR ${table.height} > 0`),
+  unique("city_event_photos_event_position_uniq").on(table.eventId, table.position),
+]);
+export type CityEventPhoto = typeof cityEventPhotos.$inferSelect;
+
+/** An expert's own photos. NO credit columns: they are the expert's uploads, not a sourced photo (board 4 (d)). */
+export const expertPhotos = pgTable("expert_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  expertUserId: varchar("expert_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  /** The object key inside the ONE private bucket (`expert/<userId>/<32hex>.<ext>`), never a full URL. */
+  imageKey: text("image_key").notNull(),
+  uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  moderatedAt: timestamp("moderated_at", { withTimezone: true }),
+}, (table) => [
+  check("expert_photos_position_check", sql`${table.position} BETWEEN 0 AND 7`),
+  unique("expert_photos_expert_position_uniq").on(table.expertUserId, table.position),
+]);
+export type ExpertPhoto = typeof expertPhotos.$inferSelect;
+
+/**
+ * The two verdicts that are NOT a photo row: "searched, nothing licensed found" (S25/S9) and "not searched" (a run
+ * that ran short of budget). The gate needs them apart, and neither is a proposal.
+ */
+export const photoSourceOutcomes = pgTable("photo_source_outcomes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  itemKind: text("item_kind").notNull(),
+  itemId: text("item_id").notNull(),
+  runId: uuid("run_id").references(() => marketBuilds.id, { onDelete: "cascade" }),
+  outcome: text("outcome").notNull(),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  check("photo_source_outcomes_item_kind_check", sql`${table.itemKind} IN ('city_event', 'partner_event_venue', 'gem', 'area_cover', 'ready_made')`),
+  check("photo_source_outcomes_outcome_check", sql`${table.outcome} IN ('no_licensed_photo_found', 'not_searched')`),
+  unique("photo_source_outcomes_run_item_uniq").on(table.runId, table.itemKind, table.itemId),
+  index("photo_source_outcomes_item_idx").on(table.itemKind, table.itemId),
+  index("photo_source_outcomes_run_idx").on(table.runId, table.outcome),
+]);
+export type PhotoSourceOutcome = typeof photoSourceOutcomes.$inferSelect;
+
 // Migration 344 (step 5, R-ac): one row per FREE day re-time on the versions board. created_at is set
 // by the app (no DEFAULT). No CHECK, no index, no FK. Read and written only by version-board.service.
 export const planDayRetimes = pgTable("plan_day_retimes", {
@@ -13455,3 +14128,177 @@ export const planChecklistItems = pgTable("plan_checklist_items", {
   tripPositionIdx: index("plan_checklist_items_trip_position_idx").on(table.tripId, table.position),
 }));
 export type PlanChecklistItem = typeof planChecklistItems.$inferSelect;
+export type InsertPlanChecklistItem = typeof planChecklistItems.$inferInsert;
+
+/**
+ * Shareable plan link (migration 475, ledger `2026-12-08-plan-share-rsvp`). ONE live link per plan: the
+ * `uq_plan_share_links_live_trip` partial unique index enforces it in the DB, and a reset revokes the live row and
+ * inserts a new one in one transaction. `token` is the URL secret (32 random bytes, base64url), kept readable so the
+ * owner can copy it again (Decision D4); only friends' keys are hashed. Expiry is computed at read time from the
+ * plan's dates, never stored. Additive, no CHECK; the value sets live in shared/plan-share.ts.
+ */
+export const planShareLinks = pgTable("plan_share_links", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: "set null" }),
+  token: varchar("token", { length: 64 }).notNull(),
+  rsvpClosedAt: timestamp("rsvp_closed_at"),
+  revokedAt: timestamp("revoked_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  tokenUniq: uniqueIndex("uq_plan_share_links_token").on(table.token),
+  liveTripUniq: uniqueIndex("uq_plan_share_links_live_trip").on(table.tripId).where(sql`revoked_at IS NULL`),
+  tripIdx: index("idx_plan_share_links_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanShareLink = typeof planShareLinks.$inferSelect;
+export type InsertPlanShareLink = typeof planShareLinks.$inferInsert;
+
+/**
+ * One friend's reply to the whole plan (migration 475). It belongs to the PLAN (`trip_id`), not the link, so a reset
+ * keeps replies. `manage_token_sha256` is the friend's own edit/remove key, stored only as its hash; the raw key is
+ * returned once. No IP, user agent or session id is stored. `status` in ('going','maybe','declined') is
+ * app-enforced by shared/plan-share.ts, not a DB CHECK.
+ */
+export const planShareRsvps = pgTable("plan_share_rsvps", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  linkId: varchar("link_id").references(() => planShareLinks.id, { onDelete: "set null" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  status: varchar("status", { length: 16 }).notNull(),
+  partySize: integer("party_size").notNull().default(1),
+  dietaryNotes: varchar("dietary_notes", { length: 500 }),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  marketingOptInAt: timestamp("marketing_opt_in_at"),
+  consentCopyVersion: varchar("consent_copy_version", { length: 16 }),
+  manageTokenSha256: varchar("manage_token_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  manageUniq: uniqueIndex("uq_plan_share_rsvps_manage").on(table.manageTokenSha256),
+  tripIdx: index("idx_plan_share_rsvps_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanShareRsvp = typeof planShareRsvps.$inferSelect;
+export type InsertPlanShareRsvp = typeof planShareRsvps.$inferInsert;
+
+/** The same friend's answer to ONE event of the plan; absence of a row means no answer for that event (migration 475). */
+export const planShareRsvpEvents = pgTable("plan_share_rsvp_events", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  rsvpId: varchar("rsvp_id").notNull().references(() => planShareRsvps.id, { onDelete: "cascade" }),
+  experienceId: varchar("experience_id").notNull().references(() => userExperiences.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 16 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  rsvpExperienceUniq: uniqueIndex("uq_plan_share_rsvp_events_rsvp_experience").on(table.rsvpId, table.experienceId),
+  experienceIdx: index("idx_plan_share_rsvp_events_experience").on(table.experienceId),
+}));
+export type PlanShareRsvpEvent = typeof planShareRsvpEvents.$inferSelect;
+export type InsertPlanShareRsvpEvent = typeof planShareRsvpEvents.$inferInsert;
+
+/**
+ * An anonymous "I'd like this" on one plan item (migration 475, group-trip plans). The voter is only the SHA-256 of a
+ * random key the friend's browser holds: no name, email, IP or RSVP link. ONE heart per voter per item.
+ */
+export const planShareHearts = pgTable("plan_share_hearts", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  itemId: varchar("item_id").notNull().references(() => itineraryItems.id, { onDelete: "cascade" }),
+  voterSha256: varchar("voter_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  itemVoterUniq: uniqueIndex("uq_plan_share_hearts_item_voter").on(table.itemId, table.voterSha256),
+  tripIdx: index("idx_plan_share_hearts_trip").on(table.tripId, table.itemId),
+}));
+export type PlanShareHeart = typeof planShareHearts.$inferSelect;
+export type InsertPlanShareHeart = typeof planShareHearts.$inferInsert;
+
+/**
+ * Group date poll on a shared plan (migration 486, board-group-date-polls). The poll belongs to the PLAN, not the
+ * share link, so a link reset keeps it. ONE open poll per plan: the partial unique index enforces it. Open or
+ * closed is `closed_at`; "voting closed" is `closes_at` compared at read time; counts and the leading option are
+ * computed on read. No CHECK: the value sets live in shared/date-poll.ts.
+ */
+export const planDatePolls = pgTable("plan_date_polls", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  tripId: varchar("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: "set null" }),
+  closesAt: timestamp("closes_at"),
+  closedAt: timestamp("closed_at"),
+  /** The owner's pick. NULL = none (open, or closed without a pick). App-enforced link to an option row. */
+  pickedOptionId: varchar("picked_option_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  openTripUniq: uniqueIndex("uq_plan_date_polls_open_trip").on(table.tripId).where(sql`closed_at IS NULL`),
+  tripIdx: index("idx_plan_date_polls_trip").on(table.tripId, table.createdAt),
+}));
+export type PlanDatePoll = typeof planDatePolls.$inferSelect;
+
+/** 2 to 6 options in the owner's order. A one-day occasion has start_date = end_date. `start_time` is "HH:MM" wall clock. */
+export const planDatePollOptions = pgTable("plan_date_poll_options", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  pollId: varchar("poll_id").notNull().references(() => planDatePolls.id, { onDelete: "cascade" }),
+  position: integer("position").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  startTime: varchar("start_time", { length: 5 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  positionUniq: uniqueIndex("uq_plan_date_poll_options_position").on(table.pollId, table.position),
+}));
+export type PlanDatePollOption = typeof planDatePollOptions.$inferSelect;
+
+/**
+ * One guest on one poll. Same privacy shape as `plan_share_rsvps`: no IP, user agent or session id, and the guest's
+ * edit key is stored only as its hash.
+ */
+export const planDatePollVoters = pgTable("plan_date_poll_voters", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  pollId: varchar("poll_id").notNull().references(() => planDatePolls.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  marketingOptIn: boolean("marketing_opt_in").notNull().default(false),
+  marketingOptInAt: timestamp("marketing_opt_in_at"),
+  consentCopyVersion: varchar("consent_copy_version", { length: 16 }),
+  manageTokenSha256: varchar("manage_token_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  manageUniq: uniqueIndex("uq_plan_date_poll_voters_manage").on(table.manageTokenSha256),
+  pollIdx: index("idx_plan_date_poll_voters_poll").on(table.pollId, table.createdAt),
+}));
+export type PlanDatePollVoter = typeof planDatePollVoters.$inferSelect;
+
+/** One answer per guest per option (`yes` | `maybe` | `no`, app-enforced). No row = no answer for that option. */
+export const planDatePollVotes = pgTable("plan_date_poll_votes", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  voterId: varchar("voter_id").notNull().references(() => planDatePollVoters.id, { onDelete: "cascade" }),
+  optionId: varchar("option_id").notNull().references(() => planDatePollOptions.id, { onDelete: "cascade" }),
+  answer: varchar("answer", { length: 8 }).notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+}, (table) => ({
+  voterOptionUniq: uniqueIndex("uq_plan_date_poll_votes_voter_option").on(table.voterId, table.optionId),
+  optionIdx: index("idx_plan_date_poll_votes_option").on(table.optionId),
+}));
+export type PlanDatePollVote = typeof planDatePollVotes.$inferSelect;
+
+/**
+ * One person's "I'm interested" in one feed event (migration 488, board-interested-popular). `content_type` is
+ * 'city_event' (our own) or 'event' (a partner's); the set lives in shared/content-interests.ts, not a DB CHECK.
+ * A row is deleted when the mark is taken back. Written only by `server/services/content-interests.service.ts`:
+ * the owner is the session and no insert schema is exported, so no client body reaches it. Both indexes are declared
+ * here (deploy-push rule).
+ */
+export const contentInterests = pgTable("content_interests", {
+  id: varchar("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  contentType: varchar("content_type", { length: 20 }).notNull(),
+  contentId: varchar("content_id", { length: 255 }).notNull(),
+  cityKey: varchar("city_key", { length: 100 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (table) => ({
+  userContentUniq: uniqueIndex("uq_content_interests_user_content").on(table.userId, table.contentType, table.contentId),
+  contentIdx: index("idx_content_interests_content").on(table.contentType, table.contentId),
+}));
+export type ContentInterest = typeof contentInterests.$inferSelect;

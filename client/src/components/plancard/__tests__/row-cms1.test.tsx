@@ -18,7 +18,6 @@ import { join, resolve } from "node:path";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { GemImageCredit } from "../../city-feed-card";
-import { PLACES_HEADING } from "../../../pages/places";
 import { partnerItemsUrl } from "../../admin/PartnerEditorialPanel";
 
 (globalThis as any).React = React;
@@ -46,18 +45,17 @@ describe("CMS-1 — client", () => {
     assert.match(hook, /photoUrl: existingImageUrl \?\? null/, "the record image passes through");
   });
 
-  it("T5 /places route, /hidden-gems redirect, the heading", () => {
+  it("T5 /places and /hidden-gems redirect to the city feed", () => {
     const app = read("client/src/App.tsx");
-    // A-16 (ledger `2026-11-05-lane4-places`): the page is /places/{city}; /places and /hidden-gems go to it.
-    assert.match(app, /<Route path="\/places\/:city">\s*\{\(params: any\) => <Layout><HiddenGemsPage city=\{params\.city\} \/><\/Layout>\}/);
-    assert.match(app, /<Route path="\/hidden-gems">\s*<PlacesRedirect \/>\s*<\/Route>/);
-    assert.equal(PLACES_HEADING("Kyoto"), "Places to explore in Kyoto");
-    assert.ok(read("shared/client-routes.generated.ts").includes('"/places"'));
+    // G1 (design pass 2026-12-05): the /places pages are gone; both old addresses replace to
+    // /discover/location/{city}, or the default city when none is named.
+    assert.match(app, /<Route path="\/places\/:city">\s*\{\(params: any\) => <Redirect to=\{`\/discover\/location\/\$\{params\.city\}`\} replace \/>\}/);
+    assert.match(app, /<Route path="\/places">\s*<PlacesCityRedirect \/>\s*<\/Route>/);
+    assert.match(app, /<Route path="\/hidden-gems">\s*<PlacesCityRedirect \/>\s*<\/Route>/);
+    assert.equal(app.includes('import("@/pages/places")'), false, "the page is deleted");
+    assert.ok(read("shared/client-routes.generated.ts").includes('"/places"'), "old links still resolve to a route");
+    // G5: the server's permanent redirects stay; only the client page was removed.
     assert.match(read("server/routes/seo.routes.ts"), /"\/places",/);
-    // The AI scan card is gone (its output can never show here), and an empty list says the approved line.
-    const page = read("client/src/pages/places.tsx");
-    assert.doesNotMatch(page, /\/api\/discovery\/scan|button-discover|input-discover-destination|Discover Gems/);
-    assert.match(page, /data-testid="text-empty-title">Nothing here yet\.<\/h3>/);
   });
 
   it("the launch-waitlist page carries none of the five never-say phrases", () => {
@@ -74,8 +72,11 @@ describe("CMS-1 — client", () => {
 
   it("T1/T2/T6 the consoles send the tick and reach the editor routes", () => {
     const approvals = read("client/src/pages/admin/template-approvals.tsx");
-    assert.match(approvals, /body: JSON\.stringify\(\{ photoRightsTicked: rmTicks\[id\] === true \}\)/);
-    assert.match(approvals, /data-testid=\{`checkbox-rm-photo-rights-\$\{l\.id\}`\}/);
+    // The approval card's tick and actions moved into the review panel (ready-made builder part 4).
+    assert.match(approvals, /<ReadyMadeReviewPanel id=\{l\.id\} onDone=\{rmInvalidate\} \/>/);
+    const panel = read("client/src/components/admin/ready-made-review-panel.tsx");
+    assert.match(panel, /send\("POST", `\$\{base\}\/approve`, \{ photoRightsTicked: ticked \}\)/);
+    assert.match(panel, /data-testid=\{`checkbox-rm-photo-rights-\$\{id\}`\}/);
     const cover = read("client/src/components/backoffice/handle-claim-card.tsx");
     assert.match(cover, /\{ coverImageUrl: next\.trim\(\), photoRightsTicked: coverRightsTicked \}/);
     assert.equal(partnerItemsUrl("hotel_cache", " Kyoto ", ""), "/api/admin/partner-items?table=hotel_cache&city=Kyoto");

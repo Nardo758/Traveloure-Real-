@@ -37,7 +37,7 @@ export const BILLBOARD_TILES: readonly BillboardTile[] = [
     occasionLabel: "Weekend away",
     marketKey: "kyoto",
     imagePath: "/images/landing/hero-generic-expert.jpg",
-    headline: "Two days in Kyoto, walked with a local",
+    headline: "Two days in Kyoto, walked with a local expert",
     lines: [
       "Day 1 · Higashiyama lanes before the crowds",
       "Evening · a Pontochō dinner, booked for you",

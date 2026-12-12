@@ -2359,4 +2359,87 @@ export const MIGRATION_FILES = [
   // 457 — plan_checklist_items for the traveler Checklist panel (PR C, ledger
   // 2026-12-03-r3-occasion-layouts-pr-c). Additive, idempotent, no CHECK, no backfill.
   "457_plan_checklist_items.sql",
+  // 458 — city_events card line and photo credit fields. Additive, nullable, no CHECK, no backfill.
+  // Ledger 2026-12-03-unsplash-photos; local only until Leon approves the SQL.
+  "458_city_events_photo_credit.sql",
+  // 459 — DATA ONLY: the Pontocho gem's Commons cover and exact credit, plus its title rename to
+  // "Pontocho Alley Stroll". Idempotent: the WHERE names the previous title, so a second run matches
+  // 0 rows. Leon, Dec 5 2026.
+  "459_pontocho_photo.sql",
+  // 460 — tile_hooks: one authored, approved hook per stable tile subject. Additive, idempotent
+  // CREATE TABLE IF NOT EXISTS; no backfill and no other table change. H2, 2026-12-05.
+  "460_tile_hooks.sql",
+  // 461 - DATA ONLY: assign the known null-area Kyoto cards by id. city_events uses neighbourhood_id;
+  // the Kurama & Kibune INSERT is a no-op where the row exists. Idempotent.
+  "461_area_assignments.sql",
+  // 462 — Market Builder P1: AES-GCM provider credentials, one active row per provider. Additive,
+  // idempotent; no backfill, no seed. 2026-12-06.
+  "462_ai_provider_credentials.sql",
+  // 463 — Market Builder P2: stage model routing, empty price table, budget settings. Additive.
+  "463_ai_stage_models_and_prices.sql",
+  // 464 — Market Builder P2: prompt-free call log. Additive.
+  "464_ai_call_log.sql",
+  // 465 - market profiles + eight timezone parity rows. Additive.
+  "465_market_profiles.sql",
+  // 466 - area covers + seven Kyoto parity rows. Additive.
+  "466_area_covers.sql",
+  // 467 - tile_hooks source widening. Constraint swap is idempotent.
+  "467_tile_hooks_source.sql",
+  // 468 - correct local 465 status seeds: only Kyoto live. Additive, idempotent.
+  "468_market_profiles_seed_status.sql",
+  // 469 - Market Builder P4: builds, steps, artifacts, gates. Additive.
+  "469_market_builder_runs.sql",
+  // 470 - versioned artifacts, gate snapshots, wider spend scale. Additive.
+  "470_market_builder_artifact_gate_columns.sql",
+  // 471 - per-item subject key. Approved Dec 8 2026.
+  "471_market_builder_subject_key.sql",
+  // 473 - per-field provenance. Approved Dec 8 2026.
+  "473_content_field_provenance.sql",
+  // 474 - city event official site URL, separate from the ticket link. Approved Dec 9 2026.
+  "474_city_events_official_url.sql",
+  // 475 - shareable plan link, whole-plan and per-event RSVPs, and anonymous hearts. Four NEW tables, born
+  // empty: additive only, no CHECK, no backfill, no default rows. Idempotent per AUTHORING.md. SQL approved
+  // by Leon Dec 8 2026; ledger 2026-12-08-plan-share-rsvp. All four tables and every index are declared in
+  // shared/schema.ts in the same commit (deploy-push durability rule).
+  "475_plan_share_rsvp.sql",
+  // 481 - card photos: the proposal queue, the event and expert photo lists, the item-level "no licensed photo"
+  // verdict, and the credit links/approval columns the shared credit line needs. Additive, born empty, no backfill.
+  // Owner-approved Dec 10 2026 for local use; shared/schema.ts declares every object (deploy-push durability).
+  "481_card_photos_gallery_storage.sql",
+  // 482 - transport fields on provider services and ready-made trips, and a ready-made's Good to know list.
+  // Additive, nullable, no default, no CHECK, no backfill. Value sets are enforced in shared/schema.ts.
+  // Owner-approved Dec 10 2026 for local use.
+  "482_transport_fields.sql",
+  // 483 - a ready-made's live copy, pending edits, reviewer notes, monthly check and pause columns, the buyer concern
+  // outcome on the purchase row, and pets welcome. Eleven additive, nullable columns: no default, no CHECK, no index,
+  // no backfill. Value sets are enforced in shared/schema.ts. Owner-approved Dec 11 2026 for local use.
+  "483_ready_made_live_copy.sql",
+  // 484 - adaptive AI planner fields: trips.anchor_neighborhood_id, itinerary_items.source_kind and
+  // itinerary_items.source_label. Three additive nullable columns: no DEFAULT, no CHECK, no index, no FK, no
+  // backfill. Idempotent. All three are declared in shared/schema.ts in the same commit. Authored on the
+  // Planning lane; 476 to 480 were never used.
+  "484_adaptive_ai_fields.sql",
+  // 485 - local events posted by local experts: the expert_event_submissions table (born empty, two plain indexes) and
+  // four nullable columns on city_events (venue_address, price_kind, price_cents, price_currency). No CHECK, no
+  // backfill. 484 is the Planning lane's number. Owner-approved Dec 11 2026 for local use.
+  "485_expert_event_submissions.sql",
+  // 486 - group date polls: plan_date_polls, plan_date_poll_options, plan_date_poll_voters and
+  // plan_date_poll_votes. Four NEW tables, born empty: additive only, no CHECK, no backfill. Idempotent. SQL
+  // approved by Leon Dec 11 2026. All four tables and every index are declared in shared/schema.ts in the same
+  // commit. Authored on the Planning lane; 485 is the Details lane's number.
+  "486_group_date_polls.sql",
+  // 487: venue "what's on" pages. The event_venues table (born empty) and the nullable city_events.venue_id.
+  // 486 is Planning's number.
+  "487_venue_whats_on.sql",
+  // 488 - "Interested" on feed events: content_interests. One NEW table, born empty: additive only, no CHECK, no
+  // backfill. Idempotent. SQL approved by Leon Dec 11 2026. The table and both indexes are declared in
+  // shared/schema.ts in the same commit. Authored on the Planning lane; 487 is the Details lane's number.
+  "488_interested_popular.sql",
+  // 489: weekend digest send ledger. The weekend_digest_sends table (born empty), unique on account and week.
+  // 488 is Planning's number.
+  "489_weekend_digest.sql",
+  // 491: the Content Studio's content store. The expert_content_items table (born empty, two plain
+  // indexes, no CHECK, no backfill). No existing table is changed. 490 is the Plus lane's number.
+  // Approved by Leon Dec 12 2026.
+  "491_expert_content_studio.sql",
 ] as const;
