@@ -96,14 +96,21 @@ export function PhotoCreditLine({
     // The checked-date wording belongs to `photoCreditLine`; keep it plain rather than duplicate it.
     content = line;
   } else {
+    // The same assembly `photoCreditLine` uses for its byline: present parts only, separators BETWEEN
+    // them. Pushing the separator with the part left a leading one whenever the part before it was
+    // absent, so a source-only photo read "Photo: / ours" instead of "Photo: ours". This branch exists
+    // only to make those same parts clickable, so it must not word them differently.
+    const byline: ReactNode[] = [];
+    if (author) byline.push(sourceUrl ? creditLink(sourceUrl, author, "author") : author);
+    if (source) byline.push(sourceUrl ? creditLink(sourceUrl, source, "source") : source);
+
     const pieces: ReactNode[] = ["Photo: "];
-    if (author) pieces.push(sourceUrl ? creditLink(sourceUrl, author, "author") : author);
-    if (source) {
-      pieces.push(" / ");
-      pieces.push(sourceUrl ? creditLink(sourceUrl, source, "source") : source);
-    }
+    byline.forEach((part, i) => {
+      if (i > 0) pieces.push(" / ");
+      pieces.push(part);
+    });
     if (licence) {
-      pieces.push(" \u00b7 ");
+      if (byline.length > 0) pieces.push(" \u00b7 ");
       pieces.push(licenceUrl ? creditLink(licenceUrl, licence, "licence") : licence);
     }
     content = pieces;

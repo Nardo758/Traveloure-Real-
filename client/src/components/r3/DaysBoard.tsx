@@ -275,7 +275,11 @@ export function DaysBoard({
                           {r3WhoBadge(stop, partySize)}
                         </p>
                       ) : null}
-                      {noDates && r3StopIsBookable(stop) ? (
+                      {/* A stop that is already booked is not waiting on dates: it showed a disabled Book and
+                          "Add dates to book." beside its own Booked tag. `state` is `stopStateFor`, which
+                          `ToBookCta`'s `bookingStateFor` also delegates to, so both controls read one booked
+                          fact and the prompt is left to a stop that still needs booking. */}
+                      {noDates && r3StopIsBookable(stop) && state !== "booked" ? (
                         <div className="mt-1.5">
                           <button
                             type="button"

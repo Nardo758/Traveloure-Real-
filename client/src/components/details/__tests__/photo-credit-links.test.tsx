@@ -88,3 +88,31 @@ test("a stored display line keeps its exact words and links author + licence in 
   assert.match(html, /href="https:\/\/commons\.wikimedia\.org\/wiki\/File:Backstreet\.jpg"[^>]*>Smiley\.toerist<\/a>/);
   assert.match(html, /href="https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/"[^>]*>CC BY-SA 4\.0<\/a>/);
 });
+
+// Live QA, Dec 12 2026: a source-only photo read "Photo: / ours". The separator was pushed with the
+// part that followed it, so an absent author left the slash behind. The linked branch now assembles
+// the byline the way `photoCreditLine` always did: present parts only, separators between them.
+test("a source with no author leaves no leading separator", () => {
+  const html = renderToString(<PhotoCreditLine photo={{ url: "u", source: "ours" }} />);
+  assert.equal(textOf(html), "Photo: ours");
+  assert.doesNotMatch(textOf(html), /Photo:\s*\//, "no slash before the first part");
+});
+
+test("a licence with no author and no source leaves no leading middle dot", () => {
+  const html = renderToString(<PhotoCreditLine photo={{ url: "u", licence: "CC BY-SA 4.0" }} />);
+  assert.equal(textOf(html), "Photo: CC BY-SA 4.0");
+  assert.doesNotMatch(textOf(html), /Photo:\s*\u00b7/, "no middle dot before the first part");
+});
+
+test("author and source together still read as one byline, and the licence still follows a middle dot", () => {
+  const html = renderToString(
+    <PhotoCreditLine photo={{ url: "u", author: "Aiko", source: "ours", licence: "CC BY 4.0" }} />,
+  );
+  assert.equal(textOf(html), "Photo: Aiko / ours \u00b7 CC BY 4.0");
+});
+
+test("the credit renders one paragraph, so a caller may not nest it inside another", () => {
+  // StopSheet's full-size photo wrapped this in a <p>, which is React's validateDOMNesting error.
+  const html = renderToString(<PhotoCreditLine photo={{ url: "u", source: "ours" }} />);
+  assert.equal((html.match(/<p[\s>]/g) ?? []).length, 1, "exactly one <p>, and it is this component's own");
+});

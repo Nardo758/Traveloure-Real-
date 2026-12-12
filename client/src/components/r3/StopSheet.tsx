@@ -18,6 +18,7 @@ import { PhotoCreditLine } from "@/components/details/PhotoCredit";
 import { STOP_SOURCE_COPY, hoursNotChecked, stopCoverPhoto, stopDetailsPath, stopDurationLabel, stopPriceLabel, stopSourceOf, stopTransportLines } from "@/lib/r3-stop-source";
 import { BOARD_CELL, BOARD_INK, BOARD_LINE, BOARD_TEXT } from "@/components/r3/tokens";
 import { itemOriginChip } from "@/lib/item-origin";
+import { stopStateTagLabel } from "@/lib/r3-stop-state";
 import { sheetFactLines } from "@/lib/place-facts";
 import { ItemAskLocalPanel } from "@/components/plan/ItemAskLocalPanel";
 import { ASK_EXPERT_COPY } from "@/lib/ask-expert-copy";
@@ -168,6 +169,18 @@ export function StopSheet({
               {String(stop?.name ?? stop?.title ?? "Stop")}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-1">
+              {/* The board card already tags a booked stop; the sheet said nothing, so a traveler who opened it
+                  could not tell. The word comes from `stopStateTagLabel`, the one tag vocabulary, never restated. */}
+              {state === "booked" ? (
+                <span
+                  className="rounded-full px-2 py-0.5 text-[11px]"
+                  style={{ backgroundColor: "rgba(0,0,0,0.05)", color: BOARD_TEXT }}
+                  data-testid="r3-sheet-state"
+                  data-state={state}
+                >
+                  {stopStateTagLabel(state)}
+                </span>
+              ) : null}
               {chip ? (
                 <span
                   className="rounded-full px-2 py-0.5 text-[11px]"
@@ -355,9 +368,11 @@ export function StopSheet({
                   data-testid="r3-photo-lightbox-image"
                 />
               </div>
-              <p className="mt-2 text-center text-[12px] text-white/80" onClick={(e) => e.stopPropagation()} data-testid="r3-photo-lightbox-credit">
+              {/* A div, not a p: `PhotoCreditLine` renders its own <p>, and a <p> inside a <p> is the
+                  validateDOMNesting error React logged every time the full-size photo opened. */}
+              <div className="mt-2 text-center text-[12px] text-white/80" onClick={(e) => e.stopPropagation()} data-testid="r3-photo-lightbox-credit">
                 <PhotoCreditLine photo={cover} />
-              </p>
+              </div>
             </div>,
             document.body,
           )
