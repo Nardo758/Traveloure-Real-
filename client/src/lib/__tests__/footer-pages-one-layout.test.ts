@@ -98,8 +98,13 @@ test("F5 every footer route mounts the shared chrome, and none uses the console 
     assert.ok(at >= 0, `${href} has a route`);
     const body = app.slice(at, app.indexOf("</Route>", at));
     const own = /<EarnPage \/>/.test(body); // earn.tsx mounts Layout itself
-    assert.ok(/<Layout>|<BrowseShell>/.test(body) || own, `${href} is not inside the shared Layout`);
+    // LEGACY-PAGES L6 (Dec 9 2026): CityFeedShell succeeds BrowseShell for /experts; a guest gets the shared Layout.
+    assert.ok(/<Layout>|<BrowseShell>|<CityFeedShell>/.test(body) || own, `${href} is not inside the shared Layout`);
   }
+  // CityFeedShell's guest branch is the shared Layout, and it never mounts the console shell.
+  const cityFeedShell = read("client/src/components/city-feed-shell.tsx");
+  assert.match(cityFeedShell, /if \(!signedIn\) return <Layout>\{children\}<\/Layout>;/);
+  assert.doesNotMatch(cityFeedShell, /\bDashboardLayout\b/);
   assert.match(read(PAGE("earn.tsx")), /<Layout>/);
   for (const f of FOOTER_PAGE_FILES) {
     assert.doesNotMatch(read(PAGE(f)), /import\s*\{[^}]*\bDashboardLayout\b[^}]*\}\s*from/, `${f} imports the console shell`);
@@ -126,12 +131,14 @@ test("F6 Admin@traveloure.com is the only @traveloure.com address in client/src,
 });
 
 test("F7 a dropdown page lights its parent header group", () => {
-  assert.equal(activeNavGroupName("/destinations"), "Marketplace");
+  // /destinations is retired (Dec 11 2026, the city grid is gone): a Marketplace child page and the city feed light it.
+  assert.equal(activeNavGroupName("/events"), "Marketplace");
+  assert.equal(activeNavGroupName("/discover/location/kyoto"), "Marketplace");
   assert.equal(activeNavGroupName("/experts"), "Experts & Services");
   assert.equal(activeNavGroupName("/providers"), "Experts & Services");
   assert.equal(activeNavGroupName("/visa-help"), "Planning Tools");
   assert.equal(activeNavGroupName("/experiences"), "Experiences", "a parent path of the group's links");
-  assert.equal(activeNavGroupName("/destinations?city=kyoto"), "Marketplace", "query ignored");
+  assert.equal(activeNavGroupName("/events?month=2027-01"), "Marketplace", "query ignored");
   assert.equal(activeNavGroupName("/about"), null, "a page no group names lights nothing");
   assert.equal(activeNavGroupName("/"), null);
   const layout = read("client/src/components/layout.tsx");

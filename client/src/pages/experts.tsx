@@ -809,9 +809,27 @@ export default function ExpertsPage() {
               <div className="w-16 h-16 rounded-full bg-[color:var(--earn-chip)] flex items-center justify-center">
                 <UserRound className="w-8 h-8 text-[color:var(--earn-faint)]" />
               </div>
-              <h3 className="text-lg font-semibold" style={HEADING_STYLE} data-testid="experts-empty-heading">
-                No experts match that.
-              </h3>
+              {/* R581 (LC-1, ledger `2026-10-20-lc1-kyoto-launch-copy`): an unfiltered empty list, or a failed read,
+                  ends on the marquee market's line and its apply button (CITY-1: the name from settings, never a
+                  typed city). With filters set, nobody matching them is the honest sentence. */}
+              {launchMarket && !filtersSet ? (
+                <>
+                  <h3 className="text-lg font-semibold" style={HEADING_STYLE} data-testid="experts-empty-heading">
+                    No {launchMarket.cityName} experts are listed yet. Know {launchMarket.cityName} well? Apply to plan trips for travelers.
+                  </h3>
+                  <Link
+                    href="/become-expert?type=local_expert"
+                    className={`px-4 py-2 text-sm ${PAGE_LINK}`}
+                    data-testid="button-apply-kyoto-expert"
+                  >
+                    Apply as a {launchMarket.cityName} expert
+                  </Link>
+                </>
+              ) : (
+                <h3 className="text-lg font-semibold" style={HEADING_STYLE} data-testid="experts-empty-heading">
+                  No experts match that.
+                </h3>
+              )}
               {filtersSet && (
                 <button
                   className={`mt-1 px-4 py-2 text-sm ${PAGE_LINK}`}

@@ -9,7 +9,7 @@
  *      which is tileAction(item).
  *   P5 a partner item's price is not drawn.
  *   P6 nothing checked: the HELD placeholder, and no section.
- *   P7 wiring: the bento tile opens the panel; headings are read, never restated on the client.
+ *   P7 wiring: the bento tile opens the ONE Details layer (board 5); headings are read, never restated on the client.
  */
 import "./node-navigator";
 import { describe, it } from "node:test";
@@ -163,11 +163,14 @@ describe("row 303b — tile detail panel screen", () => {
     assert.doesNotMatch(html, /tile-detail-section-/);
   });
 
-  it("P7 the bento tile opens the panel; headings are not restated on the client", () => {
+  it("P7 the bento tile opens the ONE Details layer; headings are not restated on the client", () => {
+    // Board 5 (Dec 9 2026): a bento tile's Details routes through BentoDetails to the shared Details views, and
+    // TileDetailPanel is no longer mounted from the bento. The panel's files keep the heading rule below.
     const page = fs.readFileSync("client/src/pages/discover-location.tsx", "utf8");
-    assert.match(page, /<TileDetailPanel\b/);
-    assert.match(page, /tileDetailHandlers\(tile\.item/);
-    assert.match(page, /tileOpensDetailPanel\(tile\.item\.kind, tile\.isAnchor\)/);
+    assert.match(page, /<BentoDetails\b/);
+    assert.doesNotMatch(page, /<TileDetailPanel\b/);
+    const router = fs.readFileSync("client/src/components/bento/BentoDetails.tsx", "utf8");
+    assert.doesNotMatch(router.replace(/\/\*[\s\S]*?\*\//g, ""), /<TileDetailPanel\b/);
     for (const f of [
       "client/src/components/feed/tile-detail-panel.tsx",
       "client/src/lib/tile-detail.ts",

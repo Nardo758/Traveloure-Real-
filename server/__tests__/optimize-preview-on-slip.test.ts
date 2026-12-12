@@ -300,9 +300,10 @@ test("S7: the slip surface renders the OptimizerLead with the server's fee, and 
     assert.ok(!slipSurfaceSrc.includes(forbidden), `the slip must not render ${forbidden}`);
   }
   // Owner-only, exactly like the button the line sits beside. The Build card additionally gates on
-  // the AI action being Optimize (LD 41(b): an empty slip offers Draft, and previews nothing).
+  // the AI action being Optimize (LD 41(b): an empty slip offers Draft, and previews nothing). A ready-made plan
+  // reads no Optimize preview at all (pinned by `ready-made-complete-rules`), so its clause may sit in front.
   assert.ok(
-    /const previewEnabled = isOwner && (aiAction === "optimize" && )?!optimizeDisabledReason;/.test(slipSurfaceSrc),
+    /const previewEnabled = isOwner && (!readyMade && )?(aiAction === "optimize" && )?!optimizeDisabledReason;/.test(slipSurfaceSrc),
     "the preview is enabled only for the owner beside a live Optimize",
   );
 });

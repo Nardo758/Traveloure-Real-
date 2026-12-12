@@ -39,6 +39,7 @@ import { startReadyMadePurchase } from "@/lib/ready-made-purchase";
 import { getAcquisitionRef } from "@/lib/acquisition";
 import { arrivalRef, readyMadeWaitlistLabel, readyMadeWaitlistHref, type SignupModeRead } from "@/lib/ready-made-waitlist";
 import { CheckCircle2, ConciergeBell, FileText, Loader2, LockKeyhole, Pencil, UserRound, Wallet } from "lucide-react";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
 // The shared checkout, loaded when the buyer opens it (it reads the Stripe key when its module loads).
 const StripeCheckout = lazy(() => import("@/components/booking/StripeCheckout"));
@@ -179,7 +180,7 @@ export default function ReadyMadeDetailPage() {
   // an author's preview and on a listing with no price.
   const book: DetailsBookAction = waitlistHref
     ? { kind: "link", href: waitlistHref, label: readyMadeWaitlistLabel(signupMode?.launchMarketSlug) }
-    : { kind: "press", live: true, label: isPreview ? "Preview only" : "Book", onPress: () => void startPurchase(), disabled: isPreview || price === null };
+    : { kind: "press", live: true, label: isPreview ? "Preview only" : PLAN_ACTIONS_COPY.book, onPress: () => void startPurchase(), disabled: isPreview || price === null };
 
   // The card reads the listing's own fields. The day outline is left out on this page.
   const cardListing = {

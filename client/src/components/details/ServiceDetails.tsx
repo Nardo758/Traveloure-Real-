@@ -17,6 +17,7 @@ import { formatMinutes, formatTransportProvision } from "@/lib/service-good-to-k
 import { buildSaveItem } from "@/lib/saved-items";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { bentoBookingUrl } from "@/lib/bento-links";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
 export function ServiceDetails({
   service,
@@ -118,7 +119,7 @@ export function ServiceDetails({
     // An eligible expert only: the ask is never a dead control.
     ask: expertAvailable ? { city, subject: service.serviceName } : null,
     // No booking link, no Book: Book never opens the expert request.
-    book: bookingUrl ? { kind: "link", href: bookingUrl, label: "Book" } : null,
+    book: bookingUrl ? { kind: "link", href: bookingUrl, label: PLAN_ACTIONS_COPY.book } : null,
     save: saveItem,
     share: { title: service.serviceName, url: shareUrl(`/services/${service.id}`) },
   });

@@ -4,7 +4,8 @@
  *
  *   E1 an event that names a `city_events` row draws the add, in the approved words
  *   E2 an event with no source id, or a partner-catalog event, draws nothing (it names no row of ours)
- *   E3 the three surfaces mount the ONE component, each with its own test-id prefix; "Plan around it" stays
+ *   E3 the three surfaces mount the ONE component, each with its own test-id prefix; "Plan around it" stays, in the
+ *      Details sheet since R972 as amended (Leon, Dec 3 2026: a card's face is Add to plan, Book, Details)
  *   E4 the component writes no label of its own and adds through the one runner
  *
  * Run: npx tsx --test client/src/lib/__tests__/f2-event-add.test.tsx
@@ -56,10 +57,14 @@ describe("F2 - an event's add beside Plan around it", () => {
   });
 
   it("E3 the three surfaces mount the one component", () => {
+    // R972 as amended (Leon, Dec 3 2026): the card face is Add to plan, Book, Details; "Plan around it" moved into
+    // the Details sheet, which both surfaces still hand their own door to.
     const whatsOn = read("client/src/components/events/WhatsOn.tsx");
-    assert.match(whatsOn, /<PlanButton event=\{event\}[^>]*\/>[\s\S]{0,260}<EventAddButton event=\{event\} testIdPrefix="events-add"/, "the calendar row: Plan around it, then the add");
+    assert.match(whatsOn, /<EventAddButton event=\{event\} testIdPrefix="events-add"[^>]*\/>[\s\S]{0,260}<EventGetTicketsButton/, "the calendar row: the add, then Get tickets");
+    assert.match(whatsOn, /onPlanAround=\{\(\) => onPlanAround\(planAroundSource\(detailsEvent, "events_page"\)\)\}/, "the calendar's Details sheet keeps Plan around it");
     const strip = read("client/src/components/landing/events-strip.tsx");
-    assert.match(strip, /Plan around it\s*<\/Link>[\s\S]{0,200}<EventAddButton\s+event=\{event\}\s+testIdPrefix="city-event-add"/, "the landing strip: Plan around it, then the add");
+    assert.match(strip, /<EventAddButton\s+event=\{event\}\s+testIdPrefix="city-event-add"/, "the landing strip mounts the add");
+    assert.match(read("client/src/components/details/EventDetails.tsx"), /Plan around it/, "Plan around it stays, inside Details");
     assert.match(read("client/src/components/plan/PlanEntry.tsx"), /<EventAddButton event=\{e\} \/>/, "the /experiences cards are unchanged");
     for (const f of ["client/src/components/events/WhatsOn.tsx", "client/src/components/landing/events-strip.tsx", "client/src/components/plan/PlanEntry.tsx"]) {
       assert.doesNotMatch(code(read(f)), /function EventAddButton/, `${f}: no second copy`);

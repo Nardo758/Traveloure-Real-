@@ -27,7 +27,8 @@ test("the trip layout is the V23 board: day columns, the map, and the three coun
   assert.deepEqual([...TRIP_LAYOUT.chips], ["where", "when", "who", "staying", "pace"]);
   assert.deepEqual([...TRIP_LAYOUT.next], ["where", "dates", "party", "stay", "flight"]);
   assert.deepEqual([...TRIP_LAYOUT.footer], ["days", "stops", "ideas"]);
-  assert.deepEqual(TRIP_LAYOUT.views.map((v) => v.label), ["Days and map", "Days only", "Map only", "Calendar"]);
+  // board-landing-v2 (planning board, journey 2): the Calendar pill is dropped; the day columns already are the calendar.
+  assert.deepEqual(TRIP_LAYOUT.views.map((v) => v.label), ["Days and map", "Days only", "Map only"]);
   assert.equal(r3LayoutFooter(TRIP_LAYOUT, { days: 3, stops: 0, ideas: 0 }), "3 days \u00b7 0 stops \u00b7 0 ideas");
   assert.equal(
     r3LayoutFooter(TRIP_LAYOUT, { days: 0, stops: 0, ideas: 0 }, { omitZeroDays: true }),

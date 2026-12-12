@@ -17,6 +17,7 @@ import { parseStoredCredit } from "@/lib/details";
 import { heroCreditLine } from "@shared/ready-made-extras";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { buildSaveItem } from "@/lib/saved-items";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
 export function ReadyMadeDetails({
   listing,
@@ -119,7 +120,7 @@ export function ReadyMadeDetails({
     testIdPrefix: `btn-details-rm-${detail.id}`,
     ask: expertAvailable ? { city, subject: title } : null,
     ...(bookTestId ? { testIds: { book: bookTestId } } : {}),
-    book: book !== undefined ? book : { kind: "link", href: `/ready-made/${detail.id}`, label: "Book" },
+    book: book !== undefined ? book : { kind: "link", href: `/ready-made/${detail.id}`, label: PLAN_ACTIONS_COPY.book },
     save: saveItem,
     share: { title, url: shareUrl(`/ready-made/${detail.id}`) },
   });

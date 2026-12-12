@@ -21,7 +21,8 @@
  *       already states — one statement, one place.
  *   R3  the expert row has THREE states and they are three different facts: no advisor, an
  *       advisor with a public handle, an advisor with none (§13 — a sentence, not a dead button).
- *   R4  the share URL is the TOKEN link `/trips/shared/:token`, never `/itinerary/:id` (S10).
+ *   R4  the share URL is the TOKEN link `/plan-share/:token` (Batch 1, ledger `2026-12-08-plan-share-rsvp`),
+ *       never `/itinerary/:id` (S10).
  *   R5  "Go to checkout (N)" counts staged-not-booked rows, and zero is zero.
  *   S1  every `slip-action-*` testid on main is present, or removed with a reason.
  *   S2  the four cards exist, each carrying the rows the ruling names.
@@ -249,12 +250,13 @@ describe("slip rail — the ONE AI action, and its honest absences", () => {
 
   it("R4 the share URL is the TOKEN link, and carries no trip id (S10)", () => {
     const url = slipShareUrl("https://traveloure.test", "abc123");
-    assert.equal(url, "https://traveloure.test/trips/shared/abc123");
+    // Batch 1 (ledger `2026-12-08-plan-share-rsvp`): the public share page is `/plan-share/:token`.
+    assert.equal(url, "https://traveloure.test/plan-share/abc123");
     assert.doesNotMatch(url, /\/itinerary\//);
     // The token IS the address — an internal id in this URL would put back the thing the token
     // exists to replace.
     assert.doesNotMatch(url, /trip-[0-9a-f]/);
-    assert.equal(slipShareUrl("https://x.test", "a/b"), "https://x.test/trips/shared/a%2Fb");
+    assert.equal(slipShareUrl("https://x.test", "a/b"), "https://x.test/plan-share/a%2Fb");
     assert.equal(slipCalendarPath("t1"), "/api/trips/t1/calendar");
     assert.equal(slipPdfPath("t1"), "/api/trips/t1/pdf");
   });
@@ -415,7 +417,8 @@ describe("slip rail — four cards, and every rail kept a home", () => {
     const view = codeClient(VIEW);
     assert.ok(rail.includes("slipShareUrl("), "the URL is built by the ONE helper");
     assert.ok(
-      rail.includes("`/api/trips/${tripId}/share`"),
+      // Batch 1 (ledger `2026-12-08-plan-share-rsvp`): the owner-gated rail is `/share-link`.
+      rail.includes("`/api/trips/${tripId}/share-link`"),
       "and the token comes from the existing owner-gated share rail",
     );
     // THE BUG: the old link. It must be gone from both files, and there must be no fallback to it.

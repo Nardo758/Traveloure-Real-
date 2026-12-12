@@ -61,6 +61,7 @@ import { WeekendDigestPromptView } from "@/components/weekend-digest/WeekendDige
 import { WeekendDigestUnsubscribeView } from "@/pages/weekend-digest-unsubscribe";
 import type { DigestUnsubscribeState, WeekendDigestState } from "@/lib/weekend-digest";
 import { gemDetailsFacts, serviceDetailsFacts } from "@/lib/bento-front";
+import { ADD_COPY } from "@/lib/add-to-plan";
 
 // ─── Fixtures: the board's own Kyoto example content, as records ────────────────────────────────────
 
@@ -805,7 +806,7 @@ function Gallery() {
             page={page}
             tiles={false}
             onDetails={noop}
-            renderAdd={() => <span className={VENUE_BTN} style={{ borderColor: "#1E3A5F", color: "#1E3A5F" }}>Add to plan</span>}
+            renderAdd={() => <span className={VENUE_BTN} style={{ borderColor: "var(--earn-navy)", color: "var(--earn-navy)" }}>{ADD_COPY.addToPlan}</span>}
             renderSave={() => <span className={VENUE_BTN} style={{ borderColor: "#D9D5CB", color: "#40505F" }}>Save</span>}
             renderShare={() => <span className={VENUE_BTN} style={{ borderColor: "#D9D5CB", color: "#40505F" }}>Share</span>}
           />

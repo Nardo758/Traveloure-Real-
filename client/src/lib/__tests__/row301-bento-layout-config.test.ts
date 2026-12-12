@@ -136,7 +136,9 @@ test("L4: an empty neighbourhood is OMITTED, and the page keeps no inline card m
   assert.equal(page.includes("<FeedNeighbourhoodWantedCard"), false, "no Wanted hero is rendered");
   assert.match(
     prep,
-    /if \(neighbourhood && neighbourhoodIsUnstocked\(neighbourhood\)\) return null;/,
+    // Market Builder P3 (Dec 6 2026): the city's own "More in <city>" fallback area is not a neighborhood, so the
+    // omission skips it.
+    /if \(neighbourhood && neighbourhoodIsUnstocked\(neighbourhood\)( && neighbourhood\.slug !== fallbackSlug)?\) return null;/,
     "an unstocked neighbourhood is omitted instead of filled",
   );
   assert.equal(page.includes("function NeighbourhoodWantedPanel"), false);

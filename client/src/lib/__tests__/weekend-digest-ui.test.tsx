@@ -238,7 +238,9 @@ describe("weekend digest screens", () => {
     // The address the email's link uses is the address the page is mounted at.
     assert.match(read("server/services/weekend-digest-token.ts"), /\/email\/weekend-digest\/unsubscribe\?token=/);
     assert.match(read("client/src/pages/r3-settings.tsx"), /<WeekendDigestCard \/>/);
-    assert.match(read("client/src/pages/discover-location.tsx"), /spineFilter === "all" && <WeekendDigestPrompt city=\{city\} \/>/);
+    // The prompt rides the unfiltered feed; since the planning-board merge it also stands down while plain-search
+    // results replace that feed, like the rows beside it.
+    assert.match(read("client/src/pages/discover-location.tsx"), /spineFilter === "all" && (!plainShown && )?<WeekendDigestPrompt city=\{city\} \/>/);
     // The screens never name an account: no id is sent from the client.
     for (const file of ["client/src/lib/weekend-digest.ts", "client/src/components/weekend-digest/WeekendDigestCard.tsx", "client/src/components/weekend-digest/WeekendDigestPrompt.tsx"]) {
       assert.doesNotMatch(read(file), /userId/);

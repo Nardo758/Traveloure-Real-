@@ -78,7 +78,8 @@ describe("Round 3 follow-ups 2", () => {
     assert.match(slip, /const phase = phaseShown\(datesConfirmed\) \? derivePhase\(start, end\) : null;/);
     assert.match(read("client/src/pages/my-trips.tsx"), /chip-plan-occasion-/);
     for (const f of ["server/routes.ts", "server/routes/trips.routes.ts"]) {
-      assert.match(read(f), /res\.json\(await withOccasionLabels\(trips as any\[\]\)\);/, f);
+      // Idea 15 (planning board) wraps the labelled rows in the to-book counts; the occasion label is still read once.
+      assert.match(read(f), /res\.json\(await (withToBookCounts\()?await withOccasionLabels\(trips as any\[\]\)\)?\);/, f);
     }
     assert.match(read("server/services/trip-plan.service.ts"), /occasionLabel,\n/);
   });

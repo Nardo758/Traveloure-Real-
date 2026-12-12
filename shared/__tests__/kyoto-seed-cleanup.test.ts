@@ -139,7 +139,10 @@ test("C3 migration 421 writes the cleanup and nothing else", () => {
   assert.match(sql, /HELD for Leon's comment/);
   assert.doesNotMatch(sql, /SQL approved/);
   const registry = read("server/migrations/migration-files.ts");
-  const entry = registry.slice(registry.lastIndexOf("// 421 —"));
+  const entryStart = registry.lastIndexOf("// 421 ");
+  const entry = registry.slice(entryStart, registry.indexOf('"421_kyoto_seed_cleanup.sql"', entryStart) + '"421_kyoto_seed_cleanup.sql"'.length);
+  // The entry is ONLY migration 421's comment and file name: a later migration's approval citation is
+  // not this entry's.
   assert.match(entry, /"421_kyoto_seed_cleanup.sql"/);
   assert.doesNotMatch(entry, /SQL approved/);
   assert.doesNotMatch(sqlBody, /\bALTER\b/i);

@@ -13,6 +13,7 @@ import {
   type StandardLine,
   type StandardStatus,
 } from "@shared/ready-made-build-standard";
+import { TITLE_FONT } from "@/lib/title-font";
 
 const TONE: Record<StandardStatus, { bar: string; wash: string; ink: string }> = {
   met: { bar: "#0F766E", wash: "#ECF6F4", ink: "#134E4A" },
@@ -69,7 +70,7 @@ export function BuildStandardMeter({ standard, onJump }: { standard: BuildStanda
       <div style={card} data-testid="quality-score">
         <div style={{ fontSize: 11.5, fontWeight: 700, color: MUTED }}>{STANDARD_COPY.scoreTitle}</div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 12px", marginTop: 2 }}>
-          <span data-testid="text-quality-score" style={{ fontSize: 24, fontWeight: 800, color: standard.scoreMet ? TONE.met.bar : TONE.missing.bar, fontFamily: "Fraunces, Georgia, serif" }}>
+          <span data-testid="text-quality-score" style={{ fontSize: 24, fontWeight: 800, color: standard.scoreMet ? TONE.met.bar : TONE.missing.bar, fontFamily: TITLE_FONT }}>
             {scoreOutOf(standard.score)}
           </span>
           <span data-testid="text-quality-needed" style={{ fontSize: 12, color: INK }}>{scoreNeeded(standard.minimumScore)}</span>

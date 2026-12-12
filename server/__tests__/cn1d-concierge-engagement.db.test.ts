@@ -266,7 +266,16 @@ test("the timeout refunds an unaccepted concierge booking and reuses booking_can
   `);
   refundKeys.length = 0;
   const disabled = await runConciergeAcceptTimeout(new Date(), {} as NodeJS.ProcessEnv);
-  assert.deepEqual(disabled, { scanned: 0, declined: 0, errors: 0, disabled: true }, "unset window: the job is a no-op");
+  // B1-2 (48-hour auto-decline ruling): the unanswered-paid arm runs even when the concierge window is unset,
+  // and reports its own counts. This suite's bookings are all concierge, so it finds and declines none.
+  assert.deepEqual(
+    disabled,
+    {
+      scanned: 0, declined: 0, errors: 0, disabled: true,
+      unansweredPaidNonConcierge: 0, unansweredDeclined: 0, oldestUnansweredHours: null,
+    },
+    "unset window: the concierge arm is a no-op and the unanswered-paid arm finds nothing here",
+  );
   assert.deepEqual(refundKeys, []);
   const result = await runConciergeAcceptTimeout(new Date(), { CONCIERGE_ACCEPT_HOURS: "48" } as NodeJS.ProcessEnv);
   assert.equal(result.declined, 1);

@@ -16,6 +16,7 @@ import { supplyDetailsContent, type TransportInput } from "@/lib/details-section
 import { buildSaveItem } from "@/lib/saved-items";
 import { useExpertAvailability } from "@/lib/expert-availability";
 import { bentoBookingUrl, bentoConciergeHref } from "@/lib/bento-links";
+import { PLAN_ACTIONS_COPY } from "@/lib/plan-actions";
 
 export function SupplyDetails({
   supply,
@@ -92,7 +93,7 @@ export function SupplyDetails({
       : null,
     ask: expertAvailable ? { city, subject: title } : null,
     // No booking link, no Book: Book never opens the expert request.
-    book: bookingUrl ? { kind: "link", href: bookingUrl, label: "Book" } : null,
+    book: bookingUrl ? { kind: "link", href: bookingUrl, label: PLAN_ACTIONS_COPY.book } : null,
     save: saveItem,
     share: {
       title,

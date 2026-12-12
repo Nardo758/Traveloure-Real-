@@ -425,7 +425,12 @@ test("current mounted graph parity includes auth helpers and shared api paths", 
   // PATCH /api/trips/:tripId/share-link.
   // 799 / 791 (Dec 11 2026, manifest regenerated on feat/planning-board): the rails added since the 777 / 769 pin -
   // the plan-share reply rails, the AI planner run / undo / area anchor, the group date poll and the interest marks.
-  assert.equal(result.mutations.length, 799);
+  // 828 / 820 (Dec 12 2026, manifest current on feat/integrated-ship, `check:mutation-auth` clean): the 29 rails the
+  // integration merge brought in - the admin city-event venue, local-event review, market-builder gate, ready-made
+  // edit review / pause / quality floor and venue writes; the expert content-item, local-event and ready-made
+  // back-on-sale writes; POST /api/identity/recheck; the weekend digest preference, unsubscribe and job; and the
+  // ready-made recheck job.
+  assert.equal(result.mutations.length, 828);
   const emailDiagnostic = result.mutations.find((m) => m.effectivePath === "/api/admin/system/email-key-diagnostic");
   assert.ok(emailDiagnostic);
   assert.equal(emailDiagnostic.expectedAuth, "required");
@@ -439,7 +444,7 @@ test("current mounted graph parity includes auth helpers and shared api paths", 
   assert.equal(qaReset[0].expectedBoundary, "admin-role");
   const adminSource = fs.readFileSync(path.resolve("server/routes/admin.routes.ts"), "utf8");
   assert.match(adminSource, /router\.post\("\/api\/admin\/users\/:id\/qa-password-reset", isAuthenticated, requireAdminLocal, strictRateLimiter,/);
-  assert.equal(new Set(result.mutations.map((m) => `${m.method} ${m.effectivePath}`)).size, 791);
+  assert.equal(new Set(result.mutations.map((m) => `${m.method} ${m.effectivePath}`)).size, 820);
   assert.ok(result.mutations.some((m) => m.path === "/api/auth/login" && m.source.endsWith("emailAuth.ts")));
   assert.ok(result.mutations.some((m) => m.path === "/api/trips/:id" && m.method === "PATCH"));
 });
@@ -466,7 +471,8 @@ test("generated user-facing inventory contains one row per unique endpoint and s
   // 754 -> 753 (ledger `2026-11-28-photo-rule-a-b-d`): POST /api/travelpulse/media/track-download retired.
   // 760 (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`): the three checklist writes.
   // 769 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
-  assert.equal(endpointRows.length, 791);
+  // 820 (Dec 12 2026): the 29 unique endpoints the integration merge brought in (see the 828 / 820 note above).
+  assert.equal(endpointRows.length, 820);
   // 709 / 701 (ledger `2026-10-18-fd4-share-projection`): the shadowed quick-start twin is deleted; unique paths stay 701.
   // 710 / 702 (ledger `2026-10-19-fb1-free-retime`): + POST /api/trips/:tripId/retime-fixes/:itemId/apply.
   // 712 / 704 (ledger `2026-10-18-cs1-source-signoff`): the sign-off and photo-block POSTs.
@@ -509,8 +515,9 @@ test("generated user-facing inventory contains one row per unique endpoint and s
   // are deleted, one of them a mutation (	track-download); the manifest and inventory are regenerated.
   // 768 / 760 (PR C, ledger `2026-12-03-r3-occasion-layouts-pr-c`): the three checklist writes.
   // 777 / 769 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
-  assert.equal(manifest.rawRegistrationCount, 799);
-  assert.equal(manifest.uniqueMethodNormalizedPathCount, 791);
+  // 828 / 820 (Dec 12 2026): the 29 integration-merge rails (see the 828 / 820 note in the first test).
+  assert.equal(manifest.rawRegistrationCount, 828);
+  assert.equal(manifest.uniqueMethodNormalizedPathCount, 820);
   // + POST /api/trips/:tripId/where-to-stay (ledger `2026-10-02-smoke4-draft-fixes`, R274): user-data,
   // session-self; the owner/delegate check runs in the service before any write.
   // + POST /api/admin/content-sources/:id/public-ok (ledger `2026-10-03-official-facts-public-ok`, R278):
@@ -586,7 +593,8 @@ test("generated user-facing inventory contains one row per unique endpoint and s
   // user-data 257 -> 261 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
   // Batch 2: user-data 261 -> 263 (the two owner reply deletes) and other 259 -> 262 (the public RSVP
   // POST, the friend edit PUT and the friend remove DELETE).
-  assert.deepEqual(manifest.categoryTotals, { payments: 31, admin: 222, "user-data": 271, other: 267 });
+  // admin +16, user-data +10, other +3 (Dec 12 2026): the 29 integration-merge rails split by category.
+  assert.deepEqual(manifest.categoryTotals, { payments: 31, admin: 238, "user-data": 281, other: 270 });
   // POST /api/trips/:tripId/advisors moved session-self -> resource-owner (ledger
   // 2026-09-23-advisors-rail-takes-a-handle): it verifies trip ownership before any write, which
   // the text heuristic had missed; it is now probed by a real User A -> User B fixture.
@@ -661,8 +669,9 @@ test("generated user-facing inventory contains one row per unique endpoint and s
     // session-self 373 → 377 (Batch 1, ledger `2026-12-08-plan-share-rsvp`): the four owner share-link writes.
     // Batch 2: session-self 377 -> 379 (the two owner reply deletes) and public-or-system 62 -> 65
     // (the public RSVP POST, the friend edit PUT and the friend remove DELETE).
-    "admin-role": 222, "session-self": 388, "resource-owner": 106,
-    signature: 7, "public-or-system": 68, unknown: 0,
+  // admin-role +16, session-self +9, resource-owner +1, public-or-system +3, unknown still 0 (Dec 12 2026): the 29 integration-merge rails.
+    "admin-role": 238, "session-self": 397, "resource-owner": 107,
+    signature: 7, "public-or-system": 71, unknown: 0,
   });
   const byEndpoint = new Map(manifest.mutations.map((mutation: any) => [
     `${mutation.method} ${mutation.effectivePath}`, mutation,
