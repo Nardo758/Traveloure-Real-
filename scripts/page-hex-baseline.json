@@ -10,7 +10,6 @@
   "architecture-diagram.tsx": 1,
   "cart.tsx": 4,
   "deals.tsx": 8,
-  "discover-location.tsx": 10,
   "ea/ai-assistant.tsx": 4,
   "ea/calendar.tsx": 6,
   "ea/clients.tsx": 5,
@@ -41,9 +40,9 @@
   "provider/property-create.tsx": 17,
   "provider/services.tsx": 147,
   "provider/workstation.tsx": 12,
-  "ready-made-detail.tsx": 25,
-  "services-provider.tsx": 33,
+  "ready-made-detail.tsx": 24,
+  "services-provider.tsx": 28,
   "shared-trip.tsx": 4,
-  "travel-experts.tsx": 59,
+  "travel-experts.tsx": 54,
   "trip-details.tsx": 3
 }
