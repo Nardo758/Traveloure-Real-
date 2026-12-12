@@ -89,6 +89,8 @@ import Stripe from "stripe";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, getPoolStats } from "../db";
 import { serviceBookings, providerServices, users } from "@shared/schema";
+// L2-1: a suspended owner's listing cannot be claimed at checkout.
+import { ProviderSuspendedError, accountIsSuspended } from "./account-standing";
 import { logItemTransition } from "./item-transition-log.service";
 import { markItemPurchased } from "./item-routing.service";
 // Ledger `2026-09-18-concierge-handoff`: mirrors the D6 rails-fee catch-up below — the recovery
@@ -215,10 +217,29 @@ export async function assertServiceOwnerNotAway(serviceId: string | null | undef
   if (!service?.ownerId) return;
 
   const [owner] = await db
-    .select({ vacationUntil: users.vacationUntil })
+    .select({ vacationUntil: users.vacationUntil, isSuspended: users.isSuspended })
     .from(users)
     .where(eq(users.id, service.ownerId))
     .limit(1);
+  // L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): A SUSPENDED OWNER CANNOT BE SOLD.
+  //
+  // This function read `vacationUntil` and nothing else, so the one gate standing between a
+  // traveler's card and a listing consulted only whether the owner had said they were away. A
+  // SUSPENDED owner passed it: the claim succeeded, the PaymentIntent was created, the traveler was
+  // charged, and the earnings accrued to an account that cannot sign in to deliver the work.
+  //
+  // Checked BEFORE the vacation clause, because suspension is the stronger fact and the two
+  // messages are different: away is temporary and carries a date, suspension carries neither, and
+  // telling a traveler "away until" about a suspended account would invent a return date. The
+  // traveler is told the listing is unavailable and NOT why, which is the owner's business and
+  // nothing the traveler can act on.
+  //
+  // The vacation docblock above explains why this check is pre-claim only and why no post-claim
+  // re-check is added; that reasoning holds here unchanged, and for the same reason this never
+  // touches a booking that is already confirmed.
+  if (accountIsSuspended(owner)) {
+    throw new ProviderSuspendedError();
+  }
   if (owner?.vacationUntil && owner.vacationUntil.getTime() > Date.now()) {
     throw new ProviderAwayError(owner.vacationUntil);
   }

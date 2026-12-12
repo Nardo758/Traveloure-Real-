@@ -226,6 +226,8 @@ import { revenueTrackingService } from "./services/revenue-tracking.service";
 import { experienceTypes as experienceTypesTable, coordinationStates, coordinationFeeCredits, platformRevenue, refunds } from "@shared/schema";
 // M2-1: the coordination fee refund records itself like every other refund on the platform.
 import { recordAdminAudit } from "./services/admin-query.service";
+// L2-1: the public-standing test for a listing's owner, shared with every other public read.
+import { listingOwnerIsPublic } from "./services/public-listing-owner";
 import { isExpertRole, isProviderRole, isAdminRole } from "@shared/roles";
 import { isArtifactDelivery, SESSION_END_METHODS } from "@shared/service-fundamentals";
 import { DELIVERABLE_READABLE_STATUSES, resolveDeliverable } from "@shared/acceptance-window";
@@ -11118,6 +11120,19 @@ app.get("/api/place-photos/:key", async (req, res) => {
     try {
       const { serviceId } = req.params;
       const { date } = req.query;
+      // L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): this route is unauthenticated and had no owner
+      // test at all, so a suspended earner's slots stayed readable and bookable here even after the
+      // listing and calendar reads stopped showing them. The owner test is the shared predicate the
+      // public reads use, which now carries the suspension clause.
+      //
+      // What this does NOT fix, and is recorded rather than quietly half-fixed: the route still
+      // returns raw rows including `bookedCount`, `providerId` and internal pricing, which is L2-3
+      // in the same audit and its own batch. This adds the standing gate; it does not redact the
+      // payload.
+      const service = await storage.getProviderServiceById(serviceId);
+      if (!service || !(await listingOwnerIsPublic(service.userId))) {
+        return res.status(404).json({ message: "Service not found" });
+      }
       const slots = await storage.getVendorAvailabilitySlots(serviceId, date as string | undefined);
       res.json(slots);
     } catch (error) {

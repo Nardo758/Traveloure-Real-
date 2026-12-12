@@ -90,6 +90,8 @@ import { QaSessionPanel } from "@/components/live/QaSessionPanel";
 import { ConciergeTaskLogButton } from "@/components/concierge-task-log";
 import { isConfirmedConciergeBooking } from "@/lib/concierge-task-copy";
 import { firstNameOf } from "@/lib/concierge-hire-copy";
+// B1-1: the one rule for whether Accept can succeed, read off the server's own paymentOnRecord.
+import { BOOKING_ACCEPT_COPY, acceptIsOfferable } from "@shared/booking-accept";
 
 // ─── Shared shapes ──────────────────────────────────────────────────────────
 
@@ -173,8 +175,14 @@ function BookingsSection() {
             : "The booking has been declined.",
       });
     },
-    onError: () => {
-      toast({ title: "Action failed", description: "Could not update booking status. Please try again.", variant: "destructive" });
+    onError: (err: any) => {
+      // B1-1: the server's own refusal, in its own words. This used to collapse every failure into
+      // "Please try again", which for an unpaid request was advice that could never work.
+      toast({
+        title: "Action failed",
+        description: parseApiErrorMessage(err, BOOKING_ACCEPT_COPY.updateFailed),
+        variant: "destructive",
+      });
     },
   });
 
@@ -230,15 +238,27 @@ function BookingsSection() {
                     )}
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
-                    <Button
-                      size="sm"
-                      className="bg-green-600 hover:bg-green-700 text-white"
-                      disabled={statusMutation.isPending}
-                      onClick={() => statusMutation.mutate({ id: booking.id, status: "confirmed" })}
-                      data-testid={`button-accept-booking-${booking.id}`}
-                    >
-                      Accept
-                    </Button>
+                    {/* B1-1: Accept is offered only when the server would accept it. An unpaid
+                        request says so instead of rendering a button whose 409 read "try again". */}
+                    {acceptIsOfferable(booking) ? (
+                      <Button
+                        size="sm"
+                        className="bg-green-600 hover:bg-green-700 text-white"
+                        disabled={statusMutation.isPending}
+                        onClick={() => statusMutation.mutate({ id: booking.id, status: "confirmed" })}
+                        data-testid={`button-accept-booking-${booking.id}`}
+                      >
+                        Accept
+                      </Button>
+                    ) : (
+                      <span
+                        className="text-xs text-console-mid self-center max-w-[22ch]"
+                        title={BOOKING_ACCEPT_COPY.awaitingPaymentHint}
+                        data-testid={`text-awaiting-payment-${booking.id}`}
+                      >
+                        {BOOKING_ACCEPT_COPY.awaitingPayment}
+                      </span>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"

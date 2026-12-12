@@ -2960,6 +2960,14 @@ router.get("/api/services/:id", async (req, res) => {
       if (!service || service.status !== "active" || service.approvalStatus !== "approved") {
         return res.status(404).json({ message: "Service not found" });
       }
+      // L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): the F2 gate above asks about the LISTING and never
+      // about its owner, so a suspended earner's calendar stayed public and bookable. The owner
+      // test is the same predicate the search and listing reads use, which now carries the
+      // suspension clause. ONE answer for an absent, unapproved and un-tradeable listing alike, so
+      // the route cannot be used to tell those apart.
+      if (!(await listingOwnerIsPublic(service.userId))) {
+        return res.status(404).json({ message: "Service not found" });
+      }
 
       const monthParam = typeof req.query.month === "string" ? req.query.month : undefined;
       const now = new Date();
@@ -3015,6 +3023,10 @@ router.get("/api/services/:id", async (req, res) => {
     try {
       const service = await storage.getProviderServiceById(req.params.id);
       if (!service || service.status !== "active" || service.approvalStatus !== "approved") {
+        return res.status(404).json({ message: "Service not found" });
+      }
+      // L2-1: the same owner test as the slot calendar above, for the same reason.
+      if (!(await listingOwnerIsPublic(service.userId))) {
         return res.status(404).json({ message: "Service not found" });
       }
       if (service.productShape !== "property" && service.productShape !== "property_room") {

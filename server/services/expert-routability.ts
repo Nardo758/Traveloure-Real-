@@ -32,6 +32,8 @@
  */
 import { sql, type SQL } from "drizzle-orm";
 import { isTestAccount, testAccountSql } from "./test-account";
+// L2-1: a suspended account is never routable. One predicate, shared with the public read paths.
+import { accountIsSuspended, notSuspendedSql } from "./account-standing";
 
 /** Email domains only seed files and fixtures use. */
 export const SEED_EXPERT_EMAIL_DOMAINS: readonly string[] = ["example.com", "example.org", "traveloure.test", "traveloure-qa.test"];
@@ -79,13 +81,21 @@ export function isRoutableExpert(input: {
   email: string | null | undefined;
   /** SH-1 item 12: `users.is_test`. A test account is never routable; SHOW_DEMO_EXPERTS never relaxes it. */
   isTest?: boolean | null;
+  /**
+   * L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): `users.is_suspended`. A suspended account is never
+   * routable, and nothing relaxes that either. OPTIONAL so every existing caller still compiles:
+   * absent reads as not suspended, which is what those callers meant before the column was
+   * consulted at all, and the SQL twin is the one the scorer and the directory actually read.
+   */
+  isSuspended?: boolean | null;
 }): boolean {
   return (
     input.applicationStatus === "approved" &&
     input.identityVerificationStatus === "verified" &&
     input.stripeConnectStatus === "complete" &&
     (showDemoExperts() || !isSeedExpertEmail(input.email)) &&
-    !isTestAccount({ isTest: input.isTest, email: input.email })
+    !isTestAccount({ isTest: input.isTest, email: input.email }) &&
+    !accountIsSuspended({ isSuspended: input.isSuspended })
   );
 }
 
@@ -105,7 +115,12 @@ export function routableExpertSql(conciergePoolUserId: string | null, editorialU
   const seedClause = showDemoExperts() ? sql`` : sql` AND NOT ${seedEmailSql(sql`u.email`)}`;
   // SH-1 item 12: a test account is never routable — its own clause, which SHOW_DEMO_EXPERTS does not relax.
   const testClause = sql` AND NOT ${testAccountSql(sql`u.is_test`, sql`u.email`)}`;
-  const routable = sql`(lef.status = 'approved' AND lef.identity_verification_status = 'verified' AND lef.stripe_connect_status = 'complete'${seedClause}${testClause})`;
+  // L2-1 (AUDIT-BACKOFFICE-OPS.md batch L2): a SUSPENDED account is never routable either, and like
+  // the test clause nothing relaxes it. Suspension appeared nowhere in this predicate, so a
+  // suspended expert kept being scored, matched to leads and treated as payout-routable while being
+  // unable to sign in and answer any of it.
+  const suspendedClause = sql` AND ${notSuspendedSql(sql`u.is_suspended`)}`;
+  const routable = sql`(lef.status = 'approved' AND lef.identity_verification_status = 'verified' AND lef.stripe_connect_status = 'complete'${seedClause}${testClause}${suspendedClause})`;
   // ED-1b: the Traveloure Editorial house account is never a match, whatever rows it carries.
   const notEditorial = editorialUserId ? sql`(u.id <> ${editorialUserId} AND ${routable})` : routable;
   return conciergePoolUserId ? sql`(u.id <> ${conciergePoolUserId} AND ${notEditorial})` : notEditorial;

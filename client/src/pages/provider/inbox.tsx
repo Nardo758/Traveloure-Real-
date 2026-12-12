@@ -39,6 +39,9 @@ import {
   PROVISIONAL_BOOKING_LABEL,
   PROVISIONAL_BOOKING_HINT,
 } from "@shared/booking-visibility";
+// B1-1: the one rule for whether Accept can succeed, read off the server's own paymentOnRecord.
+import { BOOKING_ACCEPT_COPY, acceptIsOfferable } from "@shared/booking-accept";
+import { parseApiErrorMessage } from "@/lib/api-error";
 import {
   Inbox as InboxIcon,
   CalendarDays,
@@ -586,16 +589,29 @@ function BookingCard({
           <div className="flex flex-col gap-2 flex-shrink-0">
             {showAcceptDecline && (
               <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                  disabled={statusMutation.isPending}
-                  onClick={() => statusMutation.mutate({ id: booking.id, status: "confirmed" })}
-                  data-testid={`button-accept-booking-${booking.id}`}
-                >
-                  <CheckCircle className="w-3.5 h-3.5 mr-1" />
-                  Accept
-                </Button>
+                {/* B1-1: Accept is offered only when the server would accept it. An unpaid request
+                    says so instead of rendering a button whose 409 read "try again". Decline stays
+                    available either way, so the row is never a dead end. */}
+                {acceptIsOfferable(booking as any) ? (
+                  <Button
+                    size="sm"
+                    className="bg-green-600 hover:bg-green-700 text-white"
+                    disabled={statusMutation.isPending}
+                    onClick={() => statusMutation.mutate({ id: booking.id, status: "confirmed" })}
+                    data-testid={`button-accept-booking-${booking.id}`}
+                  >
+                    <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                    Accept
+                  </Button>
+                ) : (
+                  <span
+                    className="text-xs text-console-mid self-center max-w-[22ch]"
+                    title={BOOKING_ACCEPT_COPY.awaitingPaymentHint}
+                    data-testid={`text-awaiting-payment-${booking.id}`}
+                  >
+                    {BOOKING_ACCEPT_COPY.awaitingPayment}
+                  </span>
+                )}
                 <Button
                   size="sm"
                   variant="outline"
@@ -697,8 +713,13 @@ function QueueSection({
             : "The traveler has been notified you declined.",
       });
     },
-    onError: () => {
-      toast({ title: "Update failed", description: "Could not update the booking. Please try again.", variant: "destructive" });
+    onError: (err: any) => {
+      // B1-1: the server's own refusal, in its own words.
+      toast({
+        title: "Update failed",
+        description: parseApiErrorMessage(err, BOOKING_ACCEPT_COPY.updateFailed),
+        variant: "destructive",
+      });
     },
   });
 

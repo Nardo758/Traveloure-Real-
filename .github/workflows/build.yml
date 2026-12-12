@@ -549,6 +549,11 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Identity verification is recoverable (batch L1)
         run: npx tsx --test shared/__tests__/identity-verification.test.ts server/__tests__/identity-recovery-rails.test.ts
+      # Batches L2 and B1 (AUDIT-BACKOFFICE-OPS.md): the suspension predicate rendered through
+      # PgDialect, the Accept rule as a pure rule, and the rails for both. No database, no Stripe.
+      - if: ${{ !cancelled() }}
+        name: Suspension and accept rails (batches L2, B1)
+        run: npx tsx --test shared/__tests__/booking-accept.test.ts server/__tests__/suspension-and-accept-rails.test.ts
       # N1-1: the back-office activity email kinds and their wording.
       - if: ${{ !cancelled() }}
         name: Earner activity email copy (N1-1)

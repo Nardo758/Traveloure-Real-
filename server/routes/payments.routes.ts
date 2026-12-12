@@ -23,6 +23,8 @@ import {
   // units of EACH claimed slot this booking holds — read back by every release path.
   CLAIMED_SLOT_UNITS_KEY,
 } from "../services/checkout-claim.service";
+// L2-1: a suspended owner's listing is refused at the claim, with its own code and its own copy.
+import { ACCOUNT_STANDING_COPY, ProviderSuspendedError } from "../services/account-standing";
 // D6 rails attribution (docs/DECISIONS.md ruling 61): the chain from a shared link to the single
 // fee resolver. §14/§18 — the ref SELECTS a band lane and can carry no rate, amount or identity;
 // every rate still comes from `fee_bands` through `resolveProviderRate`, one call, inside the
@@ -1644,6 +1646,11 @@ router.post("/api/checkout", isAuthenticated, requireVerifiedEmail("checkout"), 
           }
         }
       } catch (err) {
+        // L2-1: a suspended owner is refused with its own code. The traveler is told the listing is
+        // unavailable and never that the owner was suspended, which is the owner's business.
+        if (err instanceof ProviderSuspendedError) {
+          return res.status(409).json({ message: "listing_unavailable", detail: ACCOUNT_STANDING_COPY.listingUnavailable });
+        }
         if (err instanceof ProviderAwayError) {
           return res.status(409).json({ message: "provider_away", detail: err.message });
         }
