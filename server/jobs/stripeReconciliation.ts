@@ -112,6 +112,8 @@ import { filterUnsuppressedByKeys, reconciliationDigest } from "../services/reco
 import { bookings, adminNotifications, reconciliationExceptionSuppressions } from "@shared/schema";
 import type { ReconciliationExceptionKind } from "@shared/schema";
 import type { ReconciliationRail } from "@shared/reconciliation-kinds";
+// M2-2: the payout rail's verdict and its staleness rule, pure and shared.
+import { STUCK_PAYOUT_HOURS, classifyStuckPayout } from "@shared/payout-reconciliation";
 import { LATE_SUCCESS_REFUND_KEY, promotePaidCheckout } from "../services/checkout-claim.service";
 // Ledger `2026-09-21-membership-reconciliation`: §17's narrow exception, THIRD instance. The job
 // hands a drifted subscription to the ONE writer of `plan_memberships` and writes that table
@@ -268,6 +270,20 @@ export interface ReconciliationResult {
    */
   checkedSubscriptions: number;
   /**
+   * M2-2: payouts parked in `processing` past the staleness window that this pass examined, and
+   * Stripe transfers it read to decide them.
+   *
+   * NOT PERSISTED, and that is a stated limit rather than an oversight (section 17 rule 2 says
+   * every rail should have a column). A column means a migration, which is not in this lane, so
+   * these reach the response and the pass's log line only -- exactly where the ready-made rail's
+   * tallies lived before migration 301 gave them columns.
+   */
+  checkedStuckPayouts: number;
+  checkedTransfers: number;
+  /** True when the injected reader exposes no `listTransfers`, so the payout rail did not run. A
+   *  pass that did not look is not a pass that found nothing (section 13). */
+  payoutRailSkipped: boolean;
+  /**
    * Subscription ids this pass handed to the EXISTING `upsertStripeMembership` and which now carry
    * a converged membership row. §17's narrow exception, third instance (after `promotePaidCheckout`
    * on the cart rail and `notifyBuyerOfReadyMadeDelivery` on the ready-made rail): the job writes
@@ -308,6 +324,14 @@ export interface StripeReader {
    *  three, which is what lets the membership rail's whole drift matrix be proven against a real
    *  database with NO network and NO Stripe key. */
   listSubscriptions(createdGteUnix: number): Promise<Stripe.Subscription[]>;
+  /**
+   * M2-2 (AUDIT-BACKOFFICE-OPS.md batch M2). OPTIONAL, deliberately: seven existing suites
+   * implement this interface as a fake, and a required fifth method would break every one of them
+   * at the type level for a rail none of them exercises. A reader that does not list transfers
+   * SKIPS the payout rail and the result says `payout_rail_skipped`, which is the section 13 answer: the
+   * pass did not look, and that is not the same fact as finding no drift.
+   */
+  listTransfers?(createdGteUnix: number): Promise<Stripe.Transfer[]>;
 }
 
 function defaultStripeReader(): StripeReader | null {
@@ -329,6 +353,12 @@ function defaultStripeReader(): StripeReader | null {
         status: "all",
         limit: STRIPE_PAGE_LIMIT,
       })).data,
+    // M2-2: transfers are LISTED and matched on `metadata.payoutId`, which the transfer path writes
+    // server-side. They are deliberately not looked up by idempotency key: Stripe exposes no such
+    // lookup, and transfers are not in the Search API, so a scan of the window with a metadata
+    // match is the only way to ask "did this payout's transfer actually happen".
+    listTransfers: async (from) =>
+      (await stripe.transfers.list({ created: { gte: from }, limit: STRIPE_PAGE_LIMIT })).data,
   };
 }
 
@@ -444,6 +474,8 @@ export async function runStripeReconciliation(opts?: {
   onlyPurchaseIds?: string[];
   /** Restrict the MEMBERSHIP scan to these subscription ids. Same purpose as the two above. */
   onlySubscriptionIds?: string[];
+  /** Restrict the PAYOUT scan to these payout ids. Same purpose as the three above. */
+  onlyPayoutIds?: string[];
   /** Skip the DB write of the run + exception rows. Never used in production; the promotion
    *  path is unaffected. */
   dryRun?: boolean;
@@ -470,6 +502,9 @@ export async function runStripeReconciliation(opts?: {
     readyMadeAnnounceHandOffs: [],
     checkedSubscriptions: 0,
     membershipHandOffs: [],
+    checkedStuckPayouts: 0,
+    checkedTransfers: 0,
+    payoutRailSkipped: false,
     ranAt,
     mismatches: [],
   };
@@ -530,6 +565,22 @@ export async function runStripeReconciliation(opts?: {
     });
     base.checkedSubscriptions = membership.scannedSubscriptions;
     base.membershipHandOffs = membership.handOffs;
+
+    // -- PAYOUT RAIL (M2-2) -------------------------------------------------------------------
+    // Read AFTER the other four so an added Stripe call cannot delay the rails that were already
+    // here, and skipped entirely by a reader that does not expose transfers.
+    if (typeof reader.listTransfers === "function") {
+      const transfers = await reader.listTransfers(windowUnix);
+      base.checkedTransfers = transfers.length;
+      const payout = await scanPayoutRail({
+        transfers,
+        onlyPayoutIds: opts?.onlyPayoutIds,
+        exceptions,
+      });
+      base.checkedStuckPayouts = payout.scannedStuckPayouts;
+    } else {
+      base.payoutRailSkipped = true;
+    }
 
     base.exceptions = exceptions;
     base.mismatches = exceptions.map((e) => ({
@@ -652,6 +703,107 @@ export async function runStripeReconciliation(opts?: {
 //     the member was ever told is not this rail's question and it does not pretend otherwise.
 //   • A SUBSCRIPTION STRIPE NEVER RETURNED IS NOT SEEN AT ALL. This rail cannot detect a membership
 //     row whose subscription has vanished from Stripe; it reads forward from Stripe, not back.
+// -- PAYOUT RAIL (M2-2, AUDIT-BACKOFFICE-OPS.md batch M2) -------------------------------------
+//
+// WHY THIS RAIL EXISTS. This file is 1,958 lines about whether money and the database agree, and
+// before this rail it contained the words "transfer" and "payout" exactly zero times. Meanwhile the
+// admin transfer route deliberately PARKS a payout in `processing` whenever Stripe's answer is
+// unknown, writes an audit row telling an operator to reconcile it against the deterministic
+// transfer key, and answers 502 saying `requiresManualReview`. There was no reconciler and no
+// surface: the payout simply sat there, its reserved earnings unavailable to any other payout, with
+// nobody told. "Reconcile with Stripe" was an instruction addressed to nobody.
+//
+// DETECT, DON'T REPAIR -- AND THIS RAIL TAKES NO EXCEPTION TO THAT (section 17, this file's own
+// ruling). The three narrow hand-offs the other rails make are each to an EXISTING ratified writer
+// that moves no money (a claim promotion, a delivery notice, a membership upsert). Finishing a
+// parked payout is not that shape: flipping it to `completed` flips its earnings to `paid_out`, and
+// flipping it to `failed` releases reservations Stripe may already have acted on. Both are money
+// writes, and the parked route's own comment says why neither may be guessed -- "releasing them or
+// marking failed here could pay the same earnings twice". So this rail makes the stuck payout
+// VISIBLE, with the transfer id and amount an operator needs to finish it through the existing
+// mark-paid path, and takes no decision of its own. Completing a confirmed transfer automatically
+// is the natural next step and needs its own ratification; it is deliberately not taken here.
+//
+// STATED NEGATIVE SPACE (section 18d). It sees transfers CREATED inside the scan window, so a
+// payout parked longer ago than the window is reported as `payout_processing_no_transfer` on the
+// evidence available -- "Stripe has no transfer in the window", which the row's details say in
+// those words rather than claiming the transfer does not exist. It reads `metadata.payoutId`, the
+// only link the transfer carries, so a transfer sent outside this code path is invisible to it. It
+// does not tally into `reconciliation_runs`: every other rail has a persisted column and this one
+// would need a migration, which is not in this lane, so the count reaches the response and the log
+// line only, exactly as the ready-made rail's did before migration 301.
+
+async function scanPayoutRail(args: {
+  transfers: Stripe.Transfer[];
+  exceptions: ReconciliationException[];
+  /** Restrict to these payout ids -- operational scoping, and what lets a suite assert exact
+   *  per-pass counts without a neighbouring row changing them. */
+  onlyPayoutIds?: string[];
+  now?: Date;
+}): Promise<{ scannedStuckPayouts: number }> {
+  const { transfers, exceptions } = args;
+  const scope = args.onlyPayoutIds ? new Set(args.onlyPayoutIds) : null;
+  const now = args.now ?? new Date();
+  const staleBefore = new Date(now.getTime() - STUCK_PAYOUT_HOURS * 60 * 60 * 1000);
+
+  // Both payout tables in ONE read, labelled by ledger, so the rail cannot drift between them.
+  // `processed_at` is when the claim flipped to processing; `requested_at` is the fallback for a row
+  // that carries no processed stamp. A row with neither is included rather than skipped: a payout
+  // that is processing with no timestamp at all is itself a thing to look at (section 13).
+  const rowsRes = await db.execute(sql`
+    SELECT 'expert' AS ledger, id, expert_id AS owner_id, amount, status, processed_at, requested_at,
+           transaction_id AS transfer_ref
+      FROM expert_payouts
+     WHERE status = 'processing'
+       AND (COALESCE(processed_at, requested_at) IS NULL OR COALESCE(processed_at, requested_at) < ${staleBefore})
+    UNION ALL
+    SELECT 'provider' AS ledger, id, provider_id AS owner_id, amount, status, processed_at, requested_at,
+           payout_reference AS transfer_ref
+      FROM provider_payouts
+     WHERE status = 'processing'
+       AND (COALESCE(processed_at, requested_at) IS NULL OR COALESCE(processed_at, requested_at) < ${staleBefore})`);
+
+  const stuck = ((rowsRes.rows ?? []) as any[]).filter((r) => !scope || scope.has(String(r.id)));
+  if (stuck.length === 0) return { scannedStuckPayouts: 0 };
+
+  // `metadata.payoutId` is what the transfer path writes server-side; it is the only link.
+  const transferByPayoutId = new Map<string, Stripe.Transfer>();
+  for (const t of transfers) {
+    const payoutId = (t.metadata as any)?.payoutId;
+    if (typeof payoutId === "string" && payoutId) transferByPayoutId.set(payoutId, t);
+  }
+
+  for (const row of stuck) {
+    const payoutId = String(row.id);
+    const transfer = transferByPayoutId.get(payoutId);
+    // The VERDICT is the one pure rule in shared/payout-reconciliation.ts (section 18 rule 1), so
+    // the whole matrix is provable with no database and this function stays the reads.
+    const verdict = classifyStuckPayout(
+      {
+        payoutId,
+        ledger: String(row.ledger) === "expert" ? "expert" : "provider",
+        ownerId: String(row.owner_id ?? ""),
+        amountDollars: Number.parseFloat(String(row.amount ?? "0")),
+        transferRefOnRow: row.transfer_ref ?? null,
+        parkedSince: row.processed_at ?? row.requested_at ?? null,
+      },
+      transfer ? { id: transfer.id, amount: Number(transfer.amount ?? 0), currency: transfer.currency ?? null } : null,
+    );
+    exceptions.push({
+      rail: "payout",
+      kind: verdict.kind,
+      severity: verdict.severity,
+      dedupeKey: verdict.dedupeKey,
+      expectedAmount: verdict.expectedAmount,
+      actualAmount: verdict.actualAmount,
+      currency: verdict.currency,
+      details: verdict.details,
+    });
+  }
+
+  return { scannedStuckPayouts: stuck.length };
+}
+
 async function scanMembershipRail(args: {
   subscriptions: Stripe.Subscription[];
   exceptions: ReconciliationException[];

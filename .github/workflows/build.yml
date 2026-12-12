@@ -537,6 +537,12 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Earner ledger is single (batch M1)
         run: npx tsx --test shared/__tests__/earner-ledger.test.ts server/__tests__/earner-ledger-rails.test.ts
+      # Batches M2 and M3 (AUDIT-BACKOFFICE-OPS.md): the stuck-payout verdict as a pure rule, and
+      # the rails for the coordination refund's record, the payout reconciliation rail and the
+      # provider payable balance. No database, no Stripe key.
+      - if: ${{ !cancelled() }}
+        name: Money leaves a trace (batches M2, M3)
+        run: npx tsx --test shared/__tests__/payout-reconciliation.test.ts server/__tests__/money-trace-rails.test.ts
       # N1-1: the back-office activity email kinds and their wording.
       - if: ${{ !cancelled() }}
         name: Earner activity email copy (N1-1)

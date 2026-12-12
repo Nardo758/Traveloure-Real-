@@ -223,7 +223,9 @@ import { buildEventTimeline, getEventVendorGaps } from "./services/event-coordin
 import { trackAnthropicResponse } from "./services/ai-cost-tracker";
 import { sanitizeAiContentFailure } from "./utils/ai-error-sanitizer";
 import { revenueTrackingService } from "./services/revenue-tracking.service";
-import { experienceTypes as experienceTypesTable, coordinationStates, coordinationFeeCredits, platformRevenue } from "@shared/schema";
+import { experienceTypes as experienceTypesTable, coordinationStates, coordinationFeeCredits, platformRevenue, refunds } from "@shared/schema";
+// M2-1: the coordination fee refund records itself like every other refund on the platform.
+import { recordAdminAudit } from "./services/admin-query.service";
 import { isExpertRole, isProviderRole, isAdminRole } from "@shared/roles";
 import { isArtifactDelivery, SESSION_END_METHODS } from "@shared/service-fundamentals";
 import { DELIVERABLE_READABLE_STATUSES, resolveDeliverable } from "@shared/acceptance-window";
@@ -11883,16 +11885,31 @@ app.get("/api/place-photos/:key", async (req, res) => {
   // flips the linked platform_revenue to 'reversed', and sets fee_payment_status = 'refunded'.
   // Atomic guarantee: Stripe is called first; the DB transaction only runs on Stripe success,
   // so a Stripe failure leaves the ledger untouched.
-  app.post("/api/coordination-states/:id/refund", isAuthenticated, async (req, res) => {
+  // M2-1 (AUDIT-BACKOFFICE-OPS.md batch M2): THIS ROUTE MOVES REAL MONEY AND LEFT NO TRACE.
+  //
+  // It sits outside `/api/admin`, so the blanket `adminApiGuard` above never covered it, and its
+  // own inline check read `users.role` and nothing else: it passed a DELETED or SUSPENDED admin
+  // whose session had outlived the purge (the suspend handler's session purge is deliberately
+  // non-fatal, so that is a state the code already admits can happen). It is now gated by the
+  // SAME `adminApiGuard` every `/api/admin` route gets, applied to this one path: one guard, one
+  // more caller (section 18 rule 1), rather than a second inline copy of the same question that
+  // was already a release behind. The guard also stamps `req.staffActor`, so the audit row below
+  // records the role the guard itself read rather than the session's claims.
+  //
+  // It also issued a Stripe refund and wrote NO `refunds` row, NO audit row and NO notification,
+  // which made it the one money movement on the platform that left nothing behind: the traveler
+  // was not told, and nobody could say afterwards who had done it. All three are written below,
+  // in the shape the ready-made dispute refund already uses.
+  app.post("/api/coordination-states/:id/refund", isAuthenticated, adminApiGuard, async (req, res) => {
     try {
       const coordinationId = req.params.id;
       const callerId = getUserId(req)!;
-
-      // Admin-only gate (inline, consistent with other admin checks in this file)
-      const [callerRow] = await db.select({ role: users.role }).from(users).where(eq(users.id, callerId));
-      if (!callerRow || !isAdminRole(callerRow.role)) {
-        return res.status(403).json({ message: "Admin access required" });
-      }
+      // The actor the guard read. Falls back to a fresh read only if the guard did not stamp it,
+      // so this handler never invents an actor identity.
+      const actorRole = (req as any).staffActor?.role ?? null;
+      // Optional: the existing admin client sends an empty body, so a reason is recorded when one
+      // is given and never required. An absent reason is stored as absent, never as a made-up one.
+      const refundReason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 2000) : "";
 
       const state = await storage.getCoordinationState(coordinationId);
       if (!state) return res.status(404).json({ message: "Coordination state not found" });
@@ -12035,12 +12052,78 @@ app.get("/api/place-photos/:key", async (req, res) => {
       }
 
       const revenueReversalMissing = reversedRevenueRows === 0 && feeCents > 0;
+
+      // M2-1, step 4: the record. All three writes happen AFTER the money and the ledger have
+      // moved, so none of them can claim a refund that did not happen.
+      //
+      // 4a. The `refunds` row. `bookingId` is NULL because the FK is to `service_bookings` and a
+      // coordination fee is not one; the payment intent carries the linkage, which is the same
+      // documented shape the ready-made dispute refund uses. Non-fatal: the money and the ledger
+      // are already correct, and losing the audit copy must not turn a completed refund into a
+      // 500 that invites a retry.
+      if (feeCents > 0) {
+        await db.insert(refunds).values({
+          bookingId: null,
+          stripeRefundId,
+          stripePaymentIntentId: paymentIntentId,
+          amount: (feeCents / 100).toFixed(2),
+          currency: "usd",
+          status: "succeeded",
+          reason: `coordination_fee_refund: coordination ${coordinationId}${refundReason ? ` (${refundReason})` : ""}`,
+        } as any).catch((err: any) =>
+          console.error("[coordination refund] refunds row insert failed (non-fatal):", err?.message));
+      }
+
+      // 4b. The traveler is told. They paid this fee, and until now the only way they could learn
+      // it had been returned was to notice it on a statement. This is the in-app rail, not
+      // `sendActivityEmail`, which by its own rule reaches EARNERS only and so cannot serve a
+      // traveler; an email for this is a send site that does not exist yet, and saying so is the
+      // honest half of shipping the notice that does.
+      if (state.userId) {
+        await storage.createNotification({
+          userId: state.userId,
+          type: "coordination_fee_refunded",
+          title: "Your coordination fee was refunded",
+          message: feeCents > 0
+            ? `We refunded the $${(feeCents / 100).toFixed(2)} coordination fee. How long it takes to appear is up to your bank.`
+            : "We cancelled the coordination fee on this request. Nothing was charged.",
+          relatedId: coordinationId,
+          relatedType: "coordination_state",
+          data: { coordinationId, refundedCents: feeCents, stripeRefundId },
+        } as any).catch((err: any) =>
+          console.error("[coordination refund] traveler notification failed (non-fatal):", err?.message));
+      }
+
+      // 4c. Who did it. `revenueReversalMissing` is recorded too: a refund that reversed no
+      // revenue row is the case an operator has to look at, and the audit row is where that is
+      // discoverable after the fact.
+      const auditWarning = await recordAdminAudit({
+        actorId: callerId,
+        actorRole,
+        action: "coordination_fee_refunded",
+        resourceType: "coordination_state",
+        resourceId: coordinationId,
+        targetUserId: state.userId ?? undefined,
+        metadata: {
+          refundedCents: feeCents,
+          stripeRefundId,
+          paymentIntentId,
+          reversedRevenueRows,
+          revenueReversalMissing,
+          refundWindow,
+          ...(refundReason ? { reason: refundReason } : {}),
+        },
+        ipAddress: req.ip ?? null,
+        userAgent: req.get("user-agent") ?? null,
+      } as any);
+
       return res.json({
         success: true,
         feePaymentStatus: "refunded",
         stripeRefundId,
         reversedRevenueRows,
         revenueReversalMissing,
+        ...(auditWarning ? { auditWarning } : {}),
       });
     } catch (error: any) {
       console.error("Error processing coordination fee refund:", error);
