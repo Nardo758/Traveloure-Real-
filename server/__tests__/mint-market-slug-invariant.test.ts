@@ -193,7 +193,7 @@ function tripInsertSites(): Array<{ file: string; line: number; window: string }
         lines.forEach((line, i) => {
           if (!INSERT_RES.some((re) => re.test(line))) return;
           out.push({
-            file: path.relative(ROOT, full),
+            file: path.relative(ROOT, full).split(path.sep).join("/"),
             line: i + 1,
             window: lines.slice(i, Math.min(lines.length, i + 40)).join("\n"),
           });

@@ -11,15 +11,15 @@ A seeded Wikimedia Commons file is not a rule but a fact: it is credited on the 
 
 | | |
 |---|---:|
-| routes with a photo surface | **80** |
-| off the photo rule (the site map's `(off-rule)` rows) | **14** |
-| surfaces drawing a credited Wikimedia Commons file | **11** |
-| literal Unsplash addresses in the scanned trees | **102** |
-| …of those, in production code | **55** |
+| routes with a photo surface | **87** |
+| off the photo rule (the site map's `(off-rule)` rows) | **15** |
+| surfaces drawing a credited Wikimedia Commons file | **12** |
+| literal Unsplash addresses in the scanned trees | **116** |
+| …of those, in production code | **60** |
 | …of those, under the approved momentum exception (Leon, Nov 29 2026) | **64** |
-| …of those, outside the exception | **38** |
+| …of those, outside the exception | **52** |
 
-By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **64** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **2** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
+By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.service.ts) **2** · none **70** · none (Places photos are live and attributed) **6** · none — Kyoto closed by #2128; other cities are seed debt **3** · none — host gallery on the detail page **1** · none — host-owned **1** · none — the rail uses the approved Unsplash exception **1**.
 
 ## Surfaces
 
@@ -28,6 +28,8 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `/` | city rail: 21 Unsplash photos under the Leon exception (Nov 29); landing art is own | none | none — the rail uses the approved Unsplash exception | n |
 | `/admin/affiliate-partners` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/ai-costs` | mixed: host uploads, partner logos; no photo surface | none | none | n |
+| `/admin/ai-keys` | mixed: host uploads, partner logos; no photo surface | none | none | n |
+| `/admin/ai-models` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/analytics` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/analytics/cross-sell` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/analytics/discover` | mixed: host uploads, partner logos; no photo surface | none | none | n |
@@ -57,6 +59,9 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `/admin/feedback` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/gem-candidates` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/gem-photo-backfill` | mixed: host uploads, partner logos; no photo surface | none | none | n |
+| `/admin/local-events` | mixed: host uploads, partner logos; no photo surface | none | none | n |
+| `/admin/market-builder` | mixed: host uploads, partner logos; no photo surface | none | none | n |
+| `/admin/market-builder/:id` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/markets` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/message-moderation` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/message-moderation/:id/context` | mixed: host uploads, partner logos; no photo surface | none | none | n |
@@ -86,8 +91,10 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `/admin/ticker` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/tourism-analytics` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/users` | mixed: host uploads, partner logos; no photo surface | none | none | n |
+| `/admin/venues` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/admin/waitlist` | mixed: host uploads, partner logos; no photo surface | none | none | n |
 | `/cart` | content-line imageUrl (supplier upload or Wikimedia seed) | B | none | **y** |
+| `/discover/:city` | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) | B | none — Kyoto closed by #2128; other cities are seed debt | **y** |
 | `/discover/location/:city` | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) | B | none — Kyoto closed by #2128; other cities are seed debt | **y** |
 | `/events` | event imageUrl from the seed (Wikimedia Commons after 446) | B | none | **y** |
 | `/events/:sourceId` | event imageUrl from the seed (Wikimedia Commons after 446) | B | none | **y** |
@@ -114,15 +121,20 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 |---|---|---|---|
 | `client/src/components/__tests__/row250-photo-fallback.test.tsx:85` | `https://images.unsplash.com/photo-missing` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/__tests__/sh1-claims-removed.test.tsx:127` | `https://images.unsplash.com/photo-1555400038-63f5ba517a47?auto=format&fit=crop&w=1280&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `client/src/components/city-feed-card.tsx:63` | `(component)` | production | none — a comment, not an address |
-| `client/src/components/plancard/__tests__/row-cms1.test.tsx:35` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `client/src/components/plancard/__tests__/row-cms1.test.tsx:39` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/components/bento/__tests__/bento-blueprint.test.tsx:264` | `https://images.unsplash.com/photo-1545569341-9eb8b30979d9?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/components/city-feed-card.tsx:65` | `(component)` | production | none — a comment, not an address |
+| `client/src/components/details/__tests__/photo-credit-links.test.tsx:43` | `https://images.unsplash.com/photo-x` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/components/plancard/__tests__/row-cms1.test.tsx:34` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/components/plancard/__tests__/row-cms1.test.tsx:38` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/components/ui/experience-card.tsx:11` | `https://images.unsplash.com/photo-<ID>?auto=format&fit=crop&w=800&q=80` | production | none — legacy card, no seed writes it |
 | `client/src/lib/__tests__/photo-provenance.test.ts:41` | `https://images.unsplash.com/photo-123?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/lib/__tests__/photo-provenance.test.ts:43` | `https://images.unsplash.com/photo-123?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `client/src/lib/__tests__/r2-3-photo-srcset.test.ts:62` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `client/src/lib/__tests__/r2-3-photo-srcset.test.ts:66` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/lib/__tests__/r2-3-photo-srcset.test.ts:64` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/lib/__tests__/r2-3-photo-srcset.test.ts:68` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/lib/__tests__/r2-3-photo-srcset.test.ts:98` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `client/src/lib/__tests__/ready-made-preview.test.tsx:115` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `client/src/lib/recruit-anchor-covers.ts:74` | `https://images.unsplash.com/photo-1780761424314-ba31d4cef72f?crop=entropy&cs=tinysrgb&fit=max&fm` | production | unassigned — inspect |
+| `client/src/lib/recruit-anchor-covers.ts:117` | `https://images.unsplash.com/photo-1758781929323-7c1b1dd380cb?auto=format&fit=crop&w=1600&q=80` | production | unassigned — inspect |
 | `client/src/lib/unsplash.ts:12` | `(component)` | production | F — the URL optimiser, not the pipeline |
 | `e2e/supply-demand/s1-provider-publish.spec.ts:396` | `https://images.unsplash.com/photo-1545048702-79362596cdc9` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `playwright/photo-rule-captures/capture-cities.mjs:21` | `https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800` | test/fixture | none — a fixture asserts a shape; it draws nothing |
@@ -154,17 +166,23 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `server/migrations/449_momentum_unsplash_photos.sql:87` | `https://images.unsplash.com/photo-1614932750312-440cdfc45fea?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
 | `server/migrations/449_momentum_unsplash_photos.sql:91` | `https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1280&q=80` | migration | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/__tests__/city-events-photo-gate.test.ts:11` | `https://images.unsplash.com/photo-1?w=600` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `shared/__tests__/city-events-photo-gate.test.ts:32` | `https://images.unsplash.com/photo-1637679105331-abc` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-events-photo-gate.test.ts:34` | `https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/city-events-photo-gate.test.ts:39` | `https://images.unsplash.com/photo-1637679105331-abc` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/city-events.test.ts:164` | `https://images.unsplash.com/photo-1?auto=format&fit=crop&w=1280&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/city-events.test.ts:180` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/city-photos.test.ts:4` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/city-photos.test.ts:24` | `https://images.unsplash.com/photo-` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/expert-content.test.ts:62` | `https://images.unsplash.com/p` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:30` | `https://images.unsplash.com/photo-1548165892-cd6be85a7f69?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:31` | `https://images.unsplash.com/photo-1580917922805-21d32edd27e3?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
 | `shared/__tests__/kyoto-1796-followups.test.ts:32` | `https://images.unsplash.com/photo-1601823984263-6ec76b4c8aaf?auto=format&fit=crop&w=800&q=80` | test/fixture | none — a fixture asserts a shape; it draws nothing |
-| `shared/city-events.ts:267` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
-| `shared/city-events.ts:291` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
-| `shared/city-events.ts:302` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
+| `shared/__tests__/share-brand.test.ts:48` | `(component)` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/share-brand.test.ts:49` | `https://images.unsplash.com/photo-1234?w=1200` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/share-brand.test.ts:50` | `https://source.unsplash.com/1600x900/?kyoto` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/__tests__/share-brand.test.ts:83` | `https://images.unsplash.com/photo-1` | test/fixture | none — a fixture asserts a shape; it draws nothing |
+| `shared/city-events.ts:269` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
+| `shared/city-events.ts:293` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
+| `shared/city-events.ts:304` | `https://images.unsplash.com/` | production | the photo gate (R975: own, Commons, or credited Unsplash) — not a photo |
 | `shared/city-photos.ts:14` | `https://images.unsplash.com/…` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:27` | `https://images.unsplash.com/photo-1624935851312-845758a99160?auto=format&fit=crop&w=1280&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
 | `shared/city-photos.ts:28` | `https://images.unsplash.com/photo-1624935851312-845758a99160?auto=format&fit=crop&w=640&q=80` | production | allowed — Unsplash exception (Leon, Nov 29) |
@@ -214,6 +232,9 @@ By owning lane: F — ready-made hero **3** · F — ready-made hero (unsplash.s
 | `shared/kyoto-seed-cleanup.ts:184` | `https://images.unsplash.com/photo-1569144157591-c60f3f82f137?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-seed-cleanup.ts:197` | `https://images.unsplash.com/photo-1564419320461-6870880221ad?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
 | `shared/kyoto-seed-cleanup.ts:211` | `https://images.unsplash.com/photo-1492571350019-22de08371fd3?auto=format&fit=crop&w=800&q=80` | production | unassigned — inspect |
+| `shared/share-brand.ts:22` | `(component)` | production | unassigned — inspect |
+| `shared/share-brand.ts:47` | `(component)` | production | unassigned — inspect |
+| `shared/share-brand.ts:53` | `(component)` | production | unassigned — inspect |
 
 ## How to read a column
 

@@ -39,6 +39,7 @@ export async function makeFrozenCopy(listing: FrozenSource): Promise<string> {
     .limit(1);
   if (!source) throw new Error(`build ${listing.sourceTripId} not found`);
   const trackingNumber = await storage.generateTrackingNumber("TRV");
+  // trip-mint-owner-ok: frozen ready-made copy, userId and authorId NULL by design, no owner principal
   const [frozen] = await db
     .insert(trips)
     .values({

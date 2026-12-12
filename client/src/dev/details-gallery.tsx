@@ -302,7 +302,7 @@ const READY_MADE = {
   title: "Three days in Kyoto: temples and tea",
   market: "Kyoto",
   durationDays: 3,
-  price: 900,
+  price: 900, // fee-literal-ok: dev gallery fixture listing price, not a fee
   description:
     "A plan package built by a local expert: three paced days with the walking already worked out.",
   // The server's own shapes (GET /api/ready-made/:id): one derived headline per day, the migration 482 transport

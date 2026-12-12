@@ -7,7 +7,7 @@
  * after the link is off, edit does not, the plan cap and the rate limit, no PII in logs, no IP or
  * user agent stored, and the public payload still carries no reply data.
  *
- * Run: npx tsx --test server/routes/plan-share-rsvp.routes.test.ts
+ * Run: npx tsx --test server/routes/__tests__/plan-share-rsvp.routes.test.ts
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -23,13 +23,13 @@ process.env.NODE_ENV ??= "test";
 delete process.env.RESEND_API_KEY;
 delete process.env.RATE_LIMIT_LOOPBACK_SKIP;
 
-const { pool, db } = await import("../db");
-const { setupAuth } = await import("../replit_integrations/auth/replitAuth");
-const { registerAuthRoutes } = await import("../replit_integrations/auth/routes");
-const { setupEmailAuth } = await import("../replit_integrations/auth/emailAuth");
+const { pool, db } = await import("../../db");
+const { setupAuth } = await import("../../replit_integrations/auth/replitAuth");
+const { registerAuthRoutes } = await import("../../replit_integrations/auth/routes");
+const { setupEmailAuth } = await import("../../replit_integrations/auth/emailAuth");
 const { trips, experienceTypes, userExperiences, planShareRsvps } = await import("@shared/schema");
-const { logger } = await import("../infrastructure/logger");
-const planShareRoutes = (await import("./plan-share.routes")).default;
+const { logger } = await import("../../infrastructure/logger");
+const planShareRoutes = (await import("../plan-share.routes")).default;
 
 const DISPOSABLE = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0", ""]);
 const dbHost = new URL(process.env.DATABASE_URL ?? "postgres://localhost/traveloure").hostname;

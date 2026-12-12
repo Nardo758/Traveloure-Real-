@@ -10,14 +10,14 @@ Role, Revision 3 board coverage and image sources are audit judgements from the 
 
 | | |
 |---|---:|
-| routes total | **264** |
-| without a Revision 3 board | **248** |
-| old surface only (R3 off for this route) | **260** |
-| never captured by a spec | **96** |
-| off the photo rule | **14** |
+| routes total | **275** |
+| without a Revision 3 board | **259** |
+| old surface only (R3 off for this route) | **271** |
+| never captured by a spec | **107** |
+| off the photo rule | **15** |
 | approved photo exception (cited, not off-rule) | **1** |
 
-By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
+By role: signed-out 33 · traveler 89 · expert 43 · provider 42 · admin 68.
 
 ## Routes
 
@@ -29,6 +29,8 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/admin` | admin | old only | none | none | 0 | y | redirect |
 | `/admin/affiliate-partners` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/ai-costs` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
+| `/admin/ai-keys` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
+| `/admin/ai-models` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/analytics` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 3 | y | admin console shell |
 | `/admin/analytics/cross-sell` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/analytics/discover` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
@@ -58,6 +60,9 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/admin/feedback` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/gem-candidates` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/gem-photo-backfill` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | y | admin console shell |
+| `/admin/local-events` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
+| `/admin/market-builder` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
+| `/admin/market-builder/:id` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/markets` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/message-moderation` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/message-moderation/:id/context` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
@@ -87,8 +92,9 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/admin/ticker` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/tourism-analytics` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | y | admin console shell |
 | `/admin/users` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | y | admin console shell |
+| `/admin/venues` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | n | admin console shell |
 | `/admin/waitlist` | admin | old only | none | mixed: host uploads, partner logos; no photo surface | 0 | y | admin console shell |
-| `/ai-assistant` | traveler | old only | none | none | 0 | y | dashboard shell |
+| `/ai-assistant` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |
 | `/architecture` | signed-out | old only | none | none | 0 | y | bare |
 | `/become-expert` | expert | old only | none | none | 4 | y | bare |
 | `/become-provider` | provider | old only | none | none | 0 | y | bare |
@@ -99,24 +105,25 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/browse` | traveler | old only | none | none | 0 | y | redirect |
 | `/capture/momentum-tiles` | traveler | old only | none | none | 0 | y | bare |
 | `/careers` | signed-out | old only | none | none | 0 | n | app shell (sidebar + banner) |
-| `/cart` | traveler | old only | none | content-line imageUrl (supplier or Unsplash seed) **(off-rule)** | 0 | y | browse shell |
+| `/cart` | traveler | old only | none | content-line imageUrl (supplier or Unsplash seed) **(off-rule)** | 0 | y | app shell (sidebar + banner, in page) |
 | `/chat` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |
 | `/checkout` | traveler | old only | none | none | 0 | y | redirect |
-| `/city/:slug` | traveler | old only | none | none | 0 | y | redirect |
+| `/city/:slug` | traveler | old only | none | none | 0 | y | bare |
 | `/concierge` | traveler | old only | none | none | 0 | y | redirect |
 | `/contact` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/contracts/:id` | traveler | old only | none | none | 0 | n | traveler app shell (sidebar) |
 | `/create-trip` | traveler | old only | none | none | 0 | y | redirect |
-| `/credits` | traveler | old only | none | none | 0 | y | redirect |
+| `/credits` | traveler | old only | none | none | 0 | y | bare |
 | `/credits-billing` | traveler | old only | none | none | 0 | y | redirect |
-| `/dashboard` | traveler | old only | none | none | 1 | y | traveler app shell (sidebar) |
+| `/dashboard` | traveler | old only | none | none | 0 | y | bare |
 | `/dashboard/listing` | traveler | old only | none | none | 5 | n | traveler app shell (sidebar) |
 | `/dashboard/listing/:id` | traveler | old only | none | none | 5 | n | traveler app shell (sidebar) |
 | `/deals` | traveler | old only | none | none | 1 | y | app shell (sidebar + banner) |
-| `/destinations` | signed-out | old only | none | none | 0 | y | browse shell |
+| `/destinations` | signed-out | old only | none | none | 0 | y | bare |
 | `/discover` | signed-out | old only | none | none | 0 | y | bare |
 | `/discover-experiences` | traveler | old only | none | none | 0 | y | redirect |
-| `/discover/location/:city` | traveler | old only | V10 V26 V27 | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) **(off-rule)** | 0 | y | browse shell (in page) |
+| `/discover/:city` | traveler | old only | none | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) **(off-rule)** | 0 | n | bare |
+| `/discover/location/:city` | traveler | old only | V10 V26 V27 | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) **(off-rule)** | 0 | y | app shell (sidebar + banner, in page) |
 | `/ea/ai-assistant` | provider | old only | none | none | 0 | n | provider console shell |
 | `/ea/calendar` | provider | old only | none | none | 0 | n | provider console shell |
 | `/ea/clients` | provider | old only | none | none | 0 | n | provider console shell |
@@ -132,6 +139,7 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/ea/trips` | provider | old only | none | none | 0 | n | provider console shell |
 | `/ea/venues` | provider | old only | none | none | 0 | n | provider console shell |
 | `/earn` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner, in page) |
+| `/email/weekend-digest/unsubscribe` | traveler | old only | none | none | 0 | n | app shell (sidebar + banner) |
 | `/events` | signed-out | old only | V9 V10 V26 | event imageUrl (Unsplash seeds) **(off-rule)** | 0 | y | browse shell |
 | `/events/:sourceId` | traveler | old only | V9 V10 V26 | event imageUrl (Unsplash seeds) **(off-rule)** | 0 | n | browse shell |
 | `/executive-assistant` | traveler | old only | none | none | 0 | n | app shell (sidebar + banner) |
@@ -160,6 +168,7 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/expert/earnings` | expert | old only | none | none | 0 | y | redirect |
 | `/expert/inbox` | expert | old only | none | none | 2 | y | expert console shell |
 | `/expert/leaderboard` | expert | old only | none | none | 0 | y | redirect |
+| `/expert/local-events` | expert | old only | none | none | 0 | n | expert console shell |
 | `/expert/messages` | expert | old only | none | none | 0 | y | redirect |
 | `/expert/messages/:clientId` | expert | old only | none | none | 0 | y | redirect |
 | `/expert/money` | expert | old only | none | none | 0 | y | expert console shell |
@@ -180,7 +189,7 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/expert/verification` | expert | old only | none | none | 0 | n | redirect |
 | `/expert/workspace` | expert | old only | none | none | 10 | y | expert console shell |
 | `/expert/workspace/:tripId` | expert | old only | none | none | 10 | y | expert console shell |
-| `/experts` | signed-out | old only | V12 V14 | host avatar uploads; ready-made heroes are Unsplash **(off-rule)** | 0 | y | browse shell |
+| `/experts` | signed-out | old only | V12 V14 | host avatar uploads; ready-made heroes are Unsplash **(off-rule)** | 0 | y | app shell (sidebar + banner, in page) |
 | `/experts/:id` | traveler | old only | V12 V13 V14 | host avatar uploads; ready-made heroes are Unsplash **(off-rule)** | 0 | y | bare |
 | `/explore` | traveler | old only | none | none | 0 | y | redirect |
 | `/faq` | signed-out | old only | none | none | 0 | n | redirect |
@@ -194,14 +203,14 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/how-it-works` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/inbox` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |
 | `/invite/:token` | traveler | old only | none | none | 0 | n | app shell (sidebar + banner) |
-| `/itinerary-comparison/:id` | traveler | old only | none | none | 0 | y | dashboard shell |
+| `/itinerary-comparison/:id` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |
 | `/itinerary-view/:token` | traveler | old only | none | none | 1 | y | bare |
 | `/itinerary/:id` | traveler | old only | none | none | 0 | y | redirect |
 | `/kyoto` | signed-out | old only | none | none | 0 | y | bare |
 | `/landing-mockups` | signed-out | old only | none | none | 1 | y | bare |
 | `/layout-mock` | traveler | old only | none | none | 0 | y | bare |
 | `/local-experts` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
-| `/local-experts/:id` | traveler | old only | none | none | 0 | n | bare |
+| `/local-experts/:id` | traveler | old only | none | none | 0 | n | browse shell (in page) |
 | `/login` | signed-out | old only | none | none | 0 | y | bare |
 | `/marketplace` | traveler | old only | none | none | 0 | y | redirect |
 | `/my-bookings` | traveler | old only | none | none | 0 | y | bare |
@@ -210,23 +219,24 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/my-trips` | traveler | old only | none | none | 0 | y | bare |
 | `/notifications` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |
 | `/optimize` | traveler | old only | none | none | 0 | y | redirect |
-| `/p/:handle` | traveler | old only | none | none | 0 | y | bare |
+| `/p/:handle` | traveler | old only | none | none | 0 | y | browse shell (in page) |
 | `/partner-with-us` | traveler | old only | none | none | 0 | y | redirect |
 | `/payment` | traveler | old only | none | none | 0 | y | redirect |
 | `/places` | signed-out | old only | none | none | 0 | y | bare |
-| `/places/:city` | traveler | old only | V10 V26 V27 | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) **(off-rule)** | 0 | y | app shell (sidebar + banner) |
+| `/places/:city` | traveler | old only | V10 V26 V27 | gem photos: Kyoto = credited Wikimedia Commons (446); other cities = Unsplash seed rows (56) **(off-rule)** | 0 | y | redirect |
+| `/plan-share/:token` | traveler | old only | none | none | 0 | n | bare |
 | `/plans` | traveler | old only | V24 | none (empty plan shows destination art) | 0 | y | redirect |
 | `/plans/:tripId` | traveler | both | V1 V2 V5 V6 V7 V8 V8a V15 V23 V24 V27 V28 V29 V32 | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | plan shell |
-| `/plans/:tripId/compare/:setId` | traveler | old only | V8 | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | n | dashboard shell |
-| `/plans/:tripId/guests` | traveler | old only | none | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | dashboard shell |
-| `/plans/:tripId/stays/:itemId/booked` | traveler | old only | none | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | dashboard shell |
+| `/plans/:tripId/compare/:setId` | traveler | old only | V8 | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | n | plan shell |
+| `/plans/:tripId/guests` | traveler | old only | none | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | traveler app shell (sidebar) |
+| `/plans/:tripId/stays/:itemId/booked` | traveler | old only | none | host (ours), Wikimedia CC/PD, Google Places live — all attributed **(off-rule)** | 0 | y | traveler app shell (sidebar) |
 | `/plans/new` | traveler | old only | V23 | none (empty plan shows destination art) | 0 | y | app shell (sidebar + banner) |
 | `/plans/past` | traveler | old only | V33 | none (empty plan shows destination art) | 0 | y | bare |
 | `/plus/occasions` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/press` | signed-out | old only | none | none | 0 | n | app shell (sidebar + banner) |
 | `/pricing` | signed-out | old only | none | none | 2 | y | app shell (sidebar + banner) |
 | `/privacy` | signed-out | old only | none | none | 2 | y | app shell (sidebar + banner) |
-| `/profile` | traveler | old only | none | none | 1 | y | dashboard shell |
+| `/profile` | traveler | old only | none | none | 1 | y | traveler app shell (sidebar) |
 | `/proposals` | traveler | old only | none | none | 0 | y | redirect |
 | `/provider-status` | traveler | old only | none | none | 0 | n | traveler app shell (sidebar) |
 | `/provider/analytics` | provider | old only | none | none | 0 | n | redirect |
@@ -259,9 +269,9 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/providers` | traveler | old only | none | none | 1 | y | app shell (sidebar + banner) |
 | `/quick-start` | traveler | old only | none | none | 0 | y | redirect |
 | `/ready-made` | signed-out | old only | V30 | Unsplash hero, credit required by R936 **(off-rule)** | 0 | y | browse shell |
-| `/ready-made/:id` | traveler | old only | V30 | Unsplash hero, credit required by R936 **(off-rule)** | 0 | y | bare |
+| `/ready-made/:id` | traveler | old only | V30 | Unsplash hero, credit required by R936 **(off-rule)** | 0 | y | app shell (sidebar + banner) |
 | `/reset-password` | signed-out | old only | none | none | 0 | y | bare |
-| `/s/:handle` | signed-out | old only | none | none | 0 | y | bare |
+| `/s/:handle` | signed-out | old only | none | none | 0 | y | browse shell (in page) |
 | `/saved/shared/:token` | traveler | old only | none | none | 0 | n | app shell (sidebar + banner) |
 | `/search` | signed-out | old only | none | none | 0 | y | bare |
 | `/service-providers` | traveler | old only | none | none | 0 | y | redirect |
@@ -278,10 +288,11 @@ By role: signed-out 33 · traveler 85 · expert 42 · provider 42 · admin 62.
 | `/terms` | signed-out | old only | none | none | 2 | y | app shell (sidebar + banner) |
 | `/transportation` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/travel-experts` | traveler | old only | none | none | 0 | y | redirect |
-| `/trip/:id` | traveler | old only | none | none | 0 | y | dashboard shell |
+| `/trip/:id` | traveler | old only | none | none | 0 | y | traveler app shell (sidebar) |
 | `/trips/shared/:token` | traveler | old only | none | none | 0 | y | bare |
 | `/unsubscribe` | traveler | old only | none | none | 0 | n | app shell (sidebar + banner) |
 | `/vendors` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
+| `/venues/:city/:slug` | traveler | old only | none | none | 0 | n | browse shell |
 | `/verify-email` | signed-out | old only | none | none | 0 | y | bare |
 | `/visa-help` | traveler | old only | none | none | 0 | y | app shell (sidebar + banner) |
 | `/waitlist` | signed-out | old only | none | none | 0 | y | app shell (sidebar + banner) |

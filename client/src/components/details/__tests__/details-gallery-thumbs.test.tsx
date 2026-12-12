@@ -154,7 +154,7 @@ test("T8 the expert page keeps the away and booking-closed notices as one line u
   const { ExpertProfileDetails } = await import("@/components/details/ExpertProfileDetails");
   const html = renderToStaticMarkup(
     <ExpertProfileDetails
-      expert={{ id: "aiko", displayName: "Aiko Tanaka", city: "Kyoto", offerings: [{ name: "Plan check", control: <a href="/x">View listing</a> }] }}
+      expert={{ id: "aiko", displayName: "Aiko Tanaka", city: "Kyoto", offerings: [{ name: "Plan check", control: <a href="/experts">View listing</a> }] }}
       notice={<span>Away</span>}
     />,
   );

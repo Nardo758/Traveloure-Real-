@@ -34,8 +34,19 @@ function codeOf(path: string): string {
 const WINDOWS_ENTRY = "C:\\Users\\Someone's Computer\\app\\server\\seeds\\dev-fixtures.seed.ts";
 const POSIX_ENTRY = "/home/runner/app/server/seeds/dev-fixtures.seed.ts";
 
+/**
+ * The file URL Windows gives a native Windows path. `pathToFileURL` reads a path by the platform it
+ * runs on, so on Linux it treats `C:\\...` as a relative file name; off Windows the URL is spelled out
+ * the way Windows writes it (three slashes, forward separators, percent-encoded segments).
+ */
+function windowsFileUrl(winPath: string): string {
+  if (process.platform === "win32") return pathToFileURL(winPath).href;
+  const [drive, ...rest] = winPath.split("\\");
+  return `file:///${drive}/${rest.map((seg) => encodeURIComponent(seg)).join("/")}`;
+}
+
 test("E1 the old spelling could never match a Windows entry path", () => {
-  const url = pathToFileURL(WINDOWS_ENTRY).href;
+  const url = windowsFileUrl(WINDOWS_ENTRY);
   const broken = `file://${WINDOWS_ENTRY}`;
   assert.notEqual(broken, url, "this inequality IS the defect: the guard was always false");
   // And it is specifically the separators and the encoding that differ.

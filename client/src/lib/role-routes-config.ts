@@ -191,6 +191,7 @@ export const adminRoutesConfig: RoleRouteConfig[] = [
   { href: '/admin/category-fees',       description: 'Category fee percentages' },
   { href: '/admin/neighborhoods',       description: 'Neighborhood management' },
   { href: '/admin/markets',             description: 'Market management' },
+  { href: '/admin/venues',              description: 'Venue pages and their events (migration 487)' },
   { href: '/admin/waitlist',            description: 'Launch waitlist counts and CSV' },
   { href: '/admin/ticker',              description: 'Launch-market ticker lines' },
   { href: '/admin/event-packages',      description: 'Event package management' },

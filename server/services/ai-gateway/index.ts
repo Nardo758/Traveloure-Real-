@@ -244,8 +244,8 @@ export interface CallOptions {
   resolveKey?: typeof resolveProviderKey;
 }
 
-const RETRY_DELAYS_MS = [5_000, 20_000, 80_000, 300_000, 900_000];
-const MAX_RETRY_DELAY_MS = 900_000;
+const RETRY_DELAYS_MS = [5_000, 20_000, 80_000, 300_000, 900_000]; // fee-literal-ok: retry backoff in milliseconds, not a fee
+const MAX_RETRY_DELAY_MS = 900_000; // fee-literal-ok: retry backoff ceiling in milliseconds, not a fee
 
 function retryAfterMsOf(err: any): number | null {
   const headers = err?.headers;

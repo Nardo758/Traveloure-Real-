@@ -135,11 +135,12 @@ test("C1: a concierge booking's snapshotted share mints once — provider/expert
   assert.equal(applied, true);
 
   const figures = await mintedFigures(id);
-  assert.equal(figures.providerEarningRows, 1);
+  // M1-1 (one earning, one ledger): the owner's stored role is `expert`, so the earning is minted
+  // to expert_earnings only, never to provider_earnings as well.
+  assert.equal(figures.providerEarningRows, 0, "an expert owner earns in expert_earnings only");
   assert.equal(figures.expertEarningRows, 1);
   assert.equal(figures.revenueRows, 1);
-  // 75 (base) + 15 (concierge split) = 90 — the SAME combined amount rides BOTH earnings tables.
-  assert.equal(figures.providerEarningAmount, 90);
+  // 75 (base) + 15 (concierge split) = 90, minted once in the owner's ledger.
   assert.equal(figures.expertEarningAmount, 90);
   assert.equal(figures.revenue?.gross, 100, "gross_amount is untouched by the split");
   assert.equal(figures.revenue?.platformFee, 10, "25 - 15 = 10: the platform's own take shrinks by exactly the share");
@@ -162,10 +163,10 @@ test("C2: a retry mints NOTHING new — ONE combined earning, never a second row
   assert.equal(second, false, "second mint must be a no-op — the existing onConflictDoNothing guard");
 
   const figures = await mintedFigures(id);
-  assert.equal(figures.providerEarningRows, 1);
+  assert.equal(figures.providerEarningRows, 0, "an expert owner earns in expert_earnings only");
   assert.equal(figures.expertEarningRows, 1);
   assert.equal(figures.revenueRows, 1);
-  assert.equal(figures.providerEarningAmount, 90);
+  assert.equal(figures.expertEarningAmount, 90);
   assert.equal(figures.revenue?.platformFee, 10);
 });
 
@@ -183,8 +184,7 @@ test("C3: a row with NO conciergeFeeExpertShare key splits nothing — pre-lane 
   assert.equal(applied, true);
 
   const figures = await mintedFigures(id);
-  assert.equal(figures.providerEarningAmount, 75, "no split ⇒ the base provider earning is untouched");
-  assert.equal(figures.expertEarningAmount, 75);
+  assert.equal(figures.expertEarningAmount, 75, "no split, so the base earning is untouched");
   assert.equal(figures.revenue?.platformFee, 25, "no split ⇒ the platform's own take is untouched");
 });
 
@@ -201,7 +201,7 @@ test("C4: a travelerCharge snapshot present but WITHOUT the share key also split
   await storage.mintCompletionEarningsForBooking(booking!);
 
   const figures = await mintedFigures(id);
-  assert.equal(figures.providerEarningAmount, 75);
+  assert.equal(figures.expertEarningAmount, 75);
   assert.equal(figures.revenue?.platformFee, 25);
 });
 
@@ -224,7 +224,7 @@ test("C5: the split never drives the platform's take negative — it clamps to p
 
   const figures = await mintedFigures(id);
   assert.equal(figures.revenueRows, 0, "platformFee clamped to exactly 0 ⇒ no commission row");
-  assert.equal(figures.providerEarningAmount, 100, "90 base + 10 (the clamped share) = 100 — never negative");
+  assert.equal(figures.expertEarningAmount, 100, "90 base + 10 (the clamped share) = 100, never negative");
 });
 
 test("C6: a $0.00 snapshot is present but splits nothing — the same present-but-zero posture as the fee itself (§13)", async () => {
@@ -240,6 +240,6 @@ test("C6: a $0.00 snapshot is present but splits nothing — the same present-bu
   await storage.mintCompletionEarningsForBooking(booking!);
 
   const figures = await mintedFigures(id);
-  assert.equal(figures.providerEarningAmount, 75);
+  assert.equal(figures.expertEarningAmount, 75);
   assert.equal(figures.revenue?.platformFee, 25);
 });

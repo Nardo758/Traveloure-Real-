@@ -9,7 +9,7 @@
  * the field-by-field payload (first name only, private stops counted not named, no price/address/
  * trip id/token), and the IP+token limiter including its redacted block log.
  *
- * Run: npx tsx --test server/routes/plan-share.routes.test.ts
+ * Run: npx tsx --test server/routes/__tests__/plan-share.routes.test.ts
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -25,15 +25,15 @@ process.env.NODE_ENV ??= "test";
 delete process.env.RESEND_API_KEY;
 delete process.env.RATE_LIMIT_LOOPBACK_SKIP;
 
-const { pool, db } = await import("../db");
-const { setupAuth } = await import("../replit_integrations/auth/replitAuth");
-const { registerAuthRoutes } = await import("../replit_integrations/auth/routes");
-const { setupEmailAuth } = await import("../replit_integrations/auth/emailAuth");
+const { pool, db } = await import("../../db");
+const { setupAuth } = await import("../../replit_integrations/auth/replitAuth");
+const { registerAuthRoutes } = await import("../../replit_integrations/auth/routes");
+const { setupEmailAuth } = await import("../../replit_integrations/auth/emailAuth");
 const { planShareLinks, planShareRsvps, planShareRsvpEvents, trips, experienceTypes, funnelEvents, itineraryItems, userExperiences, users } = await import("@shared/schema");
-const { logger } = await import("../infrastructure/logger");
+const { logger } = await import("../../infrastructure/logger");
 const { FORBIDDEN_PUBLIC_KEYS, mintPlanShareToken } = await import("@shared/plan-share");
 const { collectKeysWithValues } = await import("@shared/share-projection");
-const planShareRoutes = (await import("./plan-share.routes")).default;
+const planShareRoutes = (await import("../plan-share.routes")).default;
 
 const DISPOSABLE = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0", ""]);
 const dbHost = new URL(process.env.DATABASE_URL ?? "postgres://localhost/traveloure").hostname;

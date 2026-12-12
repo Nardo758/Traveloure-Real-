@@ -167,7 +167,7 @@ const EXCLUSIONS: Readonly<Record<string, string>> = {
  * the fixture the probe needs; adding a key here without a probe below fails
  * the live audit's own tally.  Ledger `2026-09-16-ci-red-repairs-3`.
  */
-const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade" | "localEvent">> = {
+const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade" | "localEvent" | "contentItem">> = {
   "POST /api/expert/bookings/:id/component-failed": "booking",
   "POST /api/provider/bookings/:id/component-failed": "booking",
   "POST /api/provider/quotes/:quoteId/issue": "quote",
@@ -185,6 +185,12 @@ const RESOURCE_PROBES: Readonly<Record<string, "booking" | "quote" | "readyMade"
   "POST /api/expert/local-events": "localEvent",
   "PATCH /api/expert/local-events/:id": "localEvent",
   "POST /api/expert/local-events/:id/withdraw": "localEvent",
+  // Content Studio's content library (migration 491). Route-level `requireLocalExpertOrAdmin`, owner-scoped in the
+  // service. Probed with the ready-made author (a local expert), in the same test.
+  "POST /api/expert/content-items": "contentItem",
+  "PATCH /api/expert/content-items/:id": "contentItem",
+  "PATCH /api/expert/content-items/:id/status": "contentItem",
+  "DELETE /api/expert/content-items/:id": "contentItem",
 };
 
 const HIGH_RISK = (() => {
@@ -305,6 +311,7 @@ after(async () => {
   const cleanup: Array<() => Promise<unknown>> = [
     () => db.execute(sql`DELETE FROM city_events WHERE source = 'expert' AND source_id IN (SELECT id FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""})`),
     () => db.execute(sql`DELETE FROM expert_event_submissions WHERE author_id = ${readyMadeAuthorId ?? ""}`),
+    () => db.execute(sql`DELETE FROM expert_content_items WHERE expert_user_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`DELETE FROM local_expert_forms WHERE user_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`DELETE FROM ready_made_trips WHERE author_id = ${readyMadeAuthorId ?? ""}`),
     () => db.execute(sql`DELETE FROM trips WHERE author_id = ${readyMadeAuthorId ?? ""}`),
@@ -710,10 +717,51 @@ test("ready-made authoring rails: anonymous is refused, non-author writes nothin
   await send(withdrawEvent, "author", readyMadeAuthorCookie, { id: eventId }, {}, 200);
   assert.equal((await eventRow(eventId))?.status, "withdrawn");
 
+  // Content Studio's content library (migration 491). The role gate refuses the ordinary user with 403 before the
+  // handler reads anything, and the row is proven unchanged; the author (a local expert) passes on every rail.
+  const contentRow = async (id: string) => ((await auditDb!.execute(sql`
+    SELECT title, status FROM expert_content_items WHERE id = ${id}
+  `)) as any).rows[0] as { title: string; status: string } | undefined;
+  const contentCount = async () => Number(((await auditDb!.execute(sql`
+    SELECT count(*)::int AS n FROM expert_content_items WHERE expert_user_id = ${readyMadeAuthorId ?? ""}
+  `)) as any).rows[0].n);
+  const contentBody = { title: "Mutation auth content", contentType: "travel-guide", status: "draft" };
+  const postContent = "POST /api/expert/content-items";
+  await send(postContent, "anonymous", undefined, {}, contentBody, 401);
+  await send(postContent, "ordinary user (not a local expert)", sessionCookie, {}, contentBody, 403);
+  assert.equal(await contentCount(), 0, "a refused post must not create a content item");
+  await send(postContent, "author", readyMadeAuthorCookie, {}, contentBody, 201);
+  // The probe keeps a shortened response, so the id is read from the row itself.
+  const contentId = String(((await auditDb!.execute(sql`
+    SELECT id FROM expert_content_items WHERE expert_user_id = ${readyMadeAuthorId ?? ""} ORDER BY created_at DESC LIMIT 1
+  `)) as any).rows[0].id);
+  assert.equal(await contentCount(), 1);
+
+  const patchContent = "PATCH /api/expert/content-items/:id";
+  await send(patchContent, "anonymous", undefined, { id: contentId }, { title: "Anonymous content edit" }, 401);
+  await send(patchContent, "ordinary user (not a local expert)", sessionCookie, { id: contentId }, { title: "Non-author content edit" }, 403);
+  assert.equal((await contentRow(contentId))?.title, "Mutation auth content", "a refused caller must not edit the item");
+  await send(patchContent, "author", readyMadeAuthorCookie, { id: contentId }, { title: "Mutation auth edited content" }, 200);
+  assert.equal((await contentRow(contentId))?.title, "Mutation auth edited content");
+
+  const statusContent = "PATCH /api/expert/content-items/:id/status";
+  await send(statusContent, "anonymous", undefined, { id: contentId }, { status: "published" }, 401);
+  await send(statusContent, "ordinary user (not a local expert)", sessionCookie, { id: contentId }, { status: "published" }, 403);
+  assert.equal((await contentRow(contentId))?.status, "draft", "a refused caller must not change the status");
+  await send(statusContent, "author", readyMadeAuthorCookie, { id: contentId }, { status: "published" }, 200);
+  assert.equal((await contentRow(contentId))?.status, "published");
+
+  const deleteContent = "DELETE /api/expert/content-items/:id";
+  await send(deleteContent, "anonymous", undefined, { id: contentId }, {}, 401);
+  await send(deleteContent, "ordinary user (not a local expert)", sessionCookie, { id: contentId }, {}, 403);
+  assert.ok(await contentRow(contentId), "a refused caller must not delete the item");
+  await send(deleteContent, "author", readyMadeAuthorCookie, { id: contentId }, {}, 200);
+  assert.equal(await contentRow(contentId), undefined);
+
   const expected = Object.keys(RESOURCE_PROBES)
-    .filter((key) => RESOURCE_PROBES[key] === "readyMade" || RESOURCE_PROBES[key] === "localEvent")
+    .filter((key) => ["readyMade", "localEvent", "contentItem"].includes(RESOURCE_PROBES[key]))
     .sort();
   assert.deepEqual([...probed].sort(), expected,
-    "ready-made RESOURCE_PROBES and their live probes must name the same twelve rails (nine ready-made, three local events)");
+    "ready-made RESOURCE_PROBES and their live probes must name the same sixteen rails (nine ready-made, three local events, four content items)");
   emitEvidence({ kind: "summary", readyMadeResourceProbed: probed.size });
 });
