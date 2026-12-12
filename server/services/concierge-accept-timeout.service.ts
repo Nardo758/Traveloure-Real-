@@ -18,6 +18,10 @@
  *
  * The one runner is POST /internal/jobs/concierge-accept-timeout (JOB_CADENCE,
  * hourly). There is no in-process timer.
+ *
+ * NOT A FINDING, recorded so it is not "fixed" later: batch 7's audit read the legacy
+ * `booking-expiry-scheduler` as misdirected for querying `bookings`. It is not. That sweep OWNS the legacy
+ * table's rows, and the canonical `service_bookings` claims have their own TTL sweep. Both are left alone.
  */
 import { sql } from "drizzle-orm";
 import { db } from "../db";

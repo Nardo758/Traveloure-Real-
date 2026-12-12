@@ -228,30 +228,39 @@ test("B1-2: the job now counts paid pending bookings outside the concierge lane"
   assert.match(source, /'paidCharge' IS NOT NULL/, "and it counts PAID rows, not every pending one");
 });
 
-test("B1-2: it counts and declines nothing, and says why", () => {
+// Leon ruled the window on Dec 12 2026, so this arm DECLINES. Batch 7's count-only assertions are retired
+// with the behaviour they described; the window itself is proven in `shared/__tests__/unanswered-accept.test.ts`
+// and the decline wiring in `server/__tests__/studio-crud-and-window-rails.test.ts`.
+test("B1-2: it declines through the existing owner-decline path, and adds no refund rail of its own", () => {
   const source = read(TIMEOUT_SERVICE);
-  const start = source.indexOf("let unansweredPaidNonConcierge");
-  const block = source.slice(start, source.indexOf("return {", start));
-  assert.doesNotMatch(block, /applyOwnerDecline/, "the count must not decline anything");
-  assert.match(source, /money ruling/, "the reason the decision is not taken here is written down");
+  const start = source.indexOf("async function runUnansweredPaidDeclines");
+  const block = source.slice(start);
+  assert.match(block, /applyOwnerDecline/, "the decline is the existing path");
+  assert.doesNotMatch(block, /stripe\.refunds\.create/, "and it mints no refund call of its own");
+  assert.doesNotMatch(block, /createNotification/, "nor a second traveler notice");
 });
 
-test("B1-2: the count never fails the pass", () => {
-  // The declines are the job's work; this is a report beside them.
+test("B1-2: a failed scan never fails the pass", () => {
+  // The concierge arm's declines are already committed by the time this runs.
   const source = read(TIMEOUT_SERVICE);
-  const start = source.indexOf("let unansweredPaidNonConcierge");
-  const block = source.slice(start, source.indexOf("return {", start));
+  const block = source.slice(source.indexOf("async function runUnansweredPaidDeclines"));
   assert.match(block, /catch \(err\)/);
   assert.match(block, /non-fatal/);
 });
 
-test("B1-2: the report rides the window already set, so an unset window reports nothing", () => {
-  // The job is disabled with no code default by ruling. The count must not invent one.
+test("B1-2: the arm runs on its own ruled window, not the concierge env var", () => {
+  // A ruling does not wait on an unrelated env var: the concierge-disabled early return still carries this
+  // arm's result, so an unset CONCIERGE_ACCEPT_HOURS does not switch the 48-hour clock off.
   const source = read(TIMEOUT_SERVICE);
   assert.match(source, /sb\.created_at < \$\{cut\}/);
-  const disabled = source.indexOf("disabled: true");
-  const count = source.indexOf("let unansweredPaidNonConcierge");
-  assert.ok(disabled > 0 && disabled < count, "the disabled early return precedes the count");
+  const disabledReturn = source.slice(source.indexOf("disabled: true") - 200, source.indexOf("disabled: true") + 40);
+  assert.match(disabledReturn, /\.\.\.unanswered/, "the disabled return reports this arm's own work");
+  assert.match(source, /unansweredPaidAcceptHours/, "the window comes from the ruled constant");
+  assert.doesNotMatch(
+    source.slice(source.indexOf("async function runUnansweredPaidDeclines")),
+    /CONCIERGE_ACCEPT_HOURS/,
+    "this arm never reads the concierge env var",
+  );
 });
 
 test("B1-2: no oldest-wait figure is reported when there is nothing waiting", () => {
@@ -265,5 +274,5 @@ test("B1-2: the legacy expiry sweep is left owning the legacy table", () => {
   // it wrote, and the canonical table's claims have their own TTL sweep.
   const source = read("server/services/booking-expiry-scheduler.service.ts");
   assert.match(source, /FROM bookings b/, "unchanged, deliberately");
-  assert.match(read(TIMEOUT_SERVICE), /it is not\. That sweep OWNS the legacy table's rows/);
+  assert.match(read(TIMEOUT_SERVICE), /[Ii]t is not\. That sweep OWNS the legacy\n? ?\* ?table's rows/);
 });
