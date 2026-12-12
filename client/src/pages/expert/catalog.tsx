@@ -42,6 +42,8 @@ import {
 } from "@/components/ui/select";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+// P0-5: the one on-sale sentence, so the storefront count cannot disagree with the public page.
+import { isOnSale } from "@shared/ready-made-review-level";
 import { LayoutGrid, CalendarClock, Trash2, Plus, Copy, ExternalLink, ShieldAlert } from "lucide-react";
 
 interface MyService {
@@ -191,11 +193,17 @@ function StorefrontHeader() {
   const readyMade = useQuery<{ listings: any[] }>({ queryKey: ["/api/expert/ready-made/mine"] });
   const countsLoaded = !services.isLoading && !readyMade.isLoading;
 
+  // P0-5: the ready-made arm asked only about `status`, so a PAUSED trip counted toward "Live on
+  // your storefront" while its public page answered 404. `isOnSale` is the sentence the public
+  // reads and the purchase route already use (approved AND active AND not paused); the service arm
+  // already checked both of its own facts and is unchanged.
   const approvedCount =
     (Array.isArray(services.data) ? services.data : []).filter(
       (s: any) => s.approvalStatus === "approved" && s.status === "active",
     ).length +
-    (readyMade.data?.listings ?? []).filter((r: any) => r.status === "approved").length;
+    (readyMade.data?.listings ?? []).filter((r: any) =>
+      isOnSale({ status: r.status, active: r.active, pausedAt: r.recheck?.pausedAt ?? r.pausedAt ?? null }),
+    ).length;
 
   const isLive = !!handle && countsLoaded && approvedCount > 0;
   const publicPath = handle ? `/s/${handle}` : null;

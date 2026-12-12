@@ -56,6 +56,8 @@ import {
   pricingFeesFromService,
   type PricingFeesState,
 } from "@/lib/pricing-fees";
+// P0-10: the one rule for whether an enabled deposit is one a checkout can read.
+import { DEPOSIT_CONFIG_COPY, depositConfigProblem } from "@shared/deposit-config";
 
 interface PricingFeesDrawerProps {
   open: boolean;
@@ -96,6 +98,10 @@ export function PricingFeesDrawer({
 
   const set = <K extends keyof PricingFeesState>(key: K, value: PricingFeesState[K]) =>
     setState((prev) => ({ ...prev, [key]: value }));
+
+  // P0-10: the write rails' own rule, read here so Save is not offered for a deposit that is on
+  // with nothing behind it. One rule (shared/deposit-config.ts), not a second copy of the bounds.
+  const depositProblem = depositConfigProblem(state);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -330,6 +336,13 @@ export function PricingFeesDrawer({
                 )}
               </div>
             )}
+            {/* P0-10: which answer is still missing, said HERE rather than after a save that
+                reported success and then collected the full price at every checkout. */}
+            {depositProblem && (
+              <p className="text-xs font-medium text-foreground" data-testid="text-pf-deposit-incomplete">
+                {DEPOSIT_CONFIG_COPY[depositProblem]}
+              </p>
+            )}
           </div>
 
           <div className="space-y-3" data-testid="block-pf-cancellation">
@@ -385,7 +398,7 @@ export function PricingFeesDrawer({
           </Button>
           <Button
             onClick={() => saveMutation.mutate()}
-            disabled={saveMutation.isPending}
+            disabled={saveMutation.isPending || depositProblem !== null}
             data-testid="button-pf-save"
           >
             {saveMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}

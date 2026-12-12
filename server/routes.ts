@@ -61,6 +61,10 @@ import { storage, ExpertApplicationExistsError, stampItemSourceClass, type Booki
 import { coverProxyPath, MANAGED_COVER_PREFIX } from "@shared/listing-cover";
 // P0-2: the staged-for-review envelope a route-stops save returns, composed once.
 import { routeStopsReviewEnvelope } from "@shared/listing-route-stops";
+// P0-8: the weekly availability window's one rule, shared with the editor that has to satisfy it.
+import { AVAILABILITY_WINDOW_COPY, availabilityWindowValid } from "@shared/availability-window";
+// P0-10: a deposit that is on must be one a checkout can actually read.
+import { DEPOSIT_CONFIG_COPY, DEPOSIT_CONFIG_REFUSAL, depositConfigProblem } from "@shared/deposit-config";
 import { withOccasionLabels } from "./services/occasion-label.service";
 import { claimFreeDraft, promoteFreeDraft, releaseFreeDraft, freeDraftRefusalBody, FREE_DRAFT_REFUSAL_STATUS } from "./services/free-draft-cap.service";
 import { isFreeDraftEligible } from "@shared/content-tiers";
@@ -3788,8 +3792,10 @@ ${bannedCopyPromptLine()}`;
         return res.status(400).json({ message: "Invalid availability patterns", errors: parsed.error.flatten() });
       }
       for (const p of parsed.data.patterns) {
-        if (p.endTime <= p.startTime) {
-          return res.status(400).json({ message: "Each pattern's endTime must be after its startTime" });
+        // P0-8: the SAME rule the editor now checks before it offers Save, read from one place
+        // (shared/availability-window.ts) so the two cannot drift.
+        if (!availabilityWindowValid(p.startTime, p.endTime)) {
+          return res.status(400).json({ message: AVAILABILITY_WINDOW_COPY.endAfterStart });
         }
       }
       // Ruling 112 Q5 (R4b): a payload carrying two identical windows used to trip the UNIQUE
@@ -4175,6 +4181,14 @@ ${bannedCopyPromptLine()}`;
       // Sanitize provider-authored free-text fields to strip HTML injection vectors before
       // they reach the database, emails, or AI prompts (task 1135 / task 1138).
       const input = sanitizeStringFields(insertProviderServiceSchema.parse(bodyWithoutLocation) as Record<string, unknown>);
+      // P0-10: the same coherence rule the PATCH applies. A create has no stored row to merge
+      // over, so the body is the whole set.
+      {
+        const problem = depositConfigProblem(input as Record<string, unknown>);
+        if (problem) {
+          return res.status(400).json({ message: DEPOSIT_CONFIG_COPY[problem], code: DEPOSIT_CONFIG_REFUSAL, reason: problem });
+        }
+      }
       // CS-1 item 1: a photo of a place under a no_photos block is refused at upload, with the reason.
       if ((input as any).serviceImage || ((input as any).galleryImages ?? []).length) {
         const { photoBlockedFor, listingPhotoSubject, PHOTO_BLOCK_REFUSAL } = await import("./services/place-photo-blocks.service");
@@ -4657,6 +4671,23 @@ ${bannedCopyPromptLine()}`;
       const { body: bodyWithoutLocation, patch: locationPatch } = extractServiceLocation(bodyWithoutNeighborhoods);
       // Sanitize provider-authored free-text fields on update (task 1135 / task 1138).
       const input = sanitizeStringFields(insertProviderServiceSchema.partial().parse(bodyWithoutLocation) as Record<string, unknown>);
+      // P0-10: a deposit that is ON with no readable type or amount is refused. The schema admits
+      // `depositType: null`, so "Take a deposit" saved happily and every checkout then collected
+      // the full price - the listing recorded an intention it could not carry out. Judged on the
+      // MERGED set (the patch over the stored row), because a PATCH that touches one deposit field
+      // is not a statement about the other three.
+      {
+        const merged = {
+          depositEnabled: Object.prototype.hasOwnProperty.call(input, "depositEnabled") ? (input as any).depositEnabled : (ownedService as any).depositEnabled,
+          depositType: Object.prototype.hasOwnProperty.call(input, "depositType") ? (input as any).depositType : (ownedService as any).depositType,
+          depositPercentage: Object.prototype.hasOwnProperty.call(input, "depositPercentage") ? (input as any).depositPercentage : (ownedService as any).depositPercentage,
+          depositFlatAmount: Object.prototype.hasOwnProperty.call(input, "depositFlatAmount") ? (input as any).depositFlatAmount : (ownedService as any).depositFlatAmount,
+        };
+        const problem = depositConfigProblem(merged);
+        if (problem) {
+          return res.status(400).json({ message: DEPOSIT_CONFIG_COPY[problem], code: DEPOSIT_CONFIG_REFUSAL, reason: problem });
+        }
+      }
       // CS-1 item 1: adding a photo of a place under a no_photos block is refused, with the reason.
       if ((input as any).serviceImage || ((input as any).galleryImages ?? []).length) {
         const { photoBlockedFor, listingPhotoSubject, PHOTO_BLOCK_REFUSAL } = await import("./services/place-photo-blocks.service");
@@ -11177,6 +11208,14 @@ app.get("/api/place-photos/:key", async (req, res) => {
         endTime: z.string().min(1).max(10),
         capacity: z.number().int().min(1).max(1000).optional(),
       }).parse(req.body);
+
+      // P0-8: the one-off rail took ANY two strings, so a slot could be saved ending before it
+      // started while the weekly rail refused the same window. One rule, both rails
+      // (shared/availability-window.ts). Stated tightening: the times must now be zero-padded
+      // HH:MM, which is what `<input type="time">` emits and what the weekly rail already demanded.
+      if (!availabilityWindowValid(availabilityInput.startTime, availabilityInput.endTime)) {
+        return res.status(400).json({ message: AVAILABILITY_WINDOW_COPY.endAfterStart });
+      }
 
       // §14 ownership check: a provider must not create slots on another provider's service.
       const ownedService = await storage.getProviderServiceById(availabilityInput.serviceId);

@@ -44,9 +44,33 @@ export function suggestNeighborhoodFromPin(
  * the listing saves with city NULL and says so (§13 — honest, not blocking). An empty
  * catalog is the same answer, since there is nothing to pick.
  */
-export function neighborhoodAnswered(slug: string, unlisted: boolean, catalogSize: number): boolean {
+export function neighborhoodAnswered(
+  slug: string,
+  unlisted: boolean,
+  catalogSize: number,
+  catalogUnavailable = false,
+): boolean {
+  // P0-7: a catalog we could not READ is not an empty catalog. The caller used to pass -1 for
+  // "not loaded", which satisfies no arm of this rule, so a failed `/api/city-neighborhoods`
+  // fetch left "Next: Rooms" disabled forever: there were no rows to pick, and the page's
+  // "isn't listed yet" escape was itself gated on the fetch having succeeded. Declaring the
+  // catalog empty on a failure would be the opposite error - it would silently file the property
+  // with no neighborhood (CLAUDE.md 13). So on a failure the step continues only on the
+  // provider's OWN explicit answer, and the surface has to offer them one.
+  if (catalogUnavailable) return slug.trim().length > 0 || unlisted;
   return slug.trim().length > 0 || unlisted || catalogSize === 0;
+}
+
+/** The three states the catalog read can be in. A failure is its own answer, never "empty". */
+export type NeighborhoodCatalogState = "loading" | "failed" | "ready";
+
+export function neighborhoodCatalogState(isSuccess: boolean, isError: boolean): NeighborhoodCatalogState {
+  if (isError) return "failed";
+  return isSuccess ? "ready" : "loading";
 }
 
 export const NO_NEIGHBORHOOD_LISTED = "My neighborhood isn't listed yet";
 export const NOT_IN_STAYS_NOTICE = "This property won't appear in stays until a neighborhood is set.";
+/** P0-7: said when the catalog could not be read, in place of a list that looks simply empty. */
+export const NEIGHBORHOOD_LOAD_FAILED = "We could not load the neighborhood list just now.";
+export const NEIGHBORHOOD_LOAD_RETRY = "Try again";

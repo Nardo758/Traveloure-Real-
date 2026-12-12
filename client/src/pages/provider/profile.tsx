@@ -52,6 +52,46 @@ import {
 // 2026): the photo-UPLOAD rail now exists here too — PATCH /api/expert/photo is the SHARED
 // earner photo rail (isAuthenticated, not role-gated; validates + writes
 // users.profileImageUrl), so the provider camera button reuses it verbatim, no fork.
+/**
+ * P0-6: the fields this page shows, read from the row that actually holds them.
+ *
+ * The block below used to read `user.businessName`, `user.businessType`, `user.address`,
+ * `user.phone`, `user.website`, `user.amenities`, `user.capacities` and `user.photos` off the
+ * ACCOUNT. None of those is a `users` column (shared/models/auth.ts), so every one was `undefined`
+ * at runtime and an error at compile time - thirteen of the repository's tsc errors came from this
+ * one block. The page then fell back to invented values, including an amenity reading "Service
+ * Available" that no provider had ever claimed.
+ *
+ * Five of them ARE real, on `service_provider_forms`, which this page ALREADY fetches for the
+ * office pin: `business_name`, `business_type`, `address`, `mobile`, `website` (plus `city` and
+ * `photo1`..`photo5`). So the fix is not to delete the fields but to read them from the row that
+ * holds them. `amenities` and `capacities` have NO account-level column anywhere, so they render an
+ * honest empty state and nothing is invented for them (CLAUDE.md 13).
+ */
+interface ProviderApplicationView {
+  businessName?: string | null;
+  businessType?: string | null;
+  address?: string | null;
+  city?: string | null;
+  mobile?: string | null;
+  email?: string | null;
+  website?: string | null;
+  description?: string | null;
+  photo1?: string | null;
+  photo2?: string | null;
+  photo3?: string | null;
+  photo4?: string | null;
+  photo5?: string | null;
+  officeLocation?: { address?: string | null; lat: number; lng: number } | null;
+}
+
+/** A photo the application row actually carries. `label` is its slot, never a stored caption. */
+interface ProviderProfilePhoto {
+  id: string;
+  url: string;
+  label: string;
+}
+
 export default function ProviderProfile({ embedded = false }: { embedded?: boolean } = {}) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -132,7 +172,7 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
   // provider form (or null); the ONLY fields this card touches are `officeLocation` (the confirmed
   // {address,lat,lng} pin — NULL = not set, rendered honestly) and `address` (the existing free-text
   // business address, reused only as the geocode SEED — never written by this card).
-  const { data: providerForm } = useQuery<{ address?: string; officeLocation?: { address?: string | null; lat: number; lng: number } | null } | null>({
+  const { data: providerForm } = useQuery<ProviderApplicationView | null>({
     queryKey: ["/api/provider-application"],
   });
   const officeLocation = providerForm?.officeLocation ?? null;
@@ -163,14 +203,20 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
     },
   });
 
+  // P0-6: every line here comes from a column that exists. The account's own name and email ARE
+  // real `users` columns, so they stay as the fallback where no application row has been filed;
+  // everything else is the application row's or it is empty, never invented.
+  const accountName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
   const businessInfo = {
-    name: user?.businessName || `${user?.firstName} ${user?.lastName}`.trim() || "Service Provider",
-    type: user?.businessType || "Service Provider",
+    name: providerForm?.businessName || accountName || "Service Provider",
+    // Absent type renders as nothing rather than the word "Service Provider" standing in for an
+    // answer the provider never gave.
+    type: providerForm?.businessType || "",
     description: user?.bio || "Welcome to our business profile",
-    address: user?.address || "",
-    phone: user?.phone || "",
-    email: user?.email || "",
-    website: user?.website || "",
+    address: [providerForm?.address, providerForm?.city].filter(Boolean).join(", "),
+    phone: providerForm?.mobile || "",
+    email: providerForm?.email || user?.email || "",
+    website: providerForm?.website || "",
     // §13: no fabricated trust stats. Real rating/reviews/verification aren't wired
     // into this self-view yet, so show honest empties ("New" / 0 / no badge) rather
     // than invented numbers. memberSince is the only real signal available (createdAt).
@@ -183,13 +229,19 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
     verified: false,
   };
 
-  const amenities = user?.amenities || [
-    "Service Available",
-  ];
+  // P0-6: the fabricated fallback is GONE. "Service Available" was shown as an amenity the
+  // provider had claimed, on a page they read as their own public-facing record; no column holds
+  // an account-level amenity, so the honest answer is none. Same for capacities, which no table on
+  // the platform carries at all. Both cards say so below instead of standing something in.
+  const amenities: string[] = [];
+  const capacities: Array<{ space: string; seated: number | string; standing: number | string }> = [];
 
-  const capacities = user?.capacities || [];
-
-  const photos = user?.photos || [];
+  // The five photo slots the application row actually has. An empty slot is not a photo.
+  const photos: ProviderProfilePhoto[] = (
+    [providerForm?.photo1, providerForm?.photo2, providerForm?.photo3, providerForm?.photo4, providerForm?.photo5] as Array<string | null | undefined>
+  )
+    .map((url, idx) => ({ id: `photo-${idx + 1}`, url: (url ?? "").trim(), label: `Photo ${idx + 1}` }))
+    .filter((photo) => photo.url.length > 0);
 
   const content = (
       <div className={embedded ? "space-y-6" : "p-6 space-y-6"}>
@@ -235,7 +287,10 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
                     </Badge>
                   )}
                 </div>
-                <p className="text-console-dark">{businessInfo.type}</p>
+                {/* P0-6: the business type the application stated, or no line at all. */}
+                {businessInfo.type && (
+                  <p className="text-console-dark" data-testid="text-business-type">{businessInfo.type}</p>
+                )}
 
                 <div className="flex flex-wrap items-center gap-4 mt-3">
                   <div className="flex items-center gap-1">
@@ -340,9 +395,17 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
                   {photos.map((photo) => (
                     <div
                       key={photo.id}
-                      className="aspect-video bg-console-bg rounded-lg flex items-center justify-center relative group"
+                      className="aspect-video bg-console-bg rounded-lg flex items-center justify-center relative group overflow-hidden"
                       data-testid={`photo-${photo.id}`}
                     >
+                      {/* P0-6: a real URL from the application row, so the photo is drawn rather
+                          than an icon standing in for one. A broken URL falls back to the icon. */}
+                      <img
+                        src={photo.url}
+                        alt={photo.label}
+                        className="absolute inset-0 w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                      />
                       <Camera className="w-8 h-8 text-console-mid" />
                       <div className="absolute bottom-0 left-0 right-0 p-2 bg-gradient-to-t from-black/60 to-transparent rounded-b-lg">
                         <p className="text-white text-sm">{photo.label}</p>
@@ -360,7 +423,14 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
                 <CardTitle>Venue Capacity</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="overflow-x-auto">
+                {capacities.length === 0 && (
+                  // P0-6: no table on the platform holds a venue capacity, so this says nothing
+                  // rather than drawing an empty grid that looks like a load failure.
+                  <p className="text-sm text-console-mid" data-testid="text-capacity-empty">
+                    Seated and standing capacity is not captured yet. Describe your spaces in About for now.
+                  </p>
+                )}
+                <div className={capacities.length === 0 ? "hidden" : "overflow-x-auto"}>
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-console-light">
@@ -393,22 +463,39 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
                 <CardTitle>Contact Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-console-mid mt-0.5" />
-                  <p className="text-console-dark">{businessInfo.address}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Phone className="w-5 h-5 text-console-mid" />
-                  <p className="text-console-dark">{businessInfo.phone}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-console-mid" />
-                  <p className="text-console-dark">{businessInfo.email}</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Globe className="w-5 h-5 text-console-mid" />
-                  <p className="text-console-dark">{businessInfo.website}</p>
-                </div>
+                {/* P0-6: a field with no value draws NO row. These used to be `user.address` and
+                    friends, which are not columns at all, so every icon sat beside an empty line
+                    on every provider's page. Address, type, mobile and email are NOT NULL on the
+                    application row, so an empty set here means no application has been filed. */}
+                {businessInfo.address && (
+                  <div className="flex items-start gap-3">
+                    <MapPin className="w-5 h-5 text-console-mid mt-0.5" />
+                    <p className="text-console-dark" data-testid="text-contact-address">{businessInfo.address}</p>
+                  </div>
+                )}
+                {businessInfo.phone && (
+                  <div className="flex items-center gap-3">
+                    <Phone className="w-5 h-5 text-console-mid" />
+                    <p className="text-console-dark" data-testid="text-contact-phone">{businessInfo.phone}</p>
+                  </div>
+                )}
+                {businessInfo.email && (
+                  <div className="flex items-center gap-3">
+                    <Mail className="w-5 h-5 text-console-mid" />
+                    <p className="text-console-dark" data-testid="text-contact-email">{businessInfo.email}</p>
+                  </div>
+                )}
+                {businessInfo.website && (
+                  <div className="flex items-center gap-3">
+                    <Globe className="w-5 h-5 text-console-mid" />
+                    <p className="text-console-dark" data-testid="text-contact-website">{businessInfo.website}</p>
+                  </div>
+                )}
+                {!businessInfo.address && !businessInfo.phone && !businessInfo.email && !businessInfo.website && (
+                  <p className="text-sm text-console-mid" data-testid="text-contact-empty">
+                    Your business contact details come from your provider application.
+                  </p>
+                )}
               </CardContent>
             </Card>
 
@@ -453,6 +540,14 @@ export default function ProviderProfile({ embedded = false }: { embedded?: boole
                 <CardTitle>Amenities</CardTitle>
               </CardHeader>
               <CardContent>
+                {amenities.length === 0 && (
+                  // P0-6: the fabricated "Service Available" badge stood here. Amenities are a
+                  // LISTING's answer (provider_services.amenities), never the account's, so this
+                  // names where they are set instead of claiming one on the provider's behalf.
+                  <p className="text-sm text-console-mid" data-testid="text-amenities-empty">
+                    No account-level amenities. Amenities are set on each listing, under its own details.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   {amenities.map((amenity, index) => (
                     <Badge

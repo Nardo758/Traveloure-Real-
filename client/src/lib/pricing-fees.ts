@@ -129,6 +129,11 @@ export function buildPricingFeesPatch(state: PricingFeesState): Record<string, u
     surchargePerKm: state.surchargePerKm.trim() === "" ? null : state.surchargePerKm.trim(),
     surchargeMaxKm: intOrNull(state.surchargeMaxKm),
     depositEnabled: state.depositEnabled,
+    // P0-10: this faithfully serialises the state, including an enabled deposit with no type -
+    // which is exactly the payload that used to save and then collect nothing. Whether that SET is
+    // coherent is `depositConfigProblem`'s question (shared/deposit-config.ts), asked by the drawer
+    // before Save and by both write rails before the row is written; it is deliberately not asked
+    // again here, so there is one rule and not a third copy of the bounds.
     depositType: state.depositEnabled ? (state.depositType || null) : null,
     depositPercentage:
       state.depositEnabled && state.depositType === "percentage" && state.depositPercentage.trim() !== ""

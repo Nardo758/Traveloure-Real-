@@ -394,7 +394,12 @@ jobs:
           # Deleting the nine dead itinerary files removed 1 error (my-itinerary.tsx). Locked in, same PR.
           # 102 measured 2026-11-28 (ledger `2026-11-28-photo-rule-a-b-d`): deleting the retired Pexels/stock
           # pipeline removed one type error. Locked in, same PR (the ratchet only moves down).
-          TSC_BASELINE: '102'
+          # 89 measured 2026-12-12 (P0-6, batch 10): provider/profile.tsx read businessName,
+          # businessType, address, phone, website, amenities, capacities and photos off the ACCOUNT,
+          # where none of them is a column, and then mapped the resulting `any[]`s. Those 13 errors
+          # were 13 per cent of this baseline, from one block. Reading the five real fields off the
+          # application row the page already fetches removed every one. Locked in, same PR.
+          TSC_BASELINE: '89'
           TSC_TIMEOUT_S: '900'
           NODE_OPTIONS: '--max-old-space-size=5120'
         run: |
@@ -560,6 +565,12 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Quote accept atomicity and listing-save rails (batches 8, 9)
         run: npx tsx --test shared/__tests__/listing-cover.test.ts shared/__tests__/listing-route-stops.test.ts server/__tests__/quote-accept-and-listing-save-rails.test.ts
+      # Batches 10, 11 and 12: the provider profile's real fields, the neighborhood dead end, the
+      # missing End time control, the deposit that collected nothing, and the paused ready-mades
+      # the catalog called live. No database.
+      - if: ${{ !cancelled() }}
+        name: Console truth rails (batches 10, 11, 12)
+        run: npx tsx --test shared/__tests__/availability-window.test.ts shared/__tests__/deposit-config.test.ts client/src/lib/__tests__/property-neighborhood-catalog.test.ts server/__tests__/console-truth-rails.test.ts
       # N1-1: the back-office activity email kinds and their wording.
       - if: ${{ !cancelled() }}
         name: Earner activity email copy (N1-1)

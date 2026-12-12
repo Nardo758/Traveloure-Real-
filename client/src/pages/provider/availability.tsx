@@ -25,6 +25,8 @@ import {
 } from "@/components/logistics/provider-availability-manager";
 import type { ProviderService } from "@shared/schema";
 import { needsScheduling } from "@shared/service-fundamentals";
+// P0-8: the window rule and its words, shared with the route that enforces them.
+import { AVAILABILITY_WINDOW_COPY, availabilityWindowValid, defaultEndFor } from "@shared/availability-window";
 import { Info } from "lucide-react";
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
@@ -106,11 +108,15 @@ function MiniRow({
   );
 }
 
-function GhostBtn({ children, onClick, style }: { children: ReactNode; onClick?: () => void; style?: CSSProperties }) {
+function GhostBtn({ children, onClick, style, disabled, testId }: { children: ReactNode; onClick?: () => void; style?: CSSProperties; disabled?: boolean; testId?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      // P0-8: a Save that the server will refuse is not offered. The prop was missing, so the
+      // button had no way to say no.
+      disabled={disabled}
+      data-testid={testId}
       style={{
         background: "transparent", color: INK, border: `1px solid ${HAIR}`, borderRadius: 6,
         padding: "7px 12px", fontSize: 12.5, fontWeight: 550, cursor: "pointer",
@@ -416,7 +422,11 @@ function WeeklyPatternsRail({ serviceId }: { serviceId: string }) {
   const activeDays = new Set(rows.map((r) => r.dayOfWeek));
   const firstRow = rows[0];
   const startTime = firstRow?.startTime ?? "09:00";
+  const endTime = firstRow?.endTime ?? "17:00";
   const capacity = firstRow?.capacity ?? 1;
+  // P0-8: the editor's own copy of the server's refusal, so Save is never offered for a window
+  // the route will reject. An empty schedule has no window to be wrong about.
+  const windowInvalid = rows.length > 0 && rows.some((r) => !availabilityWindowValid(r.startTime, r.endTime));
 
   function toggleDay(dow: number) {
     if (activeDays.has(dow)) {
@@ -430,6 +440,21 @@ function WeeklyPatternsRail({ serviceId }: { serviceId: string }) {
 
   function setTimeForAll(field: "startTime" | "endTime", val: string) {
     setRows(rows.map((r) => ({ ...r, [field]: val })));
+  }
+
+  /**
+   * P0-8: setting the start carries the end along when the end would fall behind it.
+   *
+   * This is the half that unsticks the reported case: a provider moving the start to 18:00 past a
+   * 17:00 end gets an end of 19:00 rather than a window the server refuses. An end that is already
+   * after the new start is the provider's own answer and is left exactly as it is.
+   */
+  function setStartTimeForAll(val: string) {
+    setRows(rows.map((r) => ({
+      ...r,
+      startTime: val,
+      endTime: availabilityWindowValid(val, r.endTime) ? r.endTime : defaultEndFor(val),
+    })));
   }
 
   function setCapacityForAll(val: number) {
@@ -468,14 +493,27 @@ function WeeklyPatternsRail({ serviceId }: { serviceId: string }) {
           </div>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+        {/* P0-8: End time is a control now. Without it `endTime` kept whatever the row carried,
+            so any start after it (18:00 against a default 17:00) was refused by the server with
+            no field on screen to fix. Setting a start also pushes an end that is still behind it
+            forward, so the editor never leaves a provider holding a window it will refuse. */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 10 }}>
           <div>
             <label style={{ display: "block", fontSize: 12.5, fontWeight: 550, marginBottom: 5 }}>Start time</label>
             <input
               type="time" value={startTime}
-              onChange={(e) => setTimeForAll("startTime", e.target.value)}
+              onChange={(e) => setStartTimeForAll(e.target.value)}
               style={fieldStyle}
               data-testid="input-patterns-start"
+            />
+          </div>
+          <div>
+            <label style={{ display: "block", fontSize: 12.5, fontWeight: 550, marginBottom: 5 }}>End time</label>
+            <input
+              type="time" value={endTime}
+              onChange={(e) => setTimeForAll("endTime", e.target.value)}
+              style={fieldStyle}
+              data-testid="input-patterns-end"
             />
           </div>
           <div>
@@ -489,9 +527,17 @@ function WeeklyPatternsRail({ serviceId }: { serviceId: string }) {
           </div>
         </div>
 
+        {windowInvalid && (
+          <div style={{ fontSize: 12, color: INK, fontWeight: 550, marginBottom: 10 }} data-testid="text-patterns-window-invalid">
+            {AVAILABILITY_WINDOW_COPY.endAfterStartHint}
+          </div>
+        )}
+
         <GhostBtn
           onClick={() => saveMutation.mutate()}
-          style={{ background: ACC, color: PAP, borderColor: ACC }}
+          disabled={windowInvalid || saveMutation.isPending}
+          testId="button-save-schedule"
+          style={{ background: ACC, color: PAP, borderColor: ACC, opacity: windowInvalid ? 0.5 : 1, cursor: windowInvalid ? "not-allowed" : "pointer" }}
         >
           {saveMutation.isPending ? "Saving…" : "Save schedule"}
         </GhostBtn>
@@ -591,8 +637,18 @@ function OneOffSlotsRail({ serviceId, presetDate }: { serviceId: string; presetD
               placeholder="Seats"
               style={fieldStyle}
             />
+            {!availabilityWindowValid(newStart, newEnd) && (
+              <div style={{ fontSize: 12, color: INK, fontWeight: 550 }} data-testid="text-oneoff-window-invalid">
+                {AVAILABILITY_WINDOW_COPY.endAfterStartHint}
+              </div>
+            )}
             <div style={{ display: "flex", gap: 7 }}>
-              <GhostBtn onClick={() => addMutation.mutate()} style={{ background: ACC, color: PAP, borderColor: ACC }}>
+              <GhostBtn
+                onClick={() => addMutation.mutate()}
+                disabled={!availabilityWindowValid(newStart, newEnd) || addMutation.isPending}
+                testId="button-add-slot"
+                style={{ background: ACC, color: PAP, borderColor: ACC, opacity: availabilityWindowValid(newStart, newEnd) ? 1 : 0.5 }}
+              >
                 {addMutation.isPending ? "Adding…" : "Add slot"}
               </GhostBtn>
               <GhostBtn onClick={() => setShowAdd(false)}>Cancel</GhostBtn>

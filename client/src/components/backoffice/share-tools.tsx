@@ -320,6 +320,43 @@ export function ShareActions({
   );
 }
 
+/** P0-15: the two inline literals this file already used, named once so new blocks add none. */
+/**
+ * P0-15: ruling 22(c) / GC-1 stated on the surface, ONE sentence read by the service route card
+ * and the ready-made map card. Both draw stop SEQUENCE, so both have to say so, and a second copy
+ * would drift the day the wording moves (CLAUDE.md 18 rule 1).
+ */
+const SEQUENCE_NOT_ROUTING = "Shows your stops in order - not a travel route, and no distances or times.";
+
+const HAIRLINE = "#E8E8E2";
+const CORAL_TEXT = "#E85D55";
+
+/**
+ * P0-15: the Ready Made Trip's four share cards, as `READY_MADE_SHARE_FORMATS` defines them
+ * (server/services/ready-made-share-image.service.ts). Sizes are that module's own; they are
+ * written here as the LABEL the author reads, never as a second source of the render size.
+ *
+ * `og` carries no Instagram action: it is the link-preview card, which Instagram does not post.
+ */
+const READY_MADE_SHARE_CARDS = [
+  { format: "cover" as const, label: "Cover · portrait card · 1080×1350", instagram: true, note: null },
+  {
+    format: "map" as const,
+    label: "Map · portrait card · 1080×1350",
+    instagram: true,
+    // Ruling 22(c) / GC-1, stated on the surface exactly as the service route card states it.
+    note: SEQUENCE_NOT_ROUTING,
+  },
+  { format: "story" as const, label: "Story · full-screen · 1080×1920", instagram: true, note: null },
+  { format: "og" as const, label: "Link preview · landscape · 1200×630", instagram: false, note: null },
+] as const;
+
+type ReadyMadeShareCardFormat = (typeof READY_MADE_SHARE_CARDS)[number]["format"];
+
+function readyMadeShareImageUrl(id: string, format: ReadyMadeShareCardFormat): string {
+  return `/api/share-image/ready-made/${id}.png?format=${format}`;
+}
+
 /**
  * OfferingShareDetail — the share kit for ONE offering: feed/story share images (service
  * lane only, matching the F2 approved+active gate share-images.routes.ts enforces — the
@@ -334,6 +371,14 @@ export function OfferingShareDetail({
   showImages: boolean;
 }) {
   const [caption, setCaption] = useState("");
+  /**
+   * P0-15: ready-made cards that this trip has no image for, collapsed as each one errors.
+   * Reset per offering, so opening a second trip never inherits the first one's absences.
+   */
+  const [hiddenCards, setHiddenCards] = useState<ReadyMadeShareCardFormat[]>([]);
+  useEffect(() => {
+    setHiddenCards([]);
+  }, [offering.id]);
   // Ruling 22(d): the Route frame only exists for a service that HAS route stops — the
   // share-image endpoint 404s otherwise (honest absence, §13) and the img onError below
   // collapses the block instead of showing a broken image.
@@ -373,14 +418,14 @@ export function OfferingShareDetail({
               src={`/api/share-image/service/${offering.id}.png?format=feed`}
               alt={`${offering.name} — feed share card`}
               className="w-full rounded-lg border"
-              style={{ borderColor: "#E8E8E2" }}
+              style={{ borderColor: HAIRLINE }}
               data-testid={`img-share-feed-${offering.id}`}
             />
             <a
               href={`/api/share-image/service/${offering.id}.png?format=feed`}
               download={`${offering.id}-feed.png`}
               className="inline-flex items-center gap-1 text-xs font-medium"
-              style={{ color: "#E85D55" }}
+              style={{ color: CORAL_TEXT }}
               data-testid={`link-download-feed-${offering.id}`}
             >
               <Download className="w-3 h-3" /> Download image
@@ -398,14 +443,14 @@ export function OfferingShareDetail({
               src={`/api/share-image/service/${offering.id}.png?format=story`}
               alt={`${offering.name} — story share card`}
               className="w-full rounded-lg border"
-              style={{ borderColor: "#E8E8E2" }}
+              style={{ borderColor: HAIRLINE }}
               data-testid={`img-share-story-${offering.id}`}
             />
             <a
               href={`/api/share-image/service/${offering.id}.png?format=story`}
               download={`${offering.id}-story.png`}
               className="inline-flex items-center gap-1 text-xs font-medium"
-              style={{ color: "#E85D55" }}
+              style={{ color: CORAL_TEXT }}
               data-testid={`link-download-story-${offering.id}`}
             >
               <Download className="w-3 h-3" /> Download image
@@ -427,7 +472,7 @@ export function OfferingShareDetail({
                       the frame draws the stop SEQUENCE, never travel routing or invented
                       distances/durations. */}
                   <p className="text-[11px] text-muted-foreground" data-testid={`text-route-guardrail-${offering.id}`}>
-                    Shows your stops in order — not a travel route, and no distances or times.
+                    {SEQUENCE_NOT_ROUTING}
                   </p>
                 </>
               )}
@@ -437,7 +482,7 @@ export function OfferingShareDetail({
                     src={`/api/share-image/service/${offering.id}.png?format=route`}
                     alt={`${offering.name} — route share card`}
                     className="w-full rounded-lg border"
-                    style={{ borderColor: "#E8E8E2" }}
+                    style={{ borderColor: HAIRLINE }}
                     onError={() => setRouteAvailable(false)}
                     data-testid={`img-share-route-${offering.id}`}
                   />
@@ -445,7 +490,7 @@ export function OfferingShareDetail({
                     href={`/api/share-image/service/${offering.id}.png?format=route`}
                     download={`${offering.id}-route.png`}
                     className="inline-flex items-center gap-1 text-xs font-medium"
-                    style={{ color: "#E85D55" }}
+                    style={{ color: CORAL_TEXT }}
                     data-testid={`link-download-route-${offering.id}`}
                   >
                     <Download className="w-3 h-3" /> Download image
@@ -460,6 +505,60 @@ export function OfferingShareDetail({
                 idPrefix={`offering-route-${offering.id}`}
               />
             </div>
+          )}
+        </div>
+      ) : offering.lane === "ready_made" ? (
+        /**
+         * P0-15: the Ready Made Trip's four cards, which have existed since slice B2
+         * (`READY_MADE_SHARE_FORMATS` = cover, map, story, og) behind
+         * `/api/share-image/ready-made/:id.png`. This panel told the author they did not exist.
+         *
+         * Each card collapses on its own error rather than showing a broken image, because two of
+         * them legitimately 404: `map` is not served while any located stop's point is Google
+         * (GC-1), and every format 404s for a listing that is not on sale. An absent card is an
+         * honest absence (CLAUDE.md 13); the caption and link below are unaffected.
+         */
+        <div className="grid sm:grid-cols-2 gap-4">
+          {READY_MADE_SHARE_CARDS.filter((card) => !hiddenCards.includes(card.format)).map((card) => (
+            <div key={card.format} className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">{card.label}</p>
+              {card.note && (
+                <p className="text-[11px] text-muted-foreground" data-testid={`text-rmt-note-${card.format}-${offering.id}`}>
+                  {card.note}
+                </p>
+              )}
+              <img
+                src={readyMadeShareImageUrl(offering.id, card.format)}
+                alt={`${offering.name} ${card.label}`}
+                className="w-full rounded-lg border"
+                style={{ borderColor: HAIRLINE }}
+                onError={() => setHiddenCards((prev) => (prev.includes(card.format) ? prev : [...prev, card.format]))}
+                data-testid={`img-share-rmt-${card.format}-${offering.id}`}
+              />
+              <a
+                href={`${readyMadeShareImageUrl(offering.id, card.format)}&download=1`}
+                download={`${offering.id}-${card.format}.png`}
+                className="inline-flex items-center gap-1 text-xs font-medium"
+                style={{ color: CORAL_TEXT }}
+                data-testid={`link-download-rmt-${card.format}-${offering.id}`}
+              >
+                <Download className="w-3 h-3" /> Download image
+              </a>
+              {card.instagram && (
+                <InstagramPublishButton
+                  imageUrl={readyMadeShareImageUrl(offering.id, card.format)}
+                  caption={caption}
+                  format={card.format === "story" ? "story" : undefined}
+                  available
+                  idPrefix={`offering-rmt-${card.format}-${offering.id}`}
+                />
+              )}
+            </div>
+          ))}
+          {hiddenCards.length === READY_MADE_SHARE_CARDS.length && (
+            <p className="text-xs text-muted-foreground" data-testid={`text-rmt-no-cards-${offering.id}`}>
+              No share images for this trip right now. The link and caption below still work.
+            </p>
           )}
         </div>
       ) : (
@@ -507,14 +606,14 @@ function ReviewOpportunityCard({
   return (
     <div
       className="rounded-lg border p-3 space-y-2"
-      style={{ borderColor: "#E8E8E2" }}
+      style={{ borderColor: HAIRLINE }}
       data-testid={`card-opportunity-review-${o.reviewId}`}
     >
       <img
         src={imageUrl}
         alt={`${o.rating}★ review on ${o.serviceName}`}
         className="w-full rounded-md border"
-        style={{ borderColor: "#E8E8E2" }}
+        style={{ borderColor: HAIRLINE }}
         onError={() => setImageFailed(true)}
         data-testid={`img-opportunity-review-${o.reviewId}`}
       />
@@ -563,7 +662,7 @@ function SlotOpportunityCard({
   return (
     <div
       className="rounded-lg border p-3 space-y-2"
-      style={{ borderColor: "#E8E8E2" }}
+      style={{ borderColor: HAIRLINE }}
       data-testid={`card-opportunity-slots-${o.serviceId}`}
     >
       {!imageFailed && (
@@ -571,7 +670,7 @@ function SlotOpportunityCard({
           src={imageUrl}
           alt={`${o.serviceName} — ${SHARE_FRAME_LABEL[o.suggestedFrame]} share card`}
           className="w-full rounded-md border"
-          style={{ borderColor: "#E8E8E2" }}
+          style={{ borderColor: HAIRLINE }}
           onError={() => setImageFailed(true)}
           data-testid={`img-opportunity-slots-${o.serviceId}`}
         />

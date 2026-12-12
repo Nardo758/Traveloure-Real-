@@ -19,9 +19,12 @@ import { ProviderLayout } from "@/components/provider/provider-layout";
 import { LocationPointPicker, type LocationPoint } from "@/components/backoffice/location-point-picker";
 import { NeighborhoodPicker, useAllNeighborhoods } from "@/components/NeighborhoodPicker";
 import {
+  NEIGHBORHOOD_LOAD_FAILED,
+  NEIGHBORHOOD_LOAD_RETRY,
   NO_NEIGHBORHOOD_LISTED,
   NOT_IN_STAYS_NOTICE,
   neighborhoodAnswered,
+  neighborhoodCatalogState,
   suggestNeighborhoodFromPin,
 } from "@/lib/property-neighborhood";
 import { Input } from "@/components/ui/input";
@@ -247,9 +250,21 @@ export default function PropertyCreate() {
   }
 
   /* ── validation ── */
-  const { data: allNeighborhoods = [], isSuccess: neighborhoodsLoaded } = useAllNeighborhoods();
+  const {
+    data: allNeighborhoods = [],
+    isSuccess: neighborhoodsLoaded,
+    isError: neighborhoodsFailed,
+    refetch: refetchNeighborhoods,
+    isFetching: neighborhoodsFetching,
+  } = useAllNeighborhoods();
+  // P0-7: three states, not two. A failed read is told apart from an empty catalog, so the step
+  // can offer an honest escape instead of disabling Next forever.
+  const neighborhoodCatalog = neighborhoodCatalogState(neighborhoodsLoaded, neighborhoodsFailed);
   const neighborhoodOk = neighborhoodAnswered(
-    propNeighborhood, propNeighborhoodUnlisted, neighborhoodsLoaded ? allNeighborhoods.length : -1,
+    propNeighborhood,
+    propNeighborhoodUnlisted,
+    neighborhoodsLoaded ? allNeighborhoods.length : -1,
+    neighborhoodCatalog === "failed",
   );
   const step1Valid = propName.trim().length > 0 && neighborhoodOk;
 
@@ -544,7 +559,26 @@ export default function PropertyCreate() {
                     Suggested from your pin — confirm it, or pick another.
                   </div>
                 )}
-                {!propNeighborhoodUnlisted && (
+                {/* P0-7: a failed read says so and offers a retry, instead of an empty picker
+                    reading "No neighborhood listed yet." - which claims the catalog is empty. */}
+                {neighborhoodCatalog === "failed" && (
+                  <div
+                    style={{ marginTop: 4, padding: "8px 12px", fontSize: 12, color: WARN_INK, background: WARN_BG, border: `1px solid ${WARN_LINE}`, borderRadius: 6, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}
+                    data-testid="notice-neighborhoods-failed"
+                  >
+                    <span>{NEIGHBORHOOD_LOAD_FAILED}</span>
+                    <button
+                      type="button"
+                      onClick={() => { void refetchNeighborhoods(); }}
+                      disabled={neighborhoodsFetching}
+                      style={{ ...btn(), padding: "4px 10px", fontSize: 12, opacity: neighborhoodsFetching ? 0.5 : 1 }}
+                      data-testid="button-retry-neighborhoods"
+                    >
+                      {neighborhoodsFetching ? "Trying…" : NEIGHBORHOOD_LOAD_RETRY}
+                    </button>
+                  </div>
+                )}
+                {!propNeighborhoodUnlisted && neighborhoodCatalog !== "failed" && (
                   <NeighborhoodPicker
                     neighborhoods={allNeighborhoods}
                     value={propNeighborhood}
@@ -552,7 +586,9 @@ export default function PropertyCreate() {
                     emptyText="No neighborhood listed yet."
                   />
                 )}
-                {allNeighborhoods.length > 0 && (
+                {/* P0-7: the escape is also offered when the catalog could not be read - that is
+                    exactly the case where the provider has nothing to pick from. */}
+                {(allNeighborhoods.length > 0 || neighborhoodCatalog === "failed") && (
                   <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: INK, marginTop: 8 }}>
                     <input
                       type="checkbox"
@@ -566,7 +602,7 @@ export default function PropertyCreate() {
                     {NO_NEIGHBORHOOD_LISTED}
                   </label>
                 )}
-                {neighborhoodsLoaded && (propNeighborhoodUnlisted || allNeighborhoods.length === 0) && (
+                {(neighborhoodsLoaded || neighborhoodCatalog === "failed") && (propNeighborhoodUnlisted || (neighborhoodsLoaded && allNeighborhoods.length === 0)) && (
                   <div
                     style={{ marginTop: 8, padding: "8px 12px", fontSize: 12, color: WARN_INK, background: WARN_BG, border: `1px solid ${WARN_LINE}`, borderRadius: 6 }}
                     data-testid="notice-not-in-stays"
