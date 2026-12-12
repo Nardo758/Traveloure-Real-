@@ -21,6 +21,7 @@ import { travelPulseHiddenGems, providerServices } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
 import { resolveNeighborhoodCentroid } from "./lib/neighborhood-centroid";
 import { demoSeedsAllowed, demoSeedSkipMessage } from "./lib/demo-seed-gate";
+import { isEntryPoint } from "../utils/entry-point";
 
 interface GemSeed {
   placeName: string;
@@ -350,7 +351,7 @@ export async function seedPhase4KyotoFill(): Promise<{
 }
 
 // CLI entry — only when invoked directly
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedPhase4KyotoFill()
     .then(({ gemsInserted, gemsSkipped, servicesInserted, servicesSkipped }) => {

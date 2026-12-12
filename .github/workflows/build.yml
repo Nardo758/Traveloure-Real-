@@ -583,6 +583,18 @@ jobs:
       - if: ${{ !cancelled() }}
         name: Share-card brand rule
         run: node scripts/check-share-brand.cjs
+      # The main-module test that is always false on Windows, so a CLI entry point silently no-ops.
+      # Fifteen files carried it; `npm run seed:dev-fixtures` reported success while seeding nothing.
+      # Fixtures first (CLAUDE.md 18d), then the lint.
+      - if: ${{ !cancelled() }}
+        name: Entry-point guard self-test
+        run: node scripts/check-entry-point-guard.cjs --self-test
+      - if: ${{ !cancelled() }}
+        name: Entry-point guard
+        run: node scripts/check-entry-point-guard.cjs
+      - if: ${{ !cancelled() }}
+        name: Entry-point helper and the seeds that guard with it
+        run: npx tsx --test server/__tests__/entry-point.test.ts
       # Migration 491's Content Studio store and B1-2's 48-hour auto-decline: the value sets, the
       # pick-based bodies, the schedule rule, the window predicate and the rails' structure.
       - if: ${{ !cancelled() }}

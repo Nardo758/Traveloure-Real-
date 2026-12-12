@@ -25,6 +25,7 @@ import {
   serviceTemplates,
 } from "@shared/schema";
 import { eq, inArray } from "drizzle-orm";
+import { isEntryPoint } from "../utils/entry-point";
 
 export async function runEsoBackfill(): Promise<{ stMigrated: number; customMigrated: number }> {
   let stMigrated = 0;
@@ -100,7 +101,7 @@ export async function runEsoBackfill(): Promise<{ stMigrated: number; customMigr
 }
 
 // Allow standalone execution: npx tsx server/migrations/run-eso-backfill.ts
-const isMain = import.meta.url === `file://${process.argv[1]}`;
+const isMain = isEntryPoint(import.meta.url);
 if (isMain) {
   runEsoBackfill()
     .then(({ stMigrated, customMigrated }) => {

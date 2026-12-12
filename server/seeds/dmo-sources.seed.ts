@@ -26,6 +26,7 @@
 import { db } from "../db";
 import { dmoSources } from "@shared/schema";
 import { ALL_DMO_SOURCES, type DMOSourceDefinition } from "../content/providers/DMOSourceRegistry";
+import { isEntryPoint } from "../utils/entry-point";
 
 /**
  * Ratified content-source-map expansion (decision-maker ratified; see CLAUDE.md's tiered
@@ -275,7 +276,7 @@ export async function seedDmoSources(): Promise<{ upserted: number }> {
   return { upserted };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedDmoSources()
     .then((result) => {

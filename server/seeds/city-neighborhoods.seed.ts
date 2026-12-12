@@ -17,6 +17,7 @@ import { PUBLIC_REUSABLE_TAGS, TEAM_AUTHOR_LABEL } from "@shared/content-tiers";
 import { db } from "../db";
 import { cityNeighborhoods } from "@shared/schema";
 import { and, eq } from "drizzle-orm";
+import { isEntryPoint } from "../utils/entry-point";
 
 interface NeighborhoodSeed {
   name: string;
@@ -906,7 +907,7 @@ export async function seedCityNeighborhoods(): Promise<{ inserted: number; skipp
   return { inserted, skipped };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedCityNeighborhoods()
     .then(({ inserted, skipped }) => {

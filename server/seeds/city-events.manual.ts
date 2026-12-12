@@ -39,6 +39,7 @@
  * Run: `tsx server/seeds/city-events.manual.ts` (also runs at boot; a no-op while empty).
  */
 import type { CityEventSeedEntry } from "../services/city-events.service";
+import { isEntryPoint } from "../utils/entry-point";
 
 /**
  * Decision-maker's list, Oct 1, 2026 — dates verified against official or primary pages (sources in
@@ -382,7 +383,7 @@ export async function seedManualCityEvents(opts: { venueLookup?: boolean } = {})
   return seedCityEvents(MANUAL_CITY_EVENTS, opts.venueLookup === false ? { venueLookup: false } : {});
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isEntryPoint(import.meta.url)) {
   seedManualCityEvents()
     .then((r) => {
       console.log(`[city-events] inserted ${r.inserted}, skipped ${r.skipped}, filled ${r.filled}, refused ${r.refused.length}, located ${r.located.length}, unlocated ${r.unlocated.length}, deferred ${r.deferred.length}`);

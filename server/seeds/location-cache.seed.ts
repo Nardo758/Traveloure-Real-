@@ -33,6 +33,7 @@ import { locationCache } from "@shared/schema";
 import { sql } from "drizzle-orm";
 import { storage } from "../storage";
 import airports from "../data/iata-airports.json";
+import { isEntryPoint } from "../utils/entry-point";
 
 interface SeedAirport {
   iata: string;
@@ -141,7 +142,7 @@ export async function seedLocationCache(opts: { refresh?: boolean } = {}): Promi
   return { upserted, skipped: false };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedLocationCache()
     .then((result) => {

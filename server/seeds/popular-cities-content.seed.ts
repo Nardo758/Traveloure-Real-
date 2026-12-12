@@ -51,6 +51,7 @@ import { db } from "../db";
 import { travelPulseHiddenGems } from "@shared/schema";
 import { and, eq, ilike, isNull, or, sql } from "drizzle-orm";
 import { logger } from "../infrastructure";
+import { isEntryPoint } from "../utils/entry-point";
 
 interface GemSeed {
   city: string;
@@ -1934,7 +1935,7 @@ export async function seedPopularCitiesContent(): Promise<{ gems: number }> {
   return { gems: gemsCreated };
 }
 
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedPopularCitiesContent()
     .then(({ gems }) => {

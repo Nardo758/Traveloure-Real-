@@ -38,6 +38,7 @@ import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import * as crypto from "crypto";
 import { resolveNeighborhoodCentroid } from "./lib/neighborhood-centroid";
 import { demoSeedsAllowed, demoSeedSkipMessage } from "./lib/demo-seed-gate";
+import { isEntryPoint } from "../utils/entry-point";
 
 // The seeded owner of the translation listing. A reserved `.test` address only this seeder creates
 // (production's boot purge removes every `@traveloure.test` account), so it identifies a demo row
@@ -914,7 +915,7 @@ export async function seedPhaseDKyotoVendors(): Promise<{
 }
 
 // ─── CLI entry ─────────────────────────────────────────────────────────────
-const isMainModule = import.meta.url === `file://${process.argv[1]}`;
+const isMainModule = isEntryPoint(import.meta.url);
 if (isMainModule) {
   seedPhaseDKyotoVendors()
     .then(({ vendorsInserted, vendorsSkipped, servicesInserted }) => {
